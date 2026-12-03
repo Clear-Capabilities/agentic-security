@@ -69,7 +69,7 @@ function sumRate(rows) {
 }
 
 function precisionComponent(engine, key, label, agg, source, gate, extra = {}) {
-  if (!agg || num(agg.tp) === null || num(agg.fp) === null) return unmeasured(key, label, `${source} is absent or has no adjudicated counts`, { source });
+  if (!agg || num(agg.tp) === null || num(agg.fp) === null) return unmeasured(key, label, `${source || 'the committed baseline'} is absent or has no adjudicated counts`, { source });
   return component(key, label, { n: agg.tp, d: agg.tp + agg.fp, source, gate, ...artifactStatus(engine, { gate }), ...extra });
 }
 
@@ -77,11 +77,15 @@ function precisionComponent(engine, key, label, agg, source, gate, extra = {}) {
  * Build the ten metrics from a scorecard model plus the committed baselines the scorecard does not already carry.
  * `extras` keys (each optional; an absent one leaves its component unmeasured): mutation {correct,total}, determinism
  * {identical,union,runs}, calibration {ece,brier,samples}, calibrationReason, realcodePrecision, haskellPrecision,
- * fixVerification, fixCorrectness, ttff, memory (the last six are the raw committed JSON files).
+ * fixVerification, fixCorrectness, ttff, memory (the last six are the raw committed JSON files), and sources (a display path per figure).
  */
 export function buildMetrics({ model, extras = {} }) {
   const m = model || {};
   const x = extras || {};
+  // Where each figure comes from. The DRIVER supplies these paths (`extras.sources`): this module is on the scanner source tree, which
+  // must not name a benchmark directory or a label file, and a test enforces that.
+  const S = x.sources || {};
+  const absent = (src) => `${src || 'the committed file'} is absent`;
   const engine = (m.provenance && m.provenance.engineVersion) || null;
   const here = { status: 'measured', measuredOn: { engineVersion: engine, at: (m.provenance && m.provenance.generatedAt) || null } };
   const out = {};
@@ -89,7 +93,7 @@ export function buildMetrics({ model, extras = {} }) {
   // 1 and 2: the independent population, as the scorecard already summarises its latest finished run.
   const run = m.measurement && m.measurement.independentRun;
   const head = run && run.headline;
-  const runFields = run ? { source: `bench/independent/runs/${run.runId}`, measuredOn: { engineVersion: run.engineVersion || null, at: run.measuredAt || null }, basis: 'labelled third-party vulnerabilities, development and validation splits', tolerance: { kind: 'abs', value: 0.005 }, ...artifactStatus(engine, { engineVersion: run.engineVersion }) } : null;
+  const runFields = run ? { source: S.independentRuns ? `${S.independentRuns}/${run.runId}` : null, measuredOn: { engineVersion: run.engineVersion || null, at: run.measuredAt || null }, basis: 'labelled third-party vulnerabilities, development and validation splits', tolerance: { kind: 'abs', value: 0.005 }, ...artifactStatus(engine, { engineVersion: run.engineVersion }) } : null;
   const noRun = 'no finished run of the independent population is recorded';
   const notQuotable = head && head.quotable === false ? `the run's headline is not quotable: ${head.reason || 'no reason recorded'}` : null;
   out['real-code-recall'] = [
@@ -102,19 +106,19 @@ export function buildMetrics({ model, extras = {} }) {
     !run ? unmeasured('precision', 'Precision on the independent population', noRun)
       : notQuotable ? unmeasured('precision', 'Precision on the independent population', notQuotable, { source: runFields.source })
         : component('precision', 'Precision on the independent population', { ...runFields, n: head && head.precision && head.precision.n, d: head && head.precision && head.precision.d }),
-    precisionComponent(engine, 'haskell-fresh', 'Haskell real projects, fresh split (flagged findings adjudicated)', x.haskellPrecision && x.haskellPrecision.aggregates && x.haskellPrecision.aggregates.fresh, 'bench/haskell-precision/baseline.json', 'haskell-precision-gate'),
-    precisionComponent(engine, 'python', 'Python real projects (flagged findings adjudicated)', rp && rp.python && rp.python.aggregates && rp.python.aggregates.all, 'bench/realcode-precision/baseline.json', 'realcode-precision-gate'),
-    precisionComponent(engine, 'typescript', 'TypeScript real projects (flagged findings adjudicated)', rp && rp.typescript && rp.typescript.aggregates && rp.typescript.aggregates.all, 'bench/realcode-precision/baseline.json', 'realcode-precision-gate'),
+    precisionComponent(engine, 'haskell-fresh', 'Haskell real projects, fresh split (flagged findings adjudicated)', x.haskellPrecision && x.haskellPrecision.aggregates && x.haskellPrecision.aggregates.fresh, S.haskellPrecision, 'haskell-precision-gate'),
+    precisionComponent(engine, 'python', 'Python real projects (flagged findings adjudicated)', rp && rp.python && rp.python.aggregates && rp.python.aggregates.all, S.realcodePrecision, 'realcode-precision-gate'),
+    precisionComponent(engine, 'typescript', 'TypeScript real projects (flagged findings adjudicated)', rp && rp.typescript && rp.typescript.aggregates && rp.typescript.aggregates.all, S.realcodePrecision, 'realcode-precision-gate'),
   ];
 
   // 3: the anti-overfitting instrument.
   out['verdict-flip'] = [x.mutation
-    ? component('verdict-flip', 'Mutants judged correctly (rewrites hold, near-misses flip)', { ...here, n: x.mutation.correct, d: x.mutation.total, source: 'bench/mutation/runner.mjs --json' })
-    : unmeasured('verdict-flip', 'Mutants judged correctly (rewrites hold, near-misses flip)', 'the mutation harness was not run for this scorecard', { source: 'bench/mutation/runner.mjs --json' })];
+    ? component('verdict-flip', 'Mutants judged correctly (rewrites hold, near-misses flip)', { ...here, n: x.mutation.correct, d: x.mutation.total, source: S.mutation })
+    : unmeasured('verdict-flip', 'Mutants judged correctly (rewrites hold, near-misses flip)', 'the mutation harness was not run for this scorecard', { source: S.mutation })];
 
   // 4: a floor by construction, so the size of the corpus is reported with it.
   const corpus = m.corpus;
-  const cs = 'bench/cve-replay/runner.mjs --json';
+  const cs = S.corpus;
   out['regression-integrity'] = corpus && corpus.overall ? [
     component('detection', 'Known-vulnerable fixtures detected', { ...here, n: corpus.overall.detection.n, d: corpus.overall.detection.d, source: cs }),
     component('silence', 'Fixed counterparts correctly silent', { ...here, n: corpus.overall.silence.n, d: corpus.overall.silence.d, source: cs }),
@@ -124,12 +128,12 @@ export function buildMetrics({ model, extras = {} }) {
   // 5
   const deep = m.taintRecall && m.taintRecall.measuredThisRun ? m.taintRecall.deepTierOnly : null;
   out['deep-taint-recall'] = [deep
-    ? component('deep-tier', 'Taint-shaped entries the dataflow layer attributes', { ...here, ...sumRate(deep.byLanguage), source: 'bench/layer-recall/runner.mjs --json' })
-    : unmeasured('deep-tier', 'Taint-shaped entries the dataflow layer attributes', 'layer recall was not measured for this scorecard', { source: 'bench/layer-recall/runner.mjs --json' })];
+    ? component('deep-tier', 'Taint-shaped entries the dataflow layer attributes', { ...here, ...sumRate(deep.byLanguage), source: S.layerRecall })
+    : unmeasured('deep-tier', 'Taint-shaped entries the dataflow layer attributes', 'layer recall was not measured for this scorecard', { source: S.layerRecall })];
 
   // 6
   const cal = x.calibration;
-  const calSource = 'bench/calibration-holdout/labels.jsonl';
+  const calSource = S.calibration;
   out.calibration = cal && num(cal.ece) !== null
     ? [
       component('ece', `Expected calibration error on held-out labels (${cal.samples} samples)`, { ...here, unit: 'error', direction: 'lower', value: cal.ece, tolerance: { kind: 'abs', value: 0.01 }, source: calSource }),
@@ -147,11 +151,11 @@ export function buildMetrics({ model, extras = {} }) {
       ? component('verified', 'Fix attempts that passed re-scan, project tests and attack replay', { ...here, n: vr.numerator, d: vr.denominator, source: 'scorecard strategic metrics', basis: m.strategicMetrics.remediationSource || null })
       : unmeasured('verified', 'Fix attempts that passed re-scan, project tests and attack replay', (vr && vr.reason) || 'no fix attempts were recorded for this scorecard'),
     fc && fc.synthesisCoverage
-      ? component('real-code-synthesis', 'Real-code true positives the engine could synthesize a fix for', { n: fc.synthesisCoverage.n, d: fc.synthesisCoverage.d, source: 'bench/fix-correctness/RESULT.json', measuredOn: { engineVersion: fc.engineVersion || null, at: fc.generatedAt || null }, ...artifactStatus(engine, { engineVersion: fc.engineVersion }) })
-      : unmeasured('real-code-synthesis', 'Real-code true positives the engine could synthesize a fix for', 'bench/fix-correctness/RESULT.json is absent'),
+      ? component('real-code-synthesis', 'Real-code true positives the engine could synthesize a fix for', { n: fc.synthesisCoverage.n, d: fc.synthesisCoverage.d, source: S.fixCorrectness, measuredOn: { engineVersion: fc.engineVersion || null, at: fc.generatedAt || null }, ...artifactStatus(engine, { engineVersion: fc.engineVersion }) })
+      : unmeasured('real-code-synthesis', 'Real-code true positives the engine could synthesize a fix for', absent(S.fixCorrectness)),
     fv && num(fv.patches) !== null
-      ? component('verifier', 'Verifier decisions correct on labelled safe and unsafe patches', { n: fv.patches - (x.fixVerification.unsafeAccepted || []).length - (x.fixVerification.safeRejected || []).length, d: fv.patches, source: 'bench/fix-verification/baseline.json', gate: 'fix-verification-gate', basis: 'synthetic patches authored with the verifier', ...artifactStatus(engine, { gate: 'fix-verification-gate' }) })
-      : unmeasured('verifier', 'Verifier decisions correct on labelled safe and unsafe patches', 'bench/fix-verification/baseline.json is absent'),
+      ? component('verifier', 'Verifier decisions correct on labelled safe and unsafe patches', { n: fv.patches - (x.fixVerification.unsafeAccepted || []).length - (x.fixVerification.safeRejected || []).length, d: fv.patches, source: S.fixVerification, gate: 'fix-verification-gate', basis: 'synthetic patches authored with the verifier', ...artifactStatus(engine, { gate: 'fix-verification-gate' }) })
+      : unmeasured('verifier', 'Verifier decisions correct on labelled safe and unsafe patches', absent(S.fixVerification)),
   ];
 
   // 8
@@ -164,7 +168,7 @@ export function buildMetrics({ model, extras = {} }) {
     pc && pc.measuredThisRun
       // Reported, not gated: provenance resolution runs under a time budget, so the count moves with machine load (three consecutive
       // releases recorded 343, 334 and 316 over the same 572 or 573 findings). A load-dependent figure must not decide a release.
-      ? component('provenance', 'Findings with a resolved introducing commit', { ...here, n: pc.n, d: pc.d, source: 'bench/self-scan/measure.mjs --json', informational: true, basis: 'reported, not gated: resolution runs under a time budget, so the count moves with machine load' })
+      ? component('provenance', 'Findings with a resolved introducing commit', { ...here, n: pc.n, d: pc.d, source: S.selfScan, informational: true, basis: 'reported, not gated: resolution runs under a time budget, so the count moves with machine load' })
       : unmeasured('provenance', 'Findings with a resolved introducing commit', 'provenance coverage was not measured for this scorecard'),
   ];
 
@@ -175,11 +179,11 @@ export function buildMetrics({ model, extras = {} }) {
   const det = x.determinism;
   out['cost-repeatability'] = [
     x.ttff && num(x.ttff.ms) !== null
-      ? component('ttff', 'Time to first finding, cold cache', { unit: 'ms', direction: 'lower', value: x.ttff.ms, tolerance: { kind: 'rel', value: 0.1 }, source: 'bench/ttff/BASELINE.json', gate: 'ttff-gate', measuredOn: { engineVersion: null, at: x.ttff.recordedAt || null }, ...artifactStatus(engine, { gate: 'ttff-gate' }) })
-      : unmeasured('ttff', 'Time to first finding, cold cache', 'bench/ttff/BASELINE.json is absent', { unit: 'ms', direction: 'lower' }),
+      ? component('ttff', 'Time to first finding, cold cache', { unit: 'ms', direction: 'lower', value: x.ttff.ms, tolerance: { kind: 'rel', value: 0.1 }, source: S.ttff, gate: 'ttff-gate', measuredOn: { engineVersion: null, at: x.ttff.recordedAt || null }, ...artifactStatus(engine, { gate: 'ttff-gate' }) })
+      : unmeasured('ttff', 'Time to first finding, cold cache', absent(S.ttff), { unit: 'ms', direction: 'lower' }),
     x.memory && num(x.memory.peakRssMb) !== null
-      ? component('peak-rss', 'Peak memory while scanning', { unit: 'MB', direction: 'lower', value: x.memory.peakRssMb, tolerance: { kind: 'rel', value: 0.1 }, source: 'bench/memory/BASELINE.json', gate: 'memory-gate', measuredOn: { engineVersion: null, at: x.memory.recordedAt || null }, ...artifactStatus(engine, { gate: 'memory-gate' }) })
-      : unmeasured('peak-rss', 'Peak memory while scanning', 'bench/memory/BASELINE.json is absent', { unit: 'MB', direction: 'lower' }),
+      ? component('peak-rss', 'Peak memory while scanning', { unit: 'MB', direction: 'lower', value: x.memory.peakRssMb, tolerance: { kind: 'rel', value: 0.1 }, source: S.memory, gate: 'memory-gate', measuredOn: { engineVersion: null, at: x.memory.recordedAt || null }, ...artifactStatus(engine, { gate: 'memory-gate' }) })
+      : unmeasured('peak-rss', 'Peak memory while scanning', absent(S.memory), { unit: 'MB', direction: 'lower' }),
     det && num(det.union) !== null
       ? component('determinism', `Findings identical across ${det.runs} scans of the same tree`, { ...here, n: det.identical, d: det.union, source: 'scorecard reference scan', basis: (m.strategicMetrics && m.strategicMetrics.source) || null })
       : unmeasured('determinism', 'Findings identical across repeated scans of the same tree', 'the repeat scan was not run for this scorecard'),

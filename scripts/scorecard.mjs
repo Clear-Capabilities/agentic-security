@@ -116,9 +116,26 @@ function runMutationSummary() {
   process.exit(1);
 }
 
+// The display path of each figure. They live here, not in the pure module: nothing under scanner/src may name a benchmark directory.
+const EFFECTIVENESS_SOURCES = Object.freeze({
+  independentRuns: 'bench/independent/runs',
+  haskellPrecision: 'bench/haskell-precision/baseline.json',
+  realcodePrecision: 'bench/realcode-precision/baseline.json',
+  mutation: 'bench/mutation/runner.mjs --json',
+  corpus: 'bench/cve-replay/runner.mjs --json',
+  layerRecall: 'bench/layer-recall/runner.mjs --json',
+  calibration: 'bench/calibration-holdout/labels.jsonl',
+  fixCorrectness: 'bench/fix-correctness/RESULT.json',
+  fixVerification: 'bench/fix-verification/baseline.json',
+  selfScan: 'bench/self-scan/measure.mjs --json',
+  ttff: 'bench/ttff/BASELINE.json',
+  memory: 'bench/memory/BASELINE.json',
+});
+
 /** The committed baselines the effectiveness metrics read. `read(rel)` returns parsed JSON or null: the working tree, or a release tag. */
 function effectivenessBaselines(read) {
   return {
+    sources: EFFECTIVENESS_SOURCES,
     realcodePrecision: read('bench/realcode-precision/baseline.json'),
     haskellPrecision: read('bench/haskell-precision/baseline.json'),
     fixVerification: read('bench/fix-verification/baseline.json'),
