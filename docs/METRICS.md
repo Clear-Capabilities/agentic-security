@@ -257,6 +257,51 @@ thing it claims to protect.
 
 ---
 
+## The ten effectiveness metrics
+
+**What it answers.** Did this release make the tool better as a whole, or did one number rise because another fell?
+`docs/SCORECARD.md` opens with these ten, each beside the figure from the previous release.
+
+```bash
+cd scanner && npm run scorecard                                   # measure and render the section
+node scripts/release-check.mjs --only effectiveness-regression     # the release decision
+```
+
+| # | Id | What it measures | Leading figure comes from |
+| --- | --- | --- | --- |
+| 1 | `real-code-recall` | Share of labelled third-party vulnerabilities found | latest finished run under `bench/independent/runs/` |
+| 2 | `real-code-precision` | Share of flagged findings on real code that are true | the same run, plus the Haskell, Python and TypeScript real-project baselines |
+| 3 | `verdict-flip` | Rewrites keep the verdict, near-misses move it | `bench/mutation/runner.mjs --json` |
+| 4 | `regression-integrity` | Known-vulnerable fixtures detected, fixed ones silent, and corpus size | `bench/cve-replay/runner.mjs --json` |
+| 5 | `deep-taint-recall` | Taint-shaped entries the dataflow layer attributes | `bench/layer-recall/runner.mjs --json` |
+| 6 | `calibration` | Calibration error of reported confidence on held-out labels | `bench/calibration-holdout/labels.jsonl` (absent today) |
+| 7 | `verified-fix` | Fix attempts that pass re-scan, tests and attack replay | scorecard strategic metrics, `bench/fix-correctness`, `bench/fix-verification` |
+| 8 | `evidence-rate` | Findings that carry corroboration or a resolved introducing commit | scorecard strategic metrics and the self-scan |
+| 9 | `finding-resolution` | Findings shown that end up fixed or confirmed, not dismissed | no instrument yet |
+| 10 | `cost-repeatability` | Time to first finding, peak memory, identical findings on a repeat scan | `bench/ttff`, `bench/memory`, the scorecard reference scan |
+
+No figures are quoted here: they are in the scorecard, with the run that produced each.
+
+**The rules.**
+
+- A figure belongs to the engine that produced it. One measured more than one minor version behind is printed as
+  unmeasured for this engine, with the old figure beside it, and is not compared.
+- A metric with no data is `unmeasured` with its reason. A zero denominator is unmeasured, not 0%.
+- The release check fails on a regression, and on a measurement that existed in the previous release and is gone,
+  unless the version's changelog section has a line `effectiveness-regression(<metric-id>): <reason>`.
+- Timing and memory have a 10% band, the independent-population rates half a point, calibration 0.01. Every other
+  component compares exactly.
+- A component whose figure depends on machine load (today: findings with a resolved introducing commit, which runs
+  under a time budget) is reported when it moves and never decides a release.
+- An improvement on a metric whose guard has no figure for this engine is reported as unguarded: recall is guarded by
+  precision and verdict-flip, precision by recall, the corpus by verdict-flip, taint recall by cost, fixes by precision,
+  cost by recall.
+
+**What is still missing.** Metric 9 has no instrument, metric 6 has no held-out set, and metrics 1 and 2 need a run
+of the independent population on the current engine. The scorecard states each of these on every release.
+
+---
+
 ## Related instruments
 
 | Command | Measures |

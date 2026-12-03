@@ -71,6 +71,10 @@ async function verdictFor(c, tmpRoot) {
   }
 }
 
+// --json: one JSON summary on stdout instead of the table (the scorecard reads it). The exit code is unchanged.
+const JSON_MODE = process.argv.includes('--json');
+const say = JSON_MODE ? () => {} : console.log.bind(console);
+
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agsec-mutation-'));
 const rows = [];
 let failures = 0;
@@ -84,16 +88,16 @@ for (const c of allCases()) {
 }
 
 const w = (s, n) => String(s).padEnd(n);
-console.log('\nMetamorphic + adversarial mutation gate\n');
-console.log(w('case', 38), w('class', 13), w('dimension', 14), w('detected', 10), w('sanitized', 11), w('expected', 10), 'ok');
-console.log('-'.repeat(108));
+say('\nMetamorphic + adversarial mutation gate\n');
+say(w('case', 38), w('class', 13), w('dimension', 14), w('detected', 10), w('sanitized', 11), w('expected', 10), 'ok');
+say('-'.repeat(108));
 for (const r of rows) {
-  console.log(
+  say(
     w(r.id, 38), w(r.class, 13), w(r.dimension || 'sanitization', 14), w(r.detected, 10),
     w(r.sanitized, 11), w(r.expected, 10), r.verdictOk ? 'PASS' : 'FAIL');
   if (!r.verdictOk) {
-    if (r.class === 'known-gap') console.log(r.gapClosed ? `   KNOWN GAP CLOSED: the engine now ${r.expectDetected ? 'detects' : 'ignores'} this. Promote the case out of known-gap. ${r.why}` : `   KNOWN GAP CHANGED: recorded detected=${r.gap.observedDetected}, now detected=${r.detected}. Re-record it. ${r.why}`);
-    else console.log(`   ${r.detectOk ? 'verdict' : 'DETECTION'} wrong — ${r.why}`);
+    if (r.class === 'known-gap') say(r.gapClosed ? `   KNOWN GAP CLOSED: the engine now ${r.expectDetected ? 'detects' : 'ignores'} this. Promote the case out of known-gap. ${r.why}` : `   KNOWN GAP CHANGED: recorded detected=${r.gap.observedDetected}, now detected=${r.detected}. Re-record it. ${r.why}`);
+    else say(`   ${r.detectOk ? 'verdict' : 'DETECTION'} wrong — ${r.why}`);
   }
 }
 
@@ -101,14 +105,14 @@ const metamorphic = rows.filter(r => r.class === 'metamorphic');
 const adversarial = rows.filter(r => r.class === 'adversarial');
 const pct = (list) => list.length
   ? `${list.filter(r => r.verdictOk).length}/${list.length}` : '0/0';
-console.log('-'.repeat(108));
+say('-'.repeat(108));
 const labelInv = rows.filter(r => r.class === 'label-invariance');
 const knownGaps = rows.filter(r => r.class === 'known-gap');
-console.log(`metamorphic (verdict must HOLD): ${pct(metamorphic)}`);
-console.log(`adversarial (verdict must FLIP): ${pct(adversarial)}`);
-console.log(`label-invariance (answer-key comment added, verdict must HOLD): ${pct(labelInv)}`);
-console.log(`known gaps (held at their recorded behaviour): ${pct(knownGaps)}`);
-for (const g of knownGaps) console.log(`   gap ${g.gap.kind}: ${g.id}`);
+say(`metamorphic (verdict must HOLD): ${pct(metamorphic)}`);
+say(`adversarial (verdict must FLIP): ${pct(adversarial)}`);
+say(`label-invariance (answer-key comment added, verdict must HOLD): ${pct(labelInv)}`);
+say(`known gaps (held at their recorded behaviour): ${pct(knownGaps)}`);
+for (const g of knownGaps) say(`   gap ${g.gap.kind}: ${g.id}`);
 // Deliberately excludes the untagged 'baseline' sanity-check case: this line
 // reports verdict-FLIP correctness specifically, and baseline is neither a
 // metamorphic nor an adversarial mutant. Computing it over `rows` (all cases,
@@ -117,12 +121,21 @@ for (const g of knownGaps) console.log(`   gap ${g.gap.kind}: ${g.id}`);
 // baseline-only regression showed up as an unexplained "missing" case in this
 // summary line with no attribution. `failures` below still covers every row,
 // baseline included, so this is a reporting fix, not a gate-strength change.
-console.log(`verdict-flip correctness       : ${pct([...metamorphic, ...adversarial, ...labelInv])}`);
+say(`verdict-flip correctness       : ${pct([...metamorphic, ...adversarial, ...labelInv])}`);
 
 fs.rmSync(tmpRoot, { recursive: true, force: true });
+
+if (JSON_MODE) {
+  const flip = [...metamorphic, ...adversarial, ...labelInv];
+  const tally = (list) => ({ correct: list.filter(r => r.verdictOk).length, total: list.length });
+  process.stdout.write(JSON.stringify({
+    schema: 'mutation-gate/v1', ...tally(flip), failures,
+    byClass: { metamorphic: tally(metamorphic), adversarial: tally(adversarial), 'label-invariance': tally(labelInv), 'known-gap': tally(knownGaps) },
+  }) + '\n');
+}
 
 if (failures) {
   console.error(`\n✖ ${failures} case(s) wrong. The engine is keying on syntax, not semantics.`);
   process.exit(1);
 }
-console.log('\n✓ every mutant verdict correct');
+say('\n✓ every mutant verdict correct');

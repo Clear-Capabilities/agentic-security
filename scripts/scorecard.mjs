@@ -36,6 +36,8 @@ import {
 } from '../scanner/src/posture/accuracy-scorecard.js';
 import { mappingCoverageOf } from '../scanner/src/posture/auditor-walkthrough.js';
 import { computeStrategicMetrics } from '../scanner/src/posture/strategic-metrics.js';
+import { buildMetrics, snapshotMetrics, EFFECTIVENESS_SCHEMA } from '../scanner/src/posture/effectiveness-metrics.js';
+import { loadLabeledJsonl, evaluateHeldOut } from '../scanner/src/posture/holdout-eval.js';
 import { SCORECARD_OUTPUTS } from './scorecard-finalize.mjs';
 import { evaluate as realcodeEvaluate, loadBaseline, latestRunId } from '../bench/independent/realcode.mjs';
 
@@ -70,7 +72,12 @@ async function strategicMetricsFor() {
   const savedNoState = process.env.AGENTIC_SECURITY_NO_STATE;
   await disableStateWrites();
   let scan;
-  try { ({ scan } = await runScan(project, { network: false })); } finally {
+  let repeat = null;
+  try {
+    ({ scan } = await runScan(project, { network: false }));
+    // The same tree scanned a second time, for the repeatability component of the effectiveness metrics.
+    ({ scan: repeat } = await runScan(project, { network: false }));
+  } finally {
     if (savedNoState === undefined) delete process.env.AGENTIC_SECURITY_NO_STATE; else process.env.AGENTIC_SECURITY_NO_STATE = savedNoState;
     try { (await import('../scanner/src/posture/state-dir.js')).setStateWritesEnabled(true); } catch { /* best effort */ }
     fs.rmSync(project, { recursive: true, force: true });
@@ -81,7 +88,91 @@ async function strategicMetricsFor() {
     source: 'a scan of examples/assurance-demo (network off)',
     remediationSource: 'the three patches the committed end-to-end demo verified',
     metrics: computeStrategicMetrics({ scan, fixAttempts: attempts }),
+    determinism: findingSetAgreement(scan, repeat),
   };
+}
+
+/** How many findings two scans of one tree share, over the union. Keys are the stable id plus severity, file and line. */
+function findingSetAgreement(a, b) {
+  if (!a || !b) return null;
+  const keys = (scan) => new Set((scan.findings || []).map((f) => [f.stableId || f.id, f.severity, f.file, f.line].join('\t')));
+  const x = keys(a); const y = keys(b);
+  let identical = 0;
+  for (const k of x) if (y.has(k)) identical += 1;
+  return { runs: 2, identical, union: new Set([...x, ...y]).size };
+}
+
+// ---- Effectiveness metrics: the inputs the scorecard model does not already carry -------------------------------------------
+
+// The mutation harness exits 1 when a mutant is judged wrong. That is a figure to publish, not a reason to stop the scorecard,
+// so only a run with no parseable summary is fatal.
+function runMutationSummary() {
+  const r = cp.spawnSync(process.execPath, [path.join(REPO, 'bench', 'mutation', 'runner.mjs'), '--json'], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  try {
+    const out = JSON.parse(String(r.stdout || '').trim().split('\n').pop());
+    if (typeof out.correct === 'number' && typeof out.total === 'number') return out;
+  } catch { /* fall through */ }
+  process.stderr.write(`✗ mutation harness produced no summary (exit ${r.status})\n${(r.stderr || '').slice(-2000)}\n`);
+  process.exit(1);
+}
+
+// The display path of each figure. They live here, not in the pure module: nothing under scanner/src may name a benchmark directory.
+const EFFECTIVENESS_SOURCES = Object.freeze({
+  independentRuns: 'bench/independent/runs',
+  haskellPrecision: 'bench/haskell-precision/baseline.json',
+  realcodePrecision: 'bench/realcode-precision/baseline.json',
+  mutation: 'bench/mutation/runner.mjs --json',
+  corpus: 'bench/cve-replay/runner.mjs --json',
+  layerRecall: 'bench/layer-recall/runner.mjs --json',
+  calibration: 'bench/calibration-holdout/labels.jsonl',
+  fixCorrectness: 'bench/fix-correctness/RESULT.json',
+  fixVerification: 'bench/fix-verification/baseline.json',
+  selfScan: 'bench/self-scan/measure.mjs --json',
+  ttff: 'bench/ttff/BASELINE.json',
+  memory: 'bench/memory/BASELINE.json',
+});
+
+/** The committed baselines the effectiveness metrics read. `read(rel)` returns parsed JSON or null: the working tree, or a release tag. */
+function effectivenessBaselines(read) {
+  return {
+    sources: EFFECTIVENESS_SOURCES,
+    realcodePrecision: read('bench/realcode-precision/baseline.json'),
+    haskellPrecision: read('bench/haskell-precision/baseline.json'),
+    fixVerification: read('bench/fix-verification/baseline.json'),
+    fixCorrectness: read('bench/fix-correctness/RESULT.json'),
+    ttff: read('bench/ttff/BASELINE.json'),
+    memory: read('bench/memory/BASELINE.json'),
+  };
+}
+
+function calibrationInput() {
+  let samples = null;
+  try { samples = loadLabeledJsonl(path.join(REPO, 'bench', 'calibration-holdout', 'labels.jsonl')); } catch { /* no held-out set */ }
+  if (!Array.isArray(samples) || !samples.length) {
+    const waiver = readJsonIfPresent('.calibration-waiver.json');
+    return { calibration: null, calibrationReason: `no held-out labelled set exists at bench/calibration-holdout/labels.jsonl, so the confidence the engine reports is unverified${waiver && waiver.reviewBy ? ` (waiver review date ${waiver.reviewBy})` : ''}` };
+  }
+  const r = evaluateHeldOut(samples);
+  return r && r.ok ? { calibration: { ece: r.ece, brier: r.brier, samples: r.n } } : { calibration: null, calibrationReason: `the held-out set could not be evaluated: ${(r && r.reason) || 'unknown'}` };
+}
+
+/**
+ * The previous RELEASE's metrics: the scorecard committed at the newest version tag reachable from HEAD that is not this version.
+ * A tag, not the file on disk, so a scorecard regenerated mid-branch cannot become its own baseline. A scorecard that predates the
+ * effectiveness section is rebuilt from its own model and that tag's baselines (the components measured live stay unmeasured there).
+ */
+function previousEffectiveness(version) {
+  const tags = (git(['tag', '--merged', 'HEAD', '--sort=-v:refname', '--list', 'v*']) || '').split('\n').filter(Boolean);
+  const tag = tags.find((t) => t !== `v${version}`);
+  if (!tag) return { previous: null, previousNote: 'no earlier release tag is reachable from this commit' };
+  const readAt = (rel) => { const raw = git(['show', `${tag}:${rel}`]); try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
+  const prior = readAt('docs/scorecard.json');
+  if (!prior) return { previous: null, previousNote: `the scorecard committed at ${tag} could not be read` };
+  const engine = (prior.provenance && prior.provenance.engineVersion) || tag.slice(1);
+  const metrics = prior.effectiveness && prior.effectiveness.schema === EFFECTIVENESS_SCHEMA
+    ? prior.effectiveness.metrics
+    : buildMetrics({ model: prior, extras: effectivenessBaselines(readAt) });
+  return { previous: { ...snapshotMetrics(engine, metrics), tag }, previousNote: null };
 }
 
 function runJson(scriptRelPath, args, label) {
@@ -229,6 +320,13 @@ function countPartiallyEvidenced(dir) {
 }
 
   const latestIndependent = readLatestIndependentRun(pkg.version);
+  process.stderr.write('· running the mutation harness and the reference scan…\n');
+  const strategicMetrics = await strategicMetricsFor();
+  const effectiveness = {
+    extras: { ...effectivenessBaselines(readJsonIfPresent), ...calibrationInput(), mutation: runMutationSummary(), determinism: strategicMetrics.determinism },
+    ...previousEffectiveness(pkg.version),
+  };
+  delete strategicMetrics.determinism;
   const model = buildScorecard({
     provenance: {
       engineVersion: pkg.version,
@@ -290,7 +388,8 @@ function countPartiallyEvidenced(dir) {
     // reader would assume.
     limits: computeLimits(),
     complianceMappingCoverage: complianceMappingCoverage(),
-    strategicMetrics: await strategicMetricsFor(),
+    strategicMetrics,
+    effectiveness,
   });
 
   const md = renderScorecardMarkdown(model);

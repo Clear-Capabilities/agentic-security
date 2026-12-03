@@ -29,6 +29,8 @@
 
 // The single line of the rendered document that is permitted to vary between
 // two runs on an unchanged tree. Tests and the regeneration check key on it.
+import { buildEffectiveness, renderEffectivenessSection } from './effectiveness-metrics.js';
+
 export const TIMESTAMP_MARKER = 'Generated (UTC)';
 
 /**
@@ -245,7 +247,7 @@ export function buildScorecard(inputs) {
   }
   const committed = inputs.committed || {};
   const proof = committed.proofCorpus || null;
-  return {
+  const model = {
     schema: 'agentic-security/accuracy-scorecard@1',
     provenance: { ...inputs.provenance },
     methodology: {
@@ -406,7 +408,11 @@ export function buildScorecard(inputs) {
     evaluationGates: summarizeEvaluationGates(inputs.evaluation),
     // QA-008.AC01: what this scorecard measured, stated once. `clean` is what lets the commit and bundle identify the measured tree.
     measurement: summarizeMeasurement(inputs.provenance, committed.independent, committed.independentRun, committed.realcodeVerdict || null, committed.approvedIndependentBaseline || null),
-  };
+    };
+  // The ten effectiveness metrics (posture/effectiveness-metrics.js), built FROM the model above plus the committed baselines and the
+  // previous release's snapshot the driver supplies. Absent when the caller supplies nothing, so a model built without it reads as such.
+  if (inputs.effectiveness) model.effectiveness = buildEffectiveness({ model, ...inputs.effectiveness });
+  return model;
 }
 
 // PRD Success Metrics: "Provenance coverage >=95% complete or uncommitted
@@ -475,6 +481,7 @@ export function renderScorecardMarkdown(m) {
   if (p.scope) L.push(`| Scope | ${p.scope} |`);
   L.push(`| ${TIMESTAMP_MARKER} | ${p.generatedAt || 'unknown'} |`);
   L.push('');
+  if (m.effectiveness) L.push(...renderEffectivenessSection(m.effectiveness));
   L.push('## What these numbers are, and what they are not');
   L.push('');
   L.push('The population is a curated corpus of known-vulnerable code fixtures');
