@@ -9,6 +9,20 @@
 > make the history less accurate, not more.
 
 
+## 0.224.0 - Ten effectiveness metrics, compared release over release
+
+The scorecard now opens with one table of ten metrics that say whether the tool got better as a whole, and a release check refuses a release where one of them got worse without a recorded reason.
+
+- **The ten.** Real-code recall, real-code precision, verdict-flip correctness, regression integrity and corpus breadth, deep-tier taint recall, confidence calibration, verified fix rate, evidence rate, finding resolution rate, cost and repeatability. Each has a leading figure and its components, every one with its source. Definitions and rules: `docs/METRICS.md`. The module is `scanner/src/posture/effectiveness-metrics.js` (pure); `scripts/scorecard.mjs` gathers the inputs.
+- **A figure belongs to the engine that produced it.** A component measured more than one minor version behind is printed as unmeasured for this engine, with the old figure beside it, and is never compared. A metric with no data is unmeasured with its reason; a zero denominator is not 0%.
+- **Compared with the previous release.** The previous figures come from the scorecard committed at the newest earlier release tag, so a scorecard regenerated mid-branch cannot become its own baseline. The section lists regressions, measurements lost, improvements, and improvements whose guard metric has no figure for this engine.
+- **New release check `effectiveness-regression`** (fast; the tenth publish blocker `ship` runs after the merge). It recomputes the comparison from `docs/scorecard.json` and fails on a regression or a lost measurement unless this section of the changelog carries `effectiveness-regression(<metric-id>): <reason>`. An unknown metric id in such a line fails too.
+- **What the first table shows, on a trial measurement of the 0.223.0 tree:** verdict-flip 503/503, corpus 229/229 detected and 229/229 silent over 229 entries (target 500), deep-tier taint 19/19, verified fixes 2/3 and corroborated findings 2/10 on the reference project, Haskell real-project precision 32/38, Python 2/23, TypeScript 0/29, repeat scan 9/9 identical. The committed scorecard of this release carries the clean measurement.
+- **What it shows as missing.** Real-code recall and precision are unmeasured for this engine (the last run of the independent population is on 0.195.32), real-code fix synthesis likewise (0.208.0), calibration has no held-out set, and finding resolution has no instrument. These stay in the table on every release until they are measured.
+- **Reported, not gated.** The share of findings with a resolved introducing commit runs under a time budget and moved 343, 334, 316 over three measurements of nearly the same findings, so it is listed when it moves and does not decide a release.
+- **Also.** `bench/mutation/runner.mjs --json` prints a summary (exit code unchanged). The scorecard's reference project is scanned twice to count identical findings. The calibration waiver, which expired on 2026-11-30 and failed the release gate on `main`, is renewed by the maintainer to 2027-02-01 with the reason unchanged.
+- **Gates before the bump.** The new suite 20 of 20; release-check, ship and scorecard suites 226 of 226; self-scan no drift; mutation 503/503; doc drift clean. The full suite runs in the pull request's blocking checks.
+
 ## 0.223.0 - Contract-driven verification: service contracts, evidence-grounded hunting, stability and verifier strength
 
 **Measured, 0.222.0:** the release timings were not recorded (the worktree holding that ship's state was removed before this entry was written).

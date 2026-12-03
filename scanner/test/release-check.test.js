@@ -369,7 +369,8 @@ test('release-gate — full run plans all thirty-nine checks in order', () => {
   // record; a warning until the milestone is declared in docs/ga-program/ledger.json, then an error per unmet reason).
   // The GA gap closure added scorecard-identity (fast: the committed scorecard must name the clean tree being released).
   // 0.220.0 added realcode-precision-gate (slow: the Haskell precision gate's sibling over the pinned Python and TypeScript projects).
-  assert.equal(ids.length, 39);
+  // 0.224.0 added effectiveness-regression (fast: the ten effectiveness metrics compared with the previous release's scorecard).
+  assert.equal(ids.length, 40);
   assert.deepEqual(ids, CHECKS.map(c => c.id));
 });
 
@@ -396,7 +397,7 @@ test('release-gate — --fast skips only the slow gates, keeping every fast chec
   const slowIds = CHECKS.filter(c => c.slow).map(c => c.id);
   assert.equal(slowIds.length, 20);
   assert.deepEqual(ids, CHECKS.filter(c => !c.slow).map(c => c.id));
-  assert.equal(ids.length, 19);
+  assert.equal(ids.length, 20);
   for (const s of slowIds) assert.ok(!ids.includes(s), `--fast must skip ${s}`);
   // The four cheap correctness gates, the two new fast checks,
   // package-contents, both provenance gates, the doc-link gate, the two
@@ -407,7 +408,7 @@ test('release-gate — --fast skips only the slow gates, keeping every fast chec
   // --fast: they are what make a fast run still meaningful.
   for (const keep of [
     'working-tree-clean', 'version-consistency', 'changelog-entry',
-    'bundle-integrity', 'scorecard-freshness', 'scorecard-identity', 'attestation-self-check',
+    'bundle-integrity', 'scorecard-freshness', 'scorecard-identity', 'effectiveness-regression', 'attestation-self-check',
     'nist-catalog-freshness', 'nist-800-171-labels', 'package-contents',
     'head-pushed', 'remote-ci-green', 'doc-links', 'calibration-holdout',
     'independent-population-gate', 'ga-milestone-gate',

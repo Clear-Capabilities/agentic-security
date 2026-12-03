@@ -76,6 +76,7 @@ import {
   evaluateCachedVerdict, renderProvenance, cachingDisabled,
 } from './gate-verdict-cache.mjs';
 import { runCalibrationHoldoutCheck } from './calibration-holdout-check.mjs';
+import { evaluateEffectivenessGate } from '../scanner/src/posture/effectiveness-metrics.js';
 import { runIndependentPopulationGate } from './independent-population-gate.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -90,7 +91,7 @@ const FORGE_CLI = 'gh';
 
 // ---------------------------------------------------------------------------
 // Check registry. Order is the printed order and the execution order; `slow`
-// marks the slow gates `--fast` skips (the suites and benches; 20 of 37 at 0.195.21). `remedy` is what a human should do.
+// marks the slow gates `--fast` skips (the suites and benches; 20 of 40 at 0.224.0). `remedy` is what a human should do.
 // ---------------------------------------------------------------------------
 
 export const CHECKS = [
@@ -146,6 +147,15 @@ export const CHECKS = [
     title: 'Committed scorecard was measured on a clean tree that is the tree being released',
     slow: false,
     remedy: 'Commit everything, then run `npm run scorecard:finalize` in scanner/ (it refuses a dirty tree, measures, and commits the scorecard on its own).',
+  },
+  {
+    // The ten effectiveness metrics, compared with the previous release's scorecard. A metric that got worse, or a measurement that
+    // existed last release and is gone, fails unless this version's changelog section says why. Fast: it reads two committed files.
+    id: 'effectiveness-regression',
+    title: 'No effectiveness metric regressed since the previous release without a recorded reason',
+    slow: false,
+    remedy: 'Fix the regression, or add a line `effectiveness-regression(<metric-id>): <reason>` to this version\'s CHANGELOG.md section. ' +
+      'If the section is missing from docs/scorecard.json, run `npm run scorecard:finalize` in scanner/.',
   },
   {
     // R4 correctness follow-up: computeRunAttestation is genuinely wired
@@ -971,6 +981,9 @@ export function evaluateAttestationSelfCheck() {
 // above; none of it makes a pass/fail decision of its own.
 // ---------------------------------------------------------------------------
 
+/** The authored changelog at the repository root, or null. One reader for the checks that need its text. */
+function rootChangelogText() { return readTextOrNull(path.join(REPO, 'CHANGELOG.md')); }
+
 function readTextOrNull(absPath) {
   // Single read inside try/catch rather than existsSync-then-read: the
   // check-then-use form is a TOCTOU pattern this project's own engine flags.
@@ -1237,7 +1250,7 @@ export function main(argv, { overrides = {}, out = process.stderr } = {}) {
     if (!version) return result(['Cannot check the completion declaration: no version could be determined.']);
     let status = null;
     try { status = JSON.parse(readTextOrNull(path.join(REPO, 'docs', 'completion-status.json')) || 'null'); } catch { return result(['docs/completion-status.json is not valid JSON']); }
-    return evaluateCompletionDeclared({ version, status, changelogText: readTextOrNull(path.join(REPO, 'CHANGELOG.md')), readmeText: readTextOrNull(path.join(REPO, 'README.md')) });
+    return evaluateCompletionDeclared({ version, status, changelogText: rootChangelogText(), readmeText: readTextOrNull(path.join(REPO, 'README.md')) });
   });
 
   evaluate('doc-links', () => {
@@ -1256,6 +1269,15 @@ export function main(argv, { overrides = {}, out = process.stderr } = {}) {
     if (!version) return result(['Cannot check the scorecard identity: no version could be determined.']);
     const scorecard = scorecardFacts(version).scorecardJson;
     return evaluateScorecardIdentityCheck({ scorecard, version, changedSince: changedSinceCommit(REPO, scorecard?.provenance?.commit) });
+  });
+
+  evaluate('effectiveness-regression', () => {
+    if (!version) return result(['Cannot compare effectiveness metrics: no version could be determined.']);
+    const r = evaluateEffectivenessGate({
+      scorecard: scorecardFacts(version).scorecardJson, version,
+      changelogSection: changelogSection(rootChangelogText() || '', version) || '',
+    });
+    return result(r.errors, r.warnings);
   });
 
   evaluate('attestation-self-check', () => evaluateAttestationSelfCheck());
