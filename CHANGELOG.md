@@ -9,6 +9,21 @@
 > make the history less accurate, not more.
 
 
+## 0.225.0 - Real-code precision: protections one call away, file sinks that are not, and a prototype-key fix
+
+Work on what the scan reports on real projects, from the false positives of the Python and TypeScript real-code development sets (`bench/dag/dev-realcode`, tuning halves only), plus one new deterministic fix.
+
+- **Protections one call away from the sink** (`scanner/src/sast/helper-guards.js`, wired into `dropGuardedFindings`, each drop ledgered under its own kind). The window guards read the lines around a sink; these follow the call on the sink line to the project's own definition. A helper is trusted only when every definition of that name in the scanned tree has the protecting shape.
+  - `redirect-origin-pinned-by-helper` (CWE-601, JS/TS): the redirect target is a project URL builder whose every return fixes the origin, by a literal prefix or by `new URL(path, base)` whose arguments read no parameter.
+  - `sandboxed-template-environment` (template injection, Python): `from_string` on a Jinja sandboxed environment or a project subclass of one, bound locally, at module level, or imported from the module that builds it.
+  - `deserialized-authenticated-plaintext` (CWE-502, Python): the bytes unpickled are the plaintext of an authenticated decryption (Fernet, an AEAD). A cipher of unknown mode proves nothing.
+  - `path-confined-by-helper` (CWE-22, Python): the opened path was returned by a function that resolves it, tests a path relation and refuses; one level of delegation is followed.
+- **File-system sinks that are not.** `readFile`, `writeFile` and the other JS write sinks no longer match a method of the same name that takes an options record, or a call on a file handle (a local bound to the result of `open`), whose `writeFile` takes the content and no path.
+- **Measured on the real-code sets** (16 pinned projects, both engines scanned on the same trees in this session; the labelled sites are a sample). Python: labelled sites still flagged 23 to 19 (tuning 10 to 8, verification 13 to 11), both true positives kept, population 968 to 964 non-info findings. TypeScript: 29 to 22 (tuning 12 to 7, verification 17 to 15), population 1670 to 1661. No site added in either set (one multi-sink summary changed its count and therefore its title). Precision on the labelled sample is now 2 of 19 for Python and 0 of 22 for TypeScript: better, and still poor. The verification halves were not read while the fixes were designed; they are read by the same labeller, so they are not blind to the classes fixed.
+- **What it did not fix, by design of the rule.** Two path findings in one project whose confinement happens in the caller and is passed down as a parameter, or is returned through a nested closure; three markup findings whose content comes from operator-installed plugins or administrator configuration; a request to a URL from an operator-configured upstream. These need facts the code does not state, or an interprocedural summary this release does not add.
+- **New deterministic fix `prototype-key-guard`** (CWE-1321, JS/TS): when the finding names a block-bodied `for (const k in o) {` or `for (const k of Object.keys(o)) {` header, one guard statement is inserted at the top of the body that skips `__proto__`, `constructor` and `prototype`. The structural detector reads the result as fixed. A callback, a split path, a single-statement loop or a for..of over anything else is `needs-review`, never a patch. Required obligations: `rescan-original-absent`, `project-tests`.
+- **Gates before the bump.** New suites: helper guards 8 of 8, deterministic fix 12 of 12. Taint suite 1,751 pass, 0 fail; detector suite 1,225 of 1,225; mutation 503/503; self-scan no drift (four regular expressions in the new module were first reported by the gate as backtracking risks and were rewritten without nested repetition, not re-baselined); real-code precision baseline re-recorded from the scans above.
+
 ## 0.224.0 - Ten effectiveness metrics, compared release over release
 
 The scorecard now opens with one table of ten metrics that say whether the tool got better as a whole, and a release check refuses a release where one of them got worse without a recorded reason.

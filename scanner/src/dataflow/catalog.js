@@ -113,10 +113,12 @@ export const CATALOG = [
   // File system sinks.
   // `operatorOriginNotReported` on the file sinks and on RegExp: a build or command-line script reading the file named on its own command
   // line, or a pattern built from a file the program chose, is the operator's own input (the rule `open` and `os.system` already follow).
-  { kind: 'sink', id: 'js-fs-readFile',  language: 'js', framework: 'node', match: { type: 'call', callee: 'readFile', operatorOriginNotReported: true }, argIndex: 0,
+  // `argNotObject`: a path is a string, a Buffer or a URL, so a method of the same name that takes an options record is another API.
+  // `receiverNotBoundTo`: a file handle's `writeFile(data)` and `readFile(options)` take no path at all.
+  { kind: 'sink', id: 'js-fs-readFile',  language: 'js', framework: 'node', match: { type: 'call', callee: 'readFile', operatorOriginNotReported: true, argNotObject: true, receiverNotBoundTo: ['open'] }, argIndex: 0,
     vuln: { name: 'Path Traversal (fs.readFile)', severity: 'high', cwe: 'CWE-22',
             remediation: 'Canonicalize the path and assert it stays within an allow-listed base directory before reading.' } },
-  { kind: 'sink', id: 'js-fs-writeFile', language: 'js', framework: 'node', match: { type: 'call', callee: 'writeFile', operatorOriginNotReported: true }, argIndex: 0,
+  { kind: 'sink', id: 'js-fs-writeFile', language: 'js', framework: 'node', match: { type: 'call', callee: 'writeFile', operatorOriginNotReported: true, argNotObject: true, receiverNotBoundTo: ['open'] }, argIndex: 0,
     vuln: { name: 'Arbitrary File Write (fs.writeFile)', severity: 'critical', cwe: 'CWE-73',
             remediation: 'Never write to a path derived from untrusted input. Generate filenames server-side from content hashes.' } },
   // Redirects.

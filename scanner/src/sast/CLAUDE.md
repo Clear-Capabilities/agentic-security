@@ -71,3 +71,20 @@ constant strings (`const TABLE = 'users'`) or numbers: nothing in such a query c
 `js-fw-sqli` finding at a call the deep taint walk matched as a SQL sink and found clean (`cleanSinkSites` from `dataflow/engine.js`):
 the pattern layer is the fallback for sites the taint layer cannot see, not a second opinion at sites it has judged. Both were the
 mutation gate's `known-gap` cases, now promoted to adversarial cases that must stay silent.
+
+## 0.225.0: protections one call away from the sink (`helper-guards.js`)
+
+`engine.js` `dropGuardedFindings` reads the lines around a sink. `helper-guards.js` follows the call on the sink line to the project's own
+definition and reads that, for four questions. Each drop is ledgered under its own kind. A helper is trusted only when EVERY definition of
+that name in the scanned tree has the protecting shape; test files are not indexed.
+
+| Kind | Class | What it reads |
+| --- | --- | --- |
+| `path-confined-by-helper` | CWE-22, Python | the opened path is a local assigned from a function that resolves the path (`realpath`, `abspath`, `.resolve()`), tests a path relation (`relative_to`, `is_relative_to`, `commonpath`), refuses (`raise`, `abort`) and returns; one level of delegation (`v = confine(..)` then `return v`) is followed |
+| `sandboxed-template-environment` | CWE-94 and CWE-1336 template findings, Python | the receiver of `from_string` is a Jinja sandboxed environment or a project subclass of one, bound in the function, at module level, or imported from the module that builds it |
+| `deserialized-authenticated-plaintext` | CWE-502, Python | the bytes unpickled are a local assigned from `.decrypt(` on a receiver named for an authenticated cipher (Fernet, an AEAD), or on a local bound to one; a cipher of unknown mode proves nothing |
+| `redirect-origin-pinned-by-helper` | CWE-601, JS/TS | the redirect target is `helper(..)` and every return of every definition of `helper` is a literal-prefixed URL that fixes the origin (`redirect-target.js`), or a `new URL(path, base)` whose arguments read no parameter and whose origin parts are never assigned |
+
+Known limits: a path confined in the CALLER and passed down as a parameter is not followed; a helper that returns through a nested
+closure is not read; the Python definitions are read as text by indentation. Measured on the real-code development sets
+(`bench/dag/dev-realcode`), see the changelog entry. Tests: `test/helper-guards.test.js`.

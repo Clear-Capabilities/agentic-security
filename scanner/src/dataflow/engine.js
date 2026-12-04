@@ -1728,7 +1728,14 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         }
         // `argNotObject`: a sink dangerous only for a string argument (`where("id = " + x)`); a record argument (`where(id: x)`) is the
         // parameterised form and is not reported.
-        if (e.argNotObject && taintedArgExpr && taintedArgExpr.kind === 'object') continue;
+        if ((e.argNotObject || (e.match && e.match.argNotObject)) && taintedArgExpr && taintedArgExpr.kind === 'object') continue;
+        // `match.receiverNotBoundTo`: the receiver is a variable the function bound to the result of one of these calls
+        // (`handle = await fs.open(p)`; `handle.writeFile(data)` takes the CONTENT, the path was fixed when the handle was opened).
+        if (e.match && Array.isArray(e.match.receiverNotBoundTo) && callContext && callContext._builderVars) {
+          const root = typeof calleeExpr === 'string' ? (calleeExpr.includes('.') ? calleeExpr.slice(0, calleeExpr.indexOf('.')) : null)
+            : (calleeExpr && calleeExpr.kind === 'member' && calleeExpr.object && calleeExpr.object.kind === 'ident' ? calleeExpr.object.name : null);
+          if (root && e.match.receiverNotBoundTo.includes(callContext._builderVars.get(root))) continue;
+        }
         // `skipSkeleton`: a sink that takes a FRAGMENT (a TypeORM condition, a `$where` expression) never shows the statement
         // keywords the skeleton check looks for, and the receiver scoping of such an entry is what makes it a sink.
         if (e.vuln && taintedArgExpr && !e.hs && !e.skipSkeleton && !literalSkeletonMatchesFamily(taintedArgExpr, e.vuln.cwe)) continue;
@@ -1947,7 +1954,7 @@ function _chainSinkFindings(expr, state, callContext, line) {
 // The statement-builder names every argNotCallee sink lists, gathered once from the catalog.
 let _builderNames = null;
 function _isBuilderCall(expr) {
-  if (!_builderNames) { _builderNames = new Set(); for (const e of _CATALOG_ENTRIES) if (e && Array.isArray(e.argNotCallee)) for (const n of e.argNotCallee) _builderNames.add(n); }
+  if (!_builderNames) { _builderNames = new Set(); for (const e of _CATALOG_ENTRIES) { if (e && Array.isArray(e.argNotCallee)) for (const n of e.argNotCallee) _builderNames.add(n); if (e && e.match && Array.isArray(e.match.receiverNotBoundTo)) for (const n of e.match.receiverNotBoundTo) _builderNames.add(n); } }
   if (!_builderNames.size) return null;
   let x = expr;
   for (let d = 0; x && x.kind === 'call' && d < 8; d++) {

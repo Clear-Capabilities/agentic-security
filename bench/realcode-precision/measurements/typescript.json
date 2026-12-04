@@ -118,8 +118,8 @@
   "19": {
    "label": "FP",
    "half": "tuning",
-   "reported": true,
-   "severity": "medium"
+   "reported": false,
+   "severity": null
   },
   "20": {
    "label": "FP",
@@ -142,8 +142,8 @@
   "23": {
    "label": "FP",
    "half": "tuning",
-   "reported": true,
-   "severity": "low"
+   "reported": false,
+   "severity": null
   },
   "24": {
    "label": "FP",
@@ -154,8 +154,8 @@
   "25": {
    "label": "FP",
    "half": "tuning",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "26": {
    "label": "FP",
@@ -166,26 +166,26 @@
   "27": {
    "label": "FP",
    "half": "tuning",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "28": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "29": {
    "label": "FP",
    "half": "tuning",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "30": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "31": {
    "label": "FP",
