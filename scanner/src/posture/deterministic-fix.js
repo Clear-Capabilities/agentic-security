@@ -236,6 +236,7 @@ const OBLIGATIONS = {
   'password-storage': ['password-legacy-login-preserved', 'password-new-format-written', 'password-wrong-rejected', 'rescan-original-absent'],
   'non-password-integrity': ['rescan-original-absent', 'project-tests'],
   tls: ['tls-trusted-endpoint-accepted', 'tls-untrusted-endpoint-rejected', 'rescan-original-absent'],
+  'prototype-key-guard': ['rescan-original-absent', 'project-tests'],
 };
 
 /**
@@ -281,6 +282,28 @@ export function planDeterministicFix(finding, fileContent) {
     const near = lines.slice(Math.max(0, h.line - 6), h.line + 5).join('\n');
     const declaresCa = /\bca\s*:|\bcafile\b|\bcapath\b|NODE_EXTRA_CA_CERTS|REQUESTS_CA_BUNDLE|SSL_CERT_FILE/.test(near);
     return { disposition: 'proposed', ruleId: 'tls-verify-on', purpose: 'transport-authentication', patch: { [finding.file]: fileContent.slice(0, h.index) + on + fileContent.slice(h.index + h.text.length) }, scope: { line: h.line, otherOccurrencesLeftAlone: hits.length - 1 }, requiredObligations: OBLIGATIONS.tls, compatibility: declaresCa ? 'the declared CA next to the setting is preserved' : 'no private CA is declared next to the setting: an endpoint that relied on an unverified private certificate needs its CA declared (ca / verify=<bundle>), or the handshake obligation fails' };
+  }
+  // Prototype pollution where the key enters through a loop (CWE-1321): refuse the three keys that reach the prototype, at the top of
+  // the loop body. Decidable only when the finding names a block-bodied `for (const k in o) {` or `for (const k of Object.keys(o)) {`
+  // header: the guard is one statement, it changes nothing for any other key, and it is the form the structural detector reads as fixed.
+  const protoKey = /CWE-1321\b/.test(cwe) || /prototype.?pollution/i.test(fam);
+  if (protoKey) {
+    if (langOf(finding.file) !== 'js') return { disposition: 'not-applicable', ruleId: 'prototype-key-guard', reason: 'no prototype-key transformation for this file type' };
+    if (!Number.isInteger(finding.line)) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the line where the key enters'] };
+    const lines = fileContent.split('\n');
+    const head = lines[finding.line - 1] || '';
+    const m = /^([ \t]*)for\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+(in|of)\s+(.+)\)\s*\{\s*$/.exec(head);
+    if (!m) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the key does not enter through a block-bodied for..in or for..of header on the reported line (a callback, a split path or a single-statement loop needs a reviewed edit)'] };
+    if (m[3] === 'of' && !/^\s*(?:Object\s*\.\s*(?:keys|getOwnPropertyNames)|Reflect\s*\.\s*ownKeys)\s*\(/.test(m[4])) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['whether the for..of variable is a property key (the iterable is not Object.keys, Object.getOwnPropertyNames or Reflect.ownKeys)'] };
+    const key = m[2];
+    const next = lines.slice(finding.line, finding.line + 4).join('\n');
+    if (/__proto__/.test(next)) return { disposition: 'not-applicable', ruleId: 'prototype-key-guard', reason: 'the loop body already tests the key' };
+    const body = lines.slice(finding.line).find((l) => l.trim() !== '') || '';
+    const bodyIndent = /^[ \t]*/.exec(body)[0];
+    const indent = bodyIndent.length > m[1].length ? bodyIndent : m[1] + '  ';
+    const guard = indent + "if (" + key + " === '__proto__' || " + key + " === 'constructor' || " + key + " === 'prototype') continue;";
+    const patched = [...lines.slice(0, finding.line), guard, ...lines.slice(finding.line)].join('\n');
+    return { disposition: 'proposed', ruleId: 'prototype-key-guard', purpose: 'object-key-validation', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: OBLIGATIONS['prototype-key-guard'], notes: ['keys named __proto__, constructor and prototype are skipped; every other key is handled as before'] };
   }
   return { disposition: 'not-applicable', ruleId: null };
 }

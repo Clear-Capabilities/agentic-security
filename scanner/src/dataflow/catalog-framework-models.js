@@ -111,7 +111,7 @@ const JS = [
     v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
   ...sinks('js-fs-recv', 'js', 'node', ['readdir', 'unlink', 'rm', 'rmdir', 'opendir'], { receiver: '^(?:fs|fsp|fsPromises|promises|fse)$' }, 0,
     v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
-  ...sinks('js-fs-write', 'js', 'node', ['writeFileSync', 'appendFile', 'appendFileSync', 'createWriteStream'], { operatorOriginNotReported: true }, 0,
+  ...sinks('js-fs-write', 'js', 'node', ['writeFileSync', 'appendFile', 'appendFileSync', 'createWriteStream'], { operatorOriginNotReported: true, argNotObject: true, receiverNotBoundTo: ['open'] }, 0,
     v('Arbitrary File Write (fs.%m)', 'CWE-73', 'critical', PATH_REMEDIATION)),
   // Express res.sendFile / res.download. With a `root` option the send module
   // confines the path to that root, so that form is not modelled as a sink.

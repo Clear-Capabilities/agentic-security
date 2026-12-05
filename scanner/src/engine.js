@@ -259,6 +259,7 @@ import { createStringMemo } from './util/string-memo.js';
 import { collectIrStats, irStatsTarget, writeIrStats } from './ir/ir-stats.js';
 import { runDeepAnalysis } from './dataflow/index.js';
 import { dropBrowserModuleServerFindings } from './dataflow/browser-module.js';
+import { pathConfinedByHelper, redirectViaPinnedHelper, deserialInputAuthenticated, templateEnvIsSandboxed } from './sast/helper-guards.js';
 import { buildLineageGraph } from './lineage/index.js';
 import { getRepoState, worktreeDirtyExcluding } from './posture/provenance/git-evidence.js';
 import { buildLineageGraphOwned, resolveLineageDeadlineMs } from './lineage/owned-build.js';
@@ -1790,7 +1791,8 @@ export function dropGuardedFindings(findings, fileContents, onDrop = null) {
     if (f.family === 'weak-path-guard') return true;
     const cwe = f.cwe || '';
     const isXss = cwe === 'CWE-79' && /reflected xss/i.test(f.vuln || '');
-    if (cwe !== 'CWE-918' && cwe !== 'CWE-22' && cwe !== 'CWE-601' && !isXss) return true;
+    const isTemplate = (cwe === 'CWE-94' || cwe === 'CWE-1336') && /template injection|ssti/i.test(f.vuln || '');
+    if (cwe !== 'CWE-918' && cwe !== 'CWE-22' && cwe !== 'CWE-601' && cwe !== 'CWE-502' && !isXss && !isTemplate) return true;
     // Flow-pair findings (REGEX parser) carry the line on sink/source, not at
     // the top level; fall back to those before parsing it out of the id.
     let line = f.line;
@@ -1811,6 +1813,13 @@ export function dropGuardedFindings(findings, fileContents, onDrop = null) {
     if (cwe === 'CWE-22' && sendFileConfinedToRootAt(lines, line) === true) return dropped('send-file-root-confined');
     if (cwe === 'CWE-601' && _hasRedirectGuard(ctx)) return dropped('redirect-target-guard');
     if (cwe === 'CWE-601' && redirectTargetPinsOriginAt(lines, line) === true) return dropped('redirect-origin-pinned');
+    // Protections one call away from the sink (`sast/helper-guards.js`): each follows the call to the project's own definition.
+    const viaHelper = (kind, hit) => { if (!hit) return null; ctx._guardEvidence = hit; return kind; };
+    const helperKind = (cwe === 'CWE-22' && viaHelper('path-confined-by-helper', pathConfinedByHelper(lines, line, f.file, fileContents)))
+      || (cwe === 'CWE-601' && viaHelper('redirect-origin-pinned-by-helper', redirectViaPinnedHelper(lines, line, f.file, fileContents)))
+      || (cwe === 'CWE-502' && viaHelper('deserialized-authenticated-plaintext', deserialInputAuthenticated(lines, line, f.file)))
+      || (isTemplate && viaHelper('sandboxed-template-environment', templateEnvIsSandboxed(lines, line, f.file, fileContents)));
+    if (helperKind) return dropped(helperKind);
     if (isXss && _hasXssOutputEncoding(ctx)) return dropped('xss-output-encoding');
     if (isXss && _hasNonHtmlContentType(ctx)) return dropped('xss-non-html-response');
     return true;

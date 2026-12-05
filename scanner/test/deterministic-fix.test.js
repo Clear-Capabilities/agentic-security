@@ -97,3 +97,29 @@ test('defensive: bad inputs → null, never throws', () => {
   assert.equal(synthesizeDeterministicPatch({ file: 'a.js', cwe: 'CWE-328' }, null), null);
   assert.equal(synthesizeDeterministicPatch({ cwe: 'CWE-328' }, "createHash('md5')"), null); // no file
 });
+
+// 0.225.0: prototype pollution where the key enters through a loop header.
+test('prototype-key-guard: a for..in header gets one guard statement, the structural detector reads the result as fixed, and other shapes are needs-review', async () => {
+  const { planDeterministicFix: plan } = await import('../src/posture/deterministic-fix.js');
+  const { scanPrototypePollutionStructural } = await import('../src/sast/prototype-pollution-structural.js');
+  const src = `export function extend(target, source) {\n  for (const key in source) {\n    const v = source[key];\n    if (v && typeof v === 'object') {\n      target[key] = extend(target[key] || {}, v);\n    } else {\n      target[key] = v;\n    }\n  }\n  return target;\n}\n`;
+  const before = scanPrototypePollutionStructural('extend.js', src);
+  assert.equal(before.length, 1);
+  const p = plan({ file: 'extend.js', line: before[0].line, cwe: 'CWE-1321' }, src);
+  assert.equal(p.disposition, 'proposed');
+  assert.equal(p.ruleId, 'prototype-key-guard');
+  assert.deepEqual(p.requiredObligations, ['rescan-original-absent', 'project-tests']);
+  const out = p.patch['extend.js'];
+  assert.equal(out.split('\n').length, src.split('\n').length + 1, 'exactly one line is added');
+  assert.match(out.split('\n')[2], /^    if \(key === '__proto__' \|\| key === 'constructor' \|\| key === 'prototype'\) continue;$/);
+  assert.equal(scanPrototypePollutionStructural('extend.js', out).length, 0);
+  // Object.keys form
+  const ofKeys = `function merge(a, b) {\n  for (const k of Object.keys(b)) {\n    a[k] = b[k];\n  }\n}\n`;
+  assert.equal(plan({ file: 'm.js', line: 2, cwe: 'CWE-1321' }, ofKeys).disposition, 'proposed');
+  // refusals: a callback, a for..of over something that is not a key list, a single-statement loop, an already guarded body, another language
+  assert.equal(plan({ file: 'x.js', line: 1, cwe: 'CWE-1321' }, 'keys.forEach((k) => { o[k] = v[k]; });\n').disposition, 'needs-review');
+  assert.equal(plan({ file: 'x.js', line: 1, cwe: 'CWE-1321' }, 'for (const k of parts) {\n  o = o[k];\n}\n').disposition, 'needs-review');
+  assert.equal(plan({ file: 'x.js', line: 1, cwe: 'CWE-1321' }, 'for (const k in b) a[k] = b[k];\n').disposition, 'needs-review');
+  assert.equal(plan({ file: 'x.js', line: 1, cwe: 'CWE-1321' }, "for (const k in b) {\n  if (k === '__proto__') continue;\n  a[k] = b[k];\n}\n").disposition, 'not-applicable');
+  assert.equal(plan({ file: 'x.py', line: 1, cwe: 'CWE-1321' }, 'for k in b:\n    a[k] = b[k]\n').disposition, 'not-applicable');
+});

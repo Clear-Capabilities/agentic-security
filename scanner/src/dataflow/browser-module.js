@@ -14,7 +14,21 @@
 const CLIENT_LIB_RE = /^(?:react|react-dom(?:\/.*)?|next\/(?:navigation|link|image|router|dynamic)|vue|svelte(?:\/.*)?|@angular\/(?:core|common)|preact(?:\/.*)?|solid-js|@tanstack\/react-query|swr|@apollo\/client)$/;
 const SERVER_MODULE_RE = /^(?:node:.*|fs|fs\/promises|child_process|net|http|https|http2|os|cluster|dgram|tls|worker_threads|zlib|stream|readline|vm|express|fastify|koa|hono|@hono\/.*|next\/server|next\/headers|@nestjs\/.*|@trpc\/server(?:\/.*)?|@remix-run\/node|@sveltejs\/kit(?:\/.*)?|pg|mysql2?|knex|typeorm|@prisma\/client|mongoose|ioredis|redis|@aws-sdk\/.*|server-only)$/;
 const CLIENT_API_RE = /\b(?:window|document|navigator|localStorage|sessionStorage|useState|useEffect|useLayoutEffect|useMemo|useCallback|useRef|useReducer|useContext|useSearchParams|useRouter|usePathname|useQuery|useMutation|useSWR|defineComponent|onMount|createSignal)\b/;
-const DIRECTIVE_RE = /^(?:\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/))*\s*(['"])use client\1\s*;?/;
+// The `"use client"` directive at the head, after any run of whitespace and comments. Walked by hand: the expression this replaced let a
+// block comment's body run past its own end, so a bundle that opens with hundreds of comments made the match explore every way of
+// pairing a comment start with a later end and the scan never returned (a 347 KB service worker bundle, found on the independent run).
+function hasUseClientDirective(head) {
+  let i = 0;
+  const n = head.length;
+  for (;;) {
+    while (i < n && /\s/.test(head[i])) i++;
+    if (head.startsWith('//', i)) { const e = head.indexOf('\n', i); if (e < 0) return false; i = e + 1; continue; }
+    if (head.startsWith('/*', i)) { const e = head.indexOf('*/', i + 2); if (e < 0) return false; i = e + 2; continue; }
+    break;
+  }
+  const q = head[i];
+  return (q === "'" || q === '"') && head.startsWith('use client' + q, i + 1);
+}
 const IMPORT_RE = /\b(?:import\s*(?:type\s+)?(?:[\w$*{}\s,]+?\s*from\s*)?|require\s*\(\s*|import\s*\(\s*)(['"])([^'"\n]+)\1/g;
 const HEAD_CHARS = 64 * 1024;
 
@@ -27,7 +41,7 @@ export function isBrowserModule(text) {
   const re = new RegExp(IMPORT_RE.source, IMPORT_RE.flags);
   while ((m = re.exec(head))) specs.push(m[2]);
   if (specs.some((s) => SERVER_MODULE_RE.test(s))) return false;
-  if (DIRECTIVE_RE.test(head)) return true;
+  if (hasUseClientDirective(head)) return true;
   return specs.some((s) => CLIENT_LIB_RE.test(s)) && CLIENT_API_RE.test(head);
 }
 

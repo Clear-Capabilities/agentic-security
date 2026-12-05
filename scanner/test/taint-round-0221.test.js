@@ -129,3 +129,16 @@ test('text-layer dominance: a guard head that spans several lines still encloses
   const after = `def done(request):\n    nxt = request.GET.get('next')\n    if nxt and url_has_allowed_host_and_scheme(\n        nxt,\n        allowed_hosts={request.get_host()},\n    ):\n        log(nxt)\n    return redirect(nxt)\n`.split('\n');
   assert.equal(guardDominatesSink({ lines: after, guardIdx: 2, sinkIdx: 7, file: 'v.py' }).dominates, false, 'a body that does not exit protects nothing after the block');
 });
+
+test('browser module: a bundle that opens with hundreds of comments is decided at once, and the directive is still read after comments', () => {
+  // 0.225.0. The directive match used to let one block comment run on into the next, so this text never finished matching.
+  const banner = '/******/ (function() { // bootstrap\n' + '/***/ "./a.js":\n/*! a */\n/***/ (function(m) {\n/* harmony import */ var a = m(1);\n/***/ }),\n'.repeat(400);
+  const t0 = Date.now();
+  assert.equal(isBrowserModule(banner), false);
+  assert.ok(Date.now() - t0 < 1000, `took ${Date.now() - t0} ms`);
+  assert.equal(isBrowserModule('/* licence */\n// note\n  /* another */ "use client";\nexport const a = 1;\n'), true);
+  assert.equal(isBrowserModule("'use client'\nexport const a = 1;\n"), true);
+  assert.equal(isBrowserModule('/* "use client" */\nexport const a = 1;\n'), false, 'a directive inside a comment is not a directive');
+  assert.equal(isBrowserModule('const a = 1;\n"use client";\n'), false, 'a directive after code is not a directive');
+  assert.equal(isBrowserModule('/* never closed "use client"'), false);
+});

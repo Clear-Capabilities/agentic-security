@@ -388,3 +388,11 @@ weakness) grouped into these mechanisms. Each is generic, each has a refusing tw
   describe a server that is not there and are dropped as ledgered suppressions (`browser-module:<file>`); a cross-file finding is dropped
   when either end is such a module. XSS and redirects stay. A React server component imports `react` too and is not a browser module.
   `AGENTIC_SECURITY_NO_BROWSER_MODULE_SCOPE=1` turns the scope off.
+
+## 0.225.0: file-system sinks that are not
+
+`js-fs-readFile`, `js-fs-writeFile` and the `js-fs-write-*` entries carry two more match predicates. `argNotObject` (now read from `match`
+as well as from the entry): a path is a string, a Buffer or a URL, so a method of the same name taking an options record
+(`storage.writeFile({ resourcePath, sourceFile })`) is another API. `receiverNotBoundTo: ['open']`: the receiver is a local the function
+bound to the result of `open(..)`, a file handle, whose `writeFile(data)` takes the content and no path. The binding is tracked in
+`callContext._builderVars`, the same map the statement-builder check (`argNotCallee`) uses. Tests: `test/helper-guards.test.js`.
