@@ -28,6 +28,20 @@ Work on what the scan reports on real projects, from the false positives of the 
 
 Re-running the independent population on 0.224.0 lost one chunk of twenty entries: a Ruby project with a 347 KB bundled service worker never finished scanning. The check that decides whether a JavaScript file runs in the browser looked for a `"use client"` directive after any leading comments, and its expression let one block comment run on into the next, so a file that opens with hundreds of comments made it try every pairing. The directive is now found by a plain walk over whitespace and comments. The old code does not return on that file within 20 seconds; the new code returns in under a millisecond, and the whole project scans to completion. The same forms are read as before (a directive after comments, either quote), and a directive inside a comment or after code is still not one.
 
+### Measured on code the engine was not built on
+
+The independent population (283 advisories from third-party projects, development and validation splits, the same entries as the 0.195.32 run) was re-run on this release's engine at commit `e31efb7f`, run `52f99f514b77`. 279 entries scored, 4 timed out at the ten minute limit (large trees, the same class as in earlier runs), none unaccounted.
+
+- Found at the advisory's own location: 74 of 279 (0.195.32: 7 of 279).
+- Reported sites that are the advisory's: 74 of 79.
+- F1 0.413, 95% interval 0.338 to 0.484 (resampling whole repositories).
+
+A first run on 0.224.0 lost a chunk to the hang described above and is not quoted. On the 258 entries both runs scored, this release's precision changes removed no true positive.
+
+Real-code fix synthesis (`bench/fix-correctness`, the maintainers' own fix as ground truth): a patch is produced for 1 of 100 localized true positives, at the maintainers' location, with a different approach. The earlier figure was 0 of 11 on 0.208.0. The denominator grew because the engine now finds far more of these; the fixer still answers almost none of them, and that is the weakest measured part of the product.
+
+`z3-solver` moved to 5.5.0.
+
 ## 0.224.0 - Ten effectiveness metrics, compared release over release
 
 The scorecard now opens with one table of ten metrics that say whether the tool got better as a whole, and a release check refuses a release where one of them got worse without a recorded reason.
