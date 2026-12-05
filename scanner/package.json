@@ -49,7 +49,7 @@
   "optionalDependencies": {
     "tree-sitter-wasms": "0.1.13",
     "web-tree-sitter": "0.20.8",
-    "z3-solver": "^5.4.1"
+    "z3-solver": "^5.5.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
