@@ -24,6 +24,10 @@ Work on what the scan reports on real projects, from the false positives of the 
 - **New deterministic fix `prototype-key-guard`** (CWE-1321, JS/TS): when the finding names a block-bodied `for (const k in o) {` or `for (const k of Object.keys(o)) {` header, one guard statement is inserted at the top of the body that skips `__proto__`, `constructor` and `prototype`. The structural detector reads the result as fixed. A callback, a split path, a single-statement loop or a for..of over anything else is `needs-review`, never a patch. Required obligations: `rescan-original-absent`, `project-tests`.
 - **Gates before the bump.** New suites: helper guards 8 of 8, deterministic fix 12 of 12. Taint suite 1,751 pass, 0 fail; detector suite 1,225 of 1,225; mutation 503/503; self-scan no drift (four regular expressions in the new module were first reported by the gate as backtracking risks and were rewritten without nested repetition, not re-baselined); real-code precision baseline re-recorded from the scans above.
 
+### A scan that never finished
+
+Re-running the independent population on 0.224.0 lost one chunk of twenty entries: a Ruby project with a 347 KB bundled service worker never finished scanning. The check that decides whether a JavaScript file runs in the browser looked for a `"use client"` directive after any leading comments, and its expression let one block comment run on into the next, so a file that opens with hundreds of comments made it try every pairing. The directive is now found by a plain walk over whitespace and comments. The old code does not return on that file within 20 seconds; the new code returns in under a millisecond, and the whole project scans to completion. The same forms are read as before (a directive after comments, either quote), and a directive inside a comment or after code is still not one.
+
 ## 0.224.0 - Ten effectiveness metrics, compared release over release
 
 The scorecard now opens with one table of ten metrics that say whether the tool got better as a whole, and a release check refuses a release where one of them got worse without a recorded reason.
