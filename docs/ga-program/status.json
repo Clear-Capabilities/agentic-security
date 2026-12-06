@@ -190,7 +190,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -293,7 +293,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -398,7 +398,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -501,7 +501,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -605,7 +605,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -720,7 +720,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -803,7 +803,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -897,7 +897,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1023,7 +1023,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1128,7 +1128,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1233,7 +1233,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1336,7 +1336,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1440,7 +1440,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1522,7 +1522,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1594,7 +1594,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1679,7 +1679,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1781,7 +1781,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1854,7 +1854,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1946,7 +1946,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2019,7 +2019,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2112,7 +2112,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2204,7 +2204,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2277,7 +2277,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2370,7 +2370,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2453,7 +2453,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2536,7 +2536,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2620,7 +2620,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2713,7 +2713,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2797,7 +2797,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2889,7 +2889,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2962,7 +2962,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3055,7 +3055,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3129,7 +3129,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3242,7 +3242,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3314,7 +3314,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3386,7 +3386,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3457,7 +3457,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.226.0 at 6dbfff837fe8, bundle 7ba4f83bd3dc",
+          "detail": "clean measurement of 0.226.0 at 32c2a01a4ea6, bundle 246eb01774fd",
           "evidencePath": "docs/scorecard.json"
         },
         {
