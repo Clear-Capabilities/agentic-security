@@ -1,7 +1,7 @@
 {
   "prd": "F6.3",
-  "generatedAt": "2026-12-05T17:23:02.868Z",
-  "engineVersion": "0.224.0",
+  "generatedAt": "2026-12-06T23:58:31.165Z",
+  "engineVersion": "0.226.0",
   "groundTruth": "the upstream fix commit for each bench/independent entry — third-party, not authored here",
   "population": {
     "entriesScanned": 281,
