@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T17:54:05.099Z",
+  "generatedAt": "2026-12-06T18:02:21.888Z",
   "requiredFacts": [
     "sourceProject",
     "commitBefore",
