@@ -29,6 +29,11 @@ const LOCAL_STORAGE_SET_RE = /(?:localStorage|sessionStorage)\s*\.\s*setItem\s*\
 // --- window.location / router.push with user input ---
 const CLIENT_REDIRECT_RE = /(?:window\.location(?:\.href)?\s*=|router\.push\s*\(|navigate\s*\()\s*(?:(?:req|props|params|query|searchParams|location|history)\.|`[^`]*\$\{)/;
 
+// A template whose fixed text opens with a path segment (`/teams/${id}`), a fragment (`#${tab}`) or a query (`?page=${n}`) can
+// only name a place on the current origin: the interpolated value lands after the host is already decided. `/${x}` is not that:
+// a value starting with `/` would make it `//host`.
+const SAME_ORIGIN_TEMPLATE_RE = /(?:window\.location(?:\.href)?\s*=|router\.push\s*\(|navigate\s*\()\s*`(?:\/[^/$\\`]|[#?])/;
+
 // --- postMessage without origin check ---
 // Fires when addEventListener('message', ...) exists without event.origin check nearby
 const POST_MESSAGE_LISTENER_RE = /addEventListener\s*\(\s*['"`]message['"`]/;
@@ -94,7 +99,7 @@ function scanClientSide(file, content) {
 
   // Client-side open redirect with dynamic input
   for (let i = 0; i < lines.length; i++) {
-    if (CLIENT_REDIRECT_RE.test(lines[i])) {
+    if (CLIENT_REDIRECT_RE.test(lines[i]) && !SAME_ORIGIN_TEMPLATE_RE.test(lines[i])) {
       findings.push({
         id: `client-side:OPEN_REDIRECT:${file}:${i + 1}`,
         title: 'Client-side redirect with dynamic value — open redirect risk',

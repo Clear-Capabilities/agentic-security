@@ -9,6 +9,72 @@
 > make the history less accurate, not more.
 
 
+## 0.226.0 - Per-rule accuracy on real projects: unproven rules leave the default results, and the noisiest rules repaired
+
+The 0.225.0 real-project sample covered only the taint layer. This release measures every rule, acts on the result, and repairs the rules that produced the most findings.
+
+### Measured: 9 real findings in 606 sampled
+
+`bench/dag/dev-realcode/sample-rules.mjs` draws up to eight findings per rule (`parser|family`), round-robin across the 16 pinned open-source projects, from a seeded shuffle; rules with fewer than five findings share one pooled stratum. Each of the 606 sampled findings (214 Python, 392 JavaScript/TypeScript) was labelled real or not under `RULES-LABELLING-RUBRIC.md` by a first-pass model adjudication with a code-fact reason recorded per site (`labels-rules-<set>.json`). The labels were not double-checked; a single label can be wrong, and eight samples cannot tell 0% from 15%.
+
+- Python: 3 real of 214, all three the timing-unsafe comparison rule in one project's authentication.
+- JavaScript/TypeScript: 6 real of 392 (auth endpoint without rate limiting 2, taint SSRF 1, weak randomness 1, token without expiry 1, sensitive data logged 1).
+- Every other measured rule: 0 real in its sample. Weighted to all findings on the projects, about 19 real of 2,625.
+- These are maintained projects. A new project has more real problems, so the share there is higher; this measurement says the rules are mostly wrong on mature code, not that they never fire correctly.
+
+### Unproven rules leave the default results
+
+`scanner/src/posture/review-tier.js`, with the evidence table `rule-evidence.js` generated from the labels (`npm run bench:rule-evidence:check` fails when it is stale).
+
+- A rule whose sample of at least five findings held no real finding is tier `possible` **for the language it was measured on**: Python evidence applies to `.py`, JavaScript/TypeScript evidence to those files, and no other language is affected. 69 rule-and-language pairs are `possible`; 6 kept their place.
+- Stay in the main list whatever the sample said: a rule that was never measured, a finding the engine proved by running it, and a finding with a traced data flow (`IR-TAINT`, `MULTI-SINK`), because it names its own evidence step by step. The traced-flow rules did not do well either (2 real of about 100 sampled); they stay because a reader can check each one, and because hiding a traced injection in a new project costs more than showing a wrong one in a mature project.
+- `scan`, `ci` and the MCP `scan_diff` tool leave the possible tier out of the list, the counts, the verdict, the exit code and `--fail-on-new`. Nothing is dropped: the human formats print one line with the count, JSON and `last-scan.json` carry the findings in full as `possibleFindings`, each marked `reviewTier: "possible"`, and they stay addressable by id (`fix`, explain, the MCP tools).
+- `--include-possible` restores them everywhere, including the exit code.
+- A main finding's record is unchanged (no new field), so the pinned earlier output formats still match.
+- **What this costs.** A rule in the possible tier is sometimes right, most of all on new projects: an Express app with a session cookie and no CSRF protection now gets its CSRF finding under the "possible" line, not in the list. A rule returns to the main list by being re-measured with a real finding, never by editing the table.
+- **Benchmarks count both tiers.** The corpus and population benches call the engine as a library and see every finding. Their detection figures therefore include findings a default scan no longer lists.
+
+### Rules repaired
+
+Designed on the tuning half of the sample only; each mechanism is pinned in both directions on fixtures written for it (`scanner/test/precision-round-0226.test.js`).
+
+- **CSRF** (`sast/csrf.js`). The facts that decide it belong to the project, not the route's file, so a project pass now reads them: a CSRF middleware installed for every route (Django's in the settings, a Flask `CSRFProtect` bound with `init_app`, an Express or Fastify `use`), session cookies declared SameSite lax or strict and never `none`, and callers authenticated by a header with no server code that sets a cookie. A `SameSite=None` cookie that is also partitioned does not count as ambient, and a declaration that picks between `none` and `lax` is read as both. A file that constructs its own app is judged alone, since another app's middleware says nothing about it. The Django pattern matched the import of `require_POST`; it now needs the decorator.
+- **Authorization matrix** (`posture/business-logic.js`). The Flask pattern captures the path first and the method second, and the code read them the other way round, so every route was grouped by its HTTP method and reported against unrelated routes. Fixed, and a Python route's whole decorator stack is now read (`sast/py-route-decorators.js`): a project wrapper around the login or permission check counts, a caching or timing decorator does not. Login, logout, password reset and liveness routes are public on purpose.
+- **Route inventory** (`engine.js` `scanRoutes`): the same decorator reading, which also removes most missing-authentication reports on decorated Flask routes.
+- **FastAPI missing auth** (`sast/fastapi-hardening.js`). Authentication declared away from the handler is now found: a class-level `Depends` on the view class or on a base class in another file, router `dependencies=` given directly or by a router subclass, an auth dependency on the route decorator, and endpoints that cannot require a session (password reset, token exchange). A base class that injects only a database session proves nothing and the finding stays.
+- **GraphQL playground**: the `playground: true` key is a finding only in a file that configures a GraphQL server.
+- **Framework SQL injection (JS/TS)**: a value passed through the driver's identifier or literal escaper, inline or by a `const`, is not an injection; only the query text (the first argument) is judged, so a values array or a callback after it no longer defeats the constants-only check. One escaped part does not excuse an unescaped one beside it.
+- **Stored-data sinks**: comments are not code; a call is a sink only when the name is the function itself (`RE.exec(s)` is a regular-expression match, not a process); the stored field must be read as a field; a template literal is a render sink only when it builds markup.
+- **Client-side redirect**: a template whose fixed text opens with a path segment, a fragment or a query cannot leave the origin. `/${x}` still can and is still reported.
+- **Test sources**: end-to-end specs (`x.e2e-spec.ts`, `x-spec.ts`), the Python test-collector names (`test_x.py`, `x_test.py`, `conftest.py`) and `e2e/`, `cypress/`, `playwright/`, `__mocks__/` trees are test code. A `-test.js` ending is not treated as one: ordinary modules use it.
+
+### Measured after the change
+
+The 16 projects were re-scanned on the finished tree (non-informational findings, the files of each set's language).
+
+| | Before | After the repairs | Default results |
+| --- | --- | --- | --- |
+| Python (8 projects) | 964 | 422 | 173 |
+| JavaScript/TypeScript (8 projects) | 1,661 | 1,191 | 260 |
+
+- All 9 findings labelled real are still reported and all 9 are in the default results.
+- Of the 597 sampled findings labelled not real, 498 are still reported after the repairs and 135 are in the default results. On the verification half, which no repair was designed on, 242 of 292 are still reported (the tuning half: 256 of 305): the repairs remove about one in six sampled wrong findings on both halves. The sample caps each rule at eight, so it understates the rules repaired by volume: authorization matrix 178 to 0, FastAPI missing auth 131 to 2, GraphQL playground 145 to 0, CSRF 301 to 1, stored-data sinks 116 to 17, framework SQL injection 184 to 133.
+- The default-results column is not an independent result: the tier table was built from these same labels. It says what a user of these projects now sees, not how the tier performs on projects it has not seen.
+- What the default results on these projects still hold is mostly traced flows (open redirect 82, SSRF 46, path traversal 32) that the sample found wrong far more often than right. They are the next repair target.
+- The taint-layer precision gate (`bench:realcode-precision:check`) is unchanged: Python 2 of 19 labelled sites, TypeScript 0 of 22.
+- Gates on the finished tree: unit suite 13,829 pass, 0 fail; CVE replay 229 of 229, no drift; mutation 503 of 503; self-scan no drift; layer recall equal to baseline; provenance accuracy 23 of 23.
+- The synthetic evaluation's deterministic layer moved from 66.7% to 100% precision on its three authored files: its near-miss file (a query concatenated from constants, with a callback after it) is no longer reported. The two pages that quote the table are updated.
+
+### A scan must finish
+
+`bench/scan-hang/runner.mjs` (`npm run bench:scan-hang:check`): 240 single-file inputs, 24 shapes that make a pattern backtrack in 10 file types, each scanned in its own process under a wall-clock limit. A hang, an error or a slow scan fails the bench. `--self-test` proves the limit catches a real synchronous hang. The self-scan gate also caught two patterns written in this round as backtracking risks; both were rewritten before the release.
+
+Result on this tree: 240 cases, 0 flagged (limit 40 s, slow over 15 s).
+
+### Not in this release
+
+Fixer coverage for the common repair kinds, library knowledge for the taint engine, and the four population entries that exceed ten minutes are the next rounds. The noisiest rules that were not repaired (personal-data exposure, timing comparison on non-secrets, TOCTOU on server-owned paths, stack traces written to a server log) are in the possible tier until they are.
+
 ## 0.225.0 - Real-code precision: protections one call away, file sinks that are not, and a prototype-key fix
 
 Work on what the scan reports on real projects, from the false positives of the Python and TypeScript real-code development sets (`bench/dag/dev-realcode`, tuning halves only), plus one new deterministic fix.

@@ -52,7 +52,7 @@ import { scanNullByteInjection } from './sast/null-byte-injection.js';
 import { scanLlmTradingAgent } from './sast/llm-trading-agent.js';
 import { scanMobileManifest } from './sast/mobile-manifest.js';
 import { scanQuarkusHardening } from './sast/quarkus-hardening.js';
-import { scanFastapiHardening } from './sast/fastapi-hardening.js';
+import { scanFastapiHardening, dropFastapiAuthDeclaredElsewhere } from './sast/fastapi-hardening.js';
 import { isDeterministic } from './posture/deterministic.js';
 import { proofCoverage } from './posture/proof-coverage.js';
 import { computeScanHealth, applyFreshness } from './pipeline/scan-health.js';
@@ -172,7 +172,8 @@ import { scanSourceTargetAuthz } from './sast/source-target-authz.js';
 import { scanOAuthEmailAccountLink } from './sast/oauth-email-account-link.js';
 import { scanAccountExistenceOracle } from './sast/account-existence-oracle.js';
 import { scanPhpHtmlAttrInterpolation } from './sast/php-html-attr-interpolation.js';
-import { scanCSRF } from './sast/csrf.js';
+import { scanCSRF, dropProjectProtectedCsrf } from './sast/csrf.js';
+import { pyRouteDecoratorAuth } from './sast/py-route-decorators.js';
 import { scanTOCTOU } from './sast/toctou.js';
 import { scanNoSQLInjection } from './sast/nosql-injection.js';
 import { scanLDAPInjection } from './sast/ldap-injection.js';
@@ -889,7 +890,14 @@ export function isInstructionFile(relPath) {
 
 // `scoped` (PRD FR 01): the Git-aware inventory already decided eligibility, so a tracked file is not dropped merely because its
 // folder is named test, bin or vendor, or because its name looks like a test. Minified bundles are still not source.
-function shouldScan(p,scoped=false){if(/\.min\.[mc]?js$/i.test(p))return false;if(!scoped){if(/\.(test|spec|mock)\./i.test(p))return false;if(/_test\.go$/i.test(p))return false;if(/_spec\.rb$/i.test(p))return false;if(/Test\.(?:java|cs|kt|scala)$/i.test(p))return false;for(const x of p.split("/"))if(IGNORE_DIRS.has(x))return false;}else{for(const x of p.split("/"))if(x==="node_modules"||x===".git"||x===".agentic-security")return false;}
+// Test sources the `.test.`/`.spec.` rule and the directory list do not name: end-to-end specs (`x.e2e-spec.ts`, `x-spec.ts`), the
+// Python naming conventions the test runners collect by (`test_x.py`, `x_test.py`, `conftest.py`), and end-to-end/browser-test trees.
+export function isTestSourcePath(p){const n=String(p||'').replace(/\\/g,'/');
+  // `-spec`/`_spec` and the end-to-end forms only: a `-test.js` ending is also how ordinary modules are named (`self-test.js`).
+  if(/[\-_]spec\.[cm]?[jt]sx?$/i.test(n)||/[.\-_]e2e[.\-_](?:spec|test)\.[cm]?[jt]sx?$/i.test(n))return true;
+  if(/(?:^|\/)(?:test_[^/]*|[^/]*_test|conftest)\.py$/i.test(n))return true;
+  return /(?:^|\/)(?:e2e|cypress|__mocks__|playwright)\//i.test(n);}
+function shouldScan(p,scoped=false){if(/\.min\.[mc]?js$/i.test(p))return false;if(!scoped){if(/\.(test|spec|mock)\./i.test(p))return false;if(isTestSourcePath(p))return false;if(/_test\.go$/i.test(p))return false;if(/_spec\.rb$/i.test(p))return false;if(/Test\.(?:java|cs|kt|scala)$/i.test(p))return false;for(const x of p.split("/"))if(IGNORE_DIRS.has(x))return false;}else{for(const x of p.split("/"))if(x==="node_modules"||x===".git"||x===".agentic-security")return false;}
   // Mobile + framework manifest files needed by the v4 detectors.
   const base=p.split('/').pop();
   if (/(?:^|[\\/])AndroidManifest\.xml$/i.test(p)) return true;
@@ -2102,7 +2110,7 @@ function performAnalysis(fp, raw) {
     return performRegexAnalysis(fp, raw);
 }
 
-function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
+function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if((p.fw==="Flask"||p.fw==="FastAPI")&&/\.py$/i.test(fp)&&pyRouteDecoratorAuth(lines,line).auth)hasAuth=true;if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
 
 const LOGIC_PATTERNS=[
   {regex:/Math\.random\s*\(\s*\)/g,vuln:"Weak Randomness",severity:"medium",cwe:"CWE-330",stride:"Spoofing",fix:"Use crypto.randomBytes or crypto.randomUUID for security-sensitive values.",code:"// BEFORE\nconst token = Math.random().toString(36);\n\n// AFTER\nconst token = crypto.randomBytes(32).toString('hex');"},
@@ -2414,7 +2422,10 @@ const STRUCTURAL_VULN_PATTERNS=[
    type:"GraphQL Config",vuln:"GraphQL Introspection Enabled (Schema Exposure)",severity:"medium",cwe:"CWE-200",stride:"Information Disclosure",
    fix:"Disable introspection in production: new ApolloServer({ introspection: process.env.NODE_ENV !== 'production' })"},
   // ── GraphQL Playground / Explorer Enabled ────────────────────────────────
+  // `playground: true` is only a schema-browser switch inside a GraphQL server's options. The same key is an ordinary field elsewhere
+  // (a permission map naming a "playground" session kind), so the file must configure a GraphQL server for the rule to apply.
   {regex:/(?:playground|explorer)\s*:\s*true/g,
+   contextRe:/\b(?:ApolloServer|GraphQLModule\s*\.\s*forRoot|ApolloDriverConfig|GqlModuleOptions|graphqlHTTP|createYoga|mercurius|apollo-server[\w-]*|graphql-yoga|express-graphql|createHandler)\b/,
    type:"GraphQL Config",vuln:"GraphQL Playground Enabled (Unauthenticated Schema Browser)",severity:"medium",cwe:"CWE-200",stride:"Information Disclosure",
    fix:"Disable GraphQL Playground/Explorer in production environments."},
   // ── GraphQL Missing Depth/Complexity Limit ────────────────────────────────
@@ -3556,6 +3567,8 @@ function crossStoredTaint(fc, storedRegistry){
       // Skip the write file itself — we want cross-file stored taint
       if(writes.some(w=>w.file===fp))continue;
       const lines=code.split('\n');
+      // Comments are not code: a documentation example of a sink is not a sink (line-preserving, so line numbers hold).
+      const scanText=stripNoise(code,fp);
       // Check if this file renders the stored field in a dangerous context
       // PRD T3.2 — sink families beyond XSS.
       //
@@ -3566,22 +3579,29 @@ function crossStoredTaint(fc, storedRegistry){
       // is walked on a later render pass and its image `src` handed to an
       // unguarded fetch — a stored SSRF, not stored XSS. Each family carries
       // its own CWE so the finding is not mislabelled as XSS.
-      const F = field;
+      // The stored value is read off a record: `post.F`, `row['F']`, or a destructured `{ F }` used by its own name inside an
+      // interpolation or call argument. A bare word match is not a read: `issue.path.join(".")` does not read a field called `join`,
+      // and a field called `path` is not read by every use of the `path` module.
+      const F = `(?:\\.${field}\\b(?!\\s*\\()|\\[\\s*['"]${field}['"]\\s*\\]|(?<![.\\w$])${field}(?![\\w$]|\\s*[.(:]))`;
+      // A call is the sink only when the name is the function itself, not a method that happens to share it (`RE.exec(s)` is a
+      // regular-expression match; `issue.path.join` builds a string).
+      const CALL = (names) => `(?<![.\\w$])(?:${names})`;
       const STORED_SINK_FAMILIES = [
-        { re: `(?:\`[^\`]*\\$\\{[^}]*\\b${F}\\b[^}]*\\}\`|(?:innerHTML|outerHTML)\\s*=[^;]{0,200}\\b${F}\\b|res\\s*\\.\\s*(?:send|write|json)\\s*\\([^;]{0,200}\\b${F}\\b)`,
+        // A template literal is a render sink only when it builds markup: the literal itself contains a tag.
+        { re: `(?:\`(?=[^\`]*<[A-Za-z/!])[^\`]*\\$\\{[^}]*${F}[^}]*\\}[^\`]*\`|(?:innerHTML|outerHTML)\\s*=[^;]{0,200}${F}|res\\s*\\.\\s*(?:send|write|json)\\s*\\([^;]{0,200}${F})`,
           vuln: 'Stored XSS / Second-Order Injection', cwe: 'CWE-79', sanit: /(?:escape|DOMPurify|sanitize|encodeURIComponent|escapeHtml|textContent)\s*\(/ },
-        { re: `(?:fetch|axios(?:\\.\\w{1,10})?|got|request|urlopen|requests\\.\\w{1,10}|httpx\\.\\w{1,10}|getImageSize\\w{0,20})\\s*\\([^;]{0,200}\\b${F}\\b`,
+        { re: `(?:${CALL('fetch|got|request|urlopen|getImageSize\\w{0,20}')}|\\b(?:axios|requests|httpx)(?:\\.\\w{1,10})?)\\s*\\([^;]{0,200}${F}`,
           vuln: 'Stored SSRF (second-order)', cwe: 'CWE-918', sanit: /(?:isAllowed|allowlist|allowList|denyList|isPrivate|ssrf|validateUrl|is_?internal)\s*\(/i },
-        { re: `(?:readFile|readFileSync|createReadStream|open|sendFile|path\\.join)\\s*\\([^;]{0,200}\\b${F}\\b`,
+        { re: `(?:${CALL('open|readFile|readFileSync|createReadStream|sendFile')}|\\b(?:fs|fsp|fsPromises|res|reply)\\s*\\.\\s*(?:open|readFile|readFileSync|createReadStream|sendFile|download))\\s*\\([^;]{0,200}${F}`,
           vuln: 'Stored path traversal (second-order)', cwe: 'CWE-22', sanit: /(?:basename|resolve|realpath|secure_filename|normalize)\s*\(/i },
-        { re: `(?:exec|execSync|spawn|system|popen)\\s*\\([^;]{0,200}\\b${F}\\b`,
+        { re: `(?:${CALL('exec|execSync|spawn|spawnSync|system|popen')}|\\b(?:child_process|cp|childProcess|os|subprocess)\\s*\\.\\s*(?:exec|execSync|spawn|spawnSync|system|popen|run|call|check_output))\\s*\\([^;]{0,200}${F}`,
           vuln: 'Stored command injection (second-order)', cwe: 'CWE-78', sanit: /(?:shell-?escape|shlex\.quote|execFile)\s*\(/i },
       ];
       for (const fam of STORED_SINK_FAMILIES) {
       const sinkRe=new RegExp(fam.re,'g');
       let m2;
-      while((m2=sinkRe.exec(code))!==null){
-        const sinkLine=code.substring(0,m2.index).split('\n').length;
+      while((m2=sinkRe.exec(scanText))!==null){
+        const sinkLine=scanText.substring(0,m2.index).split('\n').length;
         const snippet=lines[sinkLine-1]?.trim()||'';
         // Check for sanitizer in the vicinity
         const nearby=lines.slice(Math.max(0,sinkLine-5),sinkLine+2).join(' ');
@@ -9479,6 +9499,10 @@ function _deterministicFileTimings(timings) {
   const allFileContents={...fc, ...depFileContents};
   // Narrowed library model: the shell-interpolation rule's findings in a package that exists to run commands (dataflow/library-sources.js).
   dropLibraryPurposeFindings(aF, { fileContents: fc, manifestContents: depFileContents });
+  // CSRF findings answered by the project's own configuration (global middleware, SameSite cookies, header-only credentials): sast/csrf.js.
+  // FastAPI missing-auth findings whose authentication is declared on the handler's class or router: sast/fastapi-hardening.js.
+  for (const d of dropFastapiAuthDeclaredElsewhere(aF, fc)) _suppressionLog.push({vuln:d.finding.vuln,file:d.finding.file,line:d.finding.line,snippet:d.finding.snippet||'',reason:'fastapi-'+d.reason});
+  for (const d of dropProjectProtectedCsrf(aF, fc)) _suppressionLog.push({vuln:d.finding.vuln,file:d.finding.file,line:d.finding.line,snippet:d.finding.snippet||'',reason:'csrf-'+d.reason});
   // The opt-in live advisory feeds are fetched HERE, as soon as the manifests are in hand, not after the expensive passes: a scan that is
   // killed or times out later still has its feed data on disk (the lookup used to run ~1447 s into a 1460 s scan, so an early kill looked like
   // "feed unavailable"). The inputs are the file contents only, so the result is the same as when this ran at the end.

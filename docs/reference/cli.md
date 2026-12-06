@@ -93,6 +93,11 @@ Pro/advanced: `org-scan`, `triage list\|assign\|trend`, `rules validate`,
 `--unreachable-only`, `--sca-reachable-only`, `--hide-proven-safe`,
 `--persona <name>`.
 
+`--include-possible` (on `scan` and `ci`): also list, count and gate on the possible tier. Each rule's findings were sampled on
+maintained open-source projects and labelled; a rule with no real finding in its sample is tier `possible`, and its findings are
+left out of the default list, the counts and the exit code. They are never dropped: the human formats print how many were left
+out, and JSON carries them in full as `possibleFindings`. Every finding carries `reviewTier` (`main` or `possible`).
+
 **CI policy**
 
 `--fail-on critical|high|medium|low|none` (default `critical`),

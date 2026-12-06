@@ -18,6 +18,7 @@
 //     a 401 / 403 status against the route's path.
 
 import { inferredInvariant } from './invariants/lifecycle.js';
+import { pyRouteDecoratorAuth, isPublicByPurpose } from '../sast/py-route-decorators.js';
 
 const JS_TS_RE = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
 const PY_RE    = /\.py$/i;
@@ -28,9 +29,9 @@ function _lineOf(raw, idx) { return raw.substring(0, idx).split('\n').length; }
 
 const ROUTE_DEFINITION_PATTERNS = [
   // Express / Fastify
-  { re: /\b(?:app|router|server)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*([^)]*)\)/g, lang: 'js' },
+  { re: /\b(?:app|router|server)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*([^)]*)\)/g, lang: 'js', mI: 1, pI: 2 },
   // Flask
-  { re: /@(?:app|bp|blueprint)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"][^)]*methods\s*=\s*\[\s*['"]([A-Z]+)['"]/g, lang: 'py' },
+  { re: /@(?:app|bp|blueprint)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"][^)]*methods\s*=\s*\[\s*['"]([A-Z]+)['"]/g, lang: 'py', mI: 2, pI: 1 },
 ];
 
 const AUTH_HINTS = [
@@ -53,23 +54,26 @@ function extractAuthZMatrix(fileContents) {
   for (const [fp, c] of Object.entries(fileContents || {})) {
     if (typeof c !== 'string' || c.length === 0 || c.length > 500_000) continue;
     if (!JS_TS_RE.test(fp) && !PY_RE.test(fp)) continue;
-    for (const { re, lang } of ROUTE_DEFINITION_PATTERNS) {
+    for (const { re, lang, mI, pI } of ROUTE_DEFINITION_PATTERNS) {
       if (lang === 'js' && !JS_TS_RE.test(fp)) continue;
       if (lang === 'py' && !PY_RE.test(fp))    continue;
       const r = new RegExp(re.source, re.flags);
       let m;
       while ((m = r.exec(c))) {
-        const method = (m[1] || '').toUpperCase();
-        const routePath = m[2];
+        // The Flask pattern captures the path first and the method second: each pattern names its own groups.
+        const method = (m[mI] || '').toUpperCase();
+        const routePath = m[pI];
         const line = _lineOf(c, m.index);
         // Inspect the handler body — take ±20 lines as a coarse window.
         const lines = c.split('\n');
         const window = lines.slice(Math.max(0, line - 1), line + 25).join(' ');
+        // A Python route's own decorator stack (project wrappers around the framework's login and permission checks).
+        const deco = lang === 'py' ? pyRouteDecoratorAuth(lines, line) : { auth: false, role: false };
         routes.push({
           file: fp, line, method, path: routePath,
-          authRequired:     _matchesAnyRe(AUTH_HINTS, window),
+          authRequired:     deco.auth || _matchesAnyRe(AUTH_HINTS, window),
           ownershipChecked: _matchesAnyRe(OWNERSHIP_HINTS, window),
-          roleRequired:     _matchesAnyRe(ROLE_HINTS, window),
+          roleRequired:     deco.role || _matchesAnyRe(ROLE_HINTS, window),
         });
       }
     }
@@ -116,6 +120,8 @@ function emitAuthZMatrixFindings(matrix) {
     if (hasAuth.length > 0 && noAuth.length > 0) {
       // Inconsistency: same resource has both protected and unprotected routes.
       for (const r of noAuth) {
+        // A way into or out of a session (login, logout, password reset) and a liveness probe are public on purpose.
+        if (isPublicByPurpose(r.path)) continue;
         findings.push({
           id: `authz-matrix:${r.file}:${r.line}:${r.method}-${r.path}`,
           file: r.file, line: r.line,

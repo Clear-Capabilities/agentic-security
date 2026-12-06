@@ -23,6 +23,7 @@
 // Output shape stays stable so downstream renderers (advisor-tone PR
 // comment) can transform without re-walking IR.
 
+import { reviewTierOf, TIER_POSSIBLE } from './posture/review-tier.js';
 import { spawnSync } from 'node:child_process';
 import { hardenGitArgs, hardenGitEnv } from './util/git-hardening.js';
 import { runFullScan } from './engine.js';
@@ -201,8 +202,9 @@ export async function computePrDelta(root, { baseRef, headRef = 'HEAD' } = {}) {
 // pre-existing backlog. This is the only SAST CI posture teams tolerate
 // long-term. Pure + deterministic: takes a delta, returns the gate decision.
 const _NETNEW_SEV_RANK = { critical: 3, high: 2, medium: 1, low: 0, info: -1 };
-export function netNewGate(delta, failOn = 'critical') {
-  const introduced = (delta && Array.isArray(delta.introduced)) ? delta.introduced : [];
+export function netNewGate(delta, failOn = 'critical', { includePossible = false } = {}) {
+  // The possible tier (posture/review-tier.js) does not gate unless the caller asked to include it.
+  const introduced = ((delta && Array.isArray(delta.introduced)) ? delta.introduced : []).filter((f) => includePossible || reviewTierOf(f) !== TIER_POSSIBLE);
   if (failOn === 'none') return { fail: false, failOn, introducedCount: introduced.length, blocked: [] };
   const threshold = _NETNEW_SEV_RANK[failOn] ?? 3;
   const blocked = introduced.filter((f) => (_NETNEW_SEV_RANK[f.severity] ?? -1) >= threshold);

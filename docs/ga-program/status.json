@@ -352,7 +352,7 @@
           "workstream": "GA-03",
           "requirement": "Route-mount composition: a route registered on a router is an entry point at its composed path through same-file, imported and inline-required mounts, through intermediate routers, once per mount prefix, with the mount statement's middleware inherited per mount; a dynamic prefix mounts nothing and keeps the honest reason. Citations are hash-bound to the exact scanned spans: a citation in a segment whose lines changed is refused as stale. Measured on bench/dci-real-app: the mounted-router case GET /api/orders/:id moved from unresolved to resolved (26 resolved, 1 unresolved), precision and recall unchanged at 100%.",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -664,7 +664,7 @@
           "workstream": "GA-07",
           "requirement": "Promotion needs a named reviewer and independent examples scored apart; a rule edited after evaluation, an originating commit not in history, a foreign rule file and a duplicate match are refused; the ledger is signed and never replaced on a failed check; every pattern passes the superlinear-regex detector; regressions run from the CI templates.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -675,7 +675,7 @@
           "workstream": "GA-07",
           "requirement": "Promoted-rule regressions run from every CI template and the generated GitHub workflow, before the scan gate, on a machine that never promoted the rule: the lifecycle ledger is author-signed at promotion and verified elsewhere against a public key set outside the repository, with a dropped last entry refused. A shared negative corpus ships with the scanner and is held to by evaluation, promotion and regression, with fleet-shared directories added by environment. Promotion requires the reviewed scope and records digests of the evaluation, the provenance and both corpus halves; regress reports a corpus changed after the review. An independent example that is the original, its patch or a generated mutation is refused. Deprecation and re-entry after rollback are reachable; rule test fails on a missed or false fixture. A model recommendation still promotes nothing.",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -852,7 +852,7 @@
           "workstream": "GA-09",
           "requirement": "A cached result is reused only inside the manifest cache age bound and never without a recorded time; an unverifiable artifact never leaves the organization green; counts move from the state the repository had; artifacts are written whole or not at all.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -967,7 +967,7 @@
           "workstream": "GA-03",
           "requirement": "Cross-service boundary joins reach the documented opt-in scan path: a queue publish and its receive, or a store write and its read, are joined in the lineage graph when both name the same literal identity or a boundary contract declares the edge; the consumer is seeded on the fields that reached the producer with the record keys mapped; a computed identity stays unjoined with a reason; every join is modeled, never observed. Measured on the multi-service fixture: every flow label passes (6 of 6 positive, 3 of 3 negative), from 3 of 6.",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -978,7 +978,7 @@
           "workstream": "GA-03",
           "requirement": "Frozen contracts for the graph artifacts (signed graph, witness bundles, boundary contracts, context bundles, sink query keys, cut plans): every field table held in both directions; signatures and digests, replay, wrong-revision refusal (the graph records the scanned revision and a consumer expecting another, or any when none is recorded, is refused) and partial-state propagation each exercised with a real tamper, a real wrong revision and a real partial analysis. Run by check-ga-contracts through the registry rows' contractTest.",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1072,7 +1072,7 @@
           "workstream": "GA-05",
           "requirement": "An introducing commit is complete only when its parent was inspected and the finding was absent there (the evidence is named); a parent whose replay failed yields partial with the reason.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1083,7 +1083,7 @@
           "workstream": "GA-05",
           "requirement": "The origin corpus holds adverse histories (a revert of a fix with revertOf named, a cherry-pick with -x with cherryPickOf named, a squash merge, an amended introducing commit, a git mv after introduction, a dirty file with a committed vulnerable line, a merge whose first parent carries the flaw, a conflict resolution that writes the flaw, a transitive lockfile bump with the chain re-derived, an unreachable forge provider recorded as a limitation) beside the existing cases, 23 of 23 resolved, gated in the pre-push gate. The provenance record, its terminal states, confidence reasons, eligibility definition, identity rules, default behaviour and shared timeout are frozen in a contract page held by a contract test that check-ga-contracts runs. The overhead bench holds the wall time provenance adds to a frozen absolute budget (cold 2000 ms, warm 250 ms at p95 on the 15-finding fixture) beside its ratio gates; the 1.3x ratio target is withdrawn with the reason recorded.",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1187,7 +1187,7 @@
           "workstream": "GA-03",
           "requirement": "Demand queries are benchmarked against the full analysis for answer parity, and a fallback is explicit and bounded: on the synthetic workload and on this repository's own source every sampled query returns the full analysis's findings (parity on 30 of 30 in each), the queries that fell back to the full path are counted and named (7 of 30 on scanner/src, all at the caller-depth limit), and a limited walk never yields a negative claim (negativeClaimWithheld is reported per query).",
           "status": "in-progress",
-          "detail": "evidence recorded 30 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1385,7 +1385,7 @@
           "workstream": "GA-06",
           "requirement": "The local preset refuses a non-loopback endpoint on every caller (flow narration, the dependency function extractor, the adversary agent), a vendor key is sent only with its own preset, and the unspecified address is not loopback.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1633,7 +1633,7 @@
           "workstream": "GA-11",
           "requirement": "The report states its scope and time basis (one scan, the attempt window, not a trend), every metric uses one status vocabulary with unmeasured for missing input, and repeated attempts on one finding count once.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -2971,7 +2971,7 @@
           "workstream": "GA-11",
           "requirement": "Unknown feed freshness (a catalog never loaded, offline, no timestamp) is a recorded condition that keeps a result from being called complete, and strict mode fails closed on it.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -3017,7 +3017,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed"
+      "nextAction": "scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed"
     },
     {
       "capabilityId": "assurance-modes",
@@ -3198,7 +3198,7 @@
           "workstream": "GA-06",
           "requirement": "Every model request leaves the process through one transport: no redirect is followed, the reply is capped while it is read, every call has a deadline, proxy variables are ignored; a model site that sends through a bare fetch fails the egress record.",
           "status": "in-progress",
-          "detail": "evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -3749,7 +3749,7 @@
       "verified-remediation: owner unassigned (role security evaluation lead)",
       "proof-gated-fix: 2/5 acceptance records passed (in-progress); next: proof-gated-fix:GA-01-001: owner unassigned",
       "proof-gated-fix: owner unassigned (role platform security engineer)",
-      "scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 31 days ago, past the 30 day review window: stale, not counted as passed",
+      "scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
       "scan-health: owner unassigned (role language/supply-chain lead)",
       "assurance-modes: 2/5 acceptance records passed (in-progress); next: assurance-modes:GA-01-001: owner unassigned",
       "assurance-modes: owner unassigned (role assurance engineer)",

@@ -1,4 +1,5 @@
 // Report writers — JSON / Markdown / SARIF.
+import { reviewTierOf, isPossibleTier } from '../posture/review-tier.js';
 import { viewLine } from './disposition-view.js';
 import * as crypto from 'node:crypto';
 import { _isCustomSuppressed } from '../engine.js';
@@ -220,7 +221,7 @@ function _normalizedProvenance(f) {
 }
 
 export function normalizeFindings(scan){
-  const out = [];
+  let out = [];
   // Feat-4: filter findings via custom suppressions, recording the suppression
   // in scan.suppressions so it shows up under --include-suppressed.
   const suppress = (vuln, file, line, snippet) => {
@@ -629,6 +630,16 @@ export function normalizeFindings(scan){
   // format, matches this function's own role as "the canonical shape".
   for (const f of out) applyLegacyCompat(f);
   if (advisoryExcluded.length) scan.advisoryExcluded = advisoryExcluded; else delete scan.advisoryExcluded;
+  // Review tier (posture/review-tier.js). A caller that presents results to a person sets
+  // `scan.hidePossible`; the possible tier then leaves the list every output and the exit code derive from, and is kept, in the
+  // same shape, as `scan.possibleFindings` so it is recorded and can be shown on request. Never silent, never deleted.
+  // Only the possible tier is stamped (absent means main), so a main finding's record is what it was in earlier releases.
+  for (const f of out) { if (reviewTierOf(f) === 'possible') f.reviewTier = 'possible'; }
+  if (scan.hidePossible) {
+    const possible = out.filter(isPossibleTier);
+    out = out.filter((f) => !isPossibleTier(f));
+    if (possible.length) scan.possibleFindings = possible.sort((a, b) => (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9)); else delete scan.possibleFindings;
+  } else delete scan.possibleFindings;
 
   // Sort by severity tier, then within a tier by EPSS percentile (desc) so that
   // CVEs with active in-the-wild abuse float above theoretical CVEs.
@@ -789,6 +800,8 @@ export function toJSON(scan, meta={}, opts={}){
     scanHealth: scan.scanHealth || null,
     // X-207: advisory hypotheses a caller put in the finding list; excluded from `findings`, listed here so it is never silent.
     ...(Array.isArray(scan.advisoryExcluded) && scan.advisoryExcluded.length ? { advisoryExcluded: scan.advisoryExcluded } : {}),
+    // Findings of rules with no measured true positive: out of `findings`, the counts and the exit code; listed here in full.
+    ...(Array.isArray(scan.possibleFindings) && scan.possibleFindings.length ? { possibleFindings: scan.possibleFindings } : {}),
     // X-206: trusted-negative accounting over the findings that carry a verification record. Absent when none does, so a plain
     // scan's output is unchanged.
     ...(findings.some(f => f.verificationRecord) ? { verificationCoverage: verificationCoverage(findings.map(f => f.verificationRecord).filter(Boolean)) } : {}),
@@ -2009,4 +2022,12 @@ export function exitCodeFor(scan){
   if (findings.some(f=>f.severity==='high')) return 2;
   if (findings.some(f=>f.severity==='medium' || f.severity==='low')) return 1;
   return 0;
+}
+
+// One line for the human formats saying how many findings the possible tier holds and how to see them; '' when none are hidden.
+export function possibleTierLine(scan) {
+  const n = Array.isArray(scan && scan.possibleFindings) ? scan.possibleFindings.length : 0;
+  if (!n) return '';
+  const rules = new Set(scan.possibleFindings.map((f) => `${f.parser}|${f.family}`)).size;
+  return `${n} possible issue${n === 1 ? '' : 's'} not shown, from ${rules} rule${rules === 1 ? '' : 's'} with no confirmed finding in measurement on real projects. Show them: --include-possible`;
 }
