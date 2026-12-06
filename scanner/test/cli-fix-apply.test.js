@@ -192,7 +192,8 @@ test('fix --apply: end-to-end against a real scan — a genuine fix verifies and
     // A real, detector-triggering weak-hash finding (same shape as the
     // existing MCP apply_fix (#3) test fixture, CWE-328).
     fs.writeFileSync(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
-    const scanRun = run(['scan', root, '--format', 'json', '--no-network'], {});
+    // The weak-hash rule is in the possible tier for JavaScript; the fix path is the subject here, so the scan includes it.
+    const scanRun = run(['scan', root, '--format', 'json', '--no-network', '--include-possible'], {});
     // scan writes last-scan.json as a side effect regardless of exit code
     // (exit code reflects finding severity, not scan failure).
     const lastScanPath = path.join(root, '.agentic-security', 'last-scan.json');

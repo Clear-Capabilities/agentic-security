@@ -44,7 +44,7 @@ function writeStdout(s) {
     }
   }
 }
-import { toJSON, toMarkdown, toSARIF, toSTIX, toCSV, toJUnit, toCLI, toCLIByProfile, toShipVerdict, toProTable, toHTML, toSummary, toVex, exitCodeFor, normalizeFindings } from '../src/report/index.js';
+import { toJSON, toMarkdown, toSARIF, toSTIX, toCSV, toJUnit, toCLI, toCLIByProfile, toShipVerdict, toProTable, toHTML, toSummary, toVex, exitCodeFor, normalizeFindings, possibleTierLine } from '../src/report/index.js';
 import { toOSCAL } from '../src/report/oscal.js';
 
 // Formats whose output is a machine artifact, not something a human reads in a
@@ -357,6 +357,7 @@ Options:
   --set-baseline               Save current findings as baseline (suppresses pre-existing issues)
   --since-baseline             Only show findings NOT in the saved baseline
   --hide-proven-safe           Drop findings discharged by a flow proof (provably safe)
+  --include-possible           Also show, count and gate on findings of rules with no confirmed finding in measurement on real projects
   --secret-history             Also sweep recent git history for committed secrets
   --validate-secrets           Label each detected secret live/dead/unknown (opt-in, network, offline-degrading)
                                (removed from HEAD but recoverable from .git)
@@ -566,7 +567,7 @@ async function writeMachineOutput(targetAbs, scan, meta, profile, args) {
   }
 }
 
-const SCOPE_BOOLEAN_FLAGS = new Set(['explain-scope', 'respect-gitignore', 'no-respect-gitignore']);
+const SCOPE_BOOLEAN_FLAGS = new Set(['explain-scope', 'respect-gitignore', 'no-respect-gitignore', 'include-possible']);
 function parseArgs(argv) {
   const args = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i++) {
@@ -838,6 +839,8 @@ async function cmdScan(args) {
     ...(scopeFlags.active ? { gitScope: true, scope: scopeFlags.scope } : {}),
     ...(args.flags['haskell-source-map'] ? { haskellSourceMap: String(args.flags['haskell-source-map']) } : {}),
   });
+  // Findings of rules with no measured true positive are left out of the default results (posture/review-tier.js).
+  scan.hidePossible = !args.flags['include-possible'];
   // --require-provenance: flag (never fail) any finding whose provenance
   // isn't resolved, via scanHealth — deliberately independent of the
   // severity-based exit code computed by exitCodeFor() at the end of this
@@ -1152,6 +1155,8 @@ async function cmdScan(args) {
   else if (format === 'pro')   body = toProTable(scan, { profile: effProfile, columns: args.flags.columns });
   else if (format === 'cli')   body = toCLIByProfile(scan, { profile: effProfile, columns: args.flags.columns, verbose });
   else body = toSummary(scan);
+  // The human formats say how many findings the possible tier holds (the machine formats carry them in full).
+  if (!format || ['ship', 'pro', 'cli', 'summary', 'md', 'markdown'].includes(format)) { const _pl = possibleTierLine(scan); if (_pl) body += '\n\n  ' + _pl + '\n'; }
 
   // --firehose: the verdict/summary views don't list findings — append the full
   // per-finding list (with inline why-it-matters / how-it-fires / fix depth) so
@@ -1406,6 +1411,8 @@ async function cmdCi(args) {
 
   const profile = loadPersonaProfile(targetAbs, args);
   const { scan, meta } = await runScan(target, { changedSince: baseline || null, onProgress: scanProgressReporter() });
+  // Findings of rules with no measured true positive are left out of the default results (posture/review-tier.js).
+  scan.hidePossible = !args.flags['include-possible'];
   clearScanProgressLine();
 
   // Apply suppressions + overrides + packs, mirroring cmdScan's pipeline.
@@ -1483,6 +1490,7 @@ async function cmdCi(args) {
     : `[ci] scan-health=${_health && _health.status ? _health.status : 'unknown'}\n`;
   process.stderr.write(
     `[ci] ${findings.length} findings — ${sev.critical} critical · ${sev.high} high · ${sev.medium} medium · ${sev.low} low · ${sev.info} info\n` +
+    (possibleTierLine(scan) ? `[ci] ${possibleTierLine(scan)}\n` : '') +
     _healthLine +
     (_canWriteCi
       ? `[ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}\n`
@@ -1536,7 +1544,7 @@ async function cmdCi(args) {
     try {
       const { computePrDelta, netNewGate } = await import('../src/pr-delta.js');
       const delta = await computePrDelta(target, { baseRef });
-      const gate = netNewGate(delta, failOn);
+      const gate = netNewGate(delta, failOn, { includePossible: !!args.flags['include-possible'] });
       process.stderr.write(
         `[ci] net-new vs ${baseRef}: +${delta.introduced.length} introduced · -${delta.resolved.length} resolved · ${delta.persistent.length} pre-existing (not gated)\n` +
         `[ci] net-new gate fail-on=${failOn} → ${gate.fail ? 'FAIL' : 'pass'}${gate.blocked.length ? ' (' + gate.blocked.length + ' blocking)' : ''}\n`);
@@ -1559,7 +1567,7 @@ async function cmdAccept(args) {
   const lastScanPath = statePath(target, 'findings.json');
   if (!fs.existsSync(lastScanPath)) { console.error('No prior scan found. Run `agentic-security scan` first.'); return 4; }
   const last = JSON.parse(await fsp.readFile(lastScanPath, 'utf8'));
-  const f = (last.findings || []).find(x => x.id === id);
+  const f = (last.findings || []).find(x => x.id === id) || (last.possibleFindings || []).find(x => x.id === id);
   if (!f) { console.error(`Finding ${id} not found.`); return 4; }
   // Disallow accepting criticals without explicit flag.
   if (f.severity === 'critical' && !args.flags['accept-critical']) {
@@ -1617,7 +1625,7 @@ async function cmdTriage(args) {
     const lastScanPath = statePath(target, 'last-scan.json');
     if (!fs.existsSync(lastScanPath)) { console.error('No prior scan found. Run `agentic-security scan` first.'); return 4; }
     const last = JSON.parse(await fsp.readFile(lastScanPath, 'utf8'));
-    const f = (last.findings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
+    const f = (last.findings || []).find(x => x.id === id) || (last.possibleFindings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
     if (!f) { console.error(`Finding ${id} not found in last scan.`); return 4; }
     console.log('Deterministic evidence');
     console.log('-----------------------');
@@ -1652,7 +1660,7 @@ async function cmdTriage(args) {
     const lastScanPath = statePath(target, 'last-scan.json');
     if (!fs.existsSync(lastScanPath)) { console.error('No prior scan found. Run `agentic-security scan` first.'); return 4; }
     const last = JSON.parse(await fsp.readFile(lastScanPath, 'utf8'));
-    const f = (last.findings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
+    const f = (last.findings || []).find(x => x.id === id) || (last.possibleFindings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
     if (!f) { console.error(`Finding ${id} not found in last scan.`); return 4; }
     console.log('Deterministic evidence');
     console.log('-----------------------');
@@ -3699,7 +3707,7 @@ async function cmdFix(args) {
     console.error('Warning: last-scan.json integrity check failed — file may have been modified outside the scanner. Re-run `agentic-security scan` to refresh.');
   }
   const last = JSON.parse(lastScanBody);
-  const f = (last.findings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
+  const f = (last.findings || []).find(x => x.id === id) || (last.possibleFindings || []).find(x => x.id === id) || (last.secrets || []).find(x => x.id === id);
   if (!f) { console.error(`Finding ${id} not found in last scan.`); return 4; }
 
   // Default mode: print the canonical template (back-compat — security-fixer subagent applies it).

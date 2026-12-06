@@ -63,7 +63,7 @@ function runMode(script, args, cwd) {
 
 async function scannedProject() {
   const p = await mkProject();
-  const r = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network'], { encoding: 'utf8' });
+  const r = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network', '--include-possible'], { encoding: 'utf8' });
   assert.ok(r.status <= 3, `scan must exit <=3; got ${r.status}: ${r.stderr}`);
   return p;
 }

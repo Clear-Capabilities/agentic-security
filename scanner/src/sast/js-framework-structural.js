@@ -55,6 +55,23 @@ export function scanJsFrameworkStructural(fp, raw) {
   // literals carries no value from anywhere (the mutation gate's `fp-js-constant-concat`). Collected once per file.
   const constStrings = new Set();
   for (const cm of code.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(?:'[^'\n]*'|"[^"\n]*"|`[^`$\n]*`)\s*;?/g)) constStrings.add(cm[1]);
+  // A value passed through the driver's identifier or literal escaper is quoted for SQL at that point (`${escapeIdentifier(schema)}`,
+  // `${conn.escapeId(col)}`), directly or by a `const` bound to such a call. Table and schema names cannot be bound as parameters,
+  // so this is how correct code names a dynamic table.
+  const ESCAPER_NAMES = new Set(['escape', 'escapeIdentifier', 'escapeId', 'escapeLiteral', 'escapeString', 'quoteIdent', 'quoteIdentifier', 'quoteName', 'quoteLiteral', 'ident', 'literal']);
+  // One whole call expression `a.b.escapeId(...)`: a dotted callee whose last name is an escaper, and the parenthesis it opens
+  // closes at the very end. Read with one pass over the text (no pattern that can backtrack on a long argument).
+  const ESCAPER_CALL = { test(expr) {
+    const open = expr.indexOf('(');
+    if (open <= 0 || !expr.endsWith(')')) return false;
+    const callee = expr.slice(0, open).trim();
+    if (!/^[\w$.\s]+$/.test(callee) || !ESCAPER_NAMES.has(callee.split('.').pop().trim())) return false;
+    let depth = 0;
+    for (let i = open; i < expr.length; i++) { const ch = expr[i]; if (ch === '(') depth++; else if (ch === ')') { depth--; if (depth === 0) return i === expr.length - 1; } }
+    return false;
+  } };
+  const escapedNames = new Set();
+  for (const em of code.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+?)\s*;?\s*(?:\n|$)/g)) if (ESCAPER_CALL.test(em[2].trim())) escapedNames.add(em[1]);
   const _onlyConstantParts = (from) => {
     const open = code.indexOf('(', from); if (open < 0) return false;
     let depth = 0, end = -1;
@@ -64,8 +81,9 @@ export function scanJsFrameworkStructural(fp, raw) {
     const parts = [];
     for (const t of call.matchAll(/\$\{([^}]*)\}/g)) parts.push(t[1]);
     const stripped = call.replace(/`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, '""');
-    for (const seg of stripped.split('+')) { const s = seg.trim(); if (s && s !== '""') parts.push(s); }
-    return parts.length > 0 && parts.every((p) => { const s = p.trim(); return /^[A-Za-z_$][\w$]*$/.test(s) ? constStrings.has(s) : /^\d+$/.test(s); });
+    // Only the query text (the first argument) is judged; a values array after it is how parameters are bound.
+    for (const seg of stripped.split(',')[0].split('+')) { const s = seg.trim(); if (s && s !== '""') parts.push(s); }
+    return parts.length > 0 && parts.every((p) => { const s = p.trim(); return /^[A-Za-z_$][\w$]*$/.test(s) ? (constStrings.has(s) || escapedNames.has(s)) : (/^\d+$/.test(s) || ESCAPER_CALL.test(s)); });
   };
   let m;
   while ((m = SQL_RE.exec(code))) {

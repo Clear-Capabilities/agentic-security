@@ -196,7 +196,7 @@ test('scan --profile pro (FR-1004): an expired suppression reopens a real, detec
     fs.writeFileSync(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
 
     // First pass: no suppressions.yml — learn the REAL finding's id/file/line/vuln shape.
-    const first = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network']);
+    const first = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network', '--include-possible']);
     const firstScan = JSON.parse(fs.readFileSync(path.join(root, '.agentic-security', 'last-scan.json'), 'utf8'));
     const finding = (firstScan.findings || []).find(f => /md5|hash/i.test(f.vuln || '') || f.cwe === 'CWE-328');
     assert.ok(finding, `expected a weak-hash finding in the real scan, got: ${JSON.stringify((firstScan.findings || []).map(f => f.vuln))}`);
@@ -205,7 +205,7 @@ test('scan --profile pro (FR-1004): an expired suppression reopens a real, detec
     fs.writeFileSync(path.join(root, '.agentic-security', 'suppressions.yml'), JSON.stringify([
       fullEntry({ finding_id: finding.id, file: finding.file, expires_at: PAST }),
     ]));
-    const second = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network']);
+    const second = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network', '--include-possible']);
     // A crashed/timed-out second run (e.g. under heavy parallel test load) would leave
     // last-scan.json stale from the first pass, masquerading as a suppression-logic bug.
     // Surface that distinction up front instead of letting it hide inside stillPresent.
@@ -220,7 +220,7 @@ test('scan --profile pro (FR-1004): a VALID, non-expired suppression for the sam
   const root = mkProject();
   try {
     fs.writeFileSync(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
-    const first = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network']);
+    const first = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network', '--include-possible']);
     const firstScan = JSON.parse(fs.readFileSync(path.join(root, '.agentic-security', 'last-scan.json'), 'utf8'));
     const finding = (firstScan.findings || []).find(f => /md5|hash/i.test(f.vuln || '') || f.cwe === 'CWE-328');
     assert.ok(finding, `expected a weak-hash finding in the real scan, got: ${JSON.stringify((firstScan.findings || []).map(f => f.vuln))}`);
@@ -228,7 +228,7 @@ test('scan --profile pro (FR-1004): a VALID, non-expired suppression for the sam
     fs.writeFileSync(path.join(root, '.agentic-security', 'suppressions.yml'), JSON.stringify([
       fullEntry({ finding_id: finding.id, file: finding.file, expires_at: FUTURE }),
     ]));
-    const second = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network']);
+    const second = run(['scan', root, '--profile', 'pro', '--format', 'json', '--no-network', '--include-possible']);
     // Same rationale as the sibling "expired" test above: a crashed/timed-out second run
     // would leave last-scan.json stale from the first pass, masquerading as a suppression bug.
     assert.ok(!second.error, `second scan process itself failed (spawn/timeout error): ${second.error}; stderr: ${second.stderr}`);

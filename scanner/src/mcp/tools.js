@@ -294,6 +294,8 @@ function _findById(scan, id) {
       || (scan.secrets || []).find(f => f.id === id)
       || (scan.supplyChain || []).find(f => f.id === id)
       || (scan.logicVulns || []).find(f => f.id === id)
+      // Findings kept out of the default results stay addressable by id (explain, fix, prove).
+      || (scan.possibleFindings || []).find(f => f.id === id)
       || null;
 }
 
@@ -445,6 +447,8 @@ export const scan_diff = {
     // regardless of this fix. That is a separate, real limitation (scan_diff
     // was designed for pre-write code self-correction, not manifest
     // scanning), left as-is rather than silently claimed fixed here.
+    // The pre-write check reports what the default scan reports: the possible tier is counted, not listed.
+    result.scan.hidePossible = true;
     const findings = normalizeFindings(result.scan)
       .filter(f => wantSet.has(String(f.file || '').replace(/\\/g, '/')) && (sevRank[f.severity] ?? 0) >= min)
       .map(f => redactFinding({
@@ -472,6 +476,7 @@ export const scan_diff = {
       _meta: META,
       scannedFiles: Object.keys(fileContents).length,
       findingCount: findings.length,
+      ...(Array.isArray(result.scan.possibleFindings) && result.scan.possibleFindings.length ? { possibleNotShown: result.scan.possibleFindings.length } : {}),
       findings,
     };
   },

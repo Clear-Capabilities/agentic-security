@@ -24,7 +24,7 @@ for arg in "$@"; do
     --all|--sca|--secrets|--authz|--mcp|--pipeline|--logic|--diff|--uncommitted|--concurrency|--spec-drift|--harness) FLAG="$arg" ;;
     --exposed-only|--mitigated-only|--unreachable-only|\
     --show-personas|--show-bounty|--show-playbook|--show-spof|\
-    --show-trust-boundary|--show-threat-model|--show-drift|--firehose|--honest)
+    --show-trust-boundary|--show-threat-model|--show-drift|--firehose|--honest|--include-possible)
       PASSTHROUGH="$PASSTHROUGH $arg" ;;
     --persona)
       PASSTHROUGH="$PASSTHROUGH $arg" ;;

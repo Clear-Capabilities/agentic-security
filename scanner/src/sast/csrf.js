@@ -18,7 +18,8 @@ const STATE_CHANGE_RE = {
   express: /\b(?:app|router|express\(\))\s*\.\s*(post|put|patch|delete)\s*\(/gi,
   fastify: /\b(?:fastify|server)\s*\.\s*(post|put|patch|delete)\s*\(/gi,
   flask: /@(?:app|bp|blueprint)\s*\.\s*route\s*\([^)]*methods\s*=\s*\[[^\]]*['"](POST|PUT|PATCH|DELETE)['"]/gi,
-  django: /\b(?:require_POST|require_http_methods\s*\(\s*\[[^\]]*['"](POST|PUT|PATCH|DELETE)['"])/gi,
+  // The decorator in use, never the import line that brings the name in.
+  django: /@\s*(?:require_POST\b|require_http_methods\s*\(\s*\[[^\]]*['"](POST|PUT|PATCH|DELETE)['"])/gi,
   fastapi: /@\w+\s*\.\s*(post|put|patch|delete)\s*\(/gi,
   spring: /@(PostMapping|PutMapping|PatchMapping|DeleteMapping)\b/g,
   // Symfony: reading the POST body bag (`$request->request->get(...)`) is the
@@ -102,4 +103,100 @@ export function scanCSRF(fp, raw) {
     }
   }
   return findings;
+}
+
+// ── Project-level applicability ─────────────────────────────────────────────
+// A forged cross-site request only works when the browser attaches the victim's credential by itself and nothing rejects the request.
+// Those facts are properties of the PROJECT, not of the file that declares a route, so the per-file scan above cannot see them:
+//   - protection installed once for every route (Django's CSRF middleware in the settings, a Flask CSRFProtect bound with init_app,
+//     an Express app.use of a CSRF middleware);
+//   - session cookies declared SameSite lax or strict everywhere they are declared, and never `none`;
+//   - callers authenticated by a request header and no server code that sets a cookie at all.
+// Each is read from the project's own source. A project with none of them keeps every finding.
+const _NOT_APP_RE = /(?:^|\/)(?:tests?|__tests__|specs?|e2e|fixtures|node_modules|docs?|examples?)\//i;
+const _DJANGO_GLOBAL_RE = /['"]django\.middleware\.csrf\.CsrfViewMiddleware['"]/;
+const _FLASK_GLOBAL_RE = /\bCSRFProtect\s*\(\s*[A-Za-z_]\w*\s*\)|\b\w*csrf\w*\s*\.\s*init_app\s*\(/i;
+const _FLASK_CLASS_RE = /\bCSRFProtect\b/;
+const _JS_GLOBAL_RE = /\.\s*(?:use|register)\s*\(\s*(?:csurf|csrf|lusca\s*\.\s*csrf|csrfProtection|doubleCsrfProtection|fastifyCsrf\w*|csrfSynchronisedProtection)\b/;
+// The value may be chosen between two literals (`"none" if embedded else "lax"`, `embedded ? 'none' : 'lax'`): lax or strict
+// anywhere in the declaration's own expression is the ordinary case, and the `none` arm is judged separately below.
+const _SAMESITE_SAFE_RE = /same_?site['"]?\s*[:=][^\n,;{}]{0,80}?['"](?:lax|strict)['"]/i;
+const _SAMESITE_NONE_RE = /same_?site['"]?\s*[:=]\s*['"]none['"]/i;
+const _SETS_COOKIE_RE = /\bset_cookie\s*\(|\.\s*cookie\s*\(\s*['"`\w]|\bsetCookie\s*\(|['"]Set-Cookie['"]|\b(?:express-session|cookie-session|SessionMiddleware)\b|\bsession\s*\[\s*['"]/;
+const _HEADER_AUTH_RE = /\b(?:OAuth2PasswordBearer|HTTPBearer|APIKeyHeader|OAuth2AuthorizationCodeBearer)\s*\(|\bheaders\s*\.\s*authorization\b|\bheaders\s*\[\s*['"]authorization['"]\s*\]|\.\s*(?:get|header)\s*\(\s*['"]authorization['"]/i;
+
+const _OWN_APP_RE = /\b(?:express|fastify|Fastify)\s*\(\s*(?:\{[^)]*\})?\s*\)|\bnew\s+Koa\b|\b(?:FastAPI|Flask)\s*\(/;
+
+export function csrfProjectFacts(fileContents) {
+  const facts = { djangoGlobal: false, flaskGlobal: false, jsGlobal: false, sameSiteSafe: false, sameSiteNone: false, setsCookie: false, headerAuth: false };
+  let flaskClass = false, flaskBind = false;
+  for (const [fp, raw] of Object.entries(fileContents || {})) {
+    if (typeof raw !== 'string' || !raw || raw.length > 500_000) continue;
+    const norm = fp.replace(/\\/g, '/');
+    if (_NOT_APP_RE.test(norm)) continue;
+    const ext = (norm.match(/\.([a-z]+)$/i) || [])[1] || '';
+    const py = ext === 'py';
+    if (!py && !/^(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(ext)) continue;
+    const code = blankComments(raw, py ? 'py' : undefined);
+    if (py) {
+      if (_DJANGO_GLOBAL_RE.test(code)) facts.djangoGlobal = true;
+      if (_FLASK_CLASS_RE.test(code)) flaskClass = true;
+      if (_FLASK_GLOBAL_RE.test(code)) flaskBind = true;
+    } else if (_JS_GLOBAL_RE.test(code)) facts.jsGlobal = true;
+    if (_SAMESITE_SAFE_RE.test(code)) facts.sameSiteSafe = true;
+    // SameSite=None makes the cookie ambient across sites, unless the same declaration partitions it: a partitioned cookie is
+    // keyed to the top-level site it was set under, so another site's page never carries it.
+    if (_SAMESITE_NONE_RE.test(code)) {
+      const ls = code.split('\n');
+      for (let i = 0; i < ls.length; i++) {
+        if (!_SAMESITE_NONE_RE.test(ls[i])) continue;
+        if (!/\bpartitioned\b['"]?\s*[:=](?!\s*(?:false|0)\b)/i.test(ls.slice(Math.max(0, i - 4), i + 5).join('\n'))) facts.sameSiteNone = true;
+      }
+    }
+    if (_SETS_COOKIE_RE.test(code)) facts.setsCookie = true;
+    if (_HEADER_AUTH_RE.test(code)) facts.headerAuth = true;
+  }
+  facts.flaskGlobal = flaskClass && flaskBind;
+  return facts;
+}
+
+// Why a CSRF finding does not apply in this project, or null when it stands.
+function csrfNotApplicable(finding, facts, raw) {
+  const fp = String(finding.file || '');
+  const py = /\.py$/i.test(fp);
+  const js = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(fp);
+  if (!py && !js) return null;
+  if (facts.sameSiteSafe && !facts.sameSiteNone) return 'cookies-samesite';
+  if (facts.headerAuth && !facts.setsCookie) return 'header-credential-only';
+  if (js) return facts.jsGlobal ? 'global-csrf-middleware' : null;
+  // A Python route file belongs to the framework it imports; the global protection of another framework says nothing about it.
+  const django = /\bfrom\s+django\b|\bimport\s+django\b/.test(raw || '');
+  const flask = /\bfrom\s+flask\b|\bimport\s+flask\b/.test(raw || '');
+  if (django && facts.djangoGlobal) return 'global-csrf-middleware';
+  if (flask && facts.flaskGlobal) return 'global-csrf-middleware';
+  return null;
+}
+
+// Remove, in place, the CSRF findings the project's own configuration answers. Returns the removed findings with their reason.
+export function dropProjectProtectedCsrf(findings, fileContents) {
+  const removed = [];
+  if (!Array.isArray(findings) || !findings.some((f) => f && f.parser === 'CSRF')) return removed;
+  const facts = csrfProjectFacts(fileContents);
+  const own = new Map();
+  const keep = [];
+  for (const f of findings) {
+    const raw = f && fileContents ? fileContents[f.file] : null;
+    // A file that constructs its own application is its own app: middleware and cookie settings of other files were installed
+    // on a different app object and say nothing about its routes. Its facts are read from that file alone.
+    let ff = facts;
+    if (f && f.parser === 'CSRF' && typeof raw === 'string' && _OWN_APP_RE.test(raw)) {
+      if (!own.has(f.file)) own.set(f.file, csrfProjectFacts({ [f.file]: raw }));
+      ff = own.get(f.file);
+    }
+    const reason = f && f.parser === 'CSRF' ? csrfNotApplicable(f, ff, raw) : null;
+    if (reason) removed.push({ finding: f, reason }); else keep.push(f);
+  }
+  findings.length = 0;
+  findings.push(...keep);
+  return removed;
 }

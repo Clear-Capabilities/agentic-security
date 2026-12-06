@@ -96,7 +96,7 @@ test('S7: posture.md --status reports real findings-by-severity and hook manager
   const script = extractImplementationBlock();
   const p = await mkProject();
   try {
-    const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network'], { encoding: 'utf8' });
+    const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network', '--include-possible'], { encoding: 'utf8' });
     assert.ok(scanResult.status <= 3, `scan must exit <=3; got ${scanResult.status}: ${scanResult.stderr}`);
     fs.mkdirSync(path.join(p.dir, '.husky'));
 
@@ -137,7 +137,7 @@ test('S7: posture.md --mgmt reports a real WAF rule count and mitigation after a
       path.join(p.dir, '.agentic-security', 'waf-rules.json'),
       JSON.stringify({ rules: [{ id: 'cf-1', pattern: 'SQLi attempt', families: ['sql-injection'] }] }),
     );
-    const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network'], { encoding: 'utf8' });
+    const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network', '--include-possible'], { encoding: 'utf8' });
     assert.ok(scanResult.status <= 3, `scan must exit <=3; got ${scanResult.status}: ${scanResult.stderr}`);
 
     const r = runMode(script, '--mgmt', p.dir);
@@ -156,7 +156,7 @@ test('S7: posture.md --trend calls the real computeTrend() and reports a real de
     // Two real scans via the CLI so scan-history.json has something to diff.
     // Exit codes <=3 are normal severity verdicts here, not errors.
     for (let i = 0; i < 2; i++) {
-      const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network'], { encoding: 'utf8' });
+      const scanResult = spawnSync('node', [CLI, 'scan', p.dir, '--format', 'json', '--no-network', '--include-possible'], { encoding: 'utf8' });
       assert.ok(scanResult.status <= 3, `scan must exit <=3; got ${scanResult.status}: ${scanResult.stderr}`);
     }
 
