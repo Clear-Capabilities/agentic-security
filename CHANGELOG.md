@@ -9,6 +9,48 @@
 > make the history less accurate, not more.
 
 
+## 0.227.0 - Fixes for incomplete encoding and prefix checks, chosen from what maintainers actually did
+
+The fixer was the weakest measured part of the product: a patch for 1 of 100 real findings the engine locates correctly. This release adds the repairs that are decidable from the code on the reported line. They were chosen by reading the development rows of `bench/fix-correctness` (the maintainers' own fix for each finding); the held-out rows were not read.
+
+### Five repairs, each scoped to the reported line
+
+`scanner/src/posture/deterministic-fix-encode.js`, reached through `planDeterministicFix` (and so through `synthesize_fix` and `fix`). Every patch still passes the verifier before anything is written.
+
+- **Complete regex escape (JS/TS).** `v.replace(/\./g, '\\.')` used as pattern source escapes only the dot. The repair escapes every metacharacter. The character class is ordered so it never contains `${`, because this escape is often written inside a template literal.
+- **Backslash before quote (JS/TS, Python).** `v.replace("'", "\\'")` leaves a backslash in the value free to consume the quote's escape. The repair doubles backslashes first. A value with no backslash is written exactly as before.
+- **Encoder in generated code (JS/TS).** `"${v}"` as an argument in a generated statement becomes `${JSON.stringify(String(v))}`. `String()` keeps a non-string value quoted as it was, so a benign value produces the same statement.
+- **Path prefix with separator (JS/TS, Python).** `p.startsWith(root)` deciding containment becomes equality with the root, or the root followed by a separator. JS/TS needs a `path` binding or a named import from the path module (to which `sep` is added); Python needs `import os`. Without one the plan is needs-review and names the missing fact.
+- **Data-only YAML load (Ruby, Python).** A one-argument `YAML.load(x)` or `yaml.load(x)` becomes `safe_load`. A call that passes a loader or permitted classes is left to a person: that choice was made on purpose.
+- **Prototype key guard**: also accepts a loop whose variable is declared elsewhere (`for (name in options) {`).
+
+A finding whose line does not hold the shape is not-applicable; two candidates on one line are needs-review; nothing else in the file is touched.
+
+### How the repairs are checked
+
+`scanner/test/deterministic-fix-encode.test.js` (14 tests) runs the patched code, on fixtures written for the tests and not taken from the bench: a benign input gives the same output as before, a hostile input is neutralised (the regex no longer matches the attacker's host, the generated literal reads back as the whole value, the sibling directory is refused, the merge no longer reaches the prototype). For the two escape rules and the encoder rule the detector that raised the finding is also run on the patch and is silent. Near shapes are refused.
+
+### Measured
+
+`npm run bench:fix-correctness` on 0.227.0, over the 100 real findings the engine locates correctly in the independent population (281 entries scanned):
+
+| | 0.226.0 | 0.227.0 |
+|---|---|---|
+| A patch is produced | 1 of 100 | 15 of 100 |
+| Patch is at the maintainers' location | 1 of 1 | 15 of 15 |
+| Patch is the same kind of change as the maintainers' | 0 of 1 | 5 of 15 |
+| Held-out rows (never read) | 0 of 15 | 0 of 15 |
+
+Read the last row first. All 15 patches are on the 85 development rows the repairs were chosen from; on the 15 rows that were never read the fixer still produces nothing. So 15 of 100 is what the repairs reach on findings like the ones studied, and the held-out figure says they have not yet been shown to carry to findings that were not. The held-out sample is small (15 rows), and the result is reported as it came out.
+
+By what the maintainers did: encode 6 of 17, validate 4 of 17, other 4 of 43, add a guard 1 of 12, parameterize 0 of 11. Ten of the 15 patches repair the reported line in a different way from the maintainers.
+
+### What this does not do
+
+- Most real fixes are the project's own design (an added access check, a length check before a read, a validator rule, a new parser). On the development rows in PHP, Go, Java and C# no general repair was found, and none was written.
+- "A patch is produced" is what the bench counts. It also reports whether the patch is at the maintainers' location and of the same kind; it does not run the project's tests against the patch. The verifier does that when a fix is applied.
+- The independent population was not re-run: this release changes no detector. Its figures are the 0.226.0 run.
+
 ## 0.226.0 - Per-rule accuracy on real projects: unproven rules leave the default results, and the noisiest rules repaired
 
 The 0.225.0 real-project sample covered only the taint layer. This release measures every rule, acts on the result, and repairs the rules that produced the most findings.

@@ -3154,7 +3154,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(97730);
 /* harmony import */ var _posture_material_change_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(74629);
 /* harmony import */ var _fix_approver_registry_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(10437);
-/* harmony import */ var _posture_deterministic_fix_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(30413);
+/* harmony import */ var _posture_deterministic_fix_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(93038);
 /* harmony import */ var _posture_fix_plan_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(96768);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(71130);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(31174);
@@ -5623,14 +5623,227 @@ const _internals = { CACHE_DIR, CVE_RE, _stalenessTier };
 
 /***/ }),
 
-/***/ 30413:
+/***/ 93038:
 /***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   d5: () => (/* binding */ planDeterministicFix)
-/* harmony export */ });
-/* unused harmony exports classifyHashPurpose, synthesizeDeterministicPatch */
-/* harmony import */ var _fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(11106);
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  d5: () => (/* binding */ planDeterministicFix)
+});
+
+// UNUSED EXPORTS: classifyHashPurpose, synthesizeDeterministicPatch
+
+// EXTERNAL MODULE: ./src/fix/patch-scope.js + 1 modules
+var patch_scope = __webpack_require__(11106);
+;// CONCATENATED MODULE: ./src/posture/deterministic-fix-encode.js
+// Deterministic repairs for incomplete encoding and prefix checks. Each rule here answers one finding shape whose repair is decided by
+// the code on the reported line, changes that one operation, and produces the form the detector that raised the finding reads as fixed.
+// A shape that is close but not decidable returns needs-review with the missing fact named; nothing here guesses.
+//
+//   regex-escape-complete           `v.replace(/\./g, '\\.')` used as pattern source: every metacharacter is escaped instead of the dot only.
+//   literal-escape-backslash-first  `v.replace("'", "\\'")`: backslashes are escaped before the quote, so a trailing backslash in the value
+//                                   cannot consume the quote's escape.
+//   generated-code-encoder          `"${v}"` as an argument in a generated statement: the value is written by JSON.stringify, which emits
+//                                   the quotes and escapes quotes, backslashes and control characters.
+//   path-prefix-separator           `p.startsWith(root)` deciding containment: equality with the root, or the root followed by a separator.
+//   yaml-safe-load                  `YAML.load(x)` (Ruby) and `yaml.load(x)` with no loader (Python): the loader that builds plain data only.
+//
+// Rules are selected by what the finding says it is (parser, family, subfamily, CWE) and then checked against the line: a finding whose
+// line does not hold the shape is not-applicable, never patched somewhere else in the file.
+
+const JS_EXT = /\.(?:[cm]?[jt]sx?)$/i;
+const PY_EXT = /\.py$/i;
+const RB_EXT = /\.rb$/i;
+const OBLIGATIONS = ['rescan-original-absent', 'project-tests'];
+
+const lineAt = (content, line) => content.split('\n')[line - 1];
+function withLine(content, line, text) {
+  const lines = content.split('\n');
+  lines[line - 1] = text;
+  return lines.join('\n');
+}
+/** Every match of a global pattern on one line, as { index, text, groups }. */
+function matchesOn(text, re) {
+  const out = [];
+  for (const m of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))) out.push(m);
+  return out;
+}
+const proposed = (ruleId, purpose, file, patched, line, extra = {}) => ({
+  disposition: 'proposed', ruleId, purpose, patch: { [file]: patched }, scope: { line, otherOccurrencesLeftAlone: 0 }, requiredObligations: OBLIGATIONS, ...extra,
+});
+const review = (ruleId, ...missingFacts) => ({ disposition: 'needs-review', ruleId, missingFacts });
+const notApplicable = (ruleId, reason) => ({ disposition: 'not-applicable', ruleId, reason });
+
+// ---- regex-escape-complete -------------------------------------------------------------------------------------------------------
+const DOT_ONLY = /\.replace(?:All)?\s*\(\s*(?:\/(?:\\\.|\[\.\])\/g?|(['"])\.\1)\s*,\s*(['"])\\\\\.\2\s*\)/;
+// The class lists `$` before `(`, never before `{`: the escape is often written inside a template literal, where `${` opens a substitution.
+const FULL_ESCAPE = ".replace(/[.*+?^$(){}|[\\]\\\\]/g, '\\\\$&')";
+
+function regexEscape(finding, content) {
+  const id = 'regex-escape-complete';
+  if (!JS_EXT.test(finding.file)) return notApplicable(id, 'no regex-escape transformation for this file type');
+  if (!Number.isInteger(finding.line)) return review(id, 'the line of the dot-only escape');
+  const text = lineAt(content, finding.line);
+  if (typeof text !== 'string') return notApplicable(id, 'the reported line is not in the file');
+  const hits = matchesOn(text, DOT_ONLY);
+  if (!hits.length) return notApplicable(id, 'no dot-only escape on the reported line');
+  if (hits.length > 1) return review(id, `which of the ${hits.length} dot-only escapes on the line the finding names`);
+  const m = hits[0];
+  const patched = text.slice(0, m.index) + FULL_ESCAPE + text.slice(m.index + m[0].length);
+  return proposed(id, 'regex-literal-encoding', finding.file, withLine(content, finding.line, patched), finding.line,
+    { notes: ['every regular-expression metacharacter in the value is escaped; a value with no metacharacter other than `.` produces the same pattern as before'] });
+}
+
+// ---- literal-escape-backslash-first ----------------------------------------------------------------------------------------------
+const QUOTE_ARG = String.raw`(?:'"'|"\\""|"'"|'\\''|\/\\?"\/g?|\/\\?'\/g?|` + '`"`|`\'`)';
+const ESCAPED_ARG = String.raw`(?:'\\\\"'|"\\\\\\""|"\\\\'"|'\\\\\\''|` + '`\\\\\\\\"`|`\\\\\\\\\'`)';
+const QUOTE_ESCAPE = new RegExp(String.raw`\.(?:replace|replaceAll)\s*\(\s*` + QUOTE_ARG + String.raw`\s*,\s*` + ESCAPED_ARG + String.raw`\s*[,)]`);
+
+function backslashFirst(finding, content) {
+  const id = 'literal-escape-backslash-first';
+  const js = JS_EXT.test(finding.file), py = PY_EXT.test(finding.file);
+  if (!js && !py) return review(id, 'no backslash-first transformation for this file type; escape backslashes before quotes, or use the language encoder');
+  if (!Number.isInteger(finding.line)) return review(id, 'the line of the quote escape');
+  const text = lineAt(content, finding.line);
+  if (typeof text !== 'string') return notApplicable(id, 'the reported line is not in the file');
+  const hits = matchesOn(text, QUOTE_ESCAPE);
+  if (!hits.length) return notApplicable(id, 'no backslash-prefixed quote escape on the reported line');
+  if (hits.length > 1) return review(id, `which of the ${hits.length} quote escapes on the line the finding names`);
+  const at = hits[0].index;
+  const first = js ? ".replace(/\\\\/g, '\\\\\\\\')" : '.replace("\\\\", "\\\\\\\\")';
+  const patched = text.slice(0, at) + first + text.slice(at);
+  return proposed(id, 'string-literal-encoding', finding.file, withLine(content, finding.line, patched), finding.line,
+    { notes: ['backslashes in the value are doubled before the quote is escaped; a value with no backslash is written exactly as before'] });
+}
+
+// ---- generated-code-encoder ------------------------------------------------------------------------------------------------------
+const TEMPLATE = /`([^`\n]{0,400})`/;
+const QUOTED_ARG = /([(,]\s*)"\$\{([^{}]{1,120})\}"(?=\s*[,)])/;
+
+function generatedCodeEncoder(finding, content) {
+  const id = 'generated-code-encoder';
+  if (!JS_EXT.test(finding.file)) return notApplicable(id, 'no encoder transformation for this file type');
+  if (!Number.isInteger(finding.line)) return review(id, 'the line of the generated statement');
+  const text = lineAt(content, finding.line);
+  if (typeof text !== 'string') return notApplicable(id, 'the reported line is not in the file');
+  const edits = [];
+  for (const t of matchesOn(text, TEMPLATE)) {
+    if (!/;\s*$/.test(t[1])) continue;
+    for (const q of matchesOn(t[1], QUOTED_ARG)) {
+      if (/\b(?:JSON\.stringify|escape\w*|quote\w*|encode\w*|sanitize\w*)\s*\(/i.test(q[2]) || /^\s*['"`]/.test(q[2])) continue;
+      edits.push({ at: t.index + 1 + q.index + q[1].length, len: q[0].length - q[1].length, expr: q[2].trim() });
+    }
+  }
+  if (!edits.length) return notApplicable(id, 'no quoted interpolation in a generated statement on the reported line');
+  let patched = text;
+  for (const e of edits.sort((a, b) => b.at - a.at)) patched = patched.slice(0, e.at) + '${JSON.stringify(String(' + e.expr + '))}' + patched.slice(e.at + e.len);
+  return proposed(id, 'string-literal-encoding', finding.file, withLine(content, finding.line, patched), finding.line, {
+    notes: ['the value is written as a double-quoted literal by JSON.stringify; String() keeps the output of a non-string value quoted as it was'],
+    compatibility: 'the escapes JSON.stringify emits (\\", \\\\, \\n, \\uXXXX) are read by JavaScript, JSON, Solidity and the C family; a target language with other escape rules needs its own encoder',
+  });
+}
+
+// ---- path-prefix-separator -------------------------------------------------------------------------------------------------------
+// One character class for the receiver (a dotted name), checked for shape afterwards: a repeated group here would be a backtracking risk.
+const JS_PREFIX = /(?<![\w$.)\]])([A-Za-z_$][\w$.]{0,200})\.startsWith\(\s*([\w$.]{1,120})\s*\)/;
+const PY_PREFIX = /(?<![\w.)\]])([A-Za-z_][\w.]{0,200})\.startswith\(\s*([A-Za-z_][\w.]{0,119})\s*\)/;
+const NAME = /^[A-Za-z_$][\w$]*$/;
+const DOTTED_NAME = { test: (s) => s.split('.').every((part) => NAME.test(part)) };
+const NAMED_PATH_IMPORT = /(\bimport\s*\{)([^}\n]*)(\}\s*from\s*['"](?:node:)?path['"])|((?:const|let|var)\s*\{)([^}\n]*)(\}\s*=\s*require\s*\(\s*['"](?:node:)?path['"]\s*\))/;
+const PATH_NAMESPACE = /\bimport\s+(?:\*\s+as\s+)?path\s+from\s*['"](?:node:)?path['"]|\b(?:const|let|var)\s+path\s*=\s*require\s*\(\s*['"](?:node:)?path['"]\s*\)/;
+
+/** The separator expression this file can use, adding `sep` to a named import of the path module when that is the only way. */
+function jsSeparator(content) {
+  if (PATH_NAMESPACE.test(content)) return { sep: 'path.sep', content };
+  const m = NAMED_PATH_IMPORT.exec(content);
+  if (!m) return null;
+  const open = m[1] || m[4], names = m[2] || m[5], close = m[3] || m[6];
+  if (/(?:^|[\s,])sep\s*(?:,|$)/.test(names.trim())) return { sep: 'sep', content };
+  if (/(?<![.\w$])sep\b/.test(content.replace(m[0], ''))) return null; // another binding already uses the name (a `.sep` member is not one)
+  const added = names.replace(/\s*$/, '').replace(/,\s*$/, '') + ', sep' + (/\s$/.test(names) ? ' ' : '');
+  return { sep: 'sep', content: content.slice(0, m.index) + open + added + close + content.slice(m.index + m[0].length), importLine: content.slice(0, m.index).split('\n').length };
+}
+
+function pathPrefix(finding, content) {
+  const id = 'path-prefix-separator';
+  const js = JS_EXT.test(finding.file), py = PY_EXT.test(finding.file);
+  if (!js && !py) return review(id, 'no prefix-check transformation for this file type; compare against the root with a trailing separator');
+  if (!Number.isInteger(finding.line)) return review(id, 'the line of the prefix check');
+  const text = lineAt(content, finding.line);
+  if (typeof text !== 'string') return notApplicable(id, 'the reported line is not in the file');
+  const hits = matchesOn(text, js ? JS_PREFIX : PY_PREFIX);
+  if (!hits.length) return notApplicable(id, 'no prefix check between two named paths on the reported line');
+  if (hits.length > 1) return review(id, `which of the ${hits.length} prefix checks on the line decides containment`);
+  const m = hits[0];
+  const a = m[1], b = m[2];
+  if (!DOTTED_NAME.test(a) || !DOTTED_NAME.test(b)) return notApplicable(id, 'the prefix check is not between two named paths');
+  let base = content, sep;
+  if (js) {
+    const s = jsSeparator(content);
+    if (!s) return review(id, 'how this file names the path separator (it has no `path` binding and no named import from the path module to extend)');
+    if (s.importLine === finding.line) return review(id, 'the prefix check and the path import share a line');
+    base = s.content; sep = s.sep;
+  } else {
+    if (!/^\s*import\s+os\b/m.test(content)) return review(id, 'how this file names the path separator (`os` is not imported as a module)');
+    sep = 'os.sep';
+  }
+  const replacement = js
+    ? `(${a} === ${b} || ${a}.startsWith(${b}.endsWith(${sep}) ? ${b} : ${b} + ${sep}))`
+    : `(${a} == ${b} or ${a}.startswith(${b} if ${b}.endswith(${sep}) else ${b} + ${sep}))`;
+  const patched = text.slice(0, m.index) + replacement + text.slice(m.index + m[0].length);
+  return proposed(id, 'path-containment', finding.file, withLine(base, finding.line, patched), finding.line,
+    { notes: ['the root itself and everything under it are accepted as before; a sibling whose name only extends the root is no longer accepted'] });
+}
+
+// ---- yaml-safe-load --------------------------------------------------------------------------------------------------------------
+function yamlSafeLoad(finding, content) {
+  const id = 'yaml-safe-load';
+  const rb = RB_EXT.test(finding.file), py = PY_EXT.test(finding.file);
+  if (!rb && !py) return notApplicable(id, 'no YAML loader transformation for this file type');
+  if (!Number.isInteger(finding.line)) return review(id, 'the line of the YAML load');
+  const text = lineAt(content, finding.line);
+  if (typeof text !== 'string') return notApplicable(id, 'the reported line is not in the file');
+  const hits = matchesOn(text, rb ? /\b(?:YAML|Psych)\s*\.\s*load\s*\(/ : /\byaml\s*\.\s*load\s*\(/);
+  if (!hits.length) return notApplicable(id, 'no YAML load call on the reported line');
+  if (hits.length > 1) return review(id, `which of the ${hits.length} YAML loads on the line the finding names`);
+  const m = hits[0];
+  // the call's arguments, to the matching parenthesis on the same line
+  let depth = 1, i = m.index + m[0].length; const start = i;
+  for (; i < text.length && depth > 0; i++) { if (text[i] === '(') depth++; else if (text[i] === ')') depth--; }
+  if (depth !== 0) return review(id, 'the arguments of the load call (it continues on another line)');
+  const args = text.slice(start, i - 1);
+  if (/\b(?:Loader|permitted_classes|aliases|symbolize_names|filename|fallback)\b\s*[=:]|,/.test(args)) return review(id, 'whether the options passed to the load call are needed (a loader or permitted classes were chosen on purpose)');
+  const patched = text.slice(0, m.index) + m[0].replace(/load(\s*\()$/, 'safe_load$1') + text.slice(m.index + m[0].length);
+  return proposed(id, 'data-only-deserialization', finding.file, withLine(content, finding.line, patched), finding.line, {
+    notes: ['the document is loaded as plain data: maps, sequences, strings, numbers, booleans and nulls'],
+    compatibility: 'a document that relies on custom object tags' + (rb ? ', symbols, dates or aliases' : '') + ' no longer loads; name the permitted classes if the document format needs them',
+  });
+}
+
+/**
+ * The plan for an incomplete-encoding or prefix-check finding, or null when the finding is none of the shapes this module owns.
+ * @returns {null | {disposition:'proposed'|'needs-review'|'not-applicable', ruleId:string}}
+ */
+function planEncodeFix(finding, content) {
+  const parser = String(finding.parser || ''), fam = String(finding.family || ''), sub = String(finding.subfamily || ''), cwe = String(finding.cwe || '');
+  if (parser === 'JS-REGEX' || (/CWE-185\b/.test(cwe) && /regex/i.test(fam))) return regexEscape(finding, content);
+  if (sub === 'quote-without-backslash') return backslashFirst(finding, content);
+  if (sub === 'generated-code-quoted-interpolation') return generatedCodeEncoder(finding, content);
+  // The subfamily is not carried on every output path; the detector's two shapes are told apart by what the reported line holds.
+  if (parser === 'LITERAL-ESCAPING') {
+    const first = backslashFirst(finding, content);
+    return first.disposition === 'not-applicable' ? generatedCodeEncoder(finding, content) : first;
+  }
+  if (fam === 'weak-path-guard') return pathPrefix(finding, content);
+  if (/CWE-502\b/.test(cwe) && /deserial/i.test(fam) && (RB_EXT.test(finding.file) || PY_EXT.test(finding.file))) {
+    const r = yamlSafeLoad(finding, content);
+    return r.disposition === 'not-applicable' ? null : r;
+  }
+  return null;
+}
+
+;// CONCATENATED MODULE: ./src/posture/deterministic-fix.js
 // Deterministic fix synthesis: for the narrow set of cases where the right transformation is decidable from the code itself, produce a
 // full-file replacement from the current file content. No LLM, no guessing. Every patch is still gated by the central verifier before
 // anything writes it.
@@ -5657,8 +5870,9 @@ const _internals = { CACHE_DIR, CVE_RE, _stalenessTier };
 // the legacy entry point and returns { patch, ruleId, ... } or null, so a needs-review case is never mistaken for a fix.
 
 
-const JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
-const PY_EXT = /\.py$/i;
+
+const deterministic_fix_JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
+const deterministic_fix_PY_EXT = /\.py$/i;
 const JAVA_EXT = /\.java$/i;
 
 // One weak-hash call per language, with enough structure to locate exactly one operation.
@@ -5667,7 +5881,7 @@ const WEAK_CALL = {
   py: /\bhashlib\s*\.\s*(md5|sha1)\s*\(/g,
   java: /\bMessageDigest\s*\.\s*getInstance\s*\(\s*"(MD5|SHA-?1)"\s*\)/gi,
 };
-const langOf = (file) => (JS_EXT.test(file) ? 'js' : PY_EXT.test(file) ? 'py' : JAVA_EXT.test(file) ? 'java' : null);
+const langOf = (file) => (deterministic_fix_JS_EXT.test(file) ? 'js' : deterministic_fix_PY_EXT.test(file) ? 'py' : JAVA_EXT.test(file) ? 'java' : null);
 
 const PASSWORD = /\b(?:\w*_)?(?:pass(?:word|wd|phrase)?|pwd|pw|credential)s?(?:_\w*)?\b|(?:[a-z](?:Pass(?:word|wd|phrase)?|Pwd|Credential)s?\b)|\bhash_?pw\b/i;
 const SIGNATURE = /\b(?:hmac|createHmac|sign(?:ature)?|verify_?sig\w*|mac)\b/i;
@@ -5678,7 +5892,7 @@ const INTEGRITY = /\b(?:checksum|integrity|fingerprint|dedup\w*|content_?hash|di
 /** Text of the innermost symbol enclosing `line`, its name and parameters; the file when nothing encloses it. */
 function enclosing(content, file, line) {
   const lang = langOf(file);
-  const syms = lang === 'js' ? ((0,_fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_0__/* .jsSymbols */ .fA)(content, file) || []) : lang === 'py' ? (0,_fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_0__/* .pySymbols */ .nY)(content) : (0,_fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_0__/* .heuristicSymbols */ .wN)(content);
+  const syms = lang === 'js' ? ((0,patch_scope/* jsSymbols */.fA)(content, file) || []) : lang === 'py' ? (0,patch_scope/* pySymbols */.nY)(content) : (0,patch_scope/* heuristicSymbols */.wN)(content);
   const fns = syms.filter((s) => line >= s.start && line <= s.end && s.kind !== 'class').sort((a, b) => (a.end - a.start) - (b.end - b.start));
   const lines = content.split('\n');
   if (!fns.length) return { name: null, text: lines[line - 1] || '', start: line, end: line, header: '' };
@@ -5865,7 +6079,7 @@ function passwordRecipe(content, file, finding) {
 }
 
 // The obligations a deterministic repair must pass before it is more than a proposal. Registered kinds only (see repair/contracts.js).
-const OBLIGATIONS = {
+const deterministic_fix_OBLIGATIONS = {
   'password-storage': ['password-legacy-login-preserved', 'password-new-format-written', 'password-wrong-rejected', 'rescan-original-absent'],
   'non-password-integrity': ['rescan-original-absent', 'project-tests'],
   tls: ['tls-trusted-endpoint-accepted', 'tls-untrusted-endpoint-rejected', 'rescan-original-absent'],
@@ -5890,12 +6104,12 @@ function planDeterministicFix(finding, fileContent) {
     if (cls.purpose === 'password-storage') {
       const r = passwordRecipe(fileContent, finding.file, finding);
       if (!r.patch) return { disposition: 'needs-review', ruleId: 'weak-hash-password-kdf', purpose: cls.purpose, signals: cls.signals, missingFacts: r.missingFacts };
-      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes };
+      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: deterministic_fix_OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes };
     }
     // CWE-916 is a password claim: if the code does not bear it out, no fast-hash swap is a completed password repair.
     if (/CWE-(?:916|759|760)\b/.test(cwe)) return { disposition: 'needs-review', ruleId: 'weak-hash', purpose: cls.purpose, signals: cls.signals, missingFacts: ['the finding says this hash stores a password (CWE-916) but the code does not show which value is the password; a fast hash is never a password repair', ...cls.missingFacts] };
     if (cls.purpose === 'non-password-integrity') {
-      return { disposition: 'proposed', ruleId: 'weak-hash-sha256', purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: swapAt(fileContent, loc.hit, sha256Call(loc.hit, loc.lang)) }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: OBLIGATIONS['non-password-integrity'] };
+      return { disposition: 'proposed', ruleId: 'weak-hash-sha256', purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: swapAt(fileContent, loc.hit, sha256Call(loc.hit, loc.lang)) }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: deterministic_fix_OBLIGATIONS['non-password-integrity'] };
     }
     return { disposition: 'needs-review', ruleId: 'weak-hash', purpose: cls.purpose, signals: cls.signals, missingFacts: cls.missingFacts };
   }
@@ -5914,7 +6128,7 @@ function planDeterministicFix(finding, fileContent) {
     const lines = fileContent.split('\n');
     const near = lines.slice(Math.max(0, h.line - 6), h.line + 5).join('\n');
     const declaresCa = /\bca\s*:|\bcafile\b|\bcapath\b|NODE_EXTRA_CA_CERTS|REQUESTS_CA_BUNDLE|SSL_CERT_FILE/.test(near);
-    return { disposition: 'proposed', ruleId: 'tls-verify-on', purpose: 'transport-authentication', patch: { [finding.file]: fileContent.slice(0, h.index) + on + fileContent.slice(h.index + h.text.length) }, scope: { line: h.line, otherOccurrencesLeftAlone: hits.length - 1 }, requiredObligations: OBLIGATIONS.tls, compatibility: declaresCa ? 'the declared CA next to the setting is preserved' : 'no private CA is declared next to the setting: an endpoint that relied on an unverified private certificate needs its CA declared (ca / verify=<bundle>), or the handshake obligation fails' };
+    return { disposition: 'proposed', ruleId: 'tls-verify-on', purpose: 'transport-authentication', patch: { [finding.file]: fileContent.slice(0, h.index) + on + fileContent.slice(h.index + h.text.length) }, scope: { line: h.line, otherOccurrencesLeftAlone: hits.length - 1 }, requiredObligations: deterministic_fix_OBLIGATIONS.tls, compatibility: declaresCa ? 'the declared CA next to the setting is preserved' : 'no private CA is declared next to the setting: an endpoint that relied on an unverified private certificate needs its CA declared (ca / verify=<bundle>), or the handshake obligation fails' };
   }
   // Prototype pollution where the key enters through a loop (CWE-1321): refuse the three keys that reach the prototype, at the top of
   // the loop body. Decidable only when the finding names a block-bodied `for (const k in o) {` or `for (const k of Object.keys(o)) {`
@@ -5925,7 +6139,8 @@ function planDeterministicFix(finding, fileContent) {
     if (!Number.isInteger(finding.line)) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the line where the key enters'] };
     const lines = fileContent.split('\n');
     const head = lines[finding.line - 1] || '';
-    const m = /^([ \t]*)for\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+(in|of)\s+(.+)\)\s*\{\s*$/.exec(head);
+    // The declaration is optional: `for (name in options) {` with `name` declared at the top of the function is the same loop.
+    const m = /^([ \t]*)for\s*\(\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s+(in|of)\s+(.+)\)\s*\{\s*$/.exec(head);
     if (!m) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the key does not enter through a block-bodied for..in or for..of header on the reported line (a callback, a split path or a single-statement loop needs a reviewed edit)'] };
     if (m[3] === 'of' && !/^\s*(?:Object\s*\.\s*(?:keys|getOwnPropertyNames)|Reflect\s*\.\s*ownKeys)\s*\(/.test(m[4])) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['whether the for..of variable is a property key (the iterable is not Object.keys, Object.getOwnPropertyNames or Reflect.ownKeys)'] };
     const key = m[2];
@@ -5936,8 +6151,12 @@ function planDeterministicFix(finding, fileContent) {
     const indent = bodyIndent.length > m[1].length ? bodyIndent : m[1] + '  ';
     const guard = indent + "if (" + key + " === '__proto__' || " + key + " === 'constructor' || " + key + " === 'prototype') continue;";
     const patched = [...lines.slice(0, finding.line), guard, ...lines.slice(finding.line)].join('\n');
-    return { disposition: 'proposed', ruleId: 'prototype-key-guard', purpose: 'object-key-validation', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: OBLIGATIONS['prototype-key-guard'], notes: ['keys named __proto__, constructor and prototype are skipped; every other key is handled as before'] };
+    return { disposition: 'proposed', ruleId: 'prototype-key-guard', purpose: 'object-key-validation', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_OBLIGATIONS['prototype-key-guard'], notes: ['keys named __proto__, constructor and prototype are skipped; every other key is handled as before'] };
   }
+  // Incomplete encoding and prefix checks (deterministic-fix-encode.js): each is selected by what the finding says it is, then checked
+  // against the reported line.
+  const enc = planEncodeFix(finding, fileContent);
+  if (enc) return enc;
   return { disposition: 'not-applicable', ruleId: null };
 }
 
