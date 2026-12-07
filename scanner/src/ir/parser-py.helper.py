@@ -105,6 +105,9 @@ def _lower_expr(node: ast.AST) -> dict[str, Any]:
         for p in node.values:
             if isinstance(p, ast.FormattedValue):
                 parts.append(_lower_expr(p.value))
+            elif isinstance(p, ast.Constant) and isinstance(p.value, str) and p.value:
+                # the fixed text between the interpolations, in order (what a URL's host or a statement's keywords are read from)
+                parts.append({"kind": "literal", "value": p.value})
         return {"kind": "tpl", "parts": parts}
     if isinstance(node, ast.BinOp):
         op = type(node.op).__name__

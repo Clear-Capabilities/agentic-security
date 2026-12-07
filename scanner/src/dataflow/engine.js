@@ -1447,8 +1447,19 @@ function _guardNarrowsVar(cond, state) {
     const path = arg && accessPathOf(arg);
     if (path && isCoveredBy(state, path)) return path;
   }
+  // A project's own predicate NAMED for redirect safety (`safe_for_redirect(url)`, `_allow_redirect(url)`, `_is_safe_next_url(url)`,
+  // `isRedirectAllowed(url)`), used as the condition, on its first argument. The name has to say both things: a safety word and the
+  // redirect target. `is_valid_url` (syntax only) and `should_redirect` (a decision, not a check of the URL) do not qualify.
+  if (names.some((n) => _REDIRECT_PREDICATE_NAME.test(String(n).slice(String(n).lastIndexOf('.') + 1)))) {
+    const arg = cond.args && cond.args[0];
+    const path = arg && accessPathOf(arg);
+    if (path && isCoveredBy(state, path)) return path;
+  }
   return null;
 }
+const _REDIRECT_PREDICATE_NAME = new RegExp(
+  '^_*(?:is_?)?(?:safe|allow|allowed|allows|valid|validate|trusted|local|internal|permitted|same_?origin)(?:_?(?:for|to))?_?(?:redirect|next|return)(?:_?(?:url|uri|path|target|to))?$'
+  + '|^_*(?:is_?)?(?:redirect|next|return)(?:_?(?:url|uri|path|target))?_?(?:is_?)?(?:safe|allowed|valid|trusted|local|internal|permitted)$', 'i');
 
 // Membership in a CLOSED collection: `ALLOWED.includes(v)` / `.has(v)` (JavaScript), `v in ALLOWED` (Python), `in_array($v, $ALLOWED)`
 // (PHP), `ALLOWED.contains(v)` (Java, Kotlin), `ALLOWED.include?(v)` (Ruby), where the collection is a literal or a name every binding in
@@ -1692,6 +1703,39 @@ function _leadingPiece(expr) {
   }
   return expr;
 }
+// A URL whose destination is already fixed by the text in front of the first tainted piece: `https://host/` + x, `/app/` + x,
+// `${BASE}/o/${x}`, `${BASE}?next=${x}`. The tainted value lands in the path, query or fragment of a host the code chose, so it
+// cannot pick where a redirect goes. NOT fixed, and still reported: the tainted value first (`x + "/cb"`), a bare `/` in front of it
+// (`"/" + x` with x = `/evil.example` is `//evil.example`), a host the literal has not closed (`"https://app" + x`, x = `.evil.example`),
+// and an untainted value followed directly by the tainted one. Read from concatenations and templates only.
+const _CONCAT_OPS = new Set(['+', 'Add', '.', '..', '<>', '++']);
+function _flattenConcat(expr, out, depth = 0) {
+  if (!expr || depth > 24) { out.push(expr || null); return; }
+  if (expr.kind === 'binary' && (expr.op == null || _CONCAT_OPS.has(expr.op))) { _flattenConcat(expr.left, out, depth + 1); _flattenConcat(expr.right, out, depth + 1); return; }
+  if (expr.kind === 'tpl') { for (const p of expr.parts || []) _flattenConcat(p, out, depth + 1); return; }
+  out.push(expr);
+}
+// Some frontends keep a string literal's own quotes in its value (Python, PHP); the text is what is between a matching pair.
+function _unquoted(v) { return v.length >= 2 && /["'`]/.test(v[0]) && v[v.length - 1] === v[0] ? v.slice(1, -1) : v; }
+function _hostFixedUrl(expr, state, callContext) {
+  if (!expr || (expr.kind !== 'binary' && expr.kind !== 'tpl')) return false;
+  const pieces = []; _flattenConcat(expr, pieces);
+  let prefix = ''; let sawTainted = false;
+  for (const p of pieces) {
+    if (!p) return false;
+    if (p.kind === 'literal') { prefix += _unquoted(typeof p.value === 'string' ? p.value : String(p.value ?? '')); continue; }
+    if (exprTaint(p, state, callContext)) {
+      // the first tainted piece is itself a host-fixed URL the function built (`root = "/t/" + team; redirect(root + "/" + id)`)
+      if (prefix === '' && p.kind === 'ident' && callContext && callContext._hostFixedVars && callContext._hostFixedVars.has(p.name)) return true;
+      sawTainted = true; break;
+    }
+    prefix += '\u0000';
+  }
+  if (!sawTainted) return false;
+  if (/^[a-z][a-z0-9+.-]{0,15}:\/\/[^/?#\\\u0000@]{1,255}[/?#]/i.test(prefix)) return true;   // an absolute URL whose host the literal closes
+  if (/^\/[^/\\\u0000]/.test(prefix)) return true;                                            // a rooted path with its first segment begun
+  return /^\u0000(?:[?#]|\/[^/\\\u0000])/.test(prefix);                                       // one untainted base, then a path segment, query or fragment
+}
 function _staticPrefixSatisfied(argExprs, requireStaticPrefix) {
   const { index, pattern } = requireStaticPrefix;
   const lead = _leadingLiteral((argExprs || [])[index]);
@@ -1827,6 +1871,9 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         // `.query()`-style call that may carry an unrelated string, so the literal-skeleton filter does not apply to them.
         // `argNotCallee`: the argument is a call of a statement builder (`select(...)`, `delete(...)`), or a variable the function bound to one
         // (`stmt = delete(T).where(...); session.execute(stmt)`): its values are bound, not spliced.
+        // A redirect whose host the code fixed (`_hostFixedUrl`), inline or through a variable bound to such a string.
+        if (e.vuln && e.vuln.cwe === 'CWE-601' && taintedArgExpr && (_hostFixedUrl(taintedArgExpr, state, callContext)
+            || (taintedArgExpr.kind === 'ident' && callContext && callContext._hostFixedVars && callContext._hostFixedVars.has(taintedArgExpr.name)))) continue;
         if (Array.isArray(e.argNotCallee) && taintedArgExpr && taintedArgExpr.kind === 'ident' && callContext && callContext._builderVars
             && e.argNotCallee.includes(callContext._builderVars.get(taintedArgExpr.name))) continue;
         if (Array.isArray(e.argNotCallee) && taintedArgExpr && taintedArgExpr.kind === 'call') {
@@ -2498,6 +2545,11 @@ function step(node, stateIn, callContext) {
         const builder = _isBuilderCall(node.source);
         if (builder) (callContext._builderVars ||= new Map()).set(node.target, builder);
         else if (callContext._builderVars) callContext._builderVars.delete(node.target);
+      }
+      // a variable bound to a host-fixed URL string, for the redirect sinks; any other binding clears it
+      if (typeof node.target === 'string' && node.source && callContext) {
+        if (!node.weakUpdate && _hostFixedUrl(node.source, state, callContext)) (callContext._hostFixedVars ||= new Set()).add(node.target);
+        else if (callContext._hostFixedVars) callContext._hostFixedVars.delete(node.target);
       }
       // the literal items of a local mapping (`opts = {}`, `opts['shell'] = False`), read by the requireKeyword gate on a splatted call
       if (callContext) _dictItemsOnAssign(node, callContext);
