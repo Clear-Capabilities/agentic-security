@@ -44,6 +44,8 @@
 
 import { matchSource, matchSinkOrSanitizer, matchMemberWriteSink, matchAnnotationParams, matchAnnotationParamSources, CATALOG as _CATALOG_ENTRIES } from './catalog.js';
 import { libraryMode, createLibraryPolicy, judgeLibraryFinding } from './library-sources.js';
+import { writeFileSync as _writeFileSync } from 'node:fs';
+import { libraryFactFor } from './library-facts.js';
 import { sanitizerCoversFinding } from './sanitizer-gate.js';
 // The narrowed library model's per-scan policy (package purpose cache), set at the start of runTaintEngine; null unless the mode is `narrow`.
 let _libraryPolicy = null;
@@ -823,6 +825,9 @@ function exprTaint(expr, state, callContext) {
       // cannot un-clean itself via its own (nonexistent, since this exits
       // early) receiver/nested-return taint.
       if (_isCoercionCall(expr)) return false;
+      // A library fact (library-facts.js): the function returns a number, a boolean or a digest by its public definition, so its
+      // result carries no text of the caller's choosing. Not applied to a function the scanned code defines.
+      if (libraryFactFor(expr.callee, _currentFile, !!_resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined))) return false;
       // `raw(text, bindings)` with a CLOSED text (knex's `raw`, Django's `.raw(sql, params)`): the driver binds the values, so the
       // result carries no taint of theirs. A tainted text argument, or a tainted receiver, is tainted as before.
       if (_isBoundRawCall(expr, callContext) && !_calleeReceiverTainted(expr.callee, state, callContext, expr.args)) return false;
@@ -1708,6 +1713,28 @@ function _leadingPiece(expr) {
 // cannot pick where a redirect goes. NOT fixed, and still reported: the tainted value first (`x + "/cb"`), a bare `/` in front of it
 // (`"/" + x` with x = `/evil.example` is `//evil.example`), a host the literal has not closed (`"https://app" + x`, x = `.evil.example`),
 // and an untainted value followed directly by the tainted one. Read from concatenations and templates only.
+const _CARRIER_LOG = process.env.AGENTIC_SECURITY_CARRIER_LOG || '';
+const _carriers = new Map();
+let _carrierHooked = false;
+// Development diagnostic (off unless AGENTIC_SECURITY_CARRIER_LOG names a file): for every sink the engine reports, the calls the value
+// passed through on its way there, counted by weakness class. The ranked list is what a library fact is worth learning for. Names only.
+// The calls on the way to an expression's value: those written in it, plus those recorded for the variables it reads.
+function _carrierCallsOf(expr, callContext, out = new Set(), depth = 0) {
+  if (!expr || typeof expr !== 'object' || depth > 12) return out;
+  if (expr.kind === 'call') { const n = typeof expr.callee === 'string' ? expr.callee : _calleeNames(expr.callee)[0]; if (n) out.add(String(n)); }
+  for (const k of ['left', 'right', 'callee', 'object', 'value']) if (expr[k] && typeof expr[k] === 'object') _carrierCallsOf(expr[k], callContext, out, depth + 1);
+  for (const k of ['args', 'parts', 'branches', 'elements']) if (Array.isArray(expr[k])) for (const e of expr[k]) _carrierCallsOf(e, callContext, out, depth + 1);
+  if (depth === 0 && callContext && callContext._carriersByVar) { const vars = new Set(); _collectExprVars(expr, vars); for (const v of vars) for (const n of callContext._carriersByVar.get(v) || []) out.add(n); }
+  return out;
+}
+function _noteCarrier(name) {
+  const lang = (/\.([A-Za-z0-9]+)$/.exec(_currentFile || '') || [])[1] || '?';
+  const k = `${lang}\t${name}`;
+  _carriers.set(k, (_carriers.get(k) || 0) + 1);
+  if (_carrierHooked) return;
+  _carrierHooked = true;
+  process.on('exit', () => { try { _writeFileSync(_CARRIER_LOG, [..._carriers].sort((x, y) => y[1] - x[1]).map(([n, c]) => `${c}\t${n}`).join('\n') + '\n'); } catch { /* diagnostic only */ } });
+}
 const _CONCAT_OPS = new Set(['+', 'Add', '.', '..', '<>', '++']);
 function _flattenConcat(expr, out, depth = 0) {
   if (!expr || depth > 24) { out.push(expr || null); return; }
@@ -2028,6 +2055,7 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         // must not read as sanitised.
         const _sanNames = _sanitizersForExpr(taintedArgExpr, callContext);
         const _unsanNames = _unsanitizersForExpr(taintedArgExpr, callContext);
+        if (_CARRIER_LOG) for (const n of _carrierCallsOf(taintedArgExpr, callContext)) _noteCarrier(`${(e.vuln && e.vuln.cwe) || '?'}\t${n}`);
         findings.push({
           ...(_reqGate || {}),
           ...(_sanNames.size ? { _sanitizersOnPath: [..._sanNames] } : {}),
@@ -2599,6 +2627,11 @@ function step(node, stateIn, callContext) {
           findings.push(..._memberWriteSinkFindings(
             _memberHits, node.source, state, callContext, node.line, target));
         }
+      }
+      if (_CARRIER_LOG && target && callContext) {
+        const _c = _carrierCallsOf(node.source, callContext);
+        const _m = (callContext._carriersByVar ||= new Map());
+        if (_c.size) _m.set(target, _c); else _m.delete(target);
       }
       // Record which sanitizers were applied to the value now held by `target`
       // (inline in the RHS, or inherited from the vars the RHS reads). Placed

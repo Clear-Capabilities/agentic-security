@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 237
+    "environmentVariables": 238
   },
   "surfaces": [
     {
@@ -1255,6 +1255,7 @@
     "AGENTIC_SECURITY_CAPABILITY_MANIFEST",
     "AGENTIC_SECURITY_CAPABILITY_POLICY_VERSION",
     "AGENTIC_SECURITY_CAPABILITY_TASK_ID",
+    "AGENTIC_SECURITY_CARRIER_LOG",
     "AGENTIC_SECURITY_CATALOG_OFFICIAL_ONLY",
     "AGENTIC_SECURITY_CHECKPOINT_ABORT_AFTER",
     "AGENTIC_SECURITY_CHROME_PATH",
