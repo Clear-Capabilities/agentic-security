@@ -1114,10 +1114,10 @@ export const CATALOG = [
             remediation: 'Treat user-supplied patterns as untrusted: limit length, reject nested quantifiers, time-bound the match with a watchdog. Better: don\'t accept regex from users at all.' } },
 
   // ─── SINKS (redirect) ─────────────────────────────────────────────────────
-  // `argNotCallee`: a URL the framework builds from a route name (`url_for`, Django `reverse`, flask-login's `get_login_url`, a model's
+  // `argNotCallee`: a URL the framework builds from a route name (`url_for`, Django `reverse`, flask-login's `get_login_url` and `login_url`, a model's
   // `get_absolute_url`) places the input in the query string or a path segment of this application's own URL; it is not a redirect target.
   { kind: 'sink', id: 'py-redirect',   language: 'py', framework: 'flask',  match: { type: 'call', callee: 'redirect' }, argIndex: 0,
-    argNotCallee: ['url_for', 'reverse', 'reverse_lazy', 'get_login_url', 'get_absolute_url'],
+    argNotCallee: ['url_for', 'reverse', 'reverse_lazy', 'get_login_url', 'login_url', 'get_absolute_url'],
     vuln: { name: 'Open Redirect (flask.redirect)', severity: 'medium', cwe: 'CWE-601',
             remediation: 'Validate the target URL against an allow-list of internal paths.' } },
   { kind: 'sink', id: 'java-sendRedirect', language: 'java', framework: 'servlet', match: { type: 'call', callee: 'sendRedirect' }, argIndex: 0,
@@ -1478,7 +1478,7 @@ export const CATALOG = [
             remediation: 'Use defusedxml.ElementTree.fromstring instead.' } },
   // Redirects.
   { kind: 'sink', id: 'py-flask-redirect', language: 'py', framework: 'flask', match: { type: 'call', callee: 'redirect' }, argIndex: 0,
-    argNotCallee: ['url_for', 'reverse', 'reverse_lazy', 'get_login_url', 'get_absolute_url'],   // as `py-redirect` above
+    argNotCallee: ['url_for', 'reverse', 'reverse_lazy', 'get_login_url', 'login_url', 'get_absolute_url'],   // as `py-redirect` above
     vuln: { name: 'Open Redirect (flask.redirect)', severity: 'medium', cwe: 'CWE-601',
             remediation: 'Validate redirect target against an allow-list; never pass req-derived strings straight to redirect.' } },
   // Response header injection. `response["X"] = tainted` / `resp.headers["X"] = tainted`

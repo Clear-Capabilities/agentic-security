@@ -406,3 +406,18 @@ bound to the result of `open(..)`, a file handle, whose `writeFile(data)` takes 
 **`match.bare` on a call source.** The h3 request readers (`getQuery(event)`, `readBody(event)`) are free functions taking the request. With `bare: true` a method of the same name (`queryBuilder.getQuery()`, which returns SQL text) or a call with no argument is not the source.
 
 The tier consequence is in `posture/CLAUDE.md` ("Review tier"): a traced finding that names no origin no longer keeps its place by its parser alone. Tests: `test/traced-flow-source.test.js`.
+
+## 0.228.1: a redirect whose host the code fixed
+
+`engine.js` `_hostFixedUrl(expr, state, callContext)`: for a CWE-601 sink, the argument is not reported when the text in front of the first tainted piece already fixes the destination: a literal absolute URL whose host is closed by `/`, `?` or `#`; a rooted path with its first segment begun; or one untainted base followed by a path segment, a query or a fragment. A variable bound to such a string (`_hostFixedVars`, cleared by any other binding, in walk order, not per branch) counts, both as the argument and as the leading piece of a longer string.
+
+Still reported, each pinned by `test/host-fixed-redirect.test.js`: the tainted value first, a bare leading slash in front of it (it can become a scheme-relative URL), a literal host that is not closed, and an untainted value followed directly by the tainted one.
+
+Two supporting changes:
+
+- **Python f-strings keep their fixed text.** `parser-py.helper.py` used to lower an f-string to its interpolated values only, so nothing could read the prefix. The fixed text is now a literal part, in order, as JavaScript templates already were. This also feeds the existing checks that read the fixed text of a string (statement keywords, markup); the replay corpus, mutation, per-layer recall and self-scan gates were unchanged by it.
+- **A project's own redirect-safety predicate** (`_REDIRECT_PREDICATE_NAME`): a function whose name says both a safety word and the redirect target, used as an `if` condition on its first argument, narrows that value on the branch where it holds, like the framework predicates in `GUARD_PREDICATES`. A name that says only one of the two does not qualify.
+
+The redirect sinks' excluded-callee list gained the login helper that takes the next URL as a query parameter of the configured login view.
+
+Not done: a helper function that returns a host-fixed or checked URL is not recognised from the call site, a URL object whose host is overwritten is not followed, and nothing here applies to request-forgery sinks (which have their own leading-literal rule).

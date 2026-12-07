@@ -9,6 +9,39 @@
 > make the history less accurate, not more.
 
 
+## 0.228.1 - A redirect is not open when the code already fixed the host
+
+The largest group of wrong findings left in the default results after 0.228.0 was open redirects where the request value could not choose the destination. Three shapes from the tuning half of the real-project sample, each a general rule and each pinned in both directions on fixtures written for the test:
+
+- **The host is fixed by the text in front of the value**: `https://host/…` + value, `/path/…` + value, a base URL followed by `/segment`, `?query` or `#fragment`, and a variable bound to such a string. Still reported: the value first, `"/" + value` (it can become `//other.host`), a literal host that is not closed (`"https://app" + value`), and a base followed directly by the value.
+- **The project's own redirect check**: a function whose name says both a safety word and the redirect target (`safe_for_redirect`, `_allow_redirect`, `_is_safe_next_url`), used as the `if` condition, clears the value on the branch where it holds. A name that says only one of the two (`is_valid_url`) does not.
+- **The login helper** that carries the next URL as a query parameter of the configured login view.
+
+To read the fixed text of a Python f-string the Python front end now keeps it (it was discarded; JavaScript templates already kept theirs).
+
+### Measured
+
+The 16 pinned open-source projects of `bench/dag/dev-realcode`, re-scanned on this tree.
+
+| | 0.228.0 | 0.228.1 |
+| --- | --- | --- |
+| Default results, Python (8 projects) | 121 | 114 |
+| Open redirects in the default results, Python | 21 | 14 |
+| Default results, JavaScript/TypeScript (8 projects) | 209 | 209 |
+| Sampled findings labelled real, in the default results | 9 of 9 | 9 of 9 |
+| Sampled findings labelled not real, in the default results: tuning half | 29 | 25 |
+| Same, verification half (not read when choosing the repairs) | 28 | 28 |
+
+- This is a small result and the evidence for it is weaker than last release: all four sampled rows it removed are in the half that was read, and the verification half did not move. The seven Python findings removed are real removals of the three shapes above; nothing here shows the rules reach projects outside the set.
+- JavaScript/TypeScript did not move. Its remaining redirects go through a helper function or a URL object.
+- Gates: real-vulnerability replay corpus 229 of 229 with no drift, mutation gate 503 of 503, per-layer recall equal to the recorded baseline, self-scan no drift, provenance accuracy 23 of 23, dataflow suite 1,785 pass and 0 fail. The independent population was not re-run; the 0.228.0 figures stand (74 of 279).
+
+### What this does not do
+
+- A helper function that returns a checked or host-fixed URL is not recognised where it is called, and a URL object whose host is overwritten is not followed. Most of the redirects still in the default results are of these two kinds.
+- It does not apply to server-side request findings.
+- The variable rule follows bindings in source order, not per branch.
+
 ## 0.228.0 - A traced flow has to name its source: half of the default "traced" findings did not
 
 0.226.0 kept every finding with a traced data flow in the default results, on the ground that a reader can check the flow step by step. Reading the tuning half of the real-project sample showed that about half of those findings had no flow to check: the trace was empty. All 32 such findings in the tuning half were labelled not real.
