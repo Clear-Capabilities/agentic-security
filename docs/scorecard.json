@@ -3,10 +3,10 @@
   "provenance": {
     "engineVersion": "0.226.0",
     "bundleSha256": "246eb01774fd2ee0f178bd7551cc54337936b6f0dac4fb6ac58397321027dac9",
-    "commit": "32c2a01a4ea68687843f2674da10397a74d775ab",
+    "commit": "050f0ba4c2d884f609a9fcae9b533f06ff67371d",
     "worktreeClean": true,
     "nodeVersion": "v24.20.0",
-    "generatedAt": "2026-12-06T18:51:12.140Z",
+    "generatedAt": "2026-12-07T00:22:14.056Z",
     "corpusVersion": "8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0",
     "scope": "bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run)"
   },
@@ -1011,7 +1011,7 @@
   },
   "provenanceCoverage": {
     "measuredThisRun": true,
-    "n": 350,
+    "n": 342,
     "d": 572
   },
   "taintRecall": {
@@ -2266,28 +2266,28 @@
   },
   "measurement": {
     "engineVersion": "0.226.0",
-    "commit": "32c2a01a4ea68687843f2674da10397a74d775ab",
+    "commit": "050f0ba4c2d884f609a9fcae9b533f06ff67371d",
     "bundleSha256": "246eb01774fd2ee0f178bd7551cc54337936b6f0dac4fb6ac58397321027dac9",
     "cleanMeasurement": true,
-    "currentEngineRealcodeVerdict": "unmeasured",
-    "currentEngineRealcodeReason": "no release-tier real-code verdict for this engine",
+    "currentEngineRealcodeVerdict": "passed",
+    "currentEngineRealcodeReason": "6 language(s) at or above their pre-registered floors",
     "approvedIndependentBaseline": "a72968195aa1",
     "identity": "the commit and bundle below identify exactly the tree that was measured",
-    "currentEngineIndependentAccuracy": "unmeasured",
-    "currentEngineIndependentReason": "the latest independent run (52f99f514b77) measured engine 0.224.0, not the engine above; it is a historical record",
+    "currentEngineIndependentAccuracy": "measured",
+    "currentEngineIndependentReason": "measured by run 68e8ea627d94 on a clean commit; the figures are for the development and validation splits only",
     "independentRun": {
-      "runId": "52f99f514b77",
-      "engineVersion": "0.224.0",
-      "measuredAt": "2026-12-05T15:54:03.832Z",
-      "comparableToCurrentEngine": false,
-      "historical": true,
+      "runId": "68e8ea627d94",
+      "engineVersion": "0.226.0",
+      "measuredAt": "2026-12-06T22:26:55.062Z",
+      "comparableToCurrentEngine": true,
+      "historical": false,
       "identity": {
-        "sourceCommit": "e31efb7f89a230c66fa7850529264c8e15370710",
-        "bundleSha256": "d1ee7c79f6df5c3c72c6b8dea1af3f6316ee67ae56cf2e9f644b9f72a840a6c0",
-        "bundleSidecarSha256": "d1ee7c79f6df5c3c72c6b8dea1af3f6316ee67ae56cf2e9f644b9f72a840a6c0",
+        "sourceCommit": "9fcf41ebf09043aa7c2c5d7142200326a536f0eb",
+        "bundleSha256": "246eb01774fd2ee0f178bd7551cc54337936b6f0dac4fb6ac58397321027dac9",
+        "bundleSidecarSha256": "246eb01774fd2ee0f178bd7551cc54337936b6f0dac4fb6ac58397321027dac9",
         "measurementValid": true,
         "invalidReasons": [],
-        "lockfileSha256": "874e5270940e89bac75af301b0b3941f4b7be8a01693293ecc6b8979e699b461",
+        "lockfileSha256": "c9155e8ce443ed0210d1a40aa80f9fe61b3dc1a6fc3b675dcc1e46ba2c67cf6d",
         "configSha256": "7a9f18deda06dcf6ee8ce5864e2c3d50c15f8aba4ee9122b0a788ed3e2369a71",
         "modelEndpointMode": "none",
         "toolchain": {
@@ -2645,10 +2645,10 @@
       "fixedVersionPressure": {
         "meaning": "findings of ANY family on the fixed version, not only the labelled CWE: the alert burden a user would see",
         "entriesMeasured": 279,
-        "total": 34252,
-        "mean": 122.76702508960574,
+        "total": 33759,
+        "mean": 121,
         "median": 39,
-        "p95": 616,
+        "p95": 611,
         "entriesWithAnyFinding": 271
       }
     },
@@ -2684,12 +2684,12 @@
             "n": 74,
             "d": 279,
             "value": 0.26523297491039427,
-            "status": "stale",
-            "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0",
-            "source": "bench/independent/runs/52f99f514b77",
+            "status": "committed",
+            "reason": null,
+            "source": "bench/independent/runs/68e8ea627d94",
             "measuredOn": {
-              "engineVersion": "0.224.0",
-              "at": "2026-12-05T15:54:03.832Z"
+              "engineVersion": "0.226.0",
+              "at": "2026-12-06T22:26:55.062Z"
             },
             "gate": null,
             "basis": "labelled third-party vulnerabilities, development and validation splits",
@@ -2718,12 +2718,12 @@
             "n": 74,
             "d": 79,
             "value": 0.9367088607594937,
-            "status": "stale",
-            "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0",
-            "source": "bench/independent/runs/52f99f514b77",
+            "status": "committed",
+            "reason": null,
+            "source": "bench/independent/runs/68e8ea627d94",
             "measuredOn": {
-              "engineVersion": "0.224.0",
-              "at": "2026-12-05T15:54:03.832Z"
+              "engineVersion": "0.226.0",
+              "at": "2026-12-06T22:26:55.062Z"
             },
             "gate": null,
             "basis": "labelled third-party vulnerabilities, development and validation splits",
@@ -2815,7 +2815,7 @@
             "source": "bench/mutation/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": null,
@@ -2849,7 +2849,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": null,
@@ -2872,7 +2872,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": null,
@@ -2895,7 +2895,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": null,
@@ -2929,7 +2929,7 @@
             "source": "bench/layer-recall/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": null,
@@ -2992,7 +2992,7 @@
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": "the three patches the committed end-to-end demo verified",
@@ -3010,12 +3010,12 @@
             "n": 1,
             "d": 100,
             "value": 0.01,
-            "status": "stale",
-            "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0",
+            "status": "committed",
+            "reason": null,
             "source": "bench/fix-correctness/RESULT.json",
             "measuredOn": {
-              "engineVersion": "0.224.0",
-              "at": "2026-12-05T17:23:02.868Z"
+              "engineVersion": "0.226.0",
+              "at": "2026-12-06T23:58:31.165Z"
             },
             "gate": null,
             "basis": null,
@@ -3067,7 +3067,7 @@
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3082,15 +3082,15 @@
               "kind": "abs",
               "value": 0
             },
-            "n": 350,
+            "n": 342,
             "d": 572,
-            "value": 0.6118881118881119,
+            "value": 0.5979020979020979,
             "status": "measured",
             "reason": null,
             "source": "bench/self-scan/measure.mjs --json",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": "reported, not gated: resolution runs under a time budget, so the count moves with machine load",
@@ -3199,7 +3199,7 @@
             "source": "scorecard reference scan",
             "measuredOn": {
               "engineVersion": "0.226.0",
-              "at": "2026-12-06T18:51:12.140Z"
+              "at": "2026-12-07T00:22:14.056Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3356,55 +3356,9 @@
     },
     "previousNote": null,
     "comparison": {
-      "compared": 15,
+      "compared": 18,
       "regressions": [],
-      "lost": [
-        {
-          "metric": "real-code-recall",
-          "name": "Real-code recall",
-          "key": "recall",
-          "label": "Recall on the independent population",
-          "previous": {
-            "status": "committed",
-            "unit": "rate",
-            "n": 74,
-            "d": 279,
-            "value": 0.26523297491039427
-          },
-          "status": "stale",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        },
-        {
-          "metric": "real-code-precision",
-          "name": "Real-code precision",
-          "key": "precision",
-          "label": "Precision on the independent population",
-          "previous": {
-            "status": "committed",
-            "unit": "rate",
-            "n": 74,
-            "d": 79,
-            "value": 0.9367088607594937
-          },
-          "status": "stale",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        },
-        {
-          "metric": "verified-fix",
-          "name": "Verified fix rate",
-          "key": "real-code-synthesis",
-          "label": "Real-code true positives the engine could synthesize a fix for",
-          "previous": {
-            "status": "committed",
-            "unit": "rate",
-            "n": 1,
-            "d": 100,
-            "value": 0.01
-          },
-          "status": "stale",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        }
-      ],
+      "lost": [],
       "improvements": [],
       "moved": [
         {
@@ -3422,36 +3376,14 @@
           "current": {
             "status": "measured",
             "unit": "rate",
-            "n": 350,
+            "n": 342,
             "d": 572,
-            "value": 0.6118881118881119
+            "value": 0.5979020979020979
           }
         }
       ],
       "unguarded": [],
-      "stale": [
-        {
-          "metric": "real-code-recall",
-          "name": "Real-code recall",
-          "key": "recall",
-          "label": "Recall on the independent population",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        },
-        {
-          "metric": "real-code-precision",
-          "name": "Real-code precision",
-          "key": "precision",
-          "label": "Precision on the independent population",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        },
-        {
-          "metric": "verified-fix",
-          "name": "Verified fix rate",
-          "key": "real-code-synthesis",
-          "label": "Real-code true positives the engine could synthesize a fix for",
-          "reason": "measured on engine 0.224.0, more than one minor version behind 0.226.0"
-        }
-      ],
+      "stale": [],
       "unmeasured": [
         {
           "metric": "calibration",
