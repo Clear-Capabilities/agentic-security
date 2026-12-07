@@ -306,6 +306,7 @@ export class SummaryCache {
 function _summaryEq(a, b) {
   if (!a || !b) return a === b;
   if (!!a.returnTainted !== !!b.returnTainted) return false;
+  if (!!a.returnHostFixed !== !!b.returnHostFixed) return false;   // 0.229.0: "every tainted return is a host-fixed URL" is part of the summary
   // the per-field return map (round 7 of the Haskell real-code work) is part of the summary: two summaries that agree on the bit but not on which fields carry it are not equal
   const fk = (x) => (x.returnFields && typeof x.returnFields === 'object' ? Object.entries(x.returnFields).map(([k, v]) => `${k}:${v && v.tainted ? 1 : 0}`).sort().join(',') : '');
   if (fk(a) !== fk(b)) return false;

@@ -620,7 +620,7 @@ function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argT
       };
       try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
       return {
-        returnTainted: !!inner._returnTainted,
+        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true,
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
         mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -1744,6 +1744,30 @@ function _flattenConcat(expr, out, depth = 0) {
 }
 // Some frontends keep a string literal's own quotes in its value (Python, PHP); the text is what is between a matching pair.
 function _unquoted(v) { return v.length >= 2 && /["'`]/.test(v[0]) && v[v.length - 1] === v[0] ? v.slice(1, -1) : v; }
+function _hostFixedIdent(expr, callContext) {
+  return !!(expr && expr.kind === 'ident' && callContext && callContext._hostFixedVars && callContext._hostFixedVars.has(expr.name));
+}
+// A call of a function of the scanned project whose summary, under this call's own arguments, says every tainted value it returns is a
+// host-fixed URL (`def login_url(nxt): return "/login?next=" + nxt`). Read from the summary cache only: the taint walk of the same call
+// has already computed it, and a summary that is not there proves nothing.
+function _callReturnsHostFixed(expr, state, callContext) {
+  if (!expr || expr.kind !== 'call' || !callContext || !callContext._summaryCache) return false;
+  const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
+  if (!target) return false;
+  const paramNames = _callParams(target.fn);
+  let entry;
+  try {
+    entry = _withCapturedTaint(paramNames.length
+      ? entryStateFromCall(paramNames, expr.args || [], state, (a) => exprTaint(a, state, callContext), _entryOpts(state, callContext))
+      : new Set(), target.fn, state, callContext);
+  } catch { return false; }
+  const sum = callContext._summaryCache.get(target.qid, entry);
+  return !!(sum && sum.returnTainted && sum.returnHostFixed);
+}
+// The value is a host-fixed URL: built in place, a variable bound to one, or the result of a helper that returns one.
+function _hostFixedValue(expr, state, callContext) {
+  return _hostFixedUrl(expr, state, callContext) || _hostFixedIdent(expr, callContext) || _callReturnsHostFixed(expr, state, callContext);
+}
 function _hostFixedUrl(expr, state, callContext) {
   if (!expr || (expr.kind !== 'binary' && expr.kind !== 'tpl')) return false;
   const pieces = []; _flattenConcat(expr, pieces);
@@ -1753,7 +1777,7 @@ function _hostFixedUrl(expr, state, callContext) {
     if (p.kind === 'literal') { prefix += _unquoted(typeof p.value === 'string' ? p.value : String(p.value ?? '')); continue; }
     if (exprTaint(p, state, callContext)) {
       // the first tainted piece is itself a host-fixed URL the function built (`root = "/t/" + team; redirect(root + "/" + id)`)
-      if (prefix === '' && p.kind === 'ident' && callContext && callContext._hostFixedVars && callContext._hostFixedVars.has(p.name)) return true;
+      if (prefix === '' && (_hostFixedIdent(p, callContext) || _callReturnsHostFixed(p, state, callContext))) return true;
       sawTainted = true; break;
     }
     prefix += '\u0000';
@@ -1899,8 +1923,7 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         // `argNotCallee`: the argument is a call of a statement builder (`select(...)`, `delete(...)`), or a variable the function bound to one
         // (`stmt = delete(T).where(...); session.execute(stmt)`): its values are bound, not spliced.
         // A redirect whose host the code fixed (`_hostFixedUrl`), inline or through a variable bound to such a string.
-        if (e.vuln && e.vuln.cwe === 'CWE-601' && taintedArgExpr && (_hostFixedUrl(taintedArgExpr, state, callContext)
-            || (taintedArgExpr.kind === 'ident' && callContext && callContext._hostFixedVars && callContext._hostFixedVars.has(taintedArgExpr.name)))) continue;
+        if (e.vuln && e.vuln.cwe === 'CWE-601' && taintedArgExpr && _hostFixedValue(taintedArgExpr, state, callContext)) continue;
         if (Array.isArray(e.argNotCallee) && taintedArgExpr && taintedArgExpr.kind === 'ident' && callContext && callContext._builderVars
             && e.argNotCallee.includes(callContext._builderVars.get(taintedArgExpr.name))) continue;
         if (Array.isArray(e.argNotCallee) && taintedArgExpr && taintedArgExpr.kind === 'call') {
@@ -2576,7 +2599,7 @@ function step(node, stateIn, callContext) {
       }
       // a variable bound to a host-fixed URL string, for the redirect sinks; any other binding clears it
       if (typeof node.target === 'string' && node.source && callContext) {
-        if (!node.weakUpdate && _hostFixedUrl(node.source, state, callContext)) (callContext._hostFixedVars ||= new Set()).add(node.target);
+        if (!node.weakUpdate && _hostFixedValue(node.source, state, callContext)) (callContext._hostFixedVars ||= new Set()).add(node.target);
         else if (callContext._hostFixedVars) callContext._hostFixedVars.delete(node.target);
       }
       // the literal items of a local mapping (`opts = {}`, `opts['shell'] = False`), read by the requireKeyword gate on a splatted call
@@ -2693,7 +2716,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted,
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true,
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -2915,7 +2938,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted,
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true,
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3185,6 +3208,8 @@ function step(node, stateIn, callContext) {
       }
       if (exprTaint(node.value, state, callContext)) {
         callContext._returnTainted = true;
+        // Every tainted value this function returns is a URL whose host the code fixed: one return that is not makes it false for good.
+        callContext._retHostFixed = callContext._retHostFixed !== false && _hostFixedValue(node.value, state, callContext);
         // Where the returned taint began, for the caller that will name this function's return as a source (`from`, below).
         const rs = _originsOfExpr(node.value, state, callContext);
         if (rs.length) {
@@ -3677,7 +3702,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       _collectFindings(fn, ctx._findings);
       exitStateByQid.set(fn.qid, ctx._exitState || new Set());
       const next = {
-        returnTainted: !!ctx._returnTainted,
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true,
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -3884,7 +3909,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       // case where a real caller ALSO consults this exact qid+entry pair via
       // _mergeSummaryFindings — dedup in _collectFindings makes this safe.
       const fieldSummary = {
-        returnTainted: !!ctx._returnTainted,
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true,
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -3992,7 +4017,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
         try { analyzeFunction(fn, _unionAnnotationTaint(fn, qualifiedSeeds), ctx); } catch {}
         _collectFindings(fn, ctx._findings);
         summaryCache.set(fn.qid, qualifiedSeeds, {
-          returnTainted: !!ctx._returnTainted,
+          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true,
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
           mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4039,7 +4064,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // now-cached (finding-less) summary and never call `compute()` (the
     // only place that used to merge findings) at all.
     summaryCache.set(fn.qid, taintedEntry, {
-      returnTainted: !!ctx._returnTainted,
+      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true,
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
       mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4117,7 +4142,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
           };
           try { analyzeFunction(cbFn, _unionAnnotationTaint(cbFn, cbEntry), inner); } catch {}
           return {
-            returnTainted: !!inner._returnTainted,
+            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true,
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
             mutatedParams: inner._mutatedParamsOut || new Set(),

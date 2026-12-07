@@ -436,3 +436,13 @@ A fact states what a built-in or standard-library function returns, from its pub
 Not a fact, deliberately: anything that returns one of its arguments or part of one (`min`/`max` in Python, `get`, `replace`, `strip`), and a URL builder (its result is text; whether it is safe depends on the sink).
 
 **What the diagnostic showed about the ceiling of this approach (2026-12-07).** On the 16 pinned projects, the calls on the path of a reported finding are mostly functions the project itself defines, each seen in one project; few are library functions and fewer recur. Library facts therefore move little there (first family: no change; second: Python default results 114 to 107, JavaScript/TypeScript 209 to 207). The larger lever is what a project's own helper returns.
+
+## A project's own helper that returns a host-fixed URL (`returnHostFixed`)
+
+0.228.1 recognised a redirect target built in place (`_hostFixedUrl`). Most redirects still reported after it went through a function of the scanned project that builds the URL. A function summary now carries `returnHostFixed`: every tainted value the function returns, under that entry state, is a host-fixed URL (built in place, a variable bound to one, or the result of another helper with the same property). One tainted return that is not makes it false. An untainted return does not count either way.
+
+It is read in three places, all through `_hostFixedValue`: the argument of a CWE-601 sink, an assignment (the target joins `_hostFixedVars`), and the leading piece of a longer string. `_callReturnsHostFixed` only reads the summary cache, under the entry state of the call it is asked about; it never computes a summary, and a missing one proves nothing. `_summaryEq` compares the bit, and all eight summary construction sites set it (the field-return work of 0.195.43 missed the pre-pass sites at first; a new summary field must be added at every site).
+
+Pinned in both directions, Python and TypeScript, by `test/helper-returns-host-fixed.test.js`: helpers that prefix a rooted path, a closed literal host or a base plus a segment are not reported, including through a variable, a second helper and two host-fixed returns; a pass-through, a bare leading slash, a base followed directly by the value, a helper with one unfixed return, and the request value placed in front of a helper's result are all still reported.
+
+Not done: a helper that returns the value only after checking it (a validating helper), a URL object whose host is overwritten, a method on an object the engine cannot resolve to a function, and request-forgery sinks.
