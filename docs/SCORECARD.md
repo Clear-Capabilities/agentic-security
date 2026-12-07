@@ -9,18 +9,18 @@ that produced them.
 
 | Field | Value |
 | --- | --- |
-| Engine version | 0.228.0 |
-| Bundle SHA-256 | `e47ab68923c59da48c30287a96bd93b9aa46298f801d5c29b4751542586ad10b` |
-| Commit | `d9ca6362fc188ceecc2c07627209ddf1c3669309` |
+| Engine version | 0.228.1 |
+| Bundle SHA-256 | `3bbc85c85fee955010ddf7158bffc22f5df1338f9e8d3147a259cbbc4f21c6b8` |
+| Commit | `56235307752e020d44e06273992bf87415a427b9` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
-| Independent accuracy of THIS engine | measured on a clean commit: measured by run 115fd7a1f005 on a clean commit; the figures are for the development and validation splits only |
-| Real-code release verdict (approved floors of run a72968195aa1) | passed: 6 language(s) at or above their pre-registered floors |
+| Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
+| Real-code release verdict (approved floors of run a72968195aa1) | unmeasured: no release-tier real-code verdict for this engine |
 | Node | v24.20.0 |
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-07T10:55:30.069Z |
+| Generated (UTC) | 2026-12-07T12:56:49.500Z |
 
 ## Effectiveness: the ten metrics
 
@@ -28,7 +28,7 @@ One row per metric, each with the figure that leads it. A figure that describes 
 unmeasured for this engine, with the old figure beside it, and is not compared. Every component, with its source,
 is in the second table.
 
-| # | Metric | Leading figure | Previous (0.227.0) | Change | Basis |
+| # | Metric | Leading figure | Previous (0.228.0) | Change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Real-code recall | 74/279 (26.5%) | 74/279 (26.5%) | same | committed artifact for engine 0.228.0 |
 | 2 | Real-code precision | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.0 |
@@ -43,7 +43,7 @@ is in the second table.
 
 ### Every component
 
-| # | Component | Figure | Previous (0.227.0) | Change | Basis | Source |
+| # | Component | Figure | Previous (0.228.0) | Change | Basis | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Recall on the independent population | 74/279 (26.5%) | 74/279 (26.5%) | same | committed artifact for engine 0.228.0; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/115fd7a1f005` |
 | 2 | Precision on the independent population | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.0; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/115fd7a1f005` |
@@ -60,7 +60,7 @@ is in the second table.
 | 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.227.0 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
 | 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 329/572 (57.5%) | 337/572 (58.9%) | -1.4 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings with a resolved introducing commit | 334/572 (58.4%) | 329/572 (57.5%) | +0.9 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -68,13 +68,13 @@ is in the second table.
 
 ### Release-over-release comparison
 
-Compared with 0.227.0: 18 component(s) had a usable figure in both releases.
+Compared with 0.228.0: 18 component(s) had a usable figure in both releases.
 
 - **Regressions:** none
 - **Measurements lost:** none
 - **Improvements:** none
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 337/572 (58.9%) to 329/572 (57.5%)
+  - Evidence rate, Findings with a resolved introducing commit: 329/572 (57.5%) to 334/572 (58.4%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +296,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 329/572 (57.5%) |
+| 334/572 (58.4%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
@@ -400,7 +400,7 @@ Tools present where this was measured: ghc=true, ghcVersion=9.4.8, ghcRecorded=9
 - A text parameter of an exported Haskell function is a source, and the finding says which kind. When the function returns a web-framework handler value (a Scotty action, a Yesod handler or widget, a Servant handler, a WAI application) the source is labelled request input, because the framework supplies the value from the request. For any other export it stays the weaker "caller-controlled" label (the callers of a library function are not known to be clients). A project record handed to an exported function is not a taint source at all (its fields are used by the data-flow lineage view only).
 - The "supported" status is defined on the frozen holdout (section 9.2 of the PRD). Shapes that no other split contains (the unseen-v3 split: 3 vulnerable and 3 safe single-flaw code forms per family, author-labelled, written without reading the engine rules) are reported beside it, with intervals over shapes (two near-identical cases per shape). From 2026-10-26 this split is a DEVELOPMENT set: its failures were read and the engine was changed to fix their causes, so the column is a regression result and says nothing about code shapes the engine was not fitted to. A generalisation claim needs a new unseen set that no engine change has been motivated by. The earlier unseen-v1 and unseen-v2 sets became the development sets shape-dev and shape-dev-2 the same way.
 
-## Independent accuracy of this engine (run 115fd7a1f005)
+## Independent run 115fd7a1f005: historical record (engine 0.228.0)
 
 This is the independent population, upstream code labelled by public advisories, run on the engine below at a named commit. It is a different
 instrument from the curated regression net above and the two figures are never combined. Only the **localized** definition (a matching finding landed on code the
@@ -408,7 +408,7 @@ fix changed) is a claim; it is reported with numerator and denominator.
 
 | Field | Value |
 | --- | --- |
-| Engine | 0.228.0 |
+| Engine | 0.228.0 (NOT the engine this scorecard describes) |
 | Measured at commit | `73f727dd9344b5a32f712f0966aa22ae82f139c9` |
 | Bundle SHA-256 | `e47ab68923c59da48c30287a96bd93b9aa46298f801d5c29b4751542586ad10b` (sidecar matches) |
 | Measurement | valid: clean tree, bundle matches its digest |
@@ -438,7 +438,7 @@ This run does not use the sealed split, so it is a baseline on development and v
 ## Independent evaluation population: historical record (engine 0.141.0, 2026-08-23)
 
 **This is a historical record of engine 0.141.0, measured 2026-08-23.** It is not a measurement of the
-engine this scorecard describes (0.228.0), it is a different population from the curated corpus above, and the two are
+engine this scorecard describes (0.228.1), it is a different population from the curated corpus above, and the two are
 never combined into one accuracy figure. The current engine has no independent figure: it is **unmeasured**.
 
 Everything above is a **regression net**: its fixtures and its labels are both
