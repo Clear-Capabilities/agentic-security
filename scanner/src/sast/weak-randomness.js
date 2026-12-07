@@ -1,3 +1,4 @@
+import { isSeedDataScript } from './seed-data-script.js';
 // Cross-language insecure randomness detector.
 //
 // Flags usage of non-cryptographic PRNGs when the result is assigned to a
@@ -83,6 +84,7 @@ const LANG_PATTERNS = {
 
 export function scanWeakRandomness(fp, raw) {
   if (!fp || !raw || typeof raw !== 'string') return [];
+  if (isSeedDataScript(fp, raw)) return [];   // sample rows for a development database: no token is issued here
   if (raw.length > 500_000) return [];
 
   const findings = [];

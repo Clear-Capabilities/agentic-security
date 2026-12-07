@@ -283,7 +283,7 @@ test('review tier: only a measured rule with no real finding is possible; unmeas
   assert.equal(reviewTierOf(fnd('T', 'unmeasured'), TABLE), 'main');
   assert.equal(reviewTierOf(fnd('T', 'never-real', { proofTier: 'execution-proven' }), TABLE), 'main');
   // A traced flow stays main even when its rule's sample held nothing real.
-  assert.equal(reviewTierOf({ ...fnd('IR-TAINT', 'open-redirect'), file: 'a.ts' }), 'main');
+  assert.equal(reviewTierOf({ ...fnd('IR-TAINT', 'open-redirect'), file: 'a.ts', source: { file: 'a.ts', line: 3, label: 'req.query' } }), 'main');
   assert.equal(reviewTierOf({ ...fnd('STRUCTURAL', 'open-redirect'), file: 'a.ts' }), 'possible');
   const fs = [fnd('T', 'never-real'), fnd('T', 'sometimes-real')];
   assert.equal(annotateReviewTier(fs, TABLE), 1);

@@ -6,7 +6,7 @@
 // the default list, the counts and the exit code. Everything else is tier `main`:
 //   - a rule with at least one real finding in its sample;
 //   - a rule that was never measured (too few findings on the projects to sample): absence of evidence is not counted against it;
-//   - any finding the engine PROVED by running it, and any finding with a traced data flow, whatever its rule.
+//   - any finding the engine PROVED by running it, and any finding with a traced data flow that names its source, whatever its rule.
 //
 // The key is the sampler's own: `parser|family`, both read off the finished finding, within the language set the file belongs to. This is a property of the RULE, not of the
 // one finding, so it lives beside `disposition` and `confidenceTier` and replaces neither.
@@ -38,12 +38,26 @@ function executionProven(f) {
   return !!f && (f.executionProven === true || f.proofTier === 'execution-proven' || f.proven === true);
 }
 
+// Does a traced finding say where its data came from? The origins are `sourceRoots` when the trace passed through a call
+// (the hops followed back to what tainted the arguments), otherwise `source`, otherwise the first step of `chain`. An origin
+// that is only "the return value of f" (`interproc-return:`) is a hop the engine could not follow back, not an origin.
+export function namesSource(f) {
+  if (!f) return false;
+  const roots = Array.isArray(f.sourceRoots) && f.sourceRoots.length ? f.sourceRoots
+    : f.source ? [f.source]
+      : Array.isArray(f.chain) ? f.chain.filter((s) => s && s.kind !== 'sink').slice(0, 1) : [];
+  return roots.some((r) => r && typeof r.label === 'string' && r.label !== '' && !r.label.startsWith('interproc-return:'));
+}
+
 export function reviewTierOf(f, table = EVIDENCE) {
   if (!f || f.severity === 'info') return TIER_MAIN;
   if (executionProven(f)) return TIER_MAIN;
   // A finding with a traced data flow (the taint engine followed a value from a source to the sink) names its own evidence
-  // step by step, so a reader can check it; it stays in the main list whatever the rule's sample said.
-  if (TRACED_PARSERS.has(f.parser)) return TIER_MAIN;
+  // step by step, so a reader can check it; it stays in the main list whatever the rule's sample said. That holds only when
+  // the flow really names where the value came from (`namesSource`): the engine also reports a sink reached from a parameter
+  // of a function nobody calls, with an empty trace, and that finding has nothing for a reader to check. It is judged by its
+  // rule's sample like any other.
+  if (TRACED_PARSERS.has(f.parser) && namesSource(f)) return TIER_MAIN;
   const ev = ruleEvidence(ruleKeyOf(f), f.file, table);
   if (ev && ev.sampled >= MIN_SAMPLE && ev.real === 0) return TIER_POSSIBLE;
   return TIER_MAIN;

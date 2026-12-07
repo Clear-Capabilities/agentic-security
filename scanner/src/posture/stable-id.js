@@ -37,7 +37,8 @@ function pathShape(f) {
   if (!f) return '';
   const segments = [];
   // a parameter source (`kind: 'parameter'`, named by the Haskell evidence chain) is not part of the identity: a finding keeps the id it had before its source was named
-  if (f.source && f.source.kind !== 'parameter') segments.push(`${f.source.type || ''}@${f.source.label || ''}`);
+  // nor is an origin the taint engine read in place (`inPlace`): such a finding had no source before the origin was attributed
+  if (f.source && f.source.kind !== 'parameter' && f.source.inPlace !== true) segments.push(`${f.source.type || ''}@${f.source.label || ''}`);
   if (Array.isArray(f.pathSteps)) {
     for (const step of f.pathSteps) {
       segments.push(`${step.type || ''}@${step.label || ''}`);
