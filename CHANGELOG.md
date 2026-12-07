@@ -65,6 +65,18 @@ The 16 projects were re-scanned on the finished tree (non-informational findings
 - Gates on the finished tree: unit suite 13,829 pass, 0 fail; CVE replay 229 of 229, no drift; mutation 503 of 503; self-scan no drift; layer recall equal to baseline; provenance accuracy 23 of 23.
 - The synthetic evaluation's deterministic layer moved from 66.7% to 100% precision on its three authored files: its near-miss file (a query concatenated from constants, with a callback after it) is no longer reported. The two pages that quote the table are updated.
 
+### Measured on code the engine was not built on
+
+The independent population (283 advisories from third-party projects, development and validation splits, the same entries as the 0.225.0 run) was re-run on this release's engine at commit `9fcf41eb`, run `68e8ea627d94`, to find out whether the repairs cost any detection. 279 entries scored, 4 timed out at the ten minute limit (the same four large trees as in the 0.225.0 run), none unaccounted.
+
+- Found at the advisory's own location: 74 of 279, unchanged from 0.225.0.
+- Reported sites that are the advisory's: 74 of 79, unchanged.
+- F1 0.413, 95% interval 0.338 to 0.484 (resampling whole repositories).
+- Per entry against run `52f99f514b77`: all 279 verdicts identical. Findings on the vulnerable trees fell from 34,414 to 33,905 and on the fixed trees from 34,252 to 33,759, on 22 entries; none of the removed findings was a scored detection.
+- These figures count both tiers (the bench calls the engine as a library). They say the repairs removed no detection; they do not say what a default scan lists.
+
+Real-code fix synthesis (`bench/fix-correctness`, the maintainers' own fix as ground truth), re-measured on this engine: a patch is produced for 1 of 100 localized true positives, at the maintainers' location, with a different approach. Unchanged from 0.225.0; this release did not touch the fixer, and it remains the weakest measured part of the product.
+
 ### A scan must finish
 
 `bench/scan-hang/runner.mjs` (`npm run bench:scan-hang:check`): 240 single-file inputs, 24 shapes that make a pattern backtrack in 10 file types, each scanned in its own process under a wall-clock limit. A hang, an error or a slow scan fails the bench. `--self-test` proves the limit catches a real synchronous hang. The self-scan gate also caught two patterns written in this round as backtracking risks; both were rewritten before the release.
