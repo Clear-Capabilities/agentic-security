@@ -9,6 +9,57 @@
 > make the history less accurate, not more.
 
 
+## 0.228.0 - A traced flow has to name its source: half of the default "traced" findings did not
+
+0.226.0 kept every finding with a traced data flow in the default results, on the ground that a reader can check the flow step by step. Reading the tuning half of the real-project sample showed that about half of those findings had no flow to check: the trace was empty. All 32 such findings in the tuning half were labelled not real.
+
+### Why the trace was empty, and the engine repair
+
+Two different things produced an empty trace, and they needed opposite treatment.
+
+- **A real request value whose origin the engine dropped.** An origin was recorded only when a variable held it. A source read in place (`redirect(request.GET.get("next"))`, a helper's `return req.query.next`) or a helper call used directly (`redirect(next_url(request))`) never had a variable, so the flow reached the sink with no source. `dataflow/engine.js` now attributes both (`_inlineOrigins`): at the sink, at a `return`, for the arguments passed into a helper, and for the origins behind a call's return. Attribution only; no taint decision changes. A finding that gains a source this way keeps its stable id.
+- **A sink reached from nothing a reader can name**, such as a parameter of a function with no caller. These stay unsourced.
+
+### The tier rule
+
+`posture/review-tier.js`: a traced finding keeps its place in the default results only when it names where its data came from (`namesSource`: a recorded origin, not merely "the return value of a function"). One that does not is judged by its rule's measured sample, like every other finding. Nothing is dropped: `--include-possible` shows them, and JSON carries them as before.
+
+The engine repair had to come first. With the tier rule alone, a real request flow through a helper would have been hidden with the empty ones; a test now pins all three helper shapes in Python and TypeScript.
+
+### Two sources that matched the wrong thing, and seed scripts
+
+- **A bound name shadows the browser `location`.** A router's `({ location })` parameter, `const location = useLocation()` or a module constant of that name is the code's own object, in the binding function and the functions nested in it. The real global is still a source.
+- **Request-reading free functions are bare calls.** `getQuery(event)` reads the request; `queryBuilder.getQuery()` returns SQL text and was being taken for it.
+- **Database seed scripts.** A file on a seed path that also writes rows through a data layer is development tooling: a sample value picked at random or a demo account printed for the developer is not reported by the weak-randomness and logged-personal-data rules. The path alone is not enough (a wallet's seed directory is still judged), and neither is the code alone.
+
+### Measured
+
+The 16 pinned open-source projects of `bench/dag/dev-realcode`, re-scanned on this tree. Repairs were chosen from the tuning half of the sample only.
+
+| | 0.227.0 | 0.228.0 |
+| --- | --- | --- |
+| Default results, Python (8 projects) | 173 | 121 |
+| Default results, JavaScript/TypeScript (8 projects) | 260 | 209 |
+| Sampled findings labelled real, in the default results | 9 of 9 | 9 of 9 |
+| Sampled findings labelled not real, in the default results: tuning half | 55 | 29 |
+| Same, verification half (not read when choosing the repairs) | 48 | 28 |
+
+- The verification half moved about as much as the tuning half, which is the evidence that the repairs are not fitted to the rows that were read. It is the same 16 projects, though, so it says nothing yet about projects outside the set.
+- Traced findings whose origin is now named: Python 43 to 49, JavaScript/TypeScript 36 to 48.
+- What the default results still hold that the sample found wrong is mostly sourced open redirects (39) where the request value cannot choose the host (a fixed origin plus a path, or a login helper that carries the value as a query parameter), and unsourced request-forgery findings in JavaScript/TypeScript (21), which stay because that rule's sample held one real finding. Both are the next target.
+
+### Detection and gates
+
+- **Independent population** (run `115fd7a1f005`, 283 entries, measured at the commit of this change): 74 of 279 located, precision 74 of 79, F1 0.413, 4 entries unscored (each over ten minutes). Every one of the 279 verdicts is the same as in the 0.226.0 run, and the 4 unscored entries are the same 4.
+- Real-vulnerability replay corpus: 229 of 229, no drift. Self-scan: no drift. Mutation gate: 503 of 503. Per-layer recall: equal to the recorded baseline. Provenance accuracy: 23 of 23.
+- Fix correctness was not re-measured; the 0.227.0 figures stand (15 of 100 produced, 0 of 15 on held-out rows).
+
+### What this does not do
+
+- It does not find anything new. Detection on the corpus and the independent population is unchanged (figures above).
+- An unsourced finding of a rule whose sample held a real finding, or of a rule or language that was never measured, stays in the default results.
+- The shadowing rule is JavaScript and TypeScript only, and reads bindings from the function and its enclosing functions, not from every scope form.
+
 ## 0.227.0 - Fixes for incomplete encoding and prefix checks, chosen from what maintainers actually did
 
 The fixer was the weakest measured part of the product: a patch for 1 of 100 real findings the engine locates correctly. This release adds the repairs that are decidable from the code on the reported line. They were chosen by reading the development rows of `bench/fix-correctness` (the maintainers' own fix for each finding); the held-out rows were not read.

@@ -5,6 +5,7 @@
 // Go (log/fmt.Printf).
 
 import { isListenCallbackParam } from './listen-bind-address.js';
+import { isSeedDataScript } from './seed-data-script.js';
 
 const PII_CONTEXT = /\b(email|ssn|password|phone|dob|date_of_birth|credit_card|card_number|social_security|passport|medical_record|ip_address|first_name|last_name|address|zip_code|bank_account)\b/i;
 
@@ -71,6 +72,7 @@ const LANG_SINKS = {
 
 export function scanSensitiveDataLogging(fp, raw) {
   if (!fp || !raw || typeof raw !== 'string') return [];
+  if (isSeedDataScript(fp, raw)) return [];   // a seed script prints its own sample accounts, not a user's data
   if (raw.length > 500_000) return [];
 
   const findings = [];

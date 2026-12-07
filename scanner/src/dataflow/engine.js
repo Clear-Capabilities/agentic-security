@@ -964,6 +964,71 @@ function _sourcesReachingExpr(expr, _state, taintSources) {
   return matched;
 }
 
+// Every origin an expression carries: the records `_sourcesReachingExpr` finds for its variables, plus the two kinds no variable
+// ever recorded. (1) A source read written in place (`redirect(request.GET.get("next"))`, a helper's `return req.query.next`):
+// the value never had a name, so nothing was pushed to `_taintSources`. (2) A call whose callee's summary says its return is
+// tainted (`redirect(next_url(request))`): the hop is recorded with `from`, the origins behind it (the callee's own return
+// sources, with its parameters replaced by what this call passes). Attribution only: taint itself is decided elsewhere, and a
+// summary is read from the cache, never computed here. Without this a real request flow through a helper reached the sink with
+// an empty trace, indistinguishable from a sink reached from nothing at all.
+function _inlineOrigins(expr, state, callContext, out = [], depth = 0) {
+  if (!expr || typeof expr !== 'object' || depth > 12 || out.length >= 5 || !callContext) return out;
+  const add = (r) => { if (out.length < 5 && !out.some((k) => k.sourceId === r.sourceId && k.line === r.line)) out.push(r); };
+  if (expr.kind === 'member' || expr.kind === 'call' || expr.kind === 'ident') {
+    let hit = null;
+    try { hit = exprIsSource(expr, callContext); } catch { hit = null; }
+    if (hit && hit.id) {
+      add({ varName: null, sourceId: hit.id, sourceLabel: hit.label, provenance: hit.provenance || null, line: expr.line || callContext._stepLine || 0, file: _currentFile || null, inPlace: true });
+      return out;
+    }
+  }
+  if (expr.kind === 'call' && state && callContext._summaryCache) {
+    let sum = null, qid = null;
+    try {
+      const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
+      if (target) {
+        qid = target.qid;
+        const paramNames = _callParams(target.fn);
+        const entry = _withCapturedTaint(paramNames.length
+          ? entryStateFromCall(paramNames, expr.args || [], state, (a) => exprTaint(a, state, callContext), _entryOpts(state, callContext))
+          : new Set(), target.fn, state, callContext);
+        sum = callContext._summaryCache.get(qid, entry);
+      }
+    } catch { sum = null; }
+    if (sum && sum.returnTainted) {
+      const argFrom = [];
+      for (const a of expr.args || []) for (const r of _originsOfExpr(a, state, callContext, depth + 1)) argFrom.push(r);
+      const from = argFrom.slice();
+      if (Array.isArray(sum.returnSources)) for (const r of _resolveParams(sum.returnSources, argFrom.slice())) from.push(r);
+      const name = typeof expr.callee === 'string' ? expr.callee : (expr.callee && (expr.callee.name || expr.callee.prop)) || 'call';
+      add({ varName: null, sourceId: `interproc:${qid}`, sourceLabel: `interproc-return:${name}`, provenance: 'interproc', line: expr.line || callContext._stepLine || 0, file: _currentFile || null, inPlace: true, ...(from.length ? { from: from.slice(0, 5) } : {}) });
+      return out;
+    }
+  }
+  switch (expr.kind) {
+    case 'binary': case 'logical': _inlineOrigins(expr.left, state, callContext, out, depth + 1); _inlineOrigins(expr.right, state, callContext, out, depth + 1); break;
+    case 'tpl': for (const p of expr.parts || []) _inlineOrigins(p, state, callContext, out, depth + 1); break;
+    case 'union': for (const b of expr.branches || []) _inlineOrigins(b, state, callContext, out, depth + 1); break;
+    case 'object': for (const p of expr.props || []) _inlineOrigins(p && p.value, state, callContext, out, depth + 1); break;
+    case 'array': for (const e of expr.elements || []) _inlineOrigins(e, state, callContext, out, depth + 1); break;
+    case 'member': _inlineOrigins(expr.object, state, callContext, out, depth + 1); break;
+    case 'call':
+      for (const a of expr.args || []) _inlineOrigins(a, state, callContext, out, depth + 1);
+      if (expr.callee && typeof expr.callee === 'object' && expr.callee.kind === 'member') _inlineOrigins(expr.callee.object, state, callContext, out, depth + 1);
+      break;
+    default: break;
+  }
+  return out;
+}
+function _originsOfExpr(expr, state, callContext, depth = 0) {
+  const recorded = _sourcesReachingExpr(expr, state, callContext && callContext._taintSources);
+  const out = recorded.slice();
+  for (const r of _inlineOrigins(expr, state, callContext, [], depth)) {
+    if (!out.some((k) => k.sourceId === r.sourceId && k.line === r.line)) out.push(r);
+  }
+  return out;
+}
+
 // Heuristic: does this expression read a registered source?
 // `callContext` (SARD_80_F1 W4.C39, optional) lets the CALL-shaped branch
 // resolve a receiver's CHA-declared type (mirroring `_receiverTypeFor`'s use
@@ -974,11 +1039,60 @@ function _sourcesReachingExpr(expr, _state, taintSources) {
 // passes it through; callers that don't (none currently) simply get the
 // prior, name-only behavior — `_receiverTypeFor` itself degrades to null
 // when callContext/CHA is absent, so this is purely additive.
+// A JavaScript global source (`location`) is the browser's only where the name is not bound by the code itself. A parameter
+// (`beforeLoad: ({ location }) => ...`, a router's own location object), a local (`const location = useLocation()`) or a
+// module-level constant of that name shadows the global, in the function that binds it and in every function nested in it.
+// The IR names a function's enclosing scope in its qid (`file::<scope>::name@line`) and lowers destructured parameters to
+// assignments, so "bound" is: a parameter or an assignment target of the current function or of an enclosing one.
+const _bindingIndex = new WeakMap();   // callGraph -> { byFile: Map<file, Map<name, fn[]>>, bound: Map<qid, Set<name>> }
+function _locallyBound(name, callContext) {
+  const cg = callContext && callContext._callGraph;
+  if (!name || !cg || !cg.functions || typeof cg.functions.get !== 'function' || !callContext._currentFnQid) return false;
+  let ix = _bindingIndex.get(cg);
+  if (!ix) {
+    ix = { byFile: new Map(), bound: new Map() };
+    for (const fn of cg.functions.values()) {
+      if (!fn || !fn.file || typeof fn.name !== 'string') continue;
+      let m = ix.byFile.get(fn.file); if (!m) { m = new Map(); ix.byFile.set(fn.file, m); }
+      const l = m.get(fn.name); if (l) l.push(fn); else m.set(fn.name, [fn]);
+    }
+    _bindingIndex.set(cg, ix);
+  }
+  const boundIn = (fn) => {
+    let set = ix.bound.get(fn.qid);
+    if (!set) {
+      set = new Set();
+      for (const p of fn.params || []) if (typeof p === 'string') set.add(p); else if (p && typeof p.name === 'string') set.add(p.name);
+      const nodes = fn.cfg && fn.cfg.nodes ? (fn.cfg.nodes instanceof Map ? fn.cfg.nodes.values() : Object.values(fn.cfg.nodes)) : [];
+      for (const n of nodes) if (n && n.kind === 'assign' && typeof n.target === 'string' && !n.target.includes('.')) set.add(n.target);
+      ix.bound.set(fn.qid, set);
+    }
+    return set.has(name);
+  };
+  let frontier = [cg.functions.get(callContext._currentFnQid)].filter(Boolean);
+  const seen = new Set();
+  for (let hop = 0; frontier.length && hop < 8; hop++) {
+    const next = [];
+    for (const fn of frontier) {
+      if (seen.has(fn.qid)) continue;
+      seen.add(fn.qid);
+      if (boundIn(fn)) return true;
+      const parts = String(fn.qid).split('::');
+      const scope = parts.length >= 3 ? parts[parts.length - 2] : null;
+      if (!scope || scope === 'top') continue;
+      for (const parent of (ix.byFile.get(fn.file) || new Map()).get(scope) || []) next.push(parent);
+    }
+    frontier = next;
+  }
+  return false;
+}
+const _shadowedGlobal = (hit, name, callContext) => !!hit && !!hit.match && hit.match.type === 'global' && _isJsFile(_currentFile) && _locallyBound(name, callContext);
+
 function exprIsSource(expr, callContext) {
   if (!expr) return null;
   if (expr.kind === 'member') {
     const hit = matchSource(expr, _currentFile);
-    if (hit) return hit;
+    if (hit && !(expr.object && expr.object.kind === 'ident' && _shadowedGlobal(hit, expr.object.name, callContext))) return hit;
   }
   // R3 (PRD §5): call-shaped sources (r.FormValue(), r.URL.Query(), c.Query()).
   // Previously only member reads were recognized, so Go's call-style sources
@@ -1004,7 +1118,7 @@ function exprIsSource(expr, callContext) {
   // the right behavior regardless of that separate mis-split bug.
   if (expr.kind === 'ident') {
     const hit = matchSource(expr, _currentFile);
-    if (hit) return hit;
+    if (hit && !_shadowedGlobal(hit, expr.name, callContext)) return hit;
   }
   if (expr.kind === 'member' && expr.object) {
     return exprIsSource(expr.object, callContext);
@@ -1856,7 +1970,7 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         // expression's free vars / access paths against the recorded
         // _taintSources and keep entries whose root variable still
         // covers something in the expression.
-        const reachingSources = _sourcesReachingExpr(taintedArgExpr, state, callContext._taintSources);
+        const reachingSources = _originsOfExpr(taintedArgExpr, state, callContext);
         const traceForThisFinding = reachingSources.length
           ? reachingSources.slice(0, 5)
           // Fallback: better to surface "no precise source" than the wrong source.
@@ -2303,7 +2417,7 @@ function _mergeSummaryFindings(callContext, callerQid, sum, via, callSite) {
     if (callSite && Array.isArray(callSite.args)) {
       const seen = new Set();
       for (const a of callSite.args) {
-        for (const src of _sourcesReachingExpr(a, callSite.state, callContext._taintSources)) {
+        for (const src of _originsOfExpr(a, callSite.state, callContext)) {
           const k = `${src.sourceId}|${src.line}`;
           if (!seen.has(k)) { seen.add(k); argSources.push(src); }
         }
@@ -2346,6 +2460,9 @@ function step(node, stateIn, callContext) {
   // calls for unrelated sinks earlier in the same function body.
   let state = new Set(stateIn);
   const findings = [];
+  // The line being stepped, for an origin read in place that carries no line of its own (`_inlineOrigins`). Per function context,
+  // so a callee analysed in the middle of this step cannot overwrite it.
+  if (callContext && node && Number.isInteger(node.line)) callContext._stepLine = node.line;
 
   switch (node.kind) {
     case 'entry':
@@ -2519,7 +2636,7 @@ function step(node, stateIn, callContext) {
           const _rf = sum && sum.returnTainted && !_getterTainted && sum.returnFields && typeof sum.returnFields === 'object' ? sum.returnFields : null;
           if (_rf) {
             const _argFrom = [];
-            for (const a of callArgs) for (const sr of _sourcesReachingExpr(a, callerTainted, callContext._taintSources)) _argFrom.push(sr);
+            for (const a of callArgs) for (const sr of _originsOfExpr(a, callerTainted, callContext)) _argFrom.push(sr);
             for (const [k, info] of Object.entries(_rf)) {
               if (!info || !info.tainted) continue;
               const fpath = `${target}.${k}`;
@@ -2533,7 +2650,7 @@ function step(node, stateIn, callContext) {
             // `from`: what made the arguments tainted. The return is the callee's, but the taint it carries began wherever the
             // caller's own arguments got theirs, and a reader (or a trust-boundary check) needs that origin, not the hop.
             const _from = [];
-            for (const a of callArgs) for (const sr of _sourcesReachingExpr(a, callerTainted, callContext._taintSources)) _from.push(sr);
+            for (const a of callArgs) for (const sr of _originsOfExpr(a, callerTainted, callContext)) _from.push(sr);
             if (sum && Array.isArray(sum.returnSources)) for (const sr of _resolveParams(sum.returnSources, _from.slice())) _from.push(sr);
             callContext._taintSources.push({
               varName: target,
@@ -2984,7 +3101,7 @@ function step(node, stateIn, callContext) {
       if (exprTaint(node.value, state, callContext)) {
         callContext._returnTainted = true;
         // Where the returned taint began, for the caller that will name this function's return as a source (`from`, below).
-        const rs = _sourcesReachingExpr(node.value, state, callContext._taintSources);
+        const rs = _originsOfExpr(node.value, state, callContext);
         if (rs.length) {
           const keep = (callContext._returnSources ||= []);
           for (const r of rs) if (keep.length < 8 && !keep.some((k) => k.sourceId === r.sourceId && k.line === r.line)) keep.push(r);
@@ -4079,6 +4196,8 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
           label: f.trace[0].sourceLabel,
           // a parameter annotated as a source is not part of a finding's stable identity (posture/stable-id.js): naming it must not rename the finding
           ...(f.trace[0].annotation ? { kind: 'parameter' } : {}),
+          // an origin read in place (`_inlineOrigins`) is likewise outside the identity: before it was attributed the finding had no source at all
+          ...(f.trace[0].inPlace ? { inPlace: true } : {}),
         } : null,
         sink: {
           file,   // the finding's own file (resolved above): a summary finding merged into its caller is collected under the caller's function

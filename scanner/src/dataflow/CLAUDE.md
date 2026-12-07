@@ -396,3 +396,13 @@ as well as from the entry): a path is a string, a Buffer or a URL, so a method o
 (`storage.writeFile({ resourcePath, sourceFile })`) is another API. `receiverNotBoundTo: ['open']`: the receiver is a local the function
 bound to the result of `open(..)`, a file handle, whose `writeFile(data)` takes the content and no path. The binding is tracked in
 `callContext._builderVars`, the same map the statement-builder check (`argNotCallee`) uses. Tests: `test/helper-guards.test.js`.
+
+## 0.228.0: origins read in place, and two sources that matched the wrong thing
+
+**Origins read in place (`_inlineOrigins`, `_originsOfExpr` in `engine.js`).** `_sourcesReachingExpr` only finds origins a VARIABLE recorded. Two kinds never had a variable: a source read written in place (`redirect(request.GET.get("next"))`, a helper's `return req.query.next`) and a call whose callee's summary returns taint (`redirect(next_url(request))`). Such a flow reached the sink with an empty trace (`source: null`), indistinguishable from a sink reached from nothing. `_originsOfExpr` adds both and is used at the sink site, at `return` (so `returnSources` is filled), for the arguments at a summary merge (`inherited`) and for the `from` of an assigned call. The nested-call record is an `interproc-return` hop whose `from` holds the callee's return sources with its parameters replaced by this call's arguments; a summary is read from the cache, never computed. The line is `callContext._stepLine` (set per `step`, per function context). Attribution only: no taint decision changes. Records are marked `inPlace`, carried to `source.inPlace`, and `posture/stable-id.js` leaves such a source out of the identity, because the finding had no source before.
+
+**A bound name shadows a JavaScript global source (`_locallyBound`).** `location` is the browser's only where the code does not bind it. A parameter (a router's `({ location })`), a local (`const location = useLocation()`) or a module-level constant shadows it in the binding function and in the functions nested in it (the enclosing scope is the second-to-last segment of the qid; destructured parameters are assignments in the IR). JavaScript and TypeScript only, `match.type: 'global'` only.
+
+**`match.bare` on a call source.** The h3 request readers (`getQuery(event)`, `readBody(event)`) are free functions taking the request. With `bare: true` a method of the same name (`queryBuilder.getQuery()`, which returns SQL text) or a call with no argument is not the source.
+
+The tier consequence is in `posture/CLAUDE.md` ("Review tier"): a traced finding that names no origin no longer keeps its place by its parser alone. Tests: `test/traced-flow-source.test.js`.

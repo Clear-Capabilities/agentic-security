@@ -360,7 +360,7 @@ export const CATALOG = [
   { kind: 'source', id: 'js-route-module-handler', language: 'js', framework: 'route-module', match: { type: 'annotation', name: 'js:route-module-handler' }, label: 'route module handler input (params, url, request)', provenance: 'url-param' },
   // Nuxt / h3 event helpers (auto-imported, called bare).
   ...[['getQuery', 'url-param'], ['getValidatedQuery', 'url-param'], ['getRouterParam', 'path-param'], ['getRouterParams', 'path-param'], ['getValidatedRouterParams', 'path-param'], ['readBody', 'http-body'], ['readValidatedBody', 'http-body'], ['readRawBody', 'http-body'], ['readMultipartFormData', 'http-body'], ['readFormData', 'http-body'], ['getHeader', 'header'], ['getHeaders', 'header'], ['getRequestHeader', 'header'], ['getCookie', 'cookie'], ['parseCookies', 'cookie']].map(([fn, prov]) => ({
-    kind: 'source', id: `js-h3-${fn.toLowerCase()}`, language: 'js', framework: 'h3', match: { type: 'call', callee: fn }, label: `${fn}(event) (h3 / Nuxt)`, provenance: prov })),
+    kind: 'source', id: `js-h3-${fn.toLowerCase()}`, language: 'js', framework: 'h3', match: { type: 'call', callee: fn, bare: true }, label: `${fn}(event) (h3 / Nuxt)`, provenance: prov })),
 
   // TOOL OUTPUT is the other half of F5.3's shape (tool output -> model context
   // -> tool invocation). Content returned by ANOTHER tool or an MCP resource is
@@ -2677,6 +2677,8 @@ function _calleeIndexHits(calleeExpr) {
 // directly that `classOfVar` now resolves `dr` to `SqlDataReader` for
 // `using (SqlDataReader dr = command.ExecuteReader())`. Re-attempting the
 // SAME mechanism W4.C32 already designed is what actually unlocks it now.
+const _isBareCallee = (c) => (typeof c === 'string' ? !c.includes('.') : !!c && c.kind === 'ident');
+
 export function matchSource(expr, file, receiverType) {
   if (!expr) return null;
   // Member sources (req.query): the original path — unchanged.
@@ -2715,7 +2717,11 @@ export function matchSource(expr, file, receiverType) {
     if (raw.length) {
       const hits = filterByProvenance(raw)
         .filter(h => _languageAllowed(h, file))
-        .filter(h => _receiverAllowed(h, expr.callee) || _receiverTypeConfirms(h, receiverType));
+        .filter(h => _receiverAllowed(h, expr.callee) || _receiverTypeConfirms(h, receiverType))
+        // `match.bare`: the source is a free function that takes the request as its argument (`getQuery(event)`), so a method of
+        // the same name on some object (`queryBuilder.getQuery()`, which returns SQL text) is not it, and neither is a call with
+        // no argument to read from.
+        .filter(h => !(h.match && h.match.bare) || (_isBareCallee(expr.callee) && Array.isArray(expr.args) && expr.args.length > 0));
       const s = hits.find(h => h.kind === 'source');
       if (s) return s;
     }
