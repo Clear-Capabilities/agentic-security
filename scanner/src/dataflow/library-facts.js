@@ -38,7 +38,7 @@ export const LIBRARY_FACTS = Object.freeze([
 const _index = new Map();
 for (const f of LIBRARY_FACTS) _index.set(`${f.language}|${f.form}|${f.name}`, f);
 
-export function factLanguage(file) {
+function factLanguage(file) {
   if (/\.pyi?$/i.test(file || '')) return 'py';
   if (/\.(?:[cm]?[jt]sx?)$/i.test(file || '')) return 'js';
   return null;

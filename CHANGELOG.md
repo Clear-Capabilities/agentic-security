@@ -9,6 +9,43 @@
 > make the history less accurate, not more.
 
 
+## 0.228.2 - What well-known library calls return: a table of facts, each one tested in both directions
+
+The data-flow engine treated the result of a call it could not see into as carrying whatever went in. For a library call whose result is not the input, that is wrong, and it produced findings where the "request value" was a count, a yes/no answer or a stored record. This release adds `dataflow/library-facts.js`: a table of 125 facts about Python and JavaScript/TypeScript library calls (100 of the first kind below, 25 of the second), each saying what the call returns.
+
+- **A number, a yes/no answer or a digest** (`len`, `isinstance`, `os.path.exists`, `str.startswith`, `Math.max`, `Array.isArray`, `includes`, `hexdigest` and the like). The result cannot carry the text that went in.
+- **A stored record looked up by the value** (`get_object_or_404`, `objects.get`, `objects.filter`, `query.get`, `session.get`, `findUnique`, `findFirst`, `findOne`, `findById`, `findByPk` and their variants). The request chose which record; the record's fields are what the application stored, not what the request sent.
+
+A fact is admitted only through a generated test (`test/library-facts.test.js`): for every entry, a route that passes a request value through the call into a command sink must not be reported, and the same route under a name the table does not know must be. A function of the same name defined in the scanned project keeps its own behaviour; the table never overrides code the engine can read.
+
+The table was drawn from a count of which calls sit on the path of reported findings in public projects, not from labelled rows.
+
+### Measured
+
+The 16 pinned open-source projects of `bench/dag/dev-realcode`, re-scanned on this tree.
+
+| | 0.228.1 | 0.228.2 |
+| --- | --- | --- |
+| Default results, Python (8 projects) | 114 | 107 |
+| Open redirects in the default results, Python | 14 | 8 |
+| Default results, JavaScript/TypeScript (8 projects) | 209 | 207 |
+| Server-side request findings in the default results, JavaScript/TypeScript | 29 | 27 |
+| Sampled findings labelled real, in the default results | 9 of 9 | 9 of 9 |
+| Sampled findings labelled not real, in the default results: tuning half | 25 | 25 |
+| Same, verification half (not read) | 28 | 26 |
+
+- The first family changed nothing on these projects. All nine removals come from the record lookups.
+- The gain is small, and the count of calls on finding paths says why: most reported values travel through the project's own helper functions, each used in one project. No table of library facts can describe those.
+- Independent population (run `619b8bb0a742`, 283 entries): every scored entry has the same verdict as on 0.228.0. Detected 74, precision 74 of 79. One more entry ran past the ten minute limit (5 unscored, was 4): a Java project of 8,566 files that was a miss before and that the table does not apply to. It leaves the denominator, so the printed recall is 74 of 278; that is not an improvement.
+- Gates: real-vulnerability replay corpus 229 of 229 with no drift, mutation gate 503 of 503, per-layer recall equal to the recorded baseline, self-scan no drift, provenance accuracy 23 of 23.
+
+### What this gives up, knowingly
+
+- A value written to the database by one request and read back by another is not followed through a record lookup. The engine did not follow that before either; it reported the lookup's result as if it were the current request, which was right by accident in some cases.
+- The names are matched as written. A project that wraps a lookup under its own name gets no benefit, and an unrelated library function with the same method name (`findOne` on something that is not a data store) is treated as a lookup.
+
+`AGENTIC_SECURITY_CARRIER_LOG=<file>` (development only) writes, per reported flow, the calls its value passed through; it is how the table was chosen.
+
 ## 0.228.1 - A redirect is not open when the code already fixed the host
 
 The largest group of wrong findings left in the default results after 0.228.0 was open redirects where the request value could not choose the destination. Three shapes from the tuning half of the real-project sample, each a general rule and each pinned in both directions on fixtures written for the test:
