@@ -421,3 +421,18 @@ Two supporting changes:
 The redirect sinks' excluded-callee list gained the login helper that takes the next URL as a query parameter of the configured login view.
 
 Not done: a helper function that returns a host-fixed or checked URL is not recognised from the call site, a URL object whose host is overwritten is not followed, and nothing here applies to request-forgery sinks (which have their own leading-literal rule).
+
+## Library facts (`library-facts.js`), first family: the result is a number or a boolean
+
+A fact states what a built-in or standard-library function returns, from its public definition. The first family is the one decidable from the definition alone: the result is a number, a boolean, or a digest over a fixed alphabet, so it carries no text of the caller's choosing for any sink. `exprTaint` consults `libraryFactFor(callee, file, resolved)` for a call and treats a match as untainted.
+
+- **Form is part of the fact.** `bare` (a plain name the scanned code does not define), `qualified` (exactly this dotted name), `method` (a property of some receiver, listed only where every well-known receiver gives the same kind of result). The bare Python `all` is a fact; a query set's `.all()` is not. A function the scanned code defines under the same name is resolved by the engine and never matched.
+- **Language is part of the fact** (Python, JavaScript/TypeScript so far).
+- **Acceptance.** `test/library-facts.test.js` generates, for every fact, a route that passes a request value through the function into a command sink (must not be reported) and the same route under a name no pack knows (must be reported). Adding a fact needs no new test; a fact that fails either direction fails the suite.
+- **How the functions were chosen.** `AGENTIC_SECURITY_CARRIER_LOG=<file>` (off by default; a development diagnostic) makes the engine write, at exit, the unresolved calls that carried a tainted argument into an assigned result, with counts: names only. The list across the pinned public projects of `bench/dag/dev-realcode` ranked the candidates. Labelled findings were not consulted.
+
+**Second family: a lookup by key returns the stored record, not the key** (`returns: 'record'`). Django's `get_object_or_404` and manager lookups, SQLAlchemy's `query.get`/`session.get`, and the find-one methods of the common JavaScript data layers. The argument selects which row comes back; its text is not in the result. The `suffix` form (`Thing.objects.get`) needs the dotted tail behind at least one more name, so a request read such as `request.GET.get` is never matched. What this gives up, knowingly: a finding that existed only because the record was treated as the request value that selected it (a stored field later used unsafely). Stored data was never followed as a source by this engine; those findings were an accident of the over-approximation, and the replay corpus and per-layer recall gates were unchanged when it was removed.
+
+Not a fact, deliberately: anything that returns one of its arguments or part of one (`min`/`max` in Python, `get`, `replace`, `strip`), and a URL builder (its result is text; whether it is safe depends on the sink).
+
+**What the diagnostic showed about the ceiling of this approach (2026-12-07).** On the 16 pinned projects, the calls on the path of a reported finding are mostly functions the project itself defines, each seen in one project; few are library functions and fewer recur. Library facts therefore move little there (first family: no change; second: Python default results 114 to 107, JavaScript/TypeScript 209 to 207). The larger lever is what a project's own helper returns.
