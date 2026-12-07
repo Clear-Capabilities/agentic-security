@@ -439,20 +439,33 @@ function _bareAssignTargetName(unaryNode) {
  *  with an `AssignmentOperator` child is `=`/`+=`/`-=`/etc. (LHS in its
  *  `unaryExpression` child); a `unaryExpression` with a `UnarySuffixOperator`
  *  or `UnaryPrefixOperator` child is `x++`/`x--`/`++x`/`--x`. */
-function _collectAssignedNames(node, out) {
-  out = out || new Set();
-  if (!node || typeof node !== 'object') return out;
+// One result per syntax node, computed bottom-up and kept: the statement walker asks for every statement and then again for each statement
+// nested in it, which re-walked the same subtrees once per nesting level. The returned set is shared and must not be modified.
+const _assignedNamesMemo = new WeakMap();
+const _NO_NAMES = Object.freeze(new Set());
+function _collectAssignedNames(node) {
+  if (!node || typeof node !== 'object') return _NO_NAMES;
+  const hit = _assignedNamesMemo.get(node);
+  if (hit) return hit;
+  let own = null;
   if (node.name === 'binaryExpression' && node.children?.AssignmentOperator) {
-    const name = _bareAssignTargetName(node.children.unaryExpression?.[0]);
-    if (name) out.add(name);
+    own = _bareAssignTargetName(node.children.unaryExpression?.[0]);
   } else if (node.name === 'unaryExpression'
     && (node.children?.UnarySuffixOperator || node.children?.UnaryPrefixOperator)) {
-    const name = _bareAssignTargetName(node);
-    if (name) out.add(name);
+    own = _bareAssignTargetName(node);
   }
+  let res = _NO_NAMES; let owned = false;   // `owned`: res is a set made here, safe to add to
+  const add = (set) => {
+    if (!set.size) return;
+    if (!res.size) { res = set; owned = false; return; }
+    if (!owned) { let all = true; for (const n of set) if (!res.has(n)) { all = false; break; } if (all) return; res = new Set(res); owned = true; }
+    for (const n of set) res.add(n);
+  };
   const ch = node.children;
-  if (ch) for (const key of Object.keys(ch)) for (const child of ch[key]) _collectAssignedNames(child, out);
-  return out;
+  if (ch) for (const key of Object.keys(ch)) { const arr = ch[key]; if (Array.isArray(arr)) for (const child of arr) add(_collectAssignedNames(child)); }
+  if (own && !res.has(own)) { if (!owned) { res = new Set(res); owned = true; } res.add(own); }
+  _assignedNamesMemo.set(node, res);
+  return res;
 }
 
 function captureLocalDecl(lvdNode, scope) {

@@ -9,6 +9,36 @@
 > make the history less accurate, not more.
 
 
+## 0.228.3 - Large Java projects scan in about half the time, and a slow package registry can no longer hold a scan
+
+Five entries of the independent population ran past the ten minute limit and were left unscored. All five are large Java projects. Profiling them found four causes, none of them analysis the scan needed to wait for.
+
+- **Registry lookups had no overall limit.** The optional "is a newer version available / is this deprecated" lookups ran in batches of eight, and each batch waited for its slowest request. On a 3,531-file project, 181 lookups to the Maven Central search service, 76 of which timed out, held the scan for 184 of its 273 seconds. The lookups now share one time budget (60 seconds, `AGENTIC_SECURITY_REGISTRY_BUDGET_MS`), run through a pool that does not wait on the slowest of a batch, and stop asking a registry that is not answering: eight failures in a row, or at least twelve failures that are four in ten of what it was asked (the Maven search service failed 42 to 56 percent of requests in every run here without ever failing eight in a row). The scan result gains `registryEnrichment` (asked, answered, failed, skipped, and why a registry was stopped), so a version that was not looked up is not read as current.
+- **Method resolution walked every class for every call.** Resolving a call on an abstract type looked through the whole class list each time: 261 of 614 seconds on a 25,177-file project. It now reads an index of instantiated classes by method name and returns the same candidates in the same order.
+- **One pattern backtracked on every line** of every Java file when building the constant table (56 seconds on the same project). Lines that cannot match are skipped first.
+- **A syntax-tree walk was repeated once per nesting level** when deciding which variables a statement assigns (38 seconds). Its result is now kept per node.
+
+### Measured
+
+One scan each, deep mode, registry lookups off so that only the engine is timed, on a machine doing nothing else.
+
+| Project (Java source files) | 0.228.2 | 0.228.3 | Findings |
+| --- | --- | --- | --- |
+| 3,531 | 90 s | 60 s | identical (397) |
+| 8,566 | 221 s | 108 s | identical (1,611) |
+| 13,473 | 201 s | 96 s | identical (1,321) |
+| 25,177 | 568 s | 327 s | 13 more, 1 changed, see below |
+
+- With registry lookups on, the 3,531-file project went from 273 s to 98 s with the same findings (measured with the lookup change alone).
+- npm, measured on one project's 331 dependencies, twice each: the old lookup code took 40 s and 41 s; the new code with a 30 second budget finished all 331 in one run and was cut off with 42 not looked up in the other. The budget was therefore set to 60 seconds, not 30. The registry sends a full document per package, which is what makes this slow; that is not changed here.
+- One test (`test/why-missed.test.js`, two real scans inside a 60 second limit) passed or failed on the network's speed that minute, with the old code as well. It now runs offline; it tests a summary file, not lookups.
+- On the 25,177-file project 0.228.2 ran out of its 300 second budget for traced analysis and said so ("results may be incomplete"). 0.228.3 finishes inside the budget, so it reports 13 traced findings the older engine did not reach, and one finding is now attributed to the traced analysis where the pattern rule had reported it. Every other finding is identical.
+- The independent population was not re-run for this release, so whether all five entries now score inside ten minutes there is not yet measured; the bench scans two revisions per entry and the times above are for one.
+
+### What this gives up
+
+When a registry is slow or failing, the "newer version available" and "deprecated" notes can be missing for the dependencies not reached. Vulnerability matching does not use these lookups and is unaffected.
+
 ## 0.228.2 - What well-known library calls return: a table of facts, each one tested in both directions
 
 The data-flow engine treated the result of a call it could not see into as carrying whatever went in. For a library call whose result is not the input, that is wrong, and it produced findings where the "request value" was a count, a yes/no answer or a stored record. This release adds `dataflow/library-facts.js`: a table of 125 facts about Python and JavaScript/TypeScript library calls (100 of the first kind below, 25 of the second), each saying what the call returns.

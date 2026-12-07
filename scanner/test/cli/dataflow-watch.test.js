@@ -122,7 +122,9 @@ test('cli/dataflow-watch-1: real subprocess — startup banner, then a real debo
   try {
     // Proves the seed scan completed and the watcher is live.
     await waitForMatch(getCombined, /Ctrl-C to stop/, WAIT_TIMEOUT_MS, 'startup banner');
-    assert.match(getCombined(), /does NOT refresh .*lineage-graph\.json/, 'startup banner must disclose the no-live-refresh scope boundary');
+    // The banner is two writes. The second can arrive in a later chunk than the first (it did on a hosted runner, 0.228.3), so wait for it
+    // instead of asserting on whatever had arrived when the first line matched. It is still required: a missing line times out and fails.
+    await waitForMatch(getCombined, /does NOT refresh .*lineage-graph\.json/, WAIT_TIMEOUT_MS, 'startup banner must disclose the no-live-refresh scope boundary');
 
     // cmdDataflowWatch prints this banner BEFORE calling watchProject() —
     // i.e. before fs.watch() actually arms its (possibly recursive, walking
