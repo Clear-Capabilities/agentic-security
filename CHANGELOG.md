@@ -48,7 +48,11 @@ The 16 pinned open-source projects of `bench/dag/dev-realcode`, re-scanned on th
 - Traced findings whose origin is now named: Python 43 to 49, JavaScript/TypeScript 36 to 48.
 - What the default results still hold that the sample found wrong is mostly sourced open redirects (39) where the request value cannot choose the host (a fixed origin plus a path, or a login helper that carries the value as a query parameter), and unsourced request-forgery findings in JavaScript/TypeScript (21), which stay because that rule's sample held one real finding. Both are the next target.
 
-GATES_PLACEHOLDER
+### Detection and gates
+
+- **Independent population** (run `115fd7a1f005`, 283 entries, measured at the commit of this change): 74 of 279 located, precision 74 of 79, F1 0.413, 4 entries unscored (each over ten minutes). Every one of the 279 verdicts is the same as in the 0.226.0 run, and the 4 unscored entries are the same 4.
+- Real-vulnerability replay corpus: 229 of 229, no drift. Self-scan: no drift. Mutation gate: 503 of 503. Per-layer recall: equal to the recorded baseline. Provenance accuracy: 23 of 23.
+- Fix correctness was not re-measured; the 0.227.0 figures stand (15 of 100 produced, 0 of 15 on held-out rows).
 
 ### What this does not do
 
