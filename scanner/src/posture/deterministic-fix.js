@@ -23,6 +23,7 @@
 // planDeterministicFix returns the decision (patch or needs-review, purpose, scope, required obligations); synthesizeDeterministicPatch is
 // the legacy entry point and returns { patch, ruleId, ... } or null, so a needs-review case is never mistaken for a fix.
 import { jsSymbols, pySymbols, heuristicSymbols } from '../fix/patch-scope.js';
+import { planEncodeFix } from './deterministic-fix-encode.js';
 
 const JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
 const PY_EXT = /\.py$/i;
@@ -292,7 +293,8 @@ export function planDeterministicFix(finding, fileContent) {
     if (!Number.isInteger(finding.line)) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the line where the key enters'] };
     const lines = fileContent.split('\n');
     const head = lines[finding.line - 1] || '';
-    const m = /^([ \t]*)for\s*\(\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s+(in|of)\s+(.+)\)\s*\{\s*$/.exec(head);
+    // The declaration is optional: `for (name in options) {` with `name` declared at the top of the function is the same loop.
+    const m = /^([ \t]*)for\s*\(\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s+(in|of)\s+(.+)\)\s*\{\s*$/.exec(head);
     if (!m) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['the key does not enter through a block-bodied for..in or for..of header on the reported line (a callback, a split path or a single-statement loop needs a reviewed edit)'] };
     if (m[3] === 'of' && !/^\s*(?:Object\s*\.\s*(?:keys|getOwnPropertyNames)|Reflect\s*\.\s*ownKeys)\s*\(/.test(m[4])) return { disposition: 'needs-review', ruleId: 'prototype-key-guard', missingFacts: ['whether the for..of variable is a property key (the iterable is not Object.keys, Object.getOwnPropertyNames or Reflect.ownKeys)'] };
     const key = m[2];
@@ -305,6 +307,10 @@ export function planDeterministicFix(finding, fileContent) {
     const patched = [...lines.slice(0, finding.line), guard, ...lines.slice(finding.line)].join('\n');
     return { disposition: 'proposed', ruleId: 'prototype-key-guard', purpose: 'object-key-validation', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: OBLIGATIONS['prototype-key-guard'], notes: ['keys named __proto__, constructor and prototype are skipped; every other key is handled as before'] };
   }
+  // Incomplete encoding and prefix checks (deterministic-fix-encode.js): each is selected by what the finding says it is, then checked
+  // against the reported line.
+  const enc = planEncodeFix(finding, fileContent);
+  if (enc) return enc;
   return { disposition: 'not-applicable', ruleId: null };
 }
 

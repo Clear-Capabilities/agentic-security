@@ -1,7 +1,7 @@
 {
   "prd": "F6.3",
-  "generatedAt": "2026-12-06T23:58:31.165Z",
-  "engineVersion": "0.226.0",
+  "generatedAt": "2026-12-07T03:26:00.670Z",
+  "engineVersion": "0.227.0",
   "groundTruth": "the upstream fix commit for each bench/independent entry — third-party, not authored here",
   "population": {
     "entriesScanned": 281,
@@ -10,19 +10,19 @@
     "entriesWithALocalizedTruePositive": 63
   },
   "synthesisCoverage": {
-    "n": 1,
+    "n": 15,
     "d": 100,
-    "pct": 1
+    "pct": 15
   },
   "locationAgreement": {
-    "n": 1,
-    "d": 1,
+    "n": 15,
+    "d": 15,
     "pct": 100
   },
   "approachAgreement": {
-    "n": 0,
-    "d": 1,
-    "pct": 0
+    "n": 5,
+    "d": 15,
+    "pct": 33.33
   },
   "heldOut": {
     "localizedTruePositives": 15,
@@ -35,19 +35,19 @@
     },
     "other": {
       "d": 43,
-      "synthesized": 0
+      "synthesized": 4
     },
     "add-guard": {
       "d": 12,
-      "synthesized": 0
+      "synthesized": 1
     },
     "encode": {
       "d": 17,
-      "synthesized": 0
+      "synthesized": 6
     },
     "validate": {
       "d": 17,
-      "synthesized": 1
+      "synthesized": 4
     }
   },
   "rows": [
@@ -185,11 +185,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 2,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:literal-escape-backslash-first",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-39pv-4j6c-2g6v",
@@ -213,11 +213,11 @@
       "heldOut": false,
       "upstreamCategory": "add-guard",
       "upstreamHunks": 1,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:prototype-key-guard",
+      "locationAgreement": true,
+      "categoryAgreement": true,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-45pq-889g-fcgh",
@@ -311,11 +311,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 3,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:generated-code-encoder",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-4x76-22x2-rx8v",
@@ -325,11 +325,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 3,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:generated-code-encoder",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-4x76-22x2-rx8v",
@@ -339,11 +339,11 @@
       "heldOut": false,
       "upstreamCategory": "other",
       "upstreamHunks": 2,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:generated-code-encoder",
+      "locationAgreement": true,
+      "categoryAgreement": true,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-4x76-22x2-rx8v",
@@ -353,11 +353,11 @@
       "heldOut": false,
       "upstreamCategory": "other",
       "upstreamHunks": 2,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:generated-code-encoder",
+      "locationAgreement": true,
+      "categoryAgreement": true,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-4x76-22x2-rx8v",
@@ -367,11 +367,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 3,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:literal-escape-backslash-first",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-5jch-xhw4-r43v",
@@ -409,11 +409,11 @@
       "heldOut": false,
       "upstreamCategory": "validate",
       "upstreamHunks": 6,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:path-prefix-separator",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-6x2m-p4xp-wg22",
@@ -423,11 +423,11 @@
       "heldOut": false,
       "upstreamCategory": "validate",
       "upstreamHunks": 6,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:path-prefix-separator",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-6x2m-p4xp-wg22",
@@ -437,11 +437,11 @@
       "heldOut": false,
       "upstreamCategory": "validate",
       "upstreamHunks": 6,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:path-prefix-separator",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "add-guard"
     },
     {
       "id": "GHSA-7mpf-4465-7fc2",
@@ -619,11 +619,11 @@
       "heldOut": false,
       "upstreamCategory": "other",
       "upstreamHunks": 1,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:yaml-safe-load",
+      "locationAgreement": true,
+      "categoryAgreement": true,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-977c-63xq-cgw3",
@@ -633,11 +633,11 @@
       "heldOut": false,
       "upstreamCategory": "other",
       "upstreamHunks": 1,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:yaml-safe-load",
+      "locationAgreement": true,
+      "categoryAgreement": true,
+      "ourCategory": "other"
     },
     {
       "id": "GHSA-98pp-vccm-qm25",
@@ -941,11 +941,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 6,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:regex-escape-complete",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "rewrite-pattern"
     },
     {
       "id": "GHSA-hp3v-mfqw-h74c",
@@ -955,11 +955,11 @@
       "heldOut": false,
       "upstreamCategory": "encode",
       "upstreamHunks": 6,
-      "synthesized": false,
-      "source": null,
-      "locationAgreement": null,
-      "categoryAgreement": null,
-      "ourCategory": null
+      "synthesized": true,
+      "source": "deterministic:regex-escape-complete",
+      "locationAgreement": true,
+      "categoryAgreement": false,
+      "ourCategory": "rewrite-pattern"
     },
     {
       "id": "GHSA-jjhx-jhvp-74wq",
