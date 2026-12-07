@@ -4253,7 +4253,9 @@ function _javaBuildConstMap(cleaned, lines) {
       }
     }
 
-    // Standard `var = expr;` (with optional type prefix).
+    // Standard `var = expr;` (with optional type prefix). The pattern needs both characters; testing for them first spares the
+    // pattern's backtracking on every other line (56 seconds of a 614 second scan of a 25,000-file Java project).
+    if (ln.indexOf('=') < 0 || ln.indexOf(';') < 0) continue;
     const m = ln.match(/^\s*(?:(?:final\s+)?(?:[\w.<>\[\],?\s]+\s+)?([A-Za-z_]\w*))\s*=(?!=)\s*(.+?)\s*;\s*(?:\/\/.*)?$/);
     if (!m) continue;
     const lhs = m[1];
@@ -8787,23 +8789,42 @@ async function queryRegistries(components){
   // Registry metadata (latest version, deprecation, age) is optional enrichment. Offline mode (--no-network, --deterministic, AGENTIC_SECURITY_OFFLINE=1)
   // must not touch the network for it: found by the live Hackage feed bench, where an "offline" scan still fetched registry.npmjs.org/jquery.
   if(process.env.AGENTIC_SECURITY_OFFLINE==='1')return infoMap;
+
+  // The lookups below are optional enrichment (latest version, deprecation). They must never decide how long a scan takes: measured on a
+  // 3,531-file Java project, 181 Maven Central lookups of which 76 timed out held the scan for 184 of its 273 seconds, because each batch
+  // of eight waited for its slowest request. So: one shared time budget for all of them, a pool that is not gated on the slowest request
+  // of a batch, and a registry that is not answering (see _down) is not asked again in this scan. What was
+  // not looked up is counted and reported (`infoMap.enrichment`), never silently treated as "current".
+  const _budgetMs=(()=>{const v=Number(process.env.AGENTIC_SECURITY_REGISTRY_BUDGET_MS);return Number.isFinite(v)&&v>=0?v:60000;})();
+  const _t0=Date.now();const _left=()=>_budgetMs-(Date.now()-_t0);
+  const _enr={budgetMs:_budgetMs,asked:0,answered:0,failed:0,skipped:0,stopped:{}};const _streak={};const _eco={};
+  // A registry is not answering when eight requests in a row failed, or when at least twelve failed and they are four in ten of what it was asked.
+  const _down=(eco)=>(_streak[eco]||0)>=8||(_eco[eco]&&_eco[eco].failed>=12&&_eco[eco].failed*10>=_eco[eco].asked*4);
+  Object.defineProperty(infoMap,'enrichment',{value:_enr,enumerable:false});
+  const _rfetch=async(eco,url,opts={})=>{
+    if(_left()<=0){_enr.skipped++;_enr.stopped[eco]||='time-budget';throw new Error('registry budget spent');}
+    if(_down(eco)){_enr.skipped++;_enr.stopped[eco]||='registry-not-answering';throw new Error('registry not answering');}
+    _enr.asked++;const ec=(_eco[eco]||={asked:0,failed:0});ec.asked++;
+    try{const r=await fetch(url,{...opts,signal:AbortSignal.timeout(Math.max(1,Math.min(8000,_left())))});_enr.answered++;_streak[eco]=0;return r;}
+    catch(e){_enr.failed++;ec.failed++;_streak[eco]=(_streak[eco]||0)+1;throw e;}
+  };
+  const _pool=async(items,fn)=>{let next=0;const run=async()=>{while(next<items.length){const it=items[next++];await fn(it);}};await Promise.all(Array.from({length:Math.min(16,items.length)},run));};
   const npmNames=[...new Set(components.filter(c=>c.ecosystem==='npm').map(c=>c.name))];
   const pypiNames=[...new Set(components.filter(c=>c.ecosystem==='pypi').map(c=>c.name))];
-  const CHUNK=8;
-  for(let i=0;i<npmNames.length;i+=CHUNK){
-    await Promise.all(npmNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(npmNames,async name=>{
       try{
-        const resp=await fetch('https://registry.npmjs.org/'+name,{signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('npm','https://registry.npmjs.org/'+name,{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const latest=d['dist-tags']?.latest||'';const lic=d.license||(latest&&d.versions?.[latest]?.license)||'';infoMap.set('npm:'+name,{latestVersion:latest,license:lic,versions:d.versions||{}});
       }catch(_){}
     }));
   }
-  for(let i=0;i<pypiNames.length;i+=CHUNK){
-    await Promise.all(pypiNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(pypiNames,async name=>{
       try{
-        const resp=await fetch('https://pypi.org/pypi/'+encodeURIComponent(name)+'/json',{signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('pypi','https://pypi.org/pypi/'+encodeURIComponent(name)+'/json',{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const info=d.info||{};
@@ -8830,10 +8851,10 @@ async function queryRegistries(components){
   }
   // Packagist (PHP) — package.abandoned is a string (replacement) or true
   const packagistNames=[...new Set(components.filter(c=>c.ecosystem==='packagist').map(c=>c.name))];
-  for(let i=0;i<packagistNames.length;i+=CHUNK){
-    await Promise.all(packagistNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(packagistNames,async name=>{
       try{
-        const resp=await fetch('https://packagist.org/packages/'+name+'.json',{signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('packagist','https://packagist.org/packages/'+name+'.json',{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const pkg=d.package||{};
@@ -8851,10 +8872,10 @@ async function queryRegistries(components){
   // crates.io (Rust) — versions[].yanked per release; requires User-Agent per policy
   const cargoNames=[...new Set(components.filter(c=>c.ecosystem==='cargo').map(c=>c.name))];
   const CRATES_UA={'User-Agent':'agentic-security/scanner (security@clearcapabilities.com)'};
-  for(let i=0;i<cargoNames.length;i+=CHUNK){
-    await Promise.all(cargoNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(cargoNames,async name=>{
       try{
-        const resp=await fetch('https://crates.io/api/v1/crates/'+encodeURIComponent(name),{headers:CRATES_UA,signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('cargo','https://crates.io/api/v1/crates/'+encodeURIComponent(name),{headers:CRATES_UA,signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const versions={};
@@ -8868,10 +8889,10 @@ async function queryRegistries(components){
   }
   // RubyGems — /api/v1/versions/<name>.json returns [{number, yanked, ...}]
   const gemNames=[...new Set(components.filter(c=>c.ecosystem==='rubygems').map(c=>c.name))];
-  for(let i=0;i<gemNames.length;i+=CHUNK){
-    await Promise.all(gemNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(gemNames,async name=>{
       try{
-        const resp=await fetch('https://rubygems.org/api/v1/versions/'+encodeURIComponent(name)+'.json',{signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('rubygems','https://rubygems.org/api/v1/versions/'+encodeURIComponent(name)+'.json',{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const list=await resp.json();
         const versions={};
@@ -8886,10 +8907,10 @@ async function queryRegistries(components){
   }
   // pub.dev (Dart/Flutter) — top-level isDiscontinued + optional replacedBy
   const pubNames=[...new Set(components.filter(c=>c.ecosystem==='pub').map(c=>c.name))];
-  for(let i=0;i<pubNames.length;i+=CHUNK){
-    await Promise.all(pubNames.slice(i,i+CHUNK).map(async name=>{
+  {
+    await (_pool(pubNames,async name=>{
       try{
-        const resp=await fetch('https://pub.dev/api/packages/'+encodeURIComponent(name),{headers:{Accept:'application/vnd.pub.v2+json'},signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('pub','https://pub.dev/api/packages/'+encodeURIComponent(name),{headers:{Accept:'application/vnd.pub.v2+json'},signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const versions={};
@@ -8905,11 +8926,11 @@ async function queryRegistries(components){
   }
   // Maven Central — no deprecated field; flag outdated versions (equivalent of mvn versions:display-dependency-updates)
   const mavenComps=[...new Map(components.filter(c=>c.ecosystem==='maven'&&c.group&&c.name).map(c=>[`${c.group}/${c.name}`,c])).values()];
-  for(let i=0;i<mavenComps.length;i+=CHUNK){
-    await Promise.all(mavenComps.slice(i,i+CHUNK).map(async c=>{
+  {
+    await (_pool(mavenComps,async c=>{
       try{
         const q=encodeURIComponent(`g:"${c.group}" AND a:"${c.name}"`);
-        const resp=await fetch(`https://search.maven.org/solrsearch/select?q=${q}&rows=1&wt=json`,{signal:AbortSignal.timeout(8000)});
+        const resp=await _rfetch('maven',`https://search.maven.org/solrsearch/select?q=${q}&rows=1&wt=json`,{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
         const doc=(d.response?.docs||[])[0];
@@ -9559,6 +9580,8 @@ function _deterministicFileTimings(timings) {
   if(process.env.AGENTIC_SECURITY_LLM_SCA==='1'){try{const{extractVulnFunctionsViaLLM}=await import('./sca/llm-function-extract.js');const enriched=await extractVulnFunctionsViaLLM(supplyChain);if(enriched.length){markUsedVulnFunctions(supplyChain,fc);}}catch(_){}}
   setProgress({current:i,total:files.length,file:"Registry metadata...",phase:"SCA"});
   let registryInfo=new Map();try{registryInfo=await queryRegistries(components);}catch(_){}
+  // What the optional registry lookups did not get to (time budget, a registry that stopped answering): reported, so an unknown latest version is not read as current.
+  const _registryEnrichment=registryInfo&&registryInfo.enrichment?{...registryInfo.enrichment,complete:registryInfo.enrichment.skipped===0&&registryInfo.enrichment.failed===0}:null;
   const dd=(a,k)=>[...new Map(a.map(x=>[k(x),x])).values()];
   // 0.6.0 Feat-1: annotate function-level reachability on SCA findings
   try { _annotateFunctionReachability(supplyChain,dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`).map(r=>({...r})),callGraph,fc); } catch(_) {}
@@ -11669,7 +11692,7 @@ function _deterministicFileTimings(timings) {
   attributeErrors(_tel, { annotatorErrors: _annotatorErrors, detectorErrors: (typeof _detectorErrors !== 'undefined' ? _detectorErrors : []), deepFailure: _deepFailure, filesTimedOut: (_scanMeta && _scanMeta.filesTimedOut) || 0 });
   _tel.set('files.scanned', (_scanMeta && _scanMeta.filesScanned) || 0); _tel.set('files.skipped', (_scanMeta && _scanMeta.filesSkipped) || 0);
   try { unregisterProjectCatalogEntries(scanRoot); } catch (_) {}
-  return{telemetry:_tel.snapshot(),entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
+  return{telemetry:_tel.snapshot(),entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),registryEnrichment:_registryEnrichment,routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
 
 // A scan runs inside its own owner scope, so project-declared catalog entries registered for one root are matched only by the scan of that
 // root, even when scans overlap in one process, and are removed on every exit, including a thrown error.

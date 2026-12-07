@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 238
+    "environmentVariables": 239
   },
   "surfaces": [
     {
@@ -1428,6 +1428,7 @@
     "AGENTIC_SECURITY_PY_PARSER_DEBUG",
     "AGENTIC_SECURITY_PY_PROBE_TIMEOUT_MS",
     "AGENTIC_SECURITY_QUIET",
+    "AGENTIC_SECURITY_REGISTRY_BUDGET_MS",
     "AGENTIC_SECURITY_REGISTRY_PASSWORD",
     "AGENTIC_SECURITY_REGISTRY_TOKEN",
     "AGENTIC_SECURITY_REGISTRY_USER",

@@ -107,7 +107,9 @@ test('why-missed.mjs (real subprocess, FR-905): persists a schema-tagged summary
   if (ids.length < 2) { return; } // no fetched population in this environment — nothing to diagnose
   const before = fs.existsSync(SUMMARY_FILE) ? fs.readFileSync(SUMMARY_FILE, 'utf8') : null;
   try {
-    const r = spawnSync(process.execPath, [WHY_MISSED_SCRIPT, ...ids], { encoding: 'utf8', timeout: 60_000 });
+    // Offline: this test is about the summary file. Online, each scan also looks up registry metadata for every dependency, and two scans
+    // of a project with a few hundred dependencies passed or failed the 60 second limit on the speed of the network that minute.
+    const r = spawnSync(process.execPath, [WHY_MISSED_SCRIPT, ...ids], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, AGENTIC_SECURITY_OFFLINE: '1' } });
     assert.equal(r.status, 0, `expected why-missed.mjs to exit 0: ${r.stderr}`);
     assert.ok(fs.existsSync(SUMMARY_FILE), 'expected why-missed-summary.json to be written');
     const summary = JSON.parse(fs.readFileSync(SUMMARY_FILE, 'utf8'));
