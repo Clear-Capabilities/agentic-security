@@ -36,8 +36,20 @@ const PY_SAFE = [
   [['def base(slug):', '    return "/t/" + slug', 'def team_settings(slug):', '    return base(slug) + "/settings"'], ['return redirect(team_settings(nxt))']],
   [['def pick(slug, admin):', '    if admin:', '        return "/admin/" + slug', '    return "/t/" + slug'], ['return redirect(pick(nxt, False))']],
   [['def team_path(slug):', '    return "/t/" + slug'], ['return redirect(settings.BASE_URL + team_path(nxt))']],
+  // a helper that returns its argument only where a recognised check holds, the check written either way round
+  [['def is_safe_redirect(u):', '    return not u.startswith("//")', 'def checked(u):', '    if is_safe_redirect(u):', '        return u', '    return "/"'], ['return redirect(checked(nxt))']],
+  [['def is_safe_redirect(u):', '    return not u.startswith("//")', 'def checked(u):', '    if not u:', '        return ""', '    if not is_safe_redirect(u):', '        return "/"', '    return u'], ['url = checked(nxt)', 'return redirect(url)']],
+  // the checked value or a fixed fallback
+  [['def is_safe_redirect(u):', '    return not u.startswith("//")', 'def checked(u):', '    if is_safe_redirect(u):', '        return u', '    return ""'], ['url = checked(nxt)', 'return redirect(url or "/home")']],
+  [['def team_url(slug):', '    return "/t/" + slug'], ['return redirect(team_url(nxt) or "/home")']],
 ];
 const PY_OPEN = [
+  // a fallback that is the request value itself
+  [['def team_url(slug):', '    return "/t/" + slug'], ['return redirect(team_url("a") and nxt)']],
+  [['def team_url(slug):', '    return "/t/" + slug'], ['other = request.args.get("o")', 'return redirect(team_url(nxt) or other)']],
+  // the check is there but the argument comes back where it failed, or the check is of another value
+  [['def is_safe_redirect(u):', '    return not u.startswith("//")', 'def checked(u):', '    if is_safe_redirect(u):', '        return "/ok"', '    return u'], ['return redirect(checked(nxt))']],
+  [['def is_safe_redirect(u):', '    return not u.startswith("//")', 'def checked(u, other):', '    if is_safe_redirect(other):', '        return u', '    return "/"'], ['return redirect(checked(nxt, nxt))']],
   [['def passthrough(u):', '    return u'], ['return redirect(passthrough(nxt))']],
   [['def slashed(u):', '    return "/" + u'], ['return redirect(slashed(nxt))']],
   [['def pick(u, internal):', '    if internal:', '        return "/t/" + u', '    return u'], ['return redirect(pick(nxt, True))']],
@@ -68,8 +80,16 @@ const TS_SAFE = [
   // a URL object wrapped around the helper's result, its query set, its text read back
   [['const loginUrl = (org: string) => `https://app.example/o/${org}/signin`;'], ['const u = new URL(loginUrl(nxt));', "u.searchParams.set('error', 'disabled');", 'res.redirect(u.toString());']],
   [['const loginUrl = (org: string) => `https://app.example/o/${org}/signin`;'], ['const u = new URL(loginUrl(nxt));', "u.hash = 'top';", 'res.redirect(u.href);']],
+  // a helper that returns its argument only where a recognised check holds
+  [['function isSafeRedirect(u: string) {', "  return u.startsWith('/') && !u.startsWith('//');", '}', 'function checked(u: string) {', '  if (isSafeRedirect(u)) return u;', "  return '/';", '}'], ['res.redirect(checked(nxt));']],
+  [['function isSafeRedirect(u: string) {', "  return u.startsWith('/') && !u.startsWith('//');", '}', 'function checked(u: string) {', "  if (!isSafeRedirect(u)) return '/';", '  return u;', '}'], ['const url = checked(nxt);', 'res.redirect(url);']],
+  [['const loginUrl = (org: string) => `https://app.example/o/${org}/signin`;'], ['const url = loginUrl(nxt);', "res.redirect(url || '/home');"]],
 ];
 const TS_OPEN = [
+  [['const loginUrl = (org: string) => `https://app.example/o/${org}/signin`;'], ['const other = String(req.query.o);', 'res.redirect(loginUrl(nxt) || other);']],
+  // the argument comes back where the check failed, or the check is of another value
+  [['function isSafeRedirect(u: string) {', "  return u.startsWith('/') && !u.startsWith('//');", '}', 'function checked(u: string) {', "  if (isSafeRedirect(u)) return '/ok';", '  return u;', '}'], ['res.redirect(checked(nxt));']],
+  [['function isSafeRedirect(u: string) {', "  return u.startsWith('/') && !u.startsWith('//');", '}', 'function checked(u: string, other: string) {', '  if (isSafeRedirect(other)) return u;', "  return '/';", '}'], ['res.redirect(checked(nxt, nxt));']],
   [['function passthrough(u: string) {', '  return u;', '}'], ['res.redirect(passthrough(nxt));']],
   [['function joined(u: string) {', '  return `${BASE}${u}`;', '}'], ['res.redirect(joined(nxt));']],
   [['function pick(u: string, internal: boolean) {', '  if (internal) return `/t/${u}`;', '  return u;', '}'], ['res.redirect(pick(nxt, true));']],

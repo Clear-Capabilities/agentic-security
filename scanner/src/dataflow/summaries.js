@@ -307,6 +307,7 @@ function _summaryEq(a, b) {
   if (!a || !b) return a === b;
   if (!!a.returnTainted !== !!b.returnTainted) return false;
   if (!!a.returnHostFixed !== !!b.returnHostFixed) return false;   // "every tainted return is a host-fixed URL" is part of the summary
+  if (!!a.returnChecked !== !!b.returnChecked) return false;   // no return carries taint and a recognised check narrowed a value in the function
   if (!!a.returnOperatorOnly !== !!b.returnOperatorOnly) return false;   // every tainted return was set by the operator, none by a request or a parameter
   // the per-field return map (round 7 of the Haskell real-code work) is part of the summary: two summaries that agree on the bit but not on which fields carry it are not equal
   const fk = (x) => (x.returnFields && typeof x.returnFields === 'object' ? Object.entries(x.returnFields).map(([k, v]) => `${k}:${v && v.tainted ? 1 : 0}`).sort().join(',') : '');
