@@ -398,3 +398,14 @@ assignment's own CFG node carries the call. The CFG was right; the summary was n
 follow across functions, and a route handler that delegated to a service module reached no sensitive operation at all. The visitor now
 records the call in the summary with the assignment node as its `site` (a `WeakMap` keyed by the AST node, never a property on the
 cached function record). `dataflow/demand-query.js` had compensated for the omission with its own index; both indexes now agree.
+
+## Workspace packages (`module-resolver.js`)
+
+A monorepo imports its own packages by name (`@org/lib/utils/x`). The resolver used to call that an external package, so no call into a
+sibling package was followed by the import. `readWorkspacePackages` reads every `package.json` of the repository that declares a `name`
+(dependency folders excluded); a specifier that begins with one of those names resolves to a file under the package's directory, or under
+its `src/`, and the bare name resolves to the manifest's `source`, `types`, `module` or `main`, then `index`, then `src/index`. Two packages
+declaring one name refuse both. A declared package whose file is not found is `unresolved`, never guessed. The manifests are not code
+files, so `engine.js` passes them (with any tsconfig or jsconfig) to the IR builder as `opts.moduleFiles`, which reach only the module index.
+`exports` maps and `extends` in a tsconfig are not read. Tests: `test/workspace-package-imports.test.js` (the positive fails on the
+previous resolver; the twin with no declaring manifest stays reported).

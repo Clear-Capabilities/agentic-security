@@ -189,9 +189,28 @@ function readTsPaths(fileContents) {
   return null;
 }
 
+// The packages of a workspace (monorepo): every `package.json` of the repository that declares a `name`, outside dependency folders. An import of
+// `@org/lib/utils/x` from a sibling package is then a file of this repository (`packages/lib/utils/x.ts`), not an external package. Two
+// packages declaring one name refuse (neither is used). Read leniently; a file that is not JSON is skipped.
+function readWorkspacePackages(fileContents) {
+  const out = new Map(); const dup = new Set();
+  for (const f of Object.keys(fileContents || {}).map(posix)) {
+    if (!/(^|\/)package\.json$/.test(f) || /(^|\/)node_modules\//.test(f)) continue;
+    try {
+      const j = JSON.parse(String(fileContents[f]));
+      if (!j || typeof j.name !== 'string' || !j.name || j.name.startsWith('.') || j.name.startsWith('/')) continue;
+      if (out.has(j.name)) dup.add(j.name);
+      out.set(j.name, { dir: dirOf(f), main: [j.source, j.types, j.module, j.main].filter((m) => typeof m === 'string' && m) });
+    } catch { /* not JSON we can read */ }
+  }
+  for (const n of dup) out.delete(n);
+  return out;
+}
+
 export function buildModuleIndex(fileContents, perFile) {
   const files = new Set(Object.keys(fileContents || {}).map(posix));
   const tsPaths = readTsPaths(fileContents);
+  const workspace = readWorkspacePackages(fileContents);
   // the stems a non-relative specifier maps to through tsconfig paths (first) and baseUrl (second), repository-relative, extension-less
   const tsStemsFor = (spec) => {
     if (!tsPaths) return [];
@@ -260,6 +279,19 @@ export function buildModuleIndex(fileContents, perFile) {
       const stems = tsStemsFor(spec);
       for (const st of stems) { const c = probeJs(st); if (c) return { kind: 'file', file: c }; }
       if (stems.length && tsPaths.paths.some((p) => (p.exact ? spec === p.prefix : spec.startsWith(p.prefix) && spec.endsWith(p.suffix)))) return { kind: 'unresolved', reason: `tsconfig path alias ${spec} names no file of the repository` };
+    }
+    if (workspace.size) {
+      // a package of this workspace: `@org/lib` (its entry file) or `@org/lib/utils/x` (a file under the package, or under its `src/`)
+      const segs = spec.split('/');
+      const name = spec.startsWith('@') ? segs.slice(0, 2).join('/') : segs[0];
+      const pkg = workspace.get(name);
+      if (pkg) {
+        const rest = spec.slice(name.length + 1);
+        const at = (r) => normalize(pkg.dir ? `${pkg.dir}/${r}` : r);
+        const stems = rest ? [at(rest), at(`src/${rest}`)] : [...pkg.main.map(at), at('index'), at('src/index')];
+        for (const st of stems) { if (st === null || st === '') continue; const c = probeJs(st); if (c) return { kind: 'file', file: c }; }
+        return { kind: 'unresolved', reason: `workspace package ${name}: ${rest || 'entry file'} not found in the repository` };
+      }
     }
     if (/^(@\/|~\/|#|\$)/.test(spec)) return { kind: 'unresolved', reason: 'path alias: no tsconfig/jsconfig paths entry maps it' };
     return { kind: 'external', reason: 'package import' };

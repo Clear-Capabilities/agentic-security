@@ -1,0 +1,320 @@
+{
+  "schema": "agentic-security/independent-run-progress@1",
+  "runId": "b9ad9dee223b",
+  "chunks": {
+    "0": {
+      "state": "done",
+      "offset": 0,
+      "limit": 20,
+      "startedAt": "2026-12-08T04:37:47.691Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 110838
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 1304099
+      },
+      "endedAt": "2026-12-08T05:01:22.634Z"
+    },
+    "1": {
+      "state": "done",
+      "offset": 20,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:01:22.641Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 106050
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 432794
+      },
+      "endedAt": "2026-12-08T05:10:21.491Z"
+    },
+    "2": {
+      "state": "done",
+      "offset": 40,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:10:21.498Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 81421
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 230006
+      },
+      "endedAt": "2026-12-08T05:15:32.931Z"
+    },
+    "3": {
+      "state": "done",
+      "offset": 60,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:15:32.938Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 84288
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 206527
+      },
+      "endedAt": "2026-12-08T05:20:23.758Z"
+    },
+    "4": {
+      "state": "done",
+      "offset": 80,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:20:23.765Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 137819
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 679305
+      },
+      "endedAt": "2026-12-08T05:34:00.893Z"
+    },
+    "5": {
+      "state": "done",
+      "offset": 100,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:34:00.901Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 154412
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 774405
+      },
+      "endedAt": "2026-12-08T05:49:29.724Z"
+    },
+    "6": {
+      "state": "done",
+      "offset": 120,
+      "limit": 20,
+      "startedAt": "2026-12-08T05:49:29.731Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 149744
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 1053506
+      },
+      "endedAt": "2026-12-08T06:09:32.986Z"
+    },
+    "7": {
+      "state": "done",
+      "offset": 140,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:09:32.994Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 63857
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 297335
+      },
+      "endedAt": "2026-12-08T06:15:34.192Z"
+    },
+    "8": {
+      "state": "done",
+      "offset": 160,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:15:34.198Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 82219
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 1275029
+      },
+      "endedAt": "2026-12-08T06:38:11.451Z"
+    },
+    "9": {
+      "state": "done",
+      "offset": 180,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:38:11.457Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 130733
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 178478
+      },
+      "endedAt": "2026-12-08T06:43:20.674Z"
+    },
+    "10": {
+      "state": "done",
+      "offset": 200,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:43:20.684Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 84970
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 454451
+      },
+      "endedAt": "2026-12-08T06:52:20.111Z"
+    },
+    "11": {
+      "state": "done",
+      "offset": 220,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:52:20.117Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 132386
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 195142
+      },
+      "endedAt": "2026-12-08T06:57:47.651Z"
+    },
+    "12": {
+      "state": "done",
+      "offset": 240,
+      "limit": 20,
+      "startedAt": "2026-12-08T06:57:47.659Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 97196
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 381234
+      },
+      "endedAt": "2026-12-08T07:05:46.095Z"
+    },
+    "13": {
+      "state": "done",
+      "offset": 260,
+      "limit": 20,
+      "startedAt": "2026-12-08T07:05:46.101Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 118379
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 384190
+      },
+      "endedAt": "2026-12-08T07:14:08.676Z"
+    },
+    "14": {
+      "state": "done",
+      "offset": 280,
+      "limit": 3,
+      "startedAt": "2026-12-08T07:14:08.684Z",
+      "attempts": 1,
+      "materialise": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 7342
+      },
+      "score": {
+        "outcome": "exited",
+        "exitCode": 0,
+        "durationMs": 11084
+      },
+      "endedAt": "2026-12-08T07:14:27.115Z"
+    }
+  },
+  "measuredIn": {
+    "detachedWorktreeOf": "65f268e1f5497f128c05e2a019ef824c422f6e75",
+    "linkedFromSourceCheckout": [
+      "scanner/node_modules",
+      "scanner/vendor",
+      "bench/independent/cache"
+    ]
+  },
+  "identity": {
+    "schemaVersion": 1,
+    "sourceCommit": "65f268e1f5497f128c05e2a019ef824c422f6e75",
+    "sourceBranch": "HEAD",
+    "sourceTreeClean": true,
+    "dirtyPaths": [],
+    "bookkeepingPathsIgnored": 0,
+    "bundleSha256": "ab6873685e59facda0316c78916739db6dc268c5b64b7e29228c10ca48bc6a70",
+    "bundleSidecarSha256": "ab6873685e59facda0316c78916739db6dc268c5b64b7e29228c10ca48bc6a70",
+    "lockfileSha256": "d17749f87ac24c666a93cb25fcff2ca5d6309aef725da701767db93166c30e20",
+    "configSha256": "7a9f18deda06dcf6ee8ce5864e2c3d50c15f8aba4ee9122b0a788ed3e2369a71",
+    "config": {
+      "knobs": {},
+      "modelEndpointMode": "none",
+      "modelValidatorEnabled": false
+    },
+    "corpusId": "independent-selection",
+    "corpusSha256": "4766dbfe1a35b9145727ae968bb9a2fa100c49b5be4e0759cf02f16d9504a309",
+    "corpusFiles": 2,
+    "toolchain": {
+      "node": "v24.20.0",
+      "npm": "11.19.0",
+      "git": "git version 2.54.0",
+      "python3": "Python 3.13.9",
+      "java": null,
+      "go": null,
+      "ghc": "The Glorious Glasgow Haskell Compilation System, version 9.14.1",
+      "os": "darwin 27.2.0 arm64",
+      "cpus": 8,
+      "memoryGb": 16
+    },
+    "startedAt": "2026-12-08T04:37:46.926Z",
+    "measurementValid": true,
+    "releaseTrust": "trusted",
+    "invalidReasons": []
+  }
+}

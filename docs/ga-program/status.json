@@ -1,6 +1,6 @@
 {
   "schema": "agentic-security/ga-program-status@1",
-  "engineVersion": "0.228.3",
+  "engineVersion": "0.228.4",
   "program": {
     "baselineCapabilities": 37,
     "capabilitiesInLedger": 37,
@@ -16,17 +16,15 @@
   },
   "realCodeAccuracy": {
     "label": "historical (not this engine)",
-    "engineVersion": "0.228.1",
-    "measuredAt": "2026-12-07T18:34:31.471Z",
-    "sourceCommit": "61b31a130bd5fc6b567810ebcfea1fb1e192cdef",
-    "bundleSha256": "440eeed4d9eb8159fa0797e55467fe4c6d1302e6d661d33463c50c5a7a804f96",
+    "engineVersion": "0.228.3",
+    "measuredAt": "2026-12-08T07:14:28.778Z",
+    "sourceCommit": "65f268e1f5497f128c05e2a019ef824c422f6e75",
+    "bundleSha256": "ab6873685e59facda0316c78916739db6dc268c5b64b7e29228c10ca48bc6a70",
     "denominators": {
       "inScope": 283,
-      "scored": 278,
-      "unscored": 5,
-      "unscoredByClass": {
-        "timeout": 5
-      },
+      "scored": 283,
+      "unscored": 0,
+      "unscoredByClass": {},
       "unaccounted": 0,
       "reconciles": true
     },
@@ -40,20 +38,20 @@
       },
       "recall": {
         "n": 74,
-        "d": 278,
-        "value": 0.26618705035971224
+        "d": 283,
+        "value": 0.26148409893992935
       },
-      "f1": 0.41456582633053224,
+      "f1": 0.4088397790055249,
       "f1Interval": {
         "method": "grouped-bootstrap-95",
         "level": 0.95,
         "replicates": 2000,
-        "groups": 156,
-        "units": 278,
-        "point": 0.41456582633053224,
+        "groups": 157,
+        "units": 283,
+        "point": 0.4088397790055249,
         "status": "measured",
-        "low": 0.3389762165117551,
-        "high": 0.4858783462696024,
+        "low": 0.3323939626296461,
+        "high": 0.47847725184646034,
         "undefinedDraws": 0,
         "seed": 2259309968
       }
@@ -190,7 +188,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -200,7 +198,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -293,7 +291,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -303,7 +301,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -352,7 +350,7 @@
           "workstream": "GA-03",
           "requirement": "Route-mount composition: a route registered on a router is an entry point at its composed path through same-file, imported and inline-required mounts, through intermediate routers, once per mount prefix, with the mount statement's middleware inherited per mount; a dynamic prefix mounts nothing and keeps the honest reason. Citations are hash-bound to the exact scanned spans: a citation in a segment whose lines changed is refused as stale. Measured on bench/dci-real-app: the mounted-router case GET /api/orders/:id moved from unresolved to resolved (26 resolved, 1 unresolved), precision and recall unchanged at 100%.",
           "status": "in-progress",
-          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -398,7 +396,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -408,7 +406,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -501,7 +499,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -511,7 +509,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -605,7 +603,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -720,7 +718,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -803,7 +801,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -897,7 +895,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -907,7 +905,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -978,7 +976,7 @@
           "workstream": "GA-03",
           "requirement": "Frozen contracts for the graph artifacts (signed graph, witness bundles, boundary contracts, context bundles, sink query keys, cut plans): every field table held in both directions; signatures and digests, replay, wrong-revision refusal (the graph records the scanned revision and a consumer expecting another, or any when none is recorded, is refused) and partial-state propagation each exercised with a real tamper, a real wrong revision and a real partial analysis. Run by check-ga-contracts through the registry rows' contractTest.",
           "status": "in-progress",
-          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1023,7 +1021,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1128,7 +1126,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1138,7 +1136,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -1233,7 +1231,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1336,7 +1334,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1440,7 +1438,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1522,7 +1520,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1594,7 +1592,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1679,7 +1677,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1781,7 +1779,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1854,7 +1852,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -1864,7 +1862,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -1908,7 +1906,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "deterministic-scan:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "deterministic-scan:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)"
     },
     {
       "capabilityId": "dependency-risk",
@@ -1946,7 +1944,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2019,7 +2017,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2029,7 +2027,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -2073,7 +2071,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "taint-and-reachability:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "taint-and-reachability:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)"
     },
     {
       "capabilityId": "falsification",
@@ -2112,7 +2110,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2122,7 +2120,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -2166,7 +2164,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "falsification:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "falsification:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)"
     },
     {
       "capabilityId": "exploit-proof",
@@ -2204,7 +2202,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2277,7 +2275,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2287,7 +2285,7 @@
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
           "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+          "detail": "the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
           "evidencePath": null
         },
         {
@@ -2331,7 +2329,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "root-cause-sweep:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "root-cause-sweep:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)"
     },
     {
       "capabilityId": "federation",
@@ -2370,7 +2368,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2453,7 +2451,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2536,7 +2534,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2620,7 +2618,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2713,7 +2711,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2797,7 +2795,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2889,7 +2887,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2962,7 +2960,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -2971,7 +2969,7 @@
           "workstream": "GA-11",
           "requirement": "Unknown feed freshness (a catalog never loaded, offline, no timestamp) is a recorded condition that keeps a result from being called complete, and strict mode fails closed on it.",
           "status": "in-progress",
-          "detail": "evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -3017,7 +3015,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed"
+      "nextAction": "scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed"
     },
     {
       "capabilityId": "assurance-modes",
@@ -3055,7 +3053,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3129,7 +3127,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3242,7 +3240,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3314,7 +3312,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3386,7 +3384,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3457,7 +3455,7 @@
           "requirement": "The committed scorecard was measured on a clean worktree at the current engine version, with commit and bundle digest recorded.",
           "check": "evidence-identity",
           "status": "passed",
-          "detail": "clean measurement of 0.228.3 at 1dd229bbceae, bundle a2788b2aecac",
+          "detail": "clean measurement of 0.228.4 at fa23592e2270, bundle aabeb8030b8c",
           "evidencePath": "docs/scorecard.json"
         },
         {
@@ -3723,17 +3721,17 @@
       "eval-lab: owner unassigned (role security evaluation lead)",
       "release-assurance: 1/5 acceptance records passed (in-progress); next: release-assurance:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "release-assurance: owner unassigned (role assurance engineer)",
-      "deterministic-scan: 2/7 acceptance records passed (blocked); next: deterministic-scan:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "deterministic-scan: 2/7 acceptance records passed (blocked); next: deterministic-scan:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
       "deterministic-scan: owner unassigned (role security evaluation lead)",
       "dependency-risk: 2/5 acceptance records passed (in-progress); next: dependency-risk:GA-01-001: owner unassigned",
       "dependency-risk: owner unassigned (role language/supply-chain lead)",
-      "taint-and-reachability: 2/7 acceptance records passed (blocked); next: taint-and-reachability:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "taint-and-reachability: 2/7 acceptance records passed (blocked); next: taint-and-reachability:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
       "taint-and-reachability: owner unassigned (role security evaluation lead)",
-      "falsification: 2/7 acceptance records passed (blocked); next: falsification:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "falsification: 2/7 acceptance records passed (blocked); next: falsification:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
       "falsification: owner unassigned (role security evaluation lead)",
       "exploit-proof: 2/5 acceptance records passed (in-progress); next: exploit-proof:GA-01-001: owner unassigned",
       "exploit-proof: owner unassigned (role platform security engineer)",
-      "root-cause-sweep: 2/7 acceptance records passed (blocked); next: root-cause-sweep:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "root-cause-sweep: 2/7 acceptance records passed (blocked); next: root-cause-sweep:INDEP-ACCURACY: the latest independent run (b9ad9dee223b) measured engine 0.228.3, not 0.228.4 (historical)",
       "root-cause-sweep: owner unassigned (role security evaluation lead)",
       "federation: 2/6 acceptance records passed (in-progress); next: federation:GA-01-001: owner unassigned",
       "federation: owner unassigned (role graph/analysis lead)",
@@ -3749,7 +3747,7 @@
       "verified-remediation: owner unassigned (role security evaluation lead)",
       "proof-gated-fix: 2/5 acceptance records passed (in-progress); next: proof-gated-fix:GA-01-001: owner unassigned",
       "proof-gated-fix: owner unassigned (role platform security engineer)",
-      "scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
+      "scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed",
       "scan-health: owner unassigned (role language/supply-chain lead)",
       "assurance-modes: 2/5 acceptance records passed (in-progress); next: assurance-modes:GA-01-001: owner unassigned",
       "assurance-modes: owner unassigned (role assurance engineer)",

@@ -1,0 +1,2003 @@
+{
+  "schema": "agentic-security/independent-population-result@2",
+  "source": "bench/independent/runner.mjs",
+  "measuredAt": "2026-12-08",
+  "engineVersion": "0.228.3",
+  "configuration": "deep",
+  "population": {
+    "totalEntries": 283,
+    "chunk": {
+      "offset": 20,
+      "limit": 20,
+      "entriesInSlice": 20
+    },
+    "scoredEntries": 20,
+    "unscored": [],
+    "labelSources": [
+      "github-security-advisory"
+    ]
+  },
+  "reliable": true,
+  "perEntry": [
+    {
+      "id": "GHSA-2rr5-8q37-2w7h",
+      "cwe": "CWE-611",
+      "language": "java",
+      "repo": "sparklemotion/nokogiri",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 1,
+      "tnWide": 0,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 50,
+      "postFindings": 50
+    },
+    {
+      "id": "GHSA-3277-h8g9-qj5f",
+      "cwe": "CWE-284",
+      "language": "php",
+      "repo": "wintercms/winter",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 94,
+      "postFindings": 94
+    },
+    {
+      "id": "GHSA-32h4-44jj-c5vx",
+      "cwe": "CWE-266",
+      "language": "java",
+      "repo": "keycloak/keycloak",
+      "heldOut": false,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": "FILTER-ENFORCE",
+      "matchedLine": 170,
+      "preFindings": 134,
+      "postFindings": 130
+    },
+    {
+      "id": "GHSA-3496-9g83-7v6x",
+      "cwe": "CWE-94",
+      "language": "python",
+      "repo": "andialbrecht/sqlparse",
+      "heldOut": false,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": "LITERAL-ESCAPING",
+      "matchedLine": 67,
+      "preFindings": 12,
+      "postFindings": 11
+    },
+    {
+      "id": "GHSA-34pj-2622-jvxq",
+      "cwe": "CWE-918",
+      "language": "javascript",
+      "repo": "apostrophecms/apostrophe",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 1,
+      "tnWide": 0,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 732,
+      "postFindings": 731
+    },
+    {
+      "id": "GHSA-35p6-xmwp-9g52",
+      "cwe": "CWE-367",
+      "language": "javascript",
+      "repo": "nodejs/undici",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 33,
+      "postFindings": 33
+    },
+    {
+      "id": "GHSA-382c-vx95-w3p5",
+      "cwe": "CWE-284",
+      "language": "typescript",
+      "repo": "JSONbored/gittensory",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 1,
+      "matchedParser": "AUTHZ-CONSISTENCY",
+      "matchedLine": 1526,
+      "preFindings": 691,
+      "postFindings": 484
+    },
+    {
+      "id": "GHSA-386q-5hp3-95m9",
+      "cwe": "CWE-94",
+      "language": "python",
+      "repo": "koxudaxi/datamodel-code-generator",
+      "heldOut": true,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 8,
+      "postFindings": 8
+    },
+    {
+      "id": "GHSA-39pv-4j6c-2g6v",
+      "cwe": "CWE-328",
+      "language": "typescript",
+      "repo": "angular/angular",
+      "heldOut": false,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": "WEAK-HASH-KEY",
+      "matchedLine": 390,
+      "preFindings": 11,
+      "postFindings": 10
+    },
+    {
+      "id": "GHSA-3f7w-8rr8-f37f",
+      "cwe": "CWE-22",
+      "language": "python",
+      "repo": "gitpython-developers/GitPython",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 1,
+      "tnWide": 0,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 33,
+      "postFindings": 32
+    },
+    {
+      "id": "GHSA-3hgv-jr5j-cg9x",
+      "cwe": "CWE-639",
+      "language": "php",
+      "repo": "grokability/snipe-it",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 1,
+      "matchedParser": "AUTHZ-CONSISTENCY",
+      "matchedLine": 896,
+      "preFindings": 21,
+      "postFindings": 20
+    },
+    {
+      "id": "GHSA-3hrf-2gc2-mx32",
+      "cwe": "CWE-94",
+      "language": "csharp",
+      "repo": "microsoft/kiota",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 10,
+      "postFindings": 10
+    },
+    {
+      "id": "GHSA-3r53-75j5-3g7j",
+      "cwe": "CWE-1321",
+      "language": "javascript",
+      "repo": "quasarframework/quasar",
+      "heldOut": false,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 1,
+      "tnWide": 0,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": "PROTO-POLLUTION",
+      "matchedLine": 60,
+      "preFindings": 12,
+      "postFindings": 11
+    },
+    {
+      "id": "GHSA-3x6r-wxxg-53vv",
+      "cwe": "CWE-248",
+      "language": "go",
+      "repo": "rclone/rclone",
+      "heldOut": true,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 7,
+      "postFindings": 7
+    },
+    {
+      "id": "GHSA-4249-gjr8-jpq3",
+      "cwe": "CWE-79",
+      "language": "ruby",
+      "repo": "etaminstudio/prosemirror_to_html",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 27,
+      "postFindings": 27
+    },
+    {
+      "id": "GHSA-42cj-99w8-cp2p",
+      "cwe": "CWE-362",
+      "language": "go",
+      "repo": "open-telemetry/opentelemetry-go",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 358,
+      "postFindings": 360
+    },
+    {
+      "id": "GHSA-45ph-gxxr-gwgw",
+      "cwe": "CWE-862",
+      "language": "java",
+      "repo": "xwiki/xwiki-platform",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 76,
+      "postFindings": 76
+    },
+    {
+      "id": "GHSA-45pq-889g-fcgh",
+      "cwe": "CWE-22",
+      "language": "go",
+      "repo": "rclone/rclone",
+      "heldOut": false,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 1,
+      "fnLocal": 0,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": "PATH-FILE-HANDLING",
+      "matchedLine": 248,
+      "preFindings": 47,
+      "postFindings": 46
+    },
+    {
+      "id": "GHSA-47pj-3jcm-6whg",
+      "cwe": "CWE-200",
+      "language": "python",
+      "repo": "langchain-ai/langgraph",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 0,
+      "fnWide": 1,
+      "fpWide": 0,
+      "tnWide": 1,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 151,
+      "postFindings": 145
+    },
+    {
+      "id": "GHSA-49h3-cwhj-4737",
+      "cwe": "CWE-22",
+      "language": "go",
+      "repo": "cloudreve/cloudreve",
+      "heldOut": false,
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1,
+      "tpWide": 1,
+      "fnWide": 0,
+      "fpWide": 1,
+      "tnWide": 0,
+      "tpLocal": 0,
+      "fnLocal": 1,
+      "fpLocal": 0,
+      "tnLocal": 1,
+      "survivedFix": 0,
+      "survivedFixWide": 0,
+      "matchedParser": null,
+      "matchedLine": null,
+      "preFindings": 383,
+      "postFindings": 383
+    }
+  ],
+  "localized": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 13,
+    "tn": 20,
+    "precision": {
+      "n": 7,
+      "d": 7,
+      "value": 1
+    },
+    "recall": {
+      "n": 7,
+      "d": 20,
+      "value": 0.35
+    },
+    "f1": 0.5185185185185185,
+    "scored": 20,
+    "meaning": "matching finding landed on code the fix actually changed (±3 lines)"
+  },
+  "fixDiscrimination": {
+    "n": 7,
+    "d": 7,
+    "value": 1,
+    "meaning": "localized TPs whose finding disappears from the lines the fix produced"
+  },
+  "fixDiscriminationFileScoped": {
+    "n": 5,
+    "d": 7,
+    "value": 0.7142857142857143,
+    "meaning": "localized TPs with NO matching finding anywhere in the advisory files afterwards"
+  },
+  "byLayer": {
+    "FILTER-ENFORCE": 1,
+    "LITERAL-ESCAPING": 1,
+    "AUTHZ-CONSISTENCY": 2,
+    "WEAK-HASH-KEY": 1,
+    "PROTO-POLLUTION": 1,
+    "PATH-FILE-HANDLING": 1
+  },
+  "byLanguageLayer": {
+    "java": {
+      "entries": 3,
+      "localizedTps": 1,
+      "byLayer": {
+        "FILTER-ENFORCE": 1
+      }
+    },
+    "php": {
+      "entries": 2,
+      "localizedTps": 1,
+      "byLayer": {
+        "AUTHZ-CONSISTENCY": 1
+      }
+    },
+    "python": {
+      "entries": 4,
+      "localizedTps": 1,
+      "byLayer": {
+        "LITERAL-ESCAPING": 1
+      }
+    },
+    "javascript": {
+      "entries": 3,
+      "localizedTps": 1,
+      "byLayer": {
+        "PROTO-POLLUTION": 1
+      }
+    },
+    "typescript": {
+      "entries": 2,
+      "localizedTps": 2,
+      "byLayer": {
+        "AUTHZ-CONSISTENCY": 1,
+        "WEAK-HASH-KEY": 1
+      }
+    },
+    "csharp": {
+      "entries": 1,
+      "localizedTps": 0,
+      "byLayer": {}
+    },
+    "go": {
+      "entries": 4,
+      "localizedTps": 1,
+      "byLayer": {
+        "PATH-FILE-HANDLING": 1
+      }
+    },
+    "ruby": {
+      "entries": 1,
+      "localizedTps": 0,
+      "byLayer": {}
+    }
+  },
+  "taintShare": {
+    "overall": {
+      "n": 0,
+      "d": 7
+    },
+    "byLanguage": {
+      "java": {
+        "n": 0,
+        "d": 1
+      },
+      "php": {
+        "n": 0,
+        "d": 1
+      },
+      "python": {
+        "n": 0,
+        "d": 1
+      },
+      "javascript": {
+        "n": 0,
+        "d": 1
+      },
+      "typescript": {
+        "n": 0,
+        "d": 2
+      },
+      "csharp": {
+        "n": 0,
+        "d": 0
+      },
+      "go": {
+        "n": 0,
+        "d": 1
+      },
+      "ruby": {
+        "n": 0,
+        "d": 0
+      }
+    }
+  },
+  "heldOut": {
+    "meaning": "LEGACY per-id slice, DEMOTED to development use (it splits repositories across both sides; see splits.json legacyHoldout). Never quoted as held-out.",
+    "entries": 2,
+    "localized": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 2,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 2
+    }
+  },
+  "development": {
+    "entries": 18,
+    "localized": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 11,
+      "tn": 18,
+      "precision": {
+        "n": 7,
+        "d": 7,
+        "value": 1
+      },
+      "recall": {
+        "n": 7,
+        "d": 18,
+        "value": 0.3888888888888889
+      },
+      "f1": 0.56,
+      "scored": 18
+    }
+  },
+  "overall": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 15,
+    "tn": 20,
+    "precision": {
+      "n": 5,
+      "d": 5,
+      "value": 1
+    },
+    "recall": {
+      "n": 5,
+      "d": 20,
+      "value": 0.25
+    },
+    "f1": 0.4,
+    "scored": 20
+  },
+  "wide": {
+    "tp": 9,
+    "fp": 5,
+    "fn": 11,
+    "tn": 15,
+    "precision": {
+      "n": 9,
+      "d": 14,
+      "value": 0.6428571428571429
+    },
+    "recall": {
+      "n": 9,
+      "d": 20,
+      "value": 0.45
+    },
+    "f1": 0.5294117647058824,
+    "scored": 20,
+    "meaning": "same scans, advisory-file restriction OFF"
+  },
+  "byLanguage": {
+    "csharp": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "go": {
+      "entries": 4,
+      "tp": 1,
+      "fp": 0,
+      "fn": 3,
+      "tn": 4,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 4,
+        "value": 0.25
+      },
+      "f1": 0.4,
+      "scored": 4
+    },
+    "java": {
+      "entries": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 3,
+        "value": 0.3333333333333333
+      },
+      "f1": 0.5,
+      "scored": 3
+    },
+    "javascript": {
+      "entries": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 3,
+        "value": 0.3333333333333333
+      },
+      "f1": 0.5,
+      "scored": 3
+    },
+    "php": {
+      "entries": 2,
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 2,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 2
+    },
+    "python": {
+      "entries": 4,
+      "tp": 1,
+      "fp": 0,
+      "fn": 3,
+      "tn": 4,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 4,
+        "value": 0.25
+      },
+      "f1": 0.4,
+      "scored": 4
+    },
+    "ruby": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "typescript": {
+      "entries": 2,
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "tn": 2,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 2,
+        "value": 0.5
+      },
+      "f1": 0.6666666666666666,
+      "scored": 2
+    }
+  },
+  "byCwe": {
+    "CWE-1321": {
+      "entries": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "f1": 1,
+      "scored": 1
+    },
+    "CWE-200": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-22": {
+      "entries": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 3,
+        "value": 0.3333333333333333
+      },
+      "f1": 0.5,
+      "scored": 3
+    },
+    "CWE-248": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-266": {
+      "entries": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "f1": 1,
+      "scored": 1
+    },
+    "CWE-284": {
+      "entries": 2,
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "tn": 2,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 2,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 2
+    },
+    "CWE-328": {
+      "entries": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "f1": 1,
+      "scored": 1
+    },
+    "CWE-362": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-367": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-611": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-639": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-79": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-862": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-918": {
+      "entries": 1,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "tn": 1,
+      "precision": {
+        "n": 0,
+        "d": 0,
+        "value": null
+      },
+      "recall": {
+        "n": 0,
+        "d": 1,
+        "value": 0
+      },
+      "f1": null,
+      "scored": 1
+    },
+    "CWE-94": {
+      "entries": 3,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2,
+      "tn": 3,
+      "precision": {
+        "n": 1,
+        "d": 1,
+        "value": 1
+      },
+      "recall": {
+        "n": 1,
+        "d": 3,
+        "value": 0.3333333333333333
+      },
+      "f1": 0.5,
+      "scored": 3
+    }
+  },
+  "splits": {
+    "protocolHash": "sha256:612425af9f0dd8ac0fd6a0f0c0dfb0d5fa055611de6faa11b57ac5ae3ffe4d65",
+    "counts": {
+      "dev": 591,
+      "validation": 204,
+      "sealed": 209
+    }
+  },
+  "scoring": {
+    "schemaVersion": 1,
+    "minEntriesForRate": 30,
+    "denominators": {
+      "inScope": 20,
+      "scored": 20,
+      "unscored": 0,
+      "unscoredByClass": {},
+      "unaccounted": 0,
+      "unaccountedExamples": [],
+      "duplicateRows": [],
+      "rowsNotInScope": [],
+      "reconciles": true,
+      "rule": "in scope = scored + unscored + unaccounted; an unscored entry is in no denominator and is never a miss or a negative"
+    },
+    "definitions": {
+      "localized": {
+        "claim": true,
+        "meaning": "a matching finding landed on code the fix changed (advisory-local)",
+        "total": {
+          "entries": 20,
+          "status": "insufficient_population",
+          "tp": 7,
+          "fp": 0,
+          "fn": 13,
+          "tn": 20,
+          "note": "20 scored entries, below 30: counts only, no rate"
+        },
+        "intervals": {
+          "note": "insufficient_population: no interval is computed"
+        },
+        "byLanguage": {
+          "csharp": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "go": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "java": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "javascript": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "php": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "python": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "ruby": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "typescript": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "byCwe": {
+          "CWE-1321": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-200": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-22": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-248": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-266": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-284": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-328": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-362": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-367": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-611": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-639": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-79": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-862": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-918": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-94": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "aggregates": {
+          "micro": null,
+          "macroF1": null,
+          "weightedF1": null,
+          "groupsUsed": 0,
+          "groupsTotal": 8
+        },
+        "bySplit": {
+          "dev": {
+            "entries": 18,
+            "status": "insufficient_population",
+            "tp": 7,
+            "fp": 0,
+            "fn": 11,
+            "tn": 18,
+            "note": "18 scored entries, below 30: counts only, no rate"
+          },
+          "validation": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        }
+      },
+      "file": {
+        "claim": false,
+        "meaning": "diagnostic: the labelled CWE appeared in the advisory files",
+        "total": {
+          "entries": 20,
+          "status": "insufficient_population",
+          "tp": 5,
+          "fp": 0,
+          "fn": 15,
+          "tn": 20,
+          "note": "20 scored entries, below 30: counts only, no rate"
+        },
+        "intervals": {
+          "note": "insufficient_population: no interval is computed"
+        },
+        "byLanguage": {
+          "csharp": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "go": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "java": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "javascript": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "php": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "python": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "ruby": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "typescript": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "byCwe": {
+          "CWE-1321": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-200": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-22": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-248": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-266": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-284": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-328": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-362": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-367": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-611": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-639": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-79": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-862": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-918": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-94": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "aggregates": {
+          "micro": null,
+          "macroF1": null,
+          "weightedF1": null,
+          "groupsUsed": 0,
+          "groupsTotal": 8
+        },
+        "bySplit": {
+          "dev": {
+            "entries": 18,
+            "status": "insufficient_population",
+            "tp": 5,
+            "fp": 0,
+            "fn": 13,
+            "tn": 18,
+            "note": "18 scored entries, below 30: counts only, no rate"
+          },
+          "validation": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        }
+      },
+      "wide": {
+        "claim": false,
+        "meaning": "diagnostic: the labelled CWE appeared anywhere in the package",
+        "total": {
+          "entries": 20,
+          "status": "insufficient_population",
+          "tp": 9,
+          "fp": 5,
+          "fn": 11,
+          "tn": 15,
+          "note": "20 scored entries, below 30: counts only, no rate"
+        },
+        "intervals": {
+          "note": "insufficient_population: no interval is computed"
+        },
+        "byLanguage": {
+          "csharp": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "go": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 2,
+            "fp": 1,
+            "fn": 2,
+            "tn": 3,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "java": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 2,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "javascript": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 2,
+            "fp": 2,
+            "fn": 1,
+            "tn": 1,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "php": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "python": {
+            "entries": 4,
+            "status": "insufficient_population",
+            "tp": 2,
+            "fp": 1,
+            "fn": 2,
+            "tn": 3,
+            "note": "4 scored entries, below 30: counts only, no rate"
+          },
+          "ruby": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "typescript": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "byCwe": {
+          "CWE-1321": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "tn": 0,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-200": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-22": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 3,
+            "fp": 2,
+            "fn": 0,
+            "tn": 1,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-248": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-266": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-284": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "tn": 2,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-328": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-362": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-367": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-611": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "tn": 0,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-639": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-79": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-862": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 1,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-918": {
+            "entries": 1,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "tn": 0,
+            "note": "1 scored entries, below 30: counts only, no rate"
+          },
+          "CWE-94": {
+            "entries": 3,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 3,
+            "note": "3 scored entries, below 30: counts only, no rate"
+          }
+        },
+        "aggregates": {
+          "micro": null,
+          "macroF1": null,
+          "weightedF1": null,
+          "groupsUsed": 0,
+          "groupsTotal": 8
+        },
+        "bySplit": {
+          "dev": {
+            "entries": 18,
+            "status": "insufficient_population",
+            "tp": 8,
+            "fp": 4,
+            "fn": 10,
+            "tn": 14,
+            "note": "18 scored entries, below 30: counts only, no rate"
+          },
+          "validation": {
+            "entries": 2,
+            "status": "insufficient_population",
+            "tp": 1,
+            "fp": 1,
+            "fn": 1,
+            "tn": 1,
+            "note": "2 scored entries, below 30: counts only, no rate"
+          }
+        }
+      }
+    },
+    "fixedVersionPressure": {
+      "meaning": "findings of ANY family on the fixed version, not only the labelled CWE: the alert burden a user would see",
+      "entriesMeasured": 20,
+      "total": 2668,
+      "mean": 133.4,
+      "median": 33,
+      "p95": 484,
+      "entriesWithAnyFinding": 20
+    },
+    "fixDiscrimination": {
+      "n": 7,
+      "d": 7,
+      "value": 1,
+      "meaning": "localized true positives whose finding is gone from the lines the fix produced"
+    }
+  },
+  "headline": {
+    "quotable": false,
+    "reason": "insufficient_population: 20 scored entries, below 30",
+    "counts": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 13,
+      "tn": 20
+    },
+    "denominators": {
+      "inScope": 20,
+      "scored": 20,
+      "unscored": 0,
+      "unscoredByClass": {},
+      "unaccounted": 0,
+      "unaccountedExamples": [],
+      "duplicateRows": [],
+      "rowsNotInScope": [],
+      "reconciles": true,
+      "rule": "in scope = scored + unscored + unaccounted; an unscored entry is in no denominator and is never a miss or a negative"
+    }
+  }
+}

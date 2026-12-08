@@ -252,7 +252,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
-  const cg = withHaskellCallGraph(buildCallGraph(perFile, fileContents), hsCg);
+  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha };
 }
@@ -358,7 +358,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
-  const cg = withHaskellCallGraph(buildCallGraph(perFile, fileContents), hsCg);
+  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha };
 }

@@ -9782,7 +9782,10 @@ function _deterministicFileTimings(timings) {
       try { irCache = openIrCache(scanRoot); } catch { irCache = null; }
     }
     const haskell = _hsReachCtx();
-    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell }) : buildProjectIR(fc, { irCache, haskell });
+    // the manifests the module resolver reads but the code-file map does not hold: workspace package names and path aliases
+    const moduleFiles = {};
+    for (const [p, t] of Object.entries(depFileContents || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|tsconfig|jsconfig)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
+    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles }) : buildProjectIR(fc, { irCache, haskell, moduleFiles });
   };
   const _irStatsTarget = irStatsTarget();
   if (_irStatsTarget) {
