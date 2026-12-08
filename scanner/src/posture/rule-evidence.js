@@ -111,7 +111,11 @@ export default {
    },
    "typescript": {
     "sampled": 8,
-    "real": 1
+    "real": 1,
+    "unnamed": {
+     "sampled": 21,
+     "real": 0
+    }
    }
   },
   "IR-TAINT|xss": {

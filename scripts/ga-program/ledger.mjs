@@ -132,8 +132,9 @@ function manualStatus(ctx, rec) {
     else if (!existsSync(path.join(ctx.repo, rec.evidencePath))) problems.push(`evidence path ${rec.evidencePath} does not exist`);
     if (!rec.recordedAt || Number.isNaN(Date.parse(rec.recordedAt))) problems.push('no recordedAt date');
     if (problems.length) return { status: 'failed', detail: `declared passed without evidence: ${problems.join(', ')}`, invalid: true };
+    // The detail names the DATE, never an age in days: a day count made the committed page stale at every midnight (0.228.6 stopped on it).
     const ageDays = (ctx.now - Date.parse(rec.recordedAt)) / 86400000;
-    if (ageDays > ctx.ledger.program.evidenceReviewDays) return { status: 'in-progress', detail: `evidence recorded ${Math.floor(ageDays)} days ago, past the ${ctx.ledger.program.evidenceReviewDays} day review window: stale, not counted as passed`, stale: true };
+    if (ageDays > ctx.ledger.program.evidenceReviewDays) return { status: 'in-progress', detail: `evidence recorded on ${new Date(Date.parse(rec.recordedAt)).toISOString().slice(0, 10)}, past the ${ctx.ledger.program.evidenceReviewDays} day review window: stale, not counted as passed`, stale: true };
     return { status: 'passed', detail: `${rec.command} (exit ${rec.exitCode}) at ${String(rec.sourceCommit).slice(0, 12)}: ${rec.evidencePath}`, evidence: rec.evidencePath };
   }
   if (rec.status === 'not-applicable') return String(rec.reason || '').length >= 30 ? { status: 'not-applicable', detail: rec.reason } : { status: 'failed', detail: 'not-applicable needs a reviewed reason of at least 30 characters', invalid: true };
