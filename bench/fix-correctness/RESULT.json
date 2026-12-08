@@ -1,11 +1,11 @@
 {
   "prd": "F6.3",
-  "generatedAt": "2026-12-07T03:26:00.670Z",
-  "engineVersion": "0.227.0",
+  "generatedAt": "2026-12-08T20:56:38.710Z",
+  "engineVersion": "0.228.7",
   "groundTruth": "the upstream fix commit for each bench/independent entry — third-party, not authored here",
   "population": {
-    "entriesScanned": 281,
-    "entriesUnscored": 723,
+    "entriesScanned": 283,
+    "entriesUnscored": 721,
     "localizedTruePositives": 100,
     "entriesWithALocalizedTruePositive": 63
   },

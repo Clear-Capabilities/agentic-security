@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "engineVersion": "0.228.7",
-  "bundleSha256": "13367ef9400344ed27bb014808038a960ef7a32b2169287660be21c598b3d396",
+  "engineVersion": "0.228.8",
+  "bundleSha256": "d2e5550b507a9fb35b0f659cd5fca6af305e9e78628ea330746d48d27b873f86",
   "examples": {
     "haskell-app/vulnerable": {
       "exitCode": 3,
