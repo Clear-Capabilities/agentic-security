@@ -66,3 +66,27 @@ test('the finding survives engine.js\'s _shouldKeep filter end-to-end (the actua
     assert.ok(rateLimitFindings.every(f => typeof f.vuln === 'string' && f.vuln.length > 0));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('rate limit: the project\'s own limiter module, imported and called, counts; imported and unused, or an unrelated module, does not', () => {
+  const route = (imports, body) => `${imports}\nexport async function POST(request) {\n${body}\n  return Response.json({ ok: true });\n}\n`;
+  const f = 'src/app/api/2fa/verify/route.ts';
+  const n = (src, file = f) => scanRateLimit(file, src).length;
+  assert.equal(n(route("import { reserveAttempt, resetAttempts } from '@/lib/two-factor/rate-limit';", '  const check = await reserveAttempt(userId);\n  if (!check.ok) return new Response(null, { status: 429 });')), 0);
+  assert.equal(n(route("import { take as takeSlot } from '../../lib/throttle';", '  if (!(await takeSlot(ip))) return new Response(null, { status: 429 });')), 0);
+  // imported, never called
+  assert.equal(n(route("import { reserveAttempt } from '@/lib/two-factor/rate-limit';", '  const code = (await request.json()).code;')), 1);
+  // a module that is not a limiter
+  assert.equal(n(route("import { reserveSeat } from '@/lib/booking/limits';", '  await reserveSeat(userId);')), 1);
+  // no limiter at all
+  assert.equal(n(route('', '  const code = (await request.json()).code;')), 1);
+});
+
+test('rate limit: a route that ends a session is not an authentication endpoint; the login beside it still is', () => {
+  const handler = 'export async function POST(request) {\n  return Response.json({ ok: true });\n}\n';
+  assert.equal(scanRateLimit('src/app/api/auth/logout/route.ts', handler).length, 0);
+  assert.equal(scanRateLimit('src/app/api/auth/login/route.ts', handler).length, 1);
+  const express = (p) => `const router = require('express').Router();\nrouter.post('${p}', (req, res) => res.json({}));\n`;
+  assert.equal(scanRateLimit('src/routes/session.js', express('/auth/sign-out')).length, 0);
+  assert.equal(scanRateLimit('src/routes/session.js', express('/auth/signin')).length, 1);
+  assert.equal(scanRateLimit('src/routes/session.js', express('/logout/confirm-password')).length, 1);
+});

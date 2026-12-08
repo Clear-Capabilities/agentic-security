@@ -40,3 +40,18 @@ test('Weak randomness detector: vulnerable fixtures fire, clean fixtures are sil
     floors: { precision: 0.85, recall: 0.85, f1: 0.85 },
   });
 });
+
+test('context: `key` or `code` naming a property that holds a string literal is not a security context; the literal, and a real name, still are', async () => {
+  const { scanWeakRandomness } = await import('../src/sast/weak-randomness.js');
+  const n = (src) => scanWeakRandomness('a.ts', src).length;
+  // a table of sample-data generators: the field is called `key`, the value generated is a number or a colour
+  assert.equal(n('const rows = [\n  {\n    key: "$randomInt",\n    getValue: () => Math.floor(Math.random() * 1000),\n  },\n];'), 0);
+  assert.equal(n('const errors = {\n  code: "NOT_FOUND",\n  jitter: Math.random() * 100,\n};'), 0);
+  // the literal names a secret: reported
+  assert.equal(n('const c = {\n  key: "sessionToken",\n  value: Math.random().toString(36),\n};'), 1);
+  // a variable or function really named for a key, and a context word that is not a literal-holding property name: reported
+  assert.equal(n('function newKey() {\n  const key = Math.random().toString(36);\n  return key;\n}'), 1);
+  assert.equal(n('const o = {\n  code: "x",\n  n: 1,\n};\nfunction otp() {\n  return Math.floor(Math.random() * 1e6);\n}'), 1);
+  // on the line of the call itself nothing changed
+  assert.equal(n('const item = { key: Math.random().toString(36) };'), 1);
+});
