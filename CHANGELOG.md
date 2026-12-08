@@ -9,6 +9,38 @@
 > make the history less accurate, not more.
 
 
+## 0.228.7 - Two pattern rules stop reporting sample-data tables and routes with the project's own limiter
+
+The two largest rules in the default view of the TypeScript projects were read report by report. Three shapes accounted for the reports that were plainly wrong.
+
+- **Weak randomness: a field called `key` or `code` is not a security context.** The rule reports `Math.random()` (and each language's equivalent) when a security word appears on the line or in the six lines above it. A table of sample-data generators (a random colour, a random boolean, a random job title) was reported once per entry, because every entry has a field `key: "$randomColor"`. In the lines above the call, `key` or `code` as the name of a property that holds a string literal no longer counts. The literal itself still does (`key: "sessionToken"`), so does a variable or function really named for a key, and the line of the call is read as before.
+- **Rate limiting: the project's own limiter counts.** A named import from a module whose file is called for rate limiting or throttling (`import { reserveAttempt } from '@/lib/two-factor/rate-limit'`), with one of the imported names called in the file, is rate limiting. An import that is never called is not, and neither is a module with another name.
+- **Rate limiting: a route that ends a session is not an authentication endpoint.** A route whose last segment is logout or sign-out takes no secret, so there is nothing to guess. The login route beside it is still reported.
+
+Tests in both directions are in `test/weak-randomness.test.js` and `test/rate-limit.test.js`; the new tests fail on 0.228.6.
+
+### Measured
+
+Sixteen real projects, deep mode, 0.228.6 against this build.
+
+| | 0.228.6 | 0.228.7 |
+| --- | --- | --- |
+| TypeScript projects, default view | 185 | 167 |
+| Weak-randomness results (TypeScript, default view) | 18 | 6 |
+| Rate-limiting results on authentication routes (TypeScript, default view) | 24 | 18 |
+| Known real findings kept (TypeScript) | 6 of 6 | 6 of 6 |
+| Known false reports in the default view, tuning half | 15 | 14 |
+| Known false reports in the default view, verification half | 13 | 12 |
+| Python projects, default view | 101 | 101 |
+
+- Eighteen results are gone and none is new. The seventeen outside the verification half were each read: eleven sample-data generators in one file, three routes that call their own attempt limiter, and three logout routes. The eighteenth is a weak-randomness result in the verification half, which is counted and not read.
+- Two reports remain in the sample-data file, both next to its random-password generator.
+
+### Not covered
+
+- The rate-limiting rule still reports routes under an authentication path that check no secret (a status read, an administrator's settings switch). Telling those apart needs more than the path.
+- The independent population was not re-run: both rules are pattern rules outside the traced analysis that population measures.
+
 ## 0.228.6 - Request-forgery reports that name no request source are judged by their own measurement
 
 A traced finding that names the request value it starts from is always shown by default. One that names none is shown or moved to the "possible" list according to how its rule did when its findings were sampled on real projects and labelled. That sample pooled both kinds. For request forgery on TypeScript projects it held one real finding, which did name its source, and that one finding kept every unsourced report of the rule in the default list.

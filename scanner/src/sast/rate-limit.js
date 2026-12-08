@@ -27,6 +27,9 @@ const NEXT_ROUTE_FILE_RE = /(?:^|\/)(?:app|pages)\/(?:api\/)?([^/]+(?:\/[^/]+)*)
 
 // Sensitive endpoint categories by URL segment
 const AUTH_PATH_RE = /\/(?:auth|login|logout|signin|signout|signup|register|forgot|reset|password|verify|otp|mfa|2fa|token|refresh)\b/i;
+// Ending a session takes no secret, so there is nothing to guess: a route whose last segment is logout or sign-out is not an
+// authentication endpoint for this rule, wherever it is mounted (`/auth/logout`).
+const SESSION_END_RE = /\/(?:logout|log-out|signout|sign-out)\/?$/i;
 const AI_PATH_RE = /\/(?:ai|chat|generate|complete|completion|embed|embedding|gpt|claude|llm|openai|anthropic|inference|predict)\b/i;
 const PAYMENT_PATH_RE = /\/(?:pay(?:ment)?|checkout|stripe|order|subscribe|billing|invoice|charge|purchase)\b/i;
 const CONTACT_PATH_RE = /\/(?:contact|submit|feedback|form|newsletter|subscribe|waitlist|signup|onboard)\b/i;
@@ -37,12 +40,27 @@ const CONTACT_PATH_RE = /\/(?:contact|submit|feedback|form|newsletter|subscribe|
 // logic that decides "does HEAD have rate limiting", or a drift between the
 // two could fabricate a regression (or miss a real one) that only existed in
 // the predicate's own disagreement with the detector, not in the code.
+// The project's own limiter: a named import from a module whose file is called for rate limiting or throttling
+// (`import { reserveAttempt } from '@/lib/two-factor/rate-limit'`), with one of the imported names called in this file. The call is
+// required: an import nobody uses limits nothing.
+const OWN_RL_IMPORT_RE = /import\s*\{([^}]{1,400})\}\s*from\s*['"`][^'"`\n]*(?:^|[\/._-])(?:rate[-_]?limit(?:er|ing|s)?|throttl(?:e|er|ing))(?:\.[cm]?[jt]sx?)?['"`]/gi;
+function _ownLimiterModuleCalled(content) {
+  OWN_RL_IMPORT_RE.lastIndex = 0;
+  for (const m of content.matchAll(OWN_RL_IMPORT_RE)) {
+    for (const part of m[1].split(',')) {
+      const name = part.trim().split(/\s+as\s+/).pop().trim();
+      if (/^[A-Za-z_$][\w$]*$/.test(name) && new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\(`).test(content.replace(m[0], ''))) return true;
+    }
+  }
+  return false;
+}
+
 function hasRateLimit(content) {
-  return RL_IMPORT_RE.test(content) || RL_USAGE_RE.test(content) || REDIS_RL_RE.test(content);
+  return RL_IMPORT_RE.test(content) || RL_USAGE_RE.test(content) || REDIS_RL_RE.test(content) || _ownLimiterModuleCalled(content);
 }
 
 function _categorise(path) {
-  if (AUTH_PATH_RE.test(path)) return 'auth';
+  if (AUTH_PATH_RE.test(path)) return SESSION_END_RE.test(String(path).replace(/\/route\.[cm]?[jt]sx?$/i, '')) ? null : 'auth';
   if (AI_PATH_RE.test(path)) return 'ai';
   if (PAYMENT_PATH_RE.test(path)) return 'payment';
   if (CONTACT_PATH_RE.test(path)) return 'contact';

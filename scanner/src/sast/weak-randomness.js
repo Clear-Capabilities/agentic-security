@@ -109,7 +109,10 @@ export function scanWeakRandomness(fp, raw) {
         for (let k = 0; k < 6 && winStart > 0; k++) {
           winStart = raw.lastIndexOf('\n', winStart - 2) + 1;
         }
-        const window = raw.slice(winStart, lineStart - 1);
+        // In the lines above, `key` or `code` as the NAME of a property that holds a string literal (`key: "$randomInt"`, `code: 'NOT_FOUND'`)
+        // is a record's field, not a statement about the value being generated: a table of sample-data generators was reported once
+        // per entry for it. The literal itself is kept, so `key: 'sessionToken'` still counts, and the line of the call is read as before.
+        const window = raw.slice(winStart, lineStart - 1).replace(/\b(?:key|code)(\s*:\s*['"`])/gi, '$1');
         if (!SECURITY_CONTEXT.test(window) && !SECURITY_CONTEXT_CAMEL.test(window) && !SECURITY_CONTEXT_SNAKE.test(window)) continue;
       }
       findings.push({
