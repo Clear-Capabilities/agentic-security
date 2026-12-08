@@ -9,9 +9,9 @@ that produced them.
 
 | Field | Value |
 | --- | --- |
-| Engine version | 0.228.7 |
-| Bundle SHA-256 | `13367ef9400344ed27bb014808038a960ef7a32b2169287660be21c598b3d396` |
-| Commit | `130550ac914d0c243bc02a046a19793cb19be3e7` |
+| Engine version | 0.228.8 |
+| Bundle SHA-256 | `d2e5550b507a9fb35b0f659cd5fca6af305e9e78628ea330746d48d27b873f86` |
+| Commit | `3a27410e6e23698384a1f4f14cf0be569fc48393` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-08T18:11:36.010Z |
+| Generated (UTC) | 2026-12-08T22:02:54.651Z |
 
 ## Effectiveness: the ten metrics
 
@@ -28,7 +28,7 @@ One row per metric, each with the figure that leads it. A figure that describes 
 unmeasured for this engine, with the old figure beside it, and is not compared. Every component, with its source,
 is in the second table.
 
-| # | Metric | Leading figure | Previous (0.228.6) | Change | Basis |
+| # | Metric | Leading figure | Previous (0.228.7) | Change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Real-code recall | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.4 |
 | 2 | Real-code precision | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.4 |
@@ -43,13 +43,13 @@ is in the second table.
 
 ### Every component
 
-| # | Component | Figure | Previous (0.228.6) | Change | Basis | Source |
+| # | Component | Figure | Previous (0.228.7) | Change | Basis | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Recall on the independent population | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.4; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/ebba0a869a49` |
 | 2 | Precision on the independent population | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.4; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/ebba0a869a49` |
 | 2 | Haskell real projects, fresh split (flagged findings adjudicated) | 32/38 (84.2%) | 32/38 (84.2%) | same | committed baseline, re-verified by `haskell-precision-gate` | `bench/haskell-precision/baseline.json` |
-| 2 | Python real projects (flagged findings adjudicated) | 2/19 (10.5%) | 2/19 (10.5%) | same | committed baseline, re-verified by `realcode-precision-gate` | `bench/realcode-precision/baseline.json` |
-| 2 | TypeScript real projects (flagged findings adjudicated) | 0/22 (0.0%) | 0/22 (0.0%) | same | committed baseline, re-verified by `realcode-precision-gate` | `bench/realcode-precision/baseline.json` |
+| 2 | Python real projects (flagged findings adjudicated) | 2/15 (13.3%) | 2/19 (10.5%) | +2.8 pt | committed baseline, re-verified by `realcode-precision-gate` | `bench/realcode-precision/baseline.json` |
+| 2 | TypeScript real projects (flagged findings adjudicated) | 0/17 (0.0%) | 0/22 (0.0%) | same | committed baseline, re-verified by `realcode-precision-gate` | `bench/realcode-precision/baseline.json` |
 | 3 | Mutants judged correctly (rewrites hold, near-misses flip) | 503/503 (100.0%) | 503/503 (100.0%) | same | measured this run | `bench/mutation/runner.mjs --json` |
 | 4 | Known-vulnerable fixtures detected | 229/229 (100.0%) | 229/229 (100.0%) | same | measured this run | `bench/cve-replay/runner.mjs --json` |
 | 4 | Fixed counterparts correctly silent | 229/229 (100.0%) | 229/229 (100.0%) | same | measured this run | `bench/cve-replay/runner.mjs --json` |
@@ -57,10 +57,10 @@ is in the second table.
 | 5 | Taint-shaped entries the dataflow layer attributes | 19/19 (100.0%) | 19/19 (100.0%) | same | measured this run | `bench/layer-recall/runner.mjs --json` |
 | 6 | Expected calibration error on held-out labels | unmeasured | n/a | n/a | no held-out labelled set exists at bench/calibration-holdout/labels.jsonl, so the confidence the engine reports is unverified (waiver review date 2027-02-01) | `bench/calibration-holdout/labels.jsonl` |
 | 7 | Fix attempts that passed re-scan, project tests and attack replay | 2/3 (66.7%) | 2/3 (66.7%) | same | measured this run; the three patches the committed end-to-end demo verified | `scorecard strategic metrics` |
-| 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.227.0 | `bench/fix-correctness/RESULT.json` |
+| 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.228.7 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
 | 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 357/572 (62.4%) | 319/572 (55.8%) | +6.6 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings with a resolved introducing commit | 353/572 (61.7%) | 357/572 (62.4%) | -0.7 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -68,13 +68,14 @@ is in the second table.
 
 ### Release-over-release comparison
 
-Compared with 0.228.6: 18 component(s) had a usable figure in both releases.
+Compared with 0.228.7: 18 component(s) had a usable figure in both releases.
 
 - **Regressions:** none
 - **Measurements lost:** none
-- **Improvements:** none
+- **Improvements:** 
+  - Real-code precision, Python real projects (flagged findings adjudicated): 2/19 (10.5%) to 2/15 (13.3%)
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 319/572 (55.8%) to 357/572 (62.4%)
+  - Evidence rate, Findings with a resolved introducing commit: 357/572 (62.4%) to 353/572 (61.7%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +297,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 357/572 (62.4%) |
+| 353/572 (61.7%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
@@ -438,7 +439,7 @@ This run does not use the sealed split, so it is a baseline on development and v
 ## Independent evaluation population: historical record (engine 0.141.0, 2026-08-23)
 
 **This is a historical record of engine 0.141.0, measured 2026-08-23.** It is not a measurement of the
-engine this scorecard describes (0.228.7), it is a different population from the curated corpus above, and the two are
+engine this scorecard describes (0.228.8), it is a different population from the curated corpus above, and the two are
 never combined into one accuracy figure. The current engine has no independent figure: it is **unmeasured**.
 
 Everything above is a **regression net**: its fixtures and its labels are both
