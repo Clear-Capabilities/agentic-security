@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chooseReleaseSha, parseChecks, classifyChecks, findStuckJobs, classifyReleaseFailure, npmFacts, preflightProblems, staleVersionArtifacts, cmpVersions, ShipState, waitFor, resumeCommand, statusText, outcomeText, prepareTmpdir, removeFreshTmpdir } from '../../scripts/ship/lib.mjs';
+import { chooseReleaseSha, parseChecks, classifyChecks, checksHead, findStuckJobs, classifyReleaseFailure, npmFacts, preflightProblems, staleVersionArtifacts, cmpVersions, ShipState, waitFor, resumeCommand, statusText, outcomeText, prepareTmpdir, removeFreshTmpdir } from '../../scripts/ship/lib.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runShip as runShipDefault } from '../../scripts/ship/run.mjs';
@@ -258,6 +258,44 @@ test('flow: a different tree whose CI failed is never released', async () => {
   assert.equal(ran(w, /tag -a/).length, 0);
   assert.equal(ran(w, /release-check/).length, 1, 'only the early gate on the PR head ran; no post-merge gate for a tree whose CI failed');
   fs.rmSync(ctx._dir, { recursive: true, force: true });
+});
+
+test('checksHead: waits only on positive knowledge that the shown checks are of another commit', () => {
+  const A = 'a'.repeat(40), B = 'b'.repeat(40);
+  assert.equal(checksHead({ originHead: '', prHeadOid: A, runs: [] }).ready, true, 'branch head unknown: as before');
+  assert.equal(checksHead({ originHead: B, prHeadOid: B, runs: [] }).ready, true);
+  assert.equal(checksHead({ originHead: B, prHeadOid: undefined, runs: [] }).ready, true);
+  assert.equal(checksHead({ originHead: B, prHeadOid: B, runs: [{ headSha: A }, { headSha: B }] }).ready, true);
+  const stale = checksHead({ originHead: B, prHeadOid: A, runs: [] });
+  assert.equal(stale.ready, false); assert.match(stale.why, /still reports aaaaaaaa/);
+  const noRun = checksHead({ originHead: B, prHeadOid: B, runs: [{ headSha: A }] });
+  assert.equal(noRun.ready, false); assert.match(noRun.why, /no hosted run has started for bbbbbbbb/);
+});
+
+test('flow: failed checks of the head before a push do not stop the run; the same failure on the current head does', async () => {
+  const NEW = 'c'.repeat(40);
+  // the branch moved to NEW (a fix pushed by hand), the pull request reports the old head for two polls and shows its failed check
+  const w = world({ checkState: 'fail', pending: 0, remoteHead: NEW, created: true });
+  const inner = w.sh; let views = 0;
+  w.sh = (cmd, args, opts) => {
+    if (cmd === 'gh' && args[0] === 'pr' && args[1] === 'view' && args[args.length - 1] === 'headRefOid') {
+      w.calls.push('gh pr view head');
+      if (views++ < 2) return { code: 0, err: '', out: JSON.stringify({ headRefOid: HEAD }) };
+      w.checkState = 'pass';
+      return { code: 0, err: '', out: JSON.stringify({ headRefOid: NEW }) };
+    }
+    return inner(cmd, args, opts);
+  };
+  const ctx = ctxFor(w);
+  const r = await runShip(ctx, { allowMissing: ['dependency-currency'] });
+  assert.ok(views >= 3, 'it polled again instead of stopping: ' + JSON.stringify(r));
+  assert.notEqual(r.phase, 'checks', JSON.stringify(r));
+  fs.rmSync(ctx._dir, { recursive: true, force: true });
+  // the pull request and the branch agree on the head, and its check failed: stop
+  const w2 = world({ checkState: 'fail', pending: 0, remoteHead: HEAD }); const ctx2 = ctxFor(w2);
+  const r2 = await runShip(ctx2, { allowMissing: ['dependency-currency'] });
+  assert.equal(r2.ok, false); assert.equal(r2.phase, 'checks');
+  fs.rmSync(ctx2._dir, { recursive: true, force: true });
 });
 
 test('flow: a failing blocking check stops before the merge; nothing is merged, tagged or published', async () => {
