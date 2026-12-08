@@ -12,7 +12,7 @@
   },
   "records": {
     "required": 257,
-    "passed": 61
+    "passed": 71
   },
   "realCodeAccuracy": {
     "label": "historical (not this engine)",
@@ -169,8 +169,8 @@
         "GA-08",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 1,
+      "status": "in-progress",
+      "passed": 2,
       "required": 8,
       "records": [
         {
@@ -199,9 +199,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "agentic-discovery:GA-01-001",
@@ -272,8 +272,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 1,
+      "status": "in-progress",
+      "passed": 2,
       "required": 8,
       "records": [
         {
@@ -302,9 +302,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "context-intelligence:GA-01-001",
@@ -352,7 +352,7 @@
           "workstream": "GA-03",
           "requirement": "Route-mount composition: a route registered on a router is an entry point at its composed path through same-file, imported and inline-required mounts, through intermediate routers, once per mount prefix, with the mount statement's middleware inherited per mount; a dynamic prefix mounts nothing and keeps the honest reason. Citations are hash-bound to the exact scanned spans: a citation in a segment whose lines changed is refused as stale. Measured on bench/dci-real-app: the mounted-router case GET /api/orders/:id moved from unresolved to resolved (26 resolved, 1 unresolved), precision and recall unchanged at 100%.",
           "status": "in-progress",
-          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -377,8 +377,8 @@
         "GA-08",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 1,
+      "status": "in-progress",
+      "passed": 2,
       "required": 8,
       "records": [
         {
@@ -407,9 +407,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "language-depth-haskell-nix:GA-01-001",
@@ -480,8 +480,8 @@
         "GA-06",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 2,
+      "status": "in-progress",
+      "passed": 3,
       "required": 8,
       "records": [
         {
@@ -510,9 +510,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "model-validation:GA-01-001",
@@ -876,8 +876,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 1,
+      "status": "in-progress",
+      "passed": 2,
       "required": 10,
       "records": [
         {
@@ -906,9 +906,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "code-boundaries:GA-01-001",
@@ -978,7 +978,7 @@
           "workstream": "GA-03",
           "requirement": "Frozen contracts for the graph artifacts (signed graph, witness bundles, boundary contracts, context bundles, sink query keys, cut plans): every field table held in both directions; signatures and digests, replay, wrong-revision refusal (the graph records the scanned revision and a consumer expecting another, or any when none is recorded, is refused) and partial-state propagation each exercised with a real tamper, a real wrong revision and a real partial analysis. Run by check-ga-contracts through the registry rows' contractTest.",
           "status": "in-progress",
-          "detail": "evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed",
+          "detail": "evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed",
           "evidencePath": null,
           "blocker": null,
           "stale": true
@@ -1107,8 +1107,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 1,
+      "status": "in-progress",
+      "passed": 2,
       "required": 8,
       "records": [
         {
@@ -1137,9 +1137,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "graph-precision:GA-01-001",
@@ -1833,8 +1833,8 @@
         "GA-04",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 2,
+      "status": "in-progress",
+      "passed": 3,
       "required": 7,
       "records": [
         {
@@ -1863,9 +1863,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "deterministic-scan:GA-01-001",
@@ -1908,7 +1908,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "deterministic-scan:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "deterministic-scan:GA-01-001: owner unassigned"
     },
     {
       "capabilityId": "dependency-risk",
@@ -1998,8 +1998,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 2,
+      "status": "in-progress",
+      "passed": 3,
       "required": 7,
       "records": [
         {
@@ -2028,9 +2028,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "taint-and-reachability:GA-01-001",
@@ -2073,7 +2073,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "taint-and-reachability:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "taint-and-reachability:GA-01-001: owner unassigned"
     },
     {
       "capabilityId": "falsification",
@@ -2091,8 +2091,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 2,
+      "status": "in-progress",
+      "passed": 3,
       "required": 7,
       "records": [
         {
@@ -2121,9 +2121,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "falsification:GA-01-001",
@@ -2166,7 +2166,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "falsification:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "falsification:GA-01-001: owner unassigned"
     },
     {
       "capabilityId": "exploit-proof",
@@ -2256,8 +2256,8 @@
         "GA-03",
         "GA-12"
       ],
-      "status": "blocked",
-      "passed": 2,
+      "status": "in-progress",
+      "passed": 3,
       "required": 7,
       "records": [
         {
@@ -2286,9 +2286,9 @@
           "workstream": null,
           "requirement": "The independent real-code accuracy record was measured on the current engine, names its source commit and bundle digest, and its release-tier verdict is passed.",
           "check": "independent-accuracy-current",
-          "status": "blocked",
-          "detail": "the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
-          "evidencePath": null
+          "status": "passed",
+          "detail": "independent run f781c1a9b013 on 0.228.3 at 730e5063cf47; release-tier verdict passed: 6 language(s) at or above their pre-registered floors",
+          "evidencePath": "bench/independent/runs/f781c1a9b013/RESULT.json"
         },
         {
           "id": "root-cause-sweep:GA-01-001",
@@ -2331,7 +2331,7 @@
           "blocker": "pilot repositories not selected; maintainer not named"
         }
       ],
-      "nextAction": "root-cause-sweep:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)"
+      "nextAction": "root-cause-sweep:GA-01-001: owner unassigned"
     },
     {
       "capabilityId": "federation",
@@ -3689,13 +3689,13 @@
   "milestone": {
     "met": false,
     "reasons": [
-      "agentic-discovery: 1/8 acceptance records passed (blocked); next: agentic-discovery:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "agentic-discovery: 2/8 acceptance records passed (in-progress); next: agentic-discovery:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "agentic-discovery: owner unassigned (role security evaluation lead)",
-      "context-intelligence: 1/8 acceptance records passed (blocked); next: context-intelligence:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "context-intelligence: 2/8 acceptance records passed (in-progress); next: context-intelligence:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "context-intelligence: owner unassigned (role security evaluation lead)",
-      "language-depth-haskell-nix: 1/8 acceptance records passed (blocked); next: language-depth-haskell-nix:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "language-depth-haskell-nix: 2/8 acceptance records passed (in-progress); next: language-depth-haskell-nix:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "language-depth-haskell-nix: owner unassigned (role security evaluation lead)",
-      "model-validation: 2/8 acceptance records passed (blocked); next: model-validation:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "model-validation: 3/8 acceptance records passed (in-progress); next: model-validation:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "model-validation: owner unassigned (role security evaluation lead)",
       "rule-compiler: 1/9 acceptance records passed (in-progress); next: rule-compiler:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "rule-compiler: owner unassigned (role security evaluation lead)",
@@ -3703,11 +3703,11 @@
       "detector-spec-synthesis: owner unassigned (role inference/evaluation engineer)",
       "fleet-scan: 1/7 acceptance records passed (in-progress); next: fleet-scan:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "fleet-scan: owner unassigned (role graph/analysis lead)",
-      "code-boundaries: 1/10 acceptance records passed (blocked); next: code-boundaries:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "code-boundaries: 2/10 acceptance records passed (in-progress); next: code-boundaries:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "code-boundaries: owner unassigned (role security evaluation lead)",
       "finding-provenance: 1/8 acceptance records passed (in-progress); next: finding-provenance:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "finding-provenance: owner unassigned (role security evaluation lead)",
-      "graph-precision: 1/8 acceptance records passed (blocked); next: graph-precision:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
+      "graph-precision: 2/8 acceptance records passed (in-progress); next: graph-precision:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "graph-precision: owner unassigned (role security evaluation lead)",
       "detection-and-response: 2/8 acceptance records passed (in-progress); next: detection-and-response:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "detection-and-response: owner unassigned (role analysis/platform engineer)",
@@ -3723,17 +3723,17 @@
       "eval-lab: owner unassigned (role security evaluation lead)",
       "release-assurance: 1/5 acceptance records passed (in-progress); next: release-assurance:REG-BAR: Preview row; the GA bar still needs nothing but the promotion itself",
       "release-assurance: owner unassigned (role assurance engineer)",
-      "deterministic-scan: 2/7 acceptance records passed (blocked); next: deterministic-scan:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "deterministic-scan: 3/7 acceptance records passed (in-progress); next: deterministic-scan:GA-01-001: owner unassigned",
       "deterministic-scan: owner unassigned (role security evaluation lead)",
       "dependency-risk: 2/5 acceptance records passed (in-progress); next: dependency-risk:GA-01-001: owner unassigned",
       "dependency-risk: owner unassigned (role language/supply-chain lead)",
-      "taint-and-reachability: 2/7 acceptance records passed (blocked); next: taint-and-reachability:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "taint-and-reachability: 3/7 acceptance records passed (in-progress); next: taint-and-reachability:GA-01-001: owner unassigned",
       "taint-and-reachability: owner unassigned (role security evaluation lead)",
-      "falsification: 2/7 acceptance records passed (blocked); next: falsification:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "falsification: 3/7 acceptance records passed (in-progress); next: falsification:GA-01-001: owner unassigned",
       "falsification: owner unassigned (role security evaluation lead)",
       "exploit-proof: 2/5 acceptance records passed (in-progress); next: exploit-proof:GA-01-001: owner unassigned",
       "exploit-proof: owner unassigned (role platform security engineer)",
-      "root-cause-sweep: 2/7 acceptance records passed (blocked); next: root-cause-sweep:INDEP-ACCURACY: the latest independent run (619b8bb0a742) measured engine 0.228.1, not 0.228.3 (historical)",
+      "root-cause-sweep: 3/7 acceptance records passed (in-progress); next: root-cause-sweep:GA-01-001: owner unassigned",
       "root-cause-sweep: owner unassigned (role security evaluation lead)",
       "federation: 2/6 acceptance records passed (in-progress); next: federation:GA-01-001: owner unassigned",
       "federation: owner unassigned (role graph/analysis lead)",
