@@ -620,7 +620,7 @@ function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argT
       };
       try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
       return {
-        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true,
+        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
         mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -1750,6 +1750,11 @@ function _hostFixedIdent(expr, callContext) {
 // A call of a function of the scanned project whose summary, under this call's own arguments, says every tainted value it returns is a
 // host-fixed URL (`def login_url(nxt): return "/login?next=" + nxt`). Read from the summary cache only: the taint walk of the same call
 // has already computed it, and a summary that is not there proves nothing.
+// A helper that returns its argument only where a recognised check holds (`if is_safe_url(u): return u` / `return "/"`): under this call's
+// arguments no return carries taint, the function does return a value, and a recognised guard narrowed a value inside it. The call
+// itself still reads as tainted (a call with a tainted argument always does), so this is the one place that result is used: the value
+// counts as host-fixed for a redirect. Without the guard evidence (a helper that only returns constants) nothing changes.
+function _returnChecked(ctx) { return !!ctx && ctx._returnTainted !== true && ctx._retSeen === true && ctx._narrowed === true; }
 function _callReturnsHostFixed(expr, state, callContext) {
   if (!expr || expr.kind !== 'call' || !callContext || !callContext._summaryCache) return false;
   const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
@@ -1762,7 +1767,7 @@ function _callReturnsHostFixed(expr, state, callContext) {
       : new Set(), target.fn, state, callContext);
   } catch { return false; }
   const sum = callContext._summaryCache.get(target.qid, entry);
-  return !!(sum && sum.returnTainted && sum.returnHostFixed);
+  return !!(sum && ((sum.returnTainted && sum.returnHostFixed) || sum.returnChecked === true));
 }
 // Every tainted part of the value was set by the operator (the environment, configuration), none by a request or a parameter: read in
 // place from the origin kinds, or from the summary of a helper that returns nothing else (`const base = () => process.env.APP_URL ?? d`).
@@ -1787,7 +1792,19 @@ function _operatorOnlyValue(expr, state, callContext) {
 }
 // The value is a host-fixed URL: built in place, a variable bound to one, or the result of a helper that returns one.
 function _hostFixedValue(expr, state, callContext) {
-  return _hostFixedUrl(expr, state, callContext) || _hostFixedIdent(expr, callContext) || _callReturnsHostFixed(expr, state, callContext) || _hostFixedUrlObject(expr, state, callContext);
+  return _hostFixedUrl(expr, state, callContext) || _hostFixedIdent(expr, callContext) || _callReturnsHostFixed(expr, state, callContext) || _hostFixedUrlObject(expr, state, callContext)
+    || _hostFixedEither(expr, state, callContext);
+}
+// One value or a fallback (`nxt or url_for("index")`, `a || b`, `a ?? b`): the result is one of the two, so it is host-fixed when each
+// side that carries taint is, and at least one side is.
+function _hostFixedEither(expr, state, callContext) {
+  if (!expr || expr.kind !== 'logical' || !/^(?:\|\||or|\?\?)$/.test(String(expr.op))) return false;
+  let fixed = 0;
+  for (const side of [expr.left, expr.right]) {
+    if (_hostFixedValue(side, state, callContext)) fixed++;
+    else if (exprTaint(side, state, callContext)) return false;
+  }
+  return fixed > 0;
 }
 // A URL object wrapped around a host-fixed string, and its text read back: `new URL(loginUrl(org))`, `u.toString()`, `u.href`. One
 // argument only: `new URL(x, base)` lets an absolute `x` replace the base. A later write to the object's host, scheme or whole address
@@ -2759,7 +2776,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true,
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -2981,7 +2998,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true,
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3198,7 +3215,8 @@ function step(node, stateIn, callContext) {
         const over = new Map();
         if (narrowing.then.length) over.set(node.succ[0], narrow(narrowing.then));
         if (narrowing.else.length) for (const s of node.succ.slice(1)) over.set(s, narrow(narrowing.else));
-        if (over.size) return { state, findings, succOverride: over };
+        // A recognised check narrowed a value in this function: the evidence `returnChecked` asks for (see `_returnChecked`).
+        if (over.size) { callContext._narrowed = true; return { state, findings, succOverride: over }; }
       }
       return { state, findings };
     }
@@ -3249,6 +3267,7 @@ function step(node, stateIn, callContext) {
           findings.push(..._nestedSinkFindings(c.args, state, callContext, c.line || node.line));
         }
       }
+      if (node.value) callContext._retSeen = true;
       if (exprTaint(node.value, state, callContext)) {
         callContext._returnTainted = true;
         // Every tainted value this function returns is a URL whose host the code fixed: one return that is not makes it false for good.
@@ -3746,7 +3765,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       _collectFindings(fn, ctx._findings);
       exitStateByQid.set(fn.qid, ctx._exitState || new Set());
       const next = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true,
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -3953,7 +3972,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       // case where a real caller ALSO consults this exact qid+entry pair via
       // _mergeSummaryFindings — dedup in _collectFindings makes this safe.
       const fieldSummary = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true,
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4061,7 +4080,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
         try { analyzeFunction(fn, _unionAnnotationTaint(fn, qualifiedSeeds), ctx); } catch {}
         _collectFindings(fn, ctx._findings);
         summaryCache.set(fn.qid, qualifiedSeeds, {
-          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true,
+          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
           mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4108,7 +4127,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // now-cached (finding-less) summary and never call `compute()` (the
     // only place that used to merge findings) at all.
     summaryCache.set(fn.qid, taintedEntry, {
-      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true,
+      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
       mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4186,7 +4205,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
           };
           try { analyzeFunction(cbFn, _unionAnnotationTaint(cbFn, cbEntry), inner); } catch {}
           return {
-            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true,
+            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
             mutatedParams: inner._mutatedParamsOut || new Set(),
