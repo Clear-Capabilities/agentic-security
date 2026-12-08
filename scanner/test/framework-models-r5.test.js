@@ -148,6 +148,37 @@ test('Python: route handler parameters are marked, except numeric-typed, numeric
   assert.deepEqual(marked('cached'), [], 'a decorator whose first argument is not a route path marks nothing');
 });
 
+test('Python: a route parameter typed as a UUID variant or as an enum of the same file is not request text; an imported or plain class is', () => {
+  const { perFile } = buildProjectIR({ 'a.py': [
+    'from enum import Enum',
+    'from pydantic import UUID4',
+    'from fastapi import APIRouter',
+    'from .kinds import Remote',
+    'router = APIRouter()',
+    'class ImageType(str, Enum):',
+    '    original = "original.webp"',
+    'class Plain:',
+    '    pass',
+    '@router.get("/{recipe_id}/images/{file_name}")',
+    'def img(recipe_id: UUID4, file_name: ImageType = ImageType.original):',
+    '    return file_name',
+    '@router.get("/{recipe_id}/assets/{file_name}")',
+    'def asset(recipe_id: UUID4, file_name: str, kind: Remote, other: Plain):',
+    '    return file_name',
+  ].join('\n') });
+  const fns = perFile['a.py'].functions;
+  const marked = (n) => (fns.find((f) => f.name === n).paramAnnotations || []).filter((a) => a.decorator === 'py:route-param').map((a) => a.name);
+  assert.deepEqual(marked('img'), [], 'a UUID and a member of an enum the file defines cannot carry a path or a statement');
+  assert.deepEqual(marked('asset'), ['file_name', 'kind', 'other'], 'text, an imported type and a non-enum class stay request-bound');
+  // The enum set is per file: the same annotation name in another file that does not define the enum is still marked.
+  const two = buildProjectIR({
+    'e.py': 'from enum import Enum\nclass Kind(Enum):\n    a = "a"\n',
+    'h.py': 'from fastapi import APIRouter\nfrom .e import Kind\nrouter = APIRouter()\n@router.get("/x/{k}")\ndef h(k: Kind):\n    return k\n',
+  });
+  const h = two.perFile['h.py'].functions.find((f) => f.name === 'h');
+  assert.deepEqual((h.paramAnnotations || []).filter((x) => x.decorator === 'py:route-param').map((x) => x.name), ['k']);
+});
+
 // ── Catalog scoping ──────────────────────────────────────────────────────
 
 test('catalog: generic method names are scoped by receiver', () => {

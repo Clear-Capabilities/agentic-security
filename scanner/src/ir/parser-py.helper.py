@@ -1128,7 +1128,26 @@ def _param_annotations(node: Any, params: list[str]) -> list[dict[str, Any]]:
 _ROUTE_DECORATOR_ATTRS = {"route", "get", "post", "put", "patch", "delete", "api_route"}
 # A parameter whose annotation is one of these cannot carry an injection
 # payload (the framework converts or rejects the value).
-_NON_TEXT_ANNOTATIONS = {"int", "float", "bool", "UUID", "uuid", "datetime", "date", "time", "Decimal", "PositiveInt", "NonNegativeInt", "conint", "confloat"}
+_NON_TEXT_ANNOTATIONS = {"int", "float", "bool", "UUID", "uuid", "datetime", "date", "time", "Decimal", "PositiveInt", "NonNegativeInt", "conint", "confloat",
+                         "UUID1", "UUID3", "UUID4", "UUID5", "UUID6", "UUID7", "UUID8", "timedelta",
+                         "NegativeInt", "NonPositiveInt", "PositiveFloat", "NegativeFloat", "NonNegativeFloat", "NonPositiveFloat",
+                         "StrictInt", "StrictFloat", "StrictBool"}
+# Enum classes the file being processed defines. A route parameter annotated with one is one of the enum's own constants (the framework
+# rejects any other value), so it is not request text. Only a class of the SAME file counts: an imported name is not known to be an enum.
+_FILE_ENUMS: set = set()
+_ENUM_BASES = {"Enum", "IntEnum", "StrEnum", "Flag", "IntFlag"}
+
+
+def _collect_file_enums(tree: Any) -> set:
+    out = set()
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.ClassDef):
+            continue
+        for b in n.bases:
+            name = b.attr if isinstance(b, ast.Attribute) else (b.id if isinstance(b, ast.Name) else None)
+            if name in _ENUM_BASES:
+                out.add(n.name)
+    return out
 # Default-value markers that make a parameter dependency-injected or
 # framework-provided rather than request text.
 _INJECTED_DEFAULTS = {"Depends", "Security", "BackgroundTasks"}
@@ -1212,7 +1231,7 @@ def _route_params(node: Any, params: list[str], assume_route: bool = False) -> l
         if name in ("self", "cls") or name in numeric:
             continue
         ann = _annotation_name(a.annotation) if a.annotation is not None else None
-        if ann in _NON_TEXT_ANNOTATIONS or ann in _INJECTED_ANNOTATIONS:
+        if ann in _NON_TEXT_ANNOTATIONS or ann in _INJECTED_ANNOTATIONS or ann in _FILE_ENUMS:
             continue
         dflt = defaults.get(name)
         if dflt is not None:
@@ -1243,6 +1262,8 @@ def _process_one(file: str, content: str) -> dict[str, Any]:
         tree = ast.parse(content, filename=file)
     except SyntaxError as e:
         return {"file": file, "functions": [], "topLevel": None, "_error": f"syntax-error: {e.msg} (line {e.lineno})"}
+    _FILE_ENUMS.clear()
+    _FILE_ENUMS.update(_collect_file_enums(tree))
     fns = _extract_functions(tree, file)
     # R14(b): lower top-level (module-scope) statements into a synthetic
     # <module> function, mirroring parser-js.js's Program-level lowering.

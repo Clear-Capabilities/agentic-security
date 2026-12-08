@@ -409,3 +409,11 @@ declaring one name refuse both. A declared package whose file is not found is `u
 files, so `engine.js` passes them (with any tsconfig or jsconfig) to the IR builder as `opts.moduleFiles`, which reach only the module index.
 `exports` maps and `extends` in a tsconfig are not read. Tests: `test/workspace-package-imports.test.js` (the positive fails on the
 previous resolver; the twin with no declaring manifest stays reported).
+
+## Typed route parameters in Python (0.228.9)
+
+`_route_params` in `parser-py.helper.py` skips two more kinds of parameter: the pydantic UUID variants (`UUID1` to `UUID8`), `timedelta` and
+the remaining constrained and strict numeric types, and a parameter annotated with an enum class that the SAME file defines (a base named
+`Enum`, `IntEnum`, `StrEnum`, `Flag` or `IntFlag`; `_FILE_ENUMS`, refilled per file in `_process_one`). The framework rejects any value
+outside the enum's own constants, so the parameter is not request text. An imported name is not known to be an enum and stays marked, as
+does a class with any other base. Test: `test/framework-models-r5.test.js` (fails on the previous helper).
