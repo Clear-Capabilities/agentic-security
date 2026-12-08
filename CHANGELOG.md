@@ -9,6 +9,42 @@
 > make the history less accurate, not more.
 
 
+## 0.228.4 - A project's own URL helpers are followed across packages, so fewer false open-redirect reports in monorepos
+
+An open-redirect report is wrong when the address is built by the project's own helper and its host cannot be chosen by the request. The engine already knew this for a helper in the same package. In real projects it almost never applied, for one reason found by copying a real handler and its imports into a five-file project: the helper was imported by a package name (`@org/lib/...`) that belongs to a sibling package in the same repository, and such an import was treated as an outside library and never followed.
+
+- **Imports from a sibling workspace package are followed.** A package name declared by a `package.json` inside the scanned project (outside `node_modules`) now resolves to that package's files: the named file, the same path under `src/`, or the package's entry file. Two packages declaring the same name are not followed, and a name no manifest declares is still treated as outside code.
+- **A helper that returns a host-fixed address is remembered.** A call to such a helper counts as host-fixed where it is used, including at the start of a longer address and through a second helper.
+- **A base set by the operator keeps the host fixed.** A base read from the environment or from settings, directly or through a helper, followed by a path, is a fixed host. A helper that returns its own argument is not.
+- **URL objects.** `new URL(x)` of a host-fixed value, its `toString()` and its `href` stay host-fixed, and so do writes to its `search`, `hash` and `pathname`. A write to any other part (`host`, `href`, ...) or a second argument from the request ends that.
+
+Each rule has tests in both directions (`test/helper-returns-host-fixed.test.js`, `test/workspace-package-imports.test.js`): the safe forms are not reported and the open forms next to them still are. The safe-form tests fail on 0.228.3.
+
+### Measured
+
+Sixteen real projects, deep mode, the build before the import change against the build with it. The helper rules alone, without the import change, moved nothing on these projects in three measurements.
+
+| | Before | After |
+| --- | --- | --- |
+| TypeScript projects, default view | 209 | 207 |
+| TypeScript open-redirect results | 18 | 11 |
+| TypeScript request-forgery results | 29 | 32 |
+| Known false reports in the default view (tuning half) | 18 | 17 |
+| Known false reports (verification half) | 15 | 15 |
+| Known real findings kept | 9 of 9 | 9 of 9 |
+| Python projects, default view | 107 | 107 |
+| Python open-redirect results | 8 | 8 |
+
+- Eight results are gone: seven open-redirect reports in one project, each read and each built by the project's own path helper on its own configured base, and one grouped report in a second project.
+- Six results are new, all in one project and all because calls into a sibling package are now visible: three request-forgery reports where the address is `new URL` of a path on a configured registry, and two path-traversal reports plus one grouped report in an extension installer. Having read them, the three request-forgery reports look weak (the host is configured, not chosen by the request). They are not suppressed here: the host-fixed rule applies to redirects only, and extending it to outgoing requests is a separate decision that needs its own measurement.
+- The independent population (283 entries, run `b9ad9dee223b`) is unchanged entry for entry against the previous run on 0.228.3 (`f781c1a9b013`): 74 detected, precision 74 of 79, recall 74 of 283, F1 0.409, all 283 scored, none past the ten minute limit. That previous run is also the first on which the five large Java entries that used to time out all finished; they score as misses.
+
+### Not covered
+
+- A helper that puts a prefix on its own argument, and a path taken from the request's own URL and edited (about nine remaining reports in one project).
+- A helper that checks the value before returning it (four remaining reports in one Python project).
+- Python did not move: its remaining reports are of the two kinds above.
+
 ## 0.228.3 - Large Java projects scan in about half the time, and a slow package registry can no longer hold a scan
 
 Five entries of the independent population ran past the ten minute limit and were left unscored. All five are large Java projects. Profiling them found four causes, none of them analysis the scan needed to wait for.
