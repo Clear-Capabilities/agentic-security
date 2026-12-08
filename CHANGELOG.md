@@ -9,6 +9,27 @@
 > make the history less accurate, not more.
 
 
+## 0.228.8 - A deterministic fix that moves values out of SQL text into bound parameters
+
+A SQL-injection finding in JavaScript, TypeScript or Python can now get a proposed patch without a model. The fix was designed from the weakness (keep the statement text constant, pass the values beside it), not from particular benchmark rows: the previous fixer round built repairs from development rows and none carried to rows it had not seen.
+
+- **When a patch is proposed.** Three facts must be decidable from the file. The driver is known from the file's own imports, so the placeholder form is known (`$1` numbering, `?`, or `%s`). The statement is the only argument of the reported call, as a template literal (`query`, `execute`, `all`, `get`, `run`, `each`) or a single-line Python f-string passed to `execute`. Every inserted value is a plain name or member path standing where SQL takes a value: quoted, after a comparison, `LIMIT` or `OFFSET`, or inside an open `VALUES(` or `IN(` list. Surrounding quotes are removed with the value.
+- **When it is not.** A column, table or sort key, a `LIKE` pattern with wildcards in the text, a computed expression, a call that already passes parameters, no recognised driver or two placeholder styles in one file, and for `%s` drivers a percent sign in the statement text: each gets `needs-review` with the missing fact named. Nothing is guessed.
+- **Obligations.** A proposed patch carries `rescan-original-absent` and `project-tests`, like the other deterministic fixes, and a compatibility note that a value which used to be spliced in as SQL text is now sent as one value.
+
+Tests are in `test/deterministic-fix-sql.test.js`: proposed and refused shapes for both languages; a patched Python statement run against a real SQLite database (an ordinary value returns the same row as before, and an injection string that returned every row from the original returns none); and, for a JavaScript and a Python example, the rule that reported the original finds nothing in the patch.
+
+### Measured
+
+- **Fix correctness against the maintainers' own fixes: unchanged, as expected.** 15 of 100 findings get a synthesized patch before and after (held-out 0 of 15, location agreement 15 of 15, approach agreement 5 of 15). Of the 11 findings the maintainers fixed by parameterizing, this release synthesizes none: those rows did not meet the conditions above, and the held-out rows were not read to find out why. The stored result is re-recorded for the current population (283 entries scanned, was 281). The measurement ran before a last change that replaced one regular expression in the new file with an equivalent segment-by-segment check; the file's tests pass before and after.
+- **Detection is unchanged**, so the independent population was not re-run. The real-code precision gate, the corpus, mutation, layer-recall, provenance, rule-evidence and self-scan gates pass with no baseline change, and the full suite passes (13,891 of 13,929, the rest skipped).
+
+### Limits
+
+- JavaScript statements built by string concatenation, multi-line Python f-strings, `.format()` and `%` formatting, and query builders are not rewritten.
+- The driver is read from imports in the same file. A connection imported from the project's own database module gets `needs-review`.
+
+
 ## 0.228.7 - Two pattern rules stop reporting sample-data tables and routes with the project's own limiter
 
 The two largest rules in the default view of the TypeScript projects were read report by report. Three shapes accounted for the reports that were plainly wrong.

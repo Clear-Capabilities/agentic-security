@@ -1,0 +1,125 @@
+// SQL text built from values is repaired by binding the values, only where the driver's placeholder form and each value's position are
+// decidable. Both directions: the decidable shapes get a patch (executed against a real database for Python, and checked against the
+// detector that raised the finding), the undecidable ones are needs-review with the missing fact named, and nothing else is touched.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { planDeterministicFix } from '../src/posture/deterministic-fix.js';
+import { bindInterpolations } from '../src/posture/deterministic-fix-sql.js';
+
+const plan = (file, src, line) => planDeterministicFix({ file, line, cwe: 'CWE-89', family: 'sql-injection' }, src);
+const lineOf = (r, file, line) => r.patch[file].split('\n')[line - 1];
+const PG = "const { Pool } = require('pg');\nconst pool = new Pool();\n";
+const MY = "import mysql from 'mysql2/promise';\n";
+
+test('JavaScript: values after a comparison, quoted values and value lists become placeholders in the driver\'s own form', () => {
+  let r = plan('a.js', PG + "pool.query(`SELECT * FROM users WHERE id = ${id} AND name = '${req.query.name}'`);", 3);
+  assert.equal(r.disposition, 'proposed'); assert.equal(r.ruleId, 'sql-bind-parameters');
+  assert.equal(lineOf(r, 'a.js', 3), 'pool.query(`SELECT * FROM users WHERE id = $1 AND name = $2`, [id, req.query.name]);');
+  assert.deepEqual(r.requiredObligations, ['rescan-original-absent', 'project-tests']);
+  r = plan('a.ts', MY + 'await db.execute(`INSERT INTO t (a, b) VALUES (${a}, ${b})`);', 2);
+  assert.equal(lineOf(r, 'a.ts', 2), 'await db.execute(`INSERT INTO t (a, b) VALUES (?, ?)`, [a, b]);');
+  r = plan('a.ts', MY + 'await db.query(`SELECT 1 FROM t WHERE id IN (${a}, ${b}) LIMIT ${n}`);', 2);
+  assert.equal(lineOf(r, 'a.ts', 2), 'await db.query(`SELECT 1 FROM t WHERE id IN (?, ?) LIMIT ?`, [a, b, n]);');
+  // a statement spread over lines is rewritten in place and the rest of the file is untouched
+  const multi = PG + 'const rows = await pool.query(`\n  SELECT * FROM users\n  WHERE id = ${id}\n`);\nconsole.log(rows);\n';
+  r = plan('a.js', multi, 3);
+  assert.equal(r.patch['a.js'], PG + 'const rows = await pool.query(`\n  SELECT * FROM users\n  WHERE id = $1\n`, [id]);\nconsole.log(rows);\n');
+});
+
+test('JavaScript: what a placeholder cannot carry, or what is not known, is needs-review with the fact named; nothing is guessed', () => {
+  const cases = [
+    [PG + 'pool.query(`SELECT * FROM users ORDER BY ${col}`);', 3, /does not stand where SQL takes a value/],
+    [PG + 'pool.query(`SELECT * FROM ${table} WHERE id = 1`);', 3, /does not stand where SQL takes a value/],
+    [PG + 'pool.query(`INSERT INTO t (a, ${c}) VALUES (1, 2)`);', 3, /does not stand where SQL takes a value/],
+    [PG + "pool.query(`SELECT * FROM users WHERE name LIKE '%${q}%'`);", 3, /part of a longer quoted text/],
+    [PG + 'pool.query(`SELECT * FROM users WHERE id = ${ids.join(",")}`);', 3, /nests a string/],
+    [PG + 'pool.query(`SELECT * FROM users WHERE id = ${a + b}`);', 3, /more than a name or a member path/],
+    [PG + 'pool.query(`SELECT * FROM users WHERE id = ${id}`, opts);', 3, /already passes other arguments/],
+    ['db.query(`SELECT * FROM users WHERE id = ${id}`);', 1, /which database driver/],
+    [PG + MY + 'pool.query(`SELECT * FROM users WHERE id = ${id}`);', 4, /which database driver/],
+    [PG + "pool.query('SELECT * FROM users WHERE id = ' + id);", 3, /not a template literal/],
+  ];
+  for (const [src, line, why] of cases) {
+    const r = plan('a.js', src, line);
+    assert.equal(r.disposition, 'needs-review', src); assert.equal(r.patch, undefined);
+    assert.match(r.missingFacts.join(' '), why, src);
+  }
+  assert.equal(plan('a.js', PG + 'pool.query(`SELECT 1`);', 3).disposition, 'not-applicable');
+  // not a SQL finding, or not a language this rule owns: the rule says nothing
+  assert.equal(planDeterministicFix({ file: 'a.js', line: 3, cwe: 'CWE-79', family: 'xss' }, PG + 'pool.query(`SELECT ${x}`);').ruleId, null);
+  assert.equal(planDeterministicFix({ file: 'a.go', line: 1, cwe: 'CWE-89', family: 'sql-injection' }, 'db.Query("x" + id)').ruleId, null);
+});
+
+test('Python: an f-string statement is bound with the driver\'s placeholder, and the undecidable forms are needs-review', () => {
+  let r = plan('a.py', 'import sqlite3\ncur.execute(f"SELECT * FROM u WHERE id = {uid} AND n = \'{name}\'")', 2);
+  assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ? AND n = ?", (uid, name))');
+  r = plan('a.py', 'import psycopg2\n    cur.execute(f"DELETE FROM u WHERE id = {user.id}")  # remove', 2);
+  assert.equal(lineOf(r, 'a.py', 2), '    cur.execute("DELETE FROM u WHERE id = %s", (user.id,))  # remove');
+  for (const [src, why] of [
+    ['import psycopg2\ncur.execute(f"SELECT * FROM {table} WHERE id = 1")', /does not stand where SQL takes a value/],
+    ['import psycopg2\ncur.execute(f"SELECT * FROM u WHERE n LIKE \'%{q}%\'")', /percent sign/],
+    ['import sqlite3\ncur.execute(f"SELECT * FROM u WHERE n LIKE \'%{q}%\'")', /part of a longer quoted text/],
+    ['import sqlite3\ncur.execute(f"SELECT * FROM u WHERE id = {uid:d}")', /conversion, a format/],
+    ['import sqlite3\ncur.execute("SELECT * FROM u WHERE id = %s" % uid)', /not a single-line f-string/],
+    ['cur.execute(f"SELECT * FROM u WHERE id = {uid}")', /which database driver/],
+  ]) {
+    const p = plan('a.py', src, src.split('\n').length);
+    assert.equal(p.disposition, 'needs-review', src); assert.match(p.missingFacts.join(' '), why, src);
+  }
+});
+
+test('bindInterpolations: a comma or parenthesis counts as a value position only inside VALUES(...) or IN(...)', () => {
+  assert.deepEqual(bindInterpolations(['SELECT * FROM t WHERE a IN (', ', ', ')'], ['x', 'y'], '?'), { sql: 'SELECT * FROM t WHERE a IN (?, ?)', args: ['x', 'y'] });
+  assert.ok(bindInterpolations(['SELECT a, ', ' FROM t'], ['col'], '?').refused);
+  assert.ok(bindInterpolations(['SELECT f(', ') FROM t'], ['col'], '?').refused);
+  assert.ok(bindInterpolations(['INSERT INTO t VALUES (1) RETURNING (', ')'], ['col'], '?').refused, 'the VALUES list is closed');
+});
+
+test('executed (Python, sqlite3): the patched statement returns the same row for a benign value and no row for a hostile one', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) return t.skip('python3 is not available');
+  const body = (stmt) => `import sqlite3, sys, json\ncon = sqlite3.connect(":memory:")\ncur = con.cursor()\ncur.execute("CREATE TABLE u (id INTEGER, n TEXT)")\ncur.execute("INSERT INTO u VALUES (1, 'ann')")\ncur.execute("INSERT INTO u VALUES (2, 'bob')")\nname = sys.argv[1]\n${stmt}\nprint(json.dumps(cur.fetchall()))\n`;
+  const vulnerable = body('cur.execute(f"SELECT id FROM u WHERE n = \'{name}\'")');
+  const line = vulnerable.split('\n').findIndex((l) => l.includes('f"SELECT')) + 1;
+  const r = plan('q.py', vulnerable, line);
+  assert.equal(r.disposition, 'proposed');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlfix-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'before.py'), vulnerable); fs.writeFileSync(path.join(dir, 'after.py'), r.patch['q.py']);
+    const run = (f, arg) => spawnSync('python3', ['-I', path.join(dir, f), arg], { encoding: 'utf8' }).stdout.trim();
+    const hostile = "x' OR '1'='1";
+    assert.equal(run('before.py', 'ann'), '[[1]]'); assert.equal(run('after.py', 'ann'), '[[1]]', 'benign input: unchanged');
+    assert.equal(run('before.py', hostile), '[[1], [2]]', 'the original really is injectable');
+    assert.equal(run('after.py', hostile), '[]', 'hostile input: bound as a value, matches nothing');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the detector that reports the original is silent on the patch (JavaScript and Python)', async () => {
+  const { runScan } = await import('../src/runScan.js');
+  const sqli = async (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlfix-scan-'));
+    const prev = { deep: process.env.AGENTIC_SECURITY_DEEP, inCi: process.env.AGENTIC_SECURITY_DEEP_IN_CI };
+    process.env.AGENTIC_SECURITY_DEEP = '1'; process.env.AGENTIC_SECURITY_DEEP_IN_CI = '1';
+    try {
+      for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, rel), text);
+      const { scan } = await runScan(dir);
+      return scan.findings.filter((f) => f.cwe === 'CWE-89');
+    } finally {
+      if (prev.deep === undefined) delete process.env.AGENTIC_SECURITY_DEEP; else process.env.AGENTIC_SECURITY_DEEP = prev.deep;
+      if (prev.inCi === undefined) delete process.env.AGENTIC_SECURITY_DEEP_IN_CI; else process.env.AGENTIC_SECURITY_DEEP_IN_CI = prev.inCi;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const js = "const express = require('express');\nconst { Pool } = require('pg');\nconst pool = new Pool();\nconst app = express();\napp.get('/u', async (req, res) => {\n  const id = req.query.id;\n  const rows = await pool.query(`SELECT * FROM users WHERE id = ${id}`);\n  res.json(rows.rows);\n});\n";
+  const py = 'import sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\n\n@app.route("/u")\ndef u():\n    uid = request.args.get("id")\n    cur = sqlite3.connect("a.db").cursor()\n    cur.execute(f"SELECT * FROM users WHERE id = {uid}")\n    return str(cur.fetchall())\n';
+  for (const [file, src] of [['app.js', js], ['app.py', py]]) {
+    const before = await sqli({ [file]: src });
+    assert.ok(before.length >= 1, `${file}: the original is reported`);
+    const r = planDeterministicFix(before[0], src);
+    assert.equal(r.disposition, 'proposed', `${file}: ${JSON.stringify(r.missingFacts || r.reason || '')}`);
+    assert.deepEqual(await sqli({ [file]: r.patch[file] }), [], `${file}: silent on the patch`);
+  }
+});
