@@ -38,6 +38,10 @@ The 16 real projects, the same 0.228.5 scan read with the old and the new table 
 - A separate experiment, treating an address whose host the code fixed as not request forgery, removed 1 of 32 reports and was dropped.
 - The independent population was not re-run: its scoring does not read the tier, so this change cannot move it.
 
+### Also fixed
+
+- The generated GA status page printed how many days ago a stale evidence record was made, so the committed page went out of date at midnight and the hosted checks of this release failed on it once. It now prints the record's date.
+
 ## 0.228.5 - A redirect through the project's own checking helper is no longer reported
 
 A login handler that sends the "next page" value through the project's own helper, which hands it back only when it passes a safety check and otherwise returns a fixed path, was reported as an open redirect. The check was recognised when written in the handler itself, but not inside a helper: a call that receives a request value is always treated as returning it.

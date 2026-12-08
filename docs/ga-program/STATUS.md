@@ -56,7 +56,7 @@ Status is the rollup of the acceptance records: `passed` only when every require
 | `safe-fix` | GA | unassigned (security evaluation lead) | in-progress | 2 / 6 | safe-fix:GA-01-001: owner unassigned |
 | `verified-remediation` | GA | unassigned (security evaluation lead) | in-progress | 2 / 7 | verified-remediation:GA-01-001: owner unassigned |
 | `proof-gated-fix` | GA | unassigned (platform security engineer) | in-progress | 2 / 5 | proof-gated-fix:GA-01-001: owner unassigned |
-| `scan-health` | GA | unassigned (language/supply-chain lead) | in-progress | 2 / 7 | scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| `scan-health` | GA | unassigned (language/supply-chain lead) | in-progress | 2 / 7 | scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 | `assurance-modes` | GA | unassigned (assurance engineer) | in-progress | 2 / 5 | assurance-modes:GA-01-001: owner unassigned |
 | `model-egress-policy` | GA | unassigned (inference/evaluation engineer) | in-progress | 3 / 9 | model-egress-policy:GA-01-001: owner unassigned |
 | `agent-guardrails` | GA | unassigned (platform security engineer) | in-progress | 2 / 5 | agent-guardrails:GA-01-001: owner unassigned |
@@ -124,7 +124,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | context-intelligence:GA-02-001 | manual | GA-02 | not-started | independent real-project population not acquired; current-engine independent accuracy unmeasured (scorecard measurement.currentEngineIndependentAccuracy) |
 | context-intelligence:GA-03-001 | manual | GA-03 | not-started | depends on the GA-02 protocol and population |
 | context-intelligence:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| context-intelligence:ROUTE-MOUNTS | manual | GA-03 | in-progress (stale) | evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed |
+| context-intelligence:ROUTE-MOUNTS | manual | GA-03 | in-progress (stale) | evidence recorded on 2026-11-05, past the 30 day review window: stale, not counted as passed |
 
 ### `language-depth-haskell-nix` (Preview, workstreams GA-01, GA-02, GA-04, GA-08, GA-12)
 
@@ -163,8 +163,8 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | rule-compiler:GA-07-001 | manual | GA-07 | not-started | depends on GA-02 and GA-06; mutation execution needs GA-08 |
 | rule-compiler:GA-08-001 | manual | GA-08 | not-started | hosted Linux confinement capacity not reserved |
 | rule-compiler:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| rule-compiler:REVIEWED-PROMOTION | manual | GA-07 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
-| rule-compiler:CI-REGRESSION | manual | GA-07 | in-progress (stale) | evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed |
+| rule-compiler:REVIEWED-PROMOTION | manual | GA-07 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
+| rule-compiler:CI-REGRESSION | manual | GA-07 | in-progress (stale) | evidence recorded on 2026-11-05, past the 30 day review window: stale, not counted as passed |
 
 ### `detector-spec-synthesis` (Labs, workstreams GA-01, GA-06, GA-07, GA-12)
 
@@ -187,7 +187,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | fleet-scan:GA-03-001 | manual | GA-03 | not-started | depends on the GA-02 protocol and population |
 | fleet-scan:GA-09-001 | manual | GA-09 | not-started | qualification repositories not pinned |
 | fleet-scan:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| fleet-scan:ACCOUNTING | manual | GA-09 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| fleet-scan:ACCOUNTING | manual | GA-09 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 
 ### `code-boundaries` (Preview, workstreams GA-01, GA-02, GA-03, GA-12)
 
@@ -200,9 +200,9 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | code-boundaries:GA-02-001 | manual | GA-02 | not-started | independent real-project population not acquired; current-engine independent accuracy unmeasured (scorecard measurement.currentEngineIndependentAccuracy) |
 | code-boundaries:GA-03-001 | manual | GA-03 | not-started | depends on the GA-02 protocol and population |
 | code-boundaries:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| code-boundaries:LINEAGE-CORPUS | manual | GA-03 | in-progress (stale) | evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed |
-| code-boundaries:BOUNDARY-JOIN | manual | GA-03 | in-progress (stale) | evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed |
-| code-boundaries:ARTIFACT-CONTRACTS | manual | GA-03 | in-progress (stale) | evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed |
+| code-boundaries:LINEAGE-CORPUS | manual | GA-03 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
+| code-boundaries:BOUNDARY-JOIN | manual | GA-03 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
+| code-boundaries:ARTIFACT-CONTRACTS | manual | GA-03 | in-progress (stale) | evidence recorded on 2026-11-05, past the 30 day review window: stale, not counted as passed |
 
 ### `finding-provenance` (Preview, workstreams GA-01, GA-02, GA-05, GA-12)
 
@@ -214,8 +214,8 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | finding-provenance:GA-02-001 | manual | GA-02 | not-started | independent real-project population not acquired; current-engine independent accuracy unmeasured (scorecard measurement.currentEngineIndependentAccuracy) |
 | finding-provenance:GA-05-001 | manual | GA-05 | not-started | adverse histories, the frozen contract and the absolute budget are recorded (finding-provenance:ADVERSE-HISTORIES); eligible coverage on this project is 83.8% against the 95% target (whole-project analyses need a project-scoped replay), and the accuracy half depends on the GA-02 benchmarks |
 | finding-provenance:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| finding-provenance:PARENT-BOUNDARY | manual | GA-05 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
-| finding-provenance:ADVERSE-HISTORIES | manual | GA-05 | in-progress (stale) | evidence recorded 32 days ago, past the 30 day review window: stale, not counted as passed |
+| finding-provenance:PARENT-BOUNDARY | manual | GA-05 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
+| finding-provenance:ADVERSE-HISTORIES | manual | GA-05 | in-progress (stale) | evidence recorded on 2026-11-05, past the 30 day review window: stale, not counted as passed |
 
 ### `graph-precision` (Preview, workstreams GA-01, GA-02, GA-03, GA-12)
 
@@ -228,7 +228,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | graph-precision:GA-02-001 | manual | GA-02 | not-started | independent real-project population not acquired; current-engine independent accuracy unmeasured (scorecard measurement.currentEngineIndependentAccuracy) |
 | graph-precision:GA-03-001 | manual | GA-03 | not-started | depends on the GA-02 protocol and population |
 | graph-precision:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| graph-precision:DEMAND-PARITY | manual | GA-03 | in-progress (stale) | evidence recorded 33 days ago, past the 30 day review window: stale, not counted as passed |
+| graph-precision:DEMAND-PARITY | manual | GA-03 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 
 ### `detection-and-response` (Preview, workstreams GA-01, GA-05, GA-08, GA-10, GA-12)
 
@@ -253,7 +253,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | local-models:GA-06-001 | manual | GA-06 | not-started | real-model hardware not reserved |
 | local-models:GA-07-001 | manual | GA-07 | not-started | depends on GA-02 and GA-06; mutation execution needs GA-08 |
 | local-models:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| local-models:LOCAL-PRESET-EVERY-CALLER | manual | GA-06 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| local-models:LOCAL-PRESET-EVERY-CALLER | manual | GA-06 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 | local-models:ENDPOINT-AUDIT | manual | GA-06 | passed | cd scanner && node --test test/local-endpoint-audit.test.js test/egress-transport.test.js test/contracts/local-models.contract.test.js (exit 0) at 672585f77cef: scanner/test/local-endpoint-audit.test.js |
 
 ### `compliance-evidence` (Preview, workstreams GA-01, GA-04, GA-11, GA-12)
@@ -286,7 +286,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | strategic-metrics:GA-01-001 | manual | GA-01 | in-progress | owner unassigned |
 | strategic-metrics:GA-11-001 | manual | GA-11 | not-started | clean-machine verifier qualification not run; compliance mapping review not scheduled |
 | strategic-metrics:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| strategic-metrics:SCOPE-AND-DENOMINATORS | manual | GA-11 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| strategic-metrics:SCOPE-AND-DENOMINATORS | manual | GA-11 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 
 ### `eval-lab` (Preview, workstreams GA-01, GA-02, GA-06, GA-08, GA-12)
 
@@ -463,7 +463,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 |---|---|---|---|---|
 | scan-health:REG-BAR | mechanical |  | passed | GA bar met (since 0.178.0, gate contract-conformance) |
 | scan-health:EVIDENCE-IDENTITY | mechanical |  | passed | clean measurement of 0.228.6 at 3ca441cc0aad, bundle f0b92ea0ad9a |
-| scan-health:UNKNOWN-IS-UNKNOWN | manual | GA-11 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| scan-health:UNKNOWN-IS-UNKNOWN | manual | GA-11 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 | scan-health:GA-01-001 | manual | GA-01 | in-progress | owner unassigned |
 | scan-health:GA-04-001 | manual | GA-04 | not-started | fresh independently adjudicated real projects not acquired; hosted toolchain capacity not reserved |
 | scan-health:GA-11-001 | manual | GA-11 | not-started | clean-machine verifier qualification not run; compliance mapping review not scheduled |
@@ -491,7 +491,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | model-egress-policy:GA-07-001 | manual | GA-07 | not-started | depends on GA-02 and GA-06; mutation execution needs GA-08 |
 | model-egress-policy:GA-11-001 | manual | GA-11 | not-started | clean-machine verifier qualification not run; compliance mapping review not scheduled |
 | model-egress-policy:GA-12-001 | manual | GA-12 | not-started | pilot repositories not selected; maintainer not named |
-| model-egress-policy:TRANSPORT-BOUNDS | manual | GA-06 | in-progress (stale) | evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed |
+| model-egress-policy:TRANSPORT-BOUNDS | manual | GA-06 | in-progress (stale) | evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed |
 
 ### `agent-guardrails` (GA, workstreams GA-01, GA-08, GA-12)
 
@@ -654,7 +654,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 - verified-remediation: owner unassigned (role security evaluation lead)
 - proof-gated-fix: 2/5 acceptance records passed (in-progress); next: proof-gated-fix:GA-01-001: owner unassigned
 - proof-gated-fix: owner unassigned (role platform security engineer)
-- scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded 34 days ago, past the 30 day review window: stale, not counted as passed
+- scan-health: 2/7 acceptance records passed (in-progress); next: scan-health:UNKNOWN-IS-UNKNOWN: evidence recorded on 2026-11-04, past the 30 day review window: stale, not counted as passed
 - scan-health: owner unassigned (role language/supply-chain lead)
 - assurance-modes: 2/5 acceptance records passed (in-progress); next: assurance-modes:GA-01-001: owner unassigned
 - assurance-modes: owner unassigned (role assurance engineer)

@@ -137,6 +137,8 @@ test('a manual record declared passed without evidence is a finding and is not c
   Object.assign(rec, { sourceCommit: 'a'.repeat(40), command: 'npm run test:posture', exitCode: 0, evidencePath: 'docs/ga-program/README.md', recordedAt: new Date(Date.now() - 45 * 86400000).toISOString() });
   const stale = evaluate(REPO, { ledger }).capabilities.find((c) => c.capabilityId === 'fleet-scan').records.find((r) => r.id === rec.id);
   assert.notEqual(stale.status, 'passed'); assert.equal(stale.stale, true);
+  // the detail names the record's date and no age in days, so the committed page does not change at midnight
+  assert.match(stale.detail, new RegExp(`recorded on ${rec.recordedAt.slice(0, 10)},`)); assert.doesNotMatch(stale.detail, /days ago/);
   // recorded today: counted
   rec.recordedAt = new Date().toISOString();
   assert.equal(evaluate(REPO, { ledger }).capabilities.find((c) => c.capabilityId === 'fleet-scan').records.find((r) => r.id === rec.id).status, 'passed');
