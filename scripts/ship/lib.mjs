@@ -62,6 +62,18 @@ export function classifyChecks(rows, blocking, { allowMissing = [] } = {}) {
  * Jobs that have been running far longer than any healthy run: a hung download (a 55-minute Neovim fetch once held a PR for an hour) looks
  * like "pending" forever. A stuck job is cancelled and re-run, bounded by the caller.
  */
+// Are the checks the pull request shows the checks of the commit now on the branch? For a moment after a push the pull request still
+// reports the previous head and its (possibly failed) checks, and a resume that follows a fix pushed by hand read those failures and
+// stopped (0.228.6). Not ready, so the caller waits, only on positive knowledge: the pull request names another head than the branch,
+// or runs are listed for the branch and none of them is for its head. Anything unknown is ready, as before.
+export function checksHead({ originHead, prHeadOid, runs }) {
+  if (!originHead) return { ready: true, head: null };
+  if (prHeadOid && prHeadOid !== originHead) return { ready: false, head: originHead, why: `the pull request still reports ${String(prHeadOid).slice(0, 8)}, the branch is at ${originHead.slice(0, 8)}` };
+  const known = (runs || []).filter((r) => r && r.headSha);
+  if (known.length && !known.some((r) => r.headSha === originHead)) return { ready: false, head: originHead, why: `no hosted run has started for ${originHead.slice(0, 8)} yet` };
+  return { ready: true, head: originHead };
+}
+
 export function findStuckJobs(jobs, now, { maxMinutes = 40, exempt = [] } = {}) {
   // `exempt`: jobs that do not gate the release (the informational tier). Cancelling and re-running a whole workflow run because a
   // non-blocking job is slow throws away every blocking job's progress in that run (a 40 minute informational job cost a release 40 minutes).

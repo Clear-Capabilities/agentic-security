@@ -1,7 +1,7 @@
 // The release flow, as a state machine over an injected context (scripts/ship.mjs wires the real one; the tests wire a scripted one).
 // Each phase starts the moment the previous one finishes: no human or agent polling sits between a green check and the next step.
 
-import { retryOnIndexLock, staleVersionArtifacts, scorecardPreflight, PHASES, ShipState, chooseReleaseSha, parseChecks, classifyChecks, findStuckJobs, classifyReleaseFailure, npmFacts, preflightProblems, waitFor, verifyArgs, parseWarm, earlyGateArgs, lateGateArgs, scratchEnv } from './lib.mjs';
+import { retryOnIndexLock, staleVersionArtifacts, scorecardPreflight, PHASES, ShipState, chooseReleaseSha, parseChecks, classifyChecks, checksHead, findStuckJobs, classifyReleaseFailure, npmFacts, preflightProblems, waitFor, verifyArgs, parseWarm, earlyGateArgs, lateGateArgs, scratchEnv } from './lib.mjs';
 
 const PKG = '@clear-capabilities/agentic-security-scanner';
 const CRED = ['-c', "credential.helper=!gh auth git-credential"];
@@ -147,6 +147,13 @@ export async function runShip(ctx, opts = {}) {
       const informational = tiers.informational || [];
       const retries = new Map();
       const r = await waitFor(async () => {
+        // The checks read below must be those of the commit on the branch now, not of the head before a push (see checksHead).
+        const branchRuns = ghJson(['run', 'list', '--branch', branch, '--limit', '12', '--json', 'databaseId,status,conclusion,workflowName,headSha']) || [];
+        const originHead = sh('git', ['ls-remote', 'origin', `refs/heads/${branch}`]).out.split('\t')[0].trim();
+        const at = checksHead({ originHead, prHeadOid: (ghJson(['pr', 'view', String(prNumber), '--json', 'headRefOid']) || {}).headRefOid,
+          runs: branchRuns });
+        if (!at.ready) { state.note('checks', `waiting: ${at.why}`); return null; }
+        if (at.head && prHead !== at.head) { prHead = at.head; state.set({ prHead }); }
         const rows = parseChecks(gh(['pr', 'checks', String(prNumber)]).out);
         const c = classifyChecks(rows, blocking, { allowMissing: o.allowMissing });
         state.note('checks', `${rows.filter((x) => x.state === 'pass').length} pass, ${c.pending.length} blocking pending${c.failing.length ? `, FAILING: ${c.failing.join(', ')}` : ''}`);
@@ -155,7 +162,7 @@ export async function runShip(ctx, opts = {}) {
         // Only the runs of the pushed head are candidates: the branch's older runs (a previous release's failed push) are not this pull request's
         // checks, and one of them whose jobs endpoint answered 502 on every poll stopped a ship twice (0.195.11). A run whose jobs cannot be read
         // this tick is skipped and read again on the next one; the blocking verdict itself comes from `gh pr checks` above, never from here.
-        const runs = (ghJson(['run', 'list', '--branch', branch, '--limit', '12', '--json', 'databaseId,status,conclusion,workflowName,headSha']) || []).filter((x) => !prHead || !x.headSha || x.headSha === prHead);
+        const runs = branchRuns.filter((x) => !prHead || !x.headSha || x.headSha === prHead);
         for (const run of runs.filter((x) => x.status === 'in_progress' || (x.status === 'completed' && x.conclusion === 'failure'))) {
           let jobs;
           try { jobs = (ghJson(['run', 'view', String(run.databaseId), '--json', 'jobs']) || { jobs: [] }).jobs; } catch (e) { ctx.log(`  run ${run.databaseId} (${run.workflowName}): jobs not readable this tick (${String(e.message || e).slice(0, 120)})`); continue; }
