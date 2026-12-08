@@ -100,8 +100,8 @@
   "16": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "medium"
+   "reported": false,
+   "severity": null
   },
   "17": {
    "label": "FP",
@@ -112,8 +112,8 @@
   "18": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "19": {
    "label": "FP",
@@ -124,8 +124,8 @@
   "20": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "medium"
+   "reported": false,
+   "severity": null
   },
   "21": {
    "label": "FP",
@@ -148,8 +148,8 @@
   "24": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "low"
+   "reported": false,
+   "severity": null
   },
   "25": {
    "label": "FP",
@@ -280,8 +280,8 @@
   "46": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "medium"
+   "reported": false,
+   "severity": null
   },
   "47": {
    "label": "FP",
