@@ -9,6 +9,37 @@
 > make the history less accurate, not more.
 
 
+## 0.228.5 - A redirect through the project's own checking helper is no longer reported
+
+A login handler that sends the "next page" value through the project's own helper, which hands it back only when it passes a safety check and otherwise returns a fixed path, was reported as an open redirect. The check was recognised when written in the handler itself, but not inside a helper: a call that receives a request value is always treated as returning it.
+
+- **A helper that returns its argument only after a recognised check.** When, under the call's own arguments, no value the helper returns still carries the request value, and a recognised check (a URL-safety predicate, an allow-list, a safe pattern) narrowed a value inside it, a redirect to its result is not reported. This applies to redirects only; the call is unchanged for every other kind of finding. A helper with no recognised check in it changes nothing, even if it only returns constants.
+- **The checked value or a fallback.** `checked or index_page`, `a || b`, `a ?? b` is host-fixed when each side that carries a request value is, and at least one side is.
+
+Tests in both directions are in `test/helper-returns-host-fixed.test.js`: the helper with the check either way round is not reported; a helper that hands the value back where the check failed, a check of a different value, and a fallback that is itself a request value are still reported. The safe cases fail with either rule switched off.
+
+### Measured
+
+Sixteen real projects, deep mode, 0.228.4 against this build.
+
+| | 0.228.4 | 0.228.5 |
+| --- | --- | --- |
+| Python projects, default view | 107 | 101 |
+| Python open-redirect results | 8 | 2 |
+| TypeScript projects, default view | 207 | 206 |
+| TypeScript open-redirect results | 11 | 10 |
+| Known real findings kept | 9 of 9 | 9 of 9 |
+| Known false reports in the default view, tuning half (Python, TypeScript) | 7, 17 | 7, 17 |
+
+- Seven results are gone and none is new. Five are login handlers in one Python project that pass the value through a checking helper, one is a lower-tier result in a second Python project, and one is a TypeScript redirect to a stored address or else a fixed path containing a token. Each site was read.
+- The labelled tuning-half rows did not move: the removed results were not among the labelled ones.
+- The independent population (283 entries, run `ebba0a869a49`) is unchanged entry for entry against the 0.228.4 run (`b9ad9dee223b`): 74 detected, precision 74 of 79, recall 74 of 283, F1 0.409, all 283 scored, none past the ten minute limit.
+
+### Not covered
+
+- A helper that puts a prefix on its own argument (one remaining result).
+- A redirect to a path taken from the request's own URL and edited, to an address stored in the database, or to one built from configuration (the other eleven remaining results). These are not helper shapes and some may be real.
+
 ## 0.228.4 - A project's own URL helpers are followed across packages, so fewer false open-redirect reports in monorepos
 
 An open-redirect report is wrong when the address is built by the project's own helper and its host cannot be chosen by the request. The engine already knew this for a helper in the same package. In real projects it almost never applied, for one reason found by copying a real handler and its imports into a five-file project: the helper was imported by a package name (`@org/lib/...`) that belongs to a sibling package in the same repository, and such an import was treated as an outside library and never followed.
