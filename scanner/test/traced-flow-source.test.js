@@ -243,3 +243,25 @@ test('seed scripts: sample data written to a development database is not token i
   assert.equal(isSeedDataScript('src/users/service.ts', seed), false);
   assert.equal(isSeedDataScript('src/auth/seed-phrase.ts', seed), false);
 });
+
+test('tier: where a rule\'s unsourced traced findings were measured on their own, that measurement decides them, both ways', () => {
+  const sets = [{ set: 'typescript', files: '\\.(?:[cm]?[jt]sx?)$' }];
+  const f = { parser: 'IR-TAINT', family: 'ssrf', file: 'a.ts', severity: 'high', source: null };
+  const table = (rec) => ({ sets, rules: { 'IR-TAINT|ssrf': { typescript: rec } } });
+  // pooled sample has a real finding, the unsourced group has none: an unsourced finding is possible, a sourced one stays main
+  const none = table({ sampled: 8, real: 1, unnamed: { sampled: 21, real: 0 } });
+  assert.equal(reviewTierOf(f, none), 'possible');
+  assert.equal(reviewTierOf({ ...f, source: { label: 'req.query' } }, none), 'main');
+  // the pooled sample alone keeps it main, as before
+  assert.equal(reviewTierOf(f, table({ sampled: 8, real: 1 })), 'main');
+  // the unsourced group has a real finding: main, even where the pooled sample has none
+  assert.equal(reviewTierOf(f, table({ sampled: 8, real: 0, unnamed: { sampled: 21, real: 2 } })), 'main');
+  // too few measured to decide: the pooled sample decides
+  assert.equal(reviewTierOf(f, table({ sampled: 8, real: 1, unnamed: { sampled: 4, real: 0 } })), 'main');
+  assert.equal(reviewTierOf(f, table({ sampled: 8, real: 0, unnamed: { sampled: 4, real: 0 } })), 'possible');
+  // a finding of a pattern rule is not a traced finding: the group measurement does not apply to it
+  const pat = { parser: 'REGEX', family: 'ssrf', file: 'a.ts', severity: 'high' };
+  assert.equal(reviewTierOf(pat, { sets, rules: { 'REGEX|ssrf': { typescript: { sampled: 8, real: 1, unnamed: { sampled: 21, real: 0 } } } } }), 'main');
+  // the shipped table: the TypeScript request-forgery group was measured, the Python one was not
+  assert.equal(reviewTierOf(f), 'possible');
+});

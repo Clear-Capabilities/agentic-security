@@ -29,7 +29,7 @@ export function ruleEvidence(key, file, table = EVIDENCE) {
   // A cross-file finding names two files ("write.js -> read.js"); the place it is reported at is the last one.
   const f = String(file || '').split(' -> ').pop();
   for (const s of table.sets || []) {
-    if (bySet[s.set] && new RegExp(s.files, 'i').test(f)) return { set: s.set, sampled: bySet[s.set].sampled, real: bySet[s.set].real };
+    if (bySet[s.set] && new RegExp(s.files, 'i').test(f)) return { set: s.set, sampled: bySet[s.set].sampled, real: bySet[s.set].real, ...(bySet[s.set].unnamed ? { unnamed: bySet[s.set].unnamed } : {}) };
   }
   return null;
 }
@@ -59,6 +59,9 @@ export function reviewTierOf(f, table = EVIDENCE) {
   // rule's sample like any other.
   if (TRACED_PARSERS.has(f.parser) && namesSource(f)) return TIER_MAIN;
   const ev = ruleEvidence(ruleKeyOf(f), f.file, table);
+  // A traced finding that names no source, of a rule whose such findings were measured on their own: that measurement decides, not the
+  // pooled sample, which also holds the rule's findings that do name a source and are never decided here.
+  if (ev && ev.unnamed && TRACED_PARSERS.has(f.parser) && ev.unnamed.sampled >= MIN_SAMPLE) return ev.unnamed.real === 0 ? TIER_POSSIBLE : TIER_MAIN;
   if (ev && ev.sampled >= MIN_SAMPLE && ev.real === 0) return TIER_POSSIBLE;
   return TIER_MAIN;
 }

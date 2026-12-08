@@ -26,6 +26,19 @@ for (const set of ['python', 'typescript']) {
     r.sampled++;
     if (v.label === 'TP') r.real++;
   }
+  // A supplementary measurement of the traced findings of a rule that name no source (labels-unnamed-<set>.json, when present). Such a
+  // finding is the only kind of traced finding the table decides (one that names its source is shown whatever its rule), so where this
+  // group was measured on its own the engine reads this record for it and not the pooled one.
+  const extra = path.join(HERE, `labels-unnamed-${set}.json`);
+  if (fs.existsSync(extra)) {
+    for (const v of Object.values(JSON.parse(fs.readFileSync(extra, 'utf8')).labels)) {
+      if (v.sourceNamed !== false) continue;
+      const rec = ((rules[v.stratum] = rules[v.stratum] || {})[set] = rules[v.stratum][set] || { sampled: 0, real: 0 });
+      const u = (rec.unnamed = rec.unnamed || { sampled: 0, real: 0 });
+      u.sampled++;
+      if (v.label === 'TP') u.real++;
+    }
+  }
 }
 const doc = {
   schema: 'rule-evidence/1',

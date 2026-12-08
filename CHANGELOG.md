@@ -9,6 +9,35 @@
 > make the history less accurate, not more.
 
 
+## 0.228.6 - Request-forgery reports that name no request source are judged by their own measurement
+
+A traced finding that names the request value it starts from is always shown by default. One that names none is shown or moved to the "possible" list according to how its rule did when its findings were sampled on real projects and labelled. That sample pooled both kinds. For request forgery on TypeScript projects it held one real finding, which did name its source, and that one finding kept every unsourced report of the rule in the default list.
+
+- **The unsourced group can be measured on its own.** A rule's record in the evidence table can carry a second count for its traced findings that name no source (`bench/dag/dev-realcode/labels-unnamed-<set>.json`). Where at least five were measured, that count decides such a finding, in both directions: no real finding in the group moves it to "possible", any real one keeps it in the default list whatever the pooled sample says. A finding that names its source, a proven finding, and every rule without this second count are decided as before.
+- **Measured for TypeScript request forgery.** On 0.228.5 the eight TypeScript projects have 21 such reports. All 21 were read and labelled: none is real. They are command-line tools and build scripts, browser-side clients calling their own API, calls to an address from configuration, a cache lookup and an in-process handler whose method is named `fetch`.
+
+Nothing is removed from a scan: the reports are in the "possible" list, shown on request. Tests in both directions are in `test/traced-flow-source.test.js`, and the new test fails with the rule switched off.
+
+### Measured
+
+The 16 real projects, the same 0.228.5 scan read with the old and the new table (only the tier changes, so no rescan is needed).
+
+| | 0.228.5 | 0.228.6 |
+| --- | --- | --- |
+| TypeScript projects, default view | 206 | 185 |
+| TypeScript request-forgery results in the default view | 32 | 11 |
+| Known real findings kept (TypeScript) | 6 of 6 | 6 of 6 |
+| Known false reports in the default view, tuning half | 17 | 15 |
+| Known false reports in the default view, verification half | 15 | 13 |
+| Python projects | unchanged | unchanged |
+
+### Limits
+
+- One labeller, and most of the 21 sites had been read while looking for engine fixes, so this group has no held-out half. The labels file states this.
+- The group is defined by the engine: when a change makes more findings name their source, or fewer, it should be measured again.
+- A separate experiment, treating an address whose host the code fixed as not request forgery, removed 1 of 32 reports and was dropped.
+- The independent population was not re-run: its scoring does not read the tier, so this change cannot move it.
+
 ## 0.228.5 - A redirect through the project's own checking helper is no longer reported
 
 A login handler that sends the "next page" value through the project's own helper, which hands it back only when it passes a safety check and otherwise returns a fixed path, was reported as an open redirect. The check was recognised when written in the handler itself, but not inside a helper: a call that receives a request value is always treated as returning it.
