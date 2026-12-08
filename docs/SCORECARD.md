@@ -9,9 +9,9 @@ that produced them.
 
 | Field | Value |
 | --- | --- |
-| Engine version | 0.228.5 |
-| Bundle SHA-256 | `3b5f7b19390d4f6433ad4a55ee3c08e4233126eb7404d2c3e52d41bc89d8bd44` |
-| Commit | `80c04f3ef00edc14ee2de046ab14770370ef3ae3` |
+| Engine version | 0.228.6 |
+| Bundle SHA-256 | `f0b92ea0ad9a1950855d48cadb034d3a7e9b95089db70675bbf1235305f8751b` |
+| Commit | `3ca441cc0aad6ecf8e72a04d337817d0387767a4` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-08T12:25:30.646Z |
+| Generated (UTC) | 2026-12-08T15:03:46.934Z |
 
 ## Effectiveness: the ten metrics
 
@@ -28,7 +28,7 @@ One row per metric, each with the figure that leads it. A figure that describes 
 unmeasured for this engine, with the old figure beside it, and is not compared. Every component, with its source,
 is in the second table.
 
-| # | Metric | Leading figure | Previous (0.228.4) | Change | Basis |
+| # | Metric | Leading figure | Previous (0.228.5) | Change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Real-code recall | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.4 |
 | 2 | Real-code precision | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.4 |
@@ -43,7 +43,7 @@ is in the second table.
 
 ### Every component
 
-| # | Component | Figure | Previous (0.228.4) | Change | Basis | Source |
+| # | Component | Figure | Previous (0.228.5) | Change | Basis | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Recall on the independent population | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.4; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/ebba0a869a49` |
 | 2 | Precision on the independent population | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.4; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/ebba0a869a49` |
@@ -60,7 +60,7 @@ is in the second table.
 | 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.227.0 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
 | 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 344/572 (60.1%) | 350/572 (61.2%) | -1.0 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings with a resolved introducing commit | 334/572 (58.4%) | 344/572 (60.1%) | -1.7 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -68,13 +68,13 @@ is in the second table.
 
 ### Release-over-release comparison
 
-Compared with 0.228.4: 18 component(s) had a usable figure in both releases.
+Compared with 0.228.5: 18 component(s) had a usable figure in both releases.
 
 - **Regressions:** none
 - **Measurements lost:** none
 - **Improvements:** none
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 350/572 (61.2%) to 344/572 (60.1%)
+  - Evidence rate, Findings with a resolved introducing commit: 344/572 (60.1%) to 334/572 (58.4%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +296,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 344/572 (60.1%) |
+| 334/572 (58.4%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
@@ -438,7 +438,7 @@ This run does not use the sealed split, so it is a baseline on development and v
 ## Independent evaluation population: historical record (engine 0.141.0, 2026-08-23)
 
 **This is a historical record of engine 0.141.0, measured 2026-08-23.** It is not a measurement of the
-engine this scorecard describes (0.228.5), it is a different population from the curated corpus above, and the two are
+engine this scorecard describes (0.228.6), it is a different population from the curated corpus above, and the two are
 never combined into one accuracy figure. The current engine has no independent figure: it is **unmeasured**.
 
 Everything above is a **regression net**: its fixtures and its labels are both
