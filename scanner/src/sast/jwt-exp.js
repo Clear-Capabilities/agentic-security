@@ -45,6 +45,41 @@ function _extractCallArgs(code, start) {
   return null;
 }
 
+// The top-level arguments of a call's argument text.
+function _splitArgs(args) {
+  const out = []; let depth = 0; let inS = null; let cur = '';
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i];
+    if (inS) { cur += c; if (c === '\\') { cur += args[++i] || ''; } else if (c === inS) inS = null; continue; }
+    if (c === "'" || c === '"' || c === '`') { inS = c; cur += c; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    if (c === ',' && depth === 0) { out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+// The options are a named object of this file that is given an expiry: declared as an object literal that carries `expiresIn`, or
+// assigned `<name>.expiresIn = ...` anywhere in the file (also when only on one branch: the expiry is then a decision the code makes).
+// A parameter, a call result or a name the file never gives an expiry is not decided here and stays reported.
+function _namedOptionsCarryExpiry(code, name) {
+  const n = name.replace(/\$/g, '\\$');
+  if (new RegExp(`\\b${n}\\s*\\.\\s*expiresIn\\s*=(?!=)`).test(code)) return true;
+  const decl = new RegExp(`\\b(?:const|let|var)\\s+${n}\\b[^=;{]*=\\s*\\{`, 'g');
+  let m;
+  while ((m = decl.exec(code))) {
+    const open = m.index + m[0].length - 1;
+    let depth = 0;
+    for (let i = open; i < code.length; i++) {
+      if (code[i] === '{') depth++;
+      else if (code[i] === '}' && --depth === 0) { if (/\bexpiresIn\b\s*[:,}]/.test(code.slice(open, i + 1))) return true; break; }
+    }
+  }
+  return false;
+}
+
 export function scanJwtExp(fp, raw) {
   if (!/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(fp)) return [];
   if (!raw || raw.length > 500_000) return [];
@@ -64,6 +99,8 @@ export function scanJwtExp(fp, raw) {
     if (args == null) continue;
     if (JWT_OPTS_EXPIRESIN_RE.test(args)) continue;
     if (JWT_PAYLOAD_EXP_RE.test(args)) continue;
+    const third = _splitArgs(args)[2];
+    if (third && /^[A-Za-z_$][\w$]*$/.test(third) && _namedOptionsCarryExpiry(code, third)) continue;
     const line = _lineOf(raw, m.index);
     push({
       id: `jwt-exp:${fp}:${line}`,
