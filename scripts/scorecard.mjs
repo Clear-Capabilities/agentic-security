@@ -32,6 +32,7 @@ import * as crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   buildScorecard,
+  recallBySplit,
   renderScorecardMarkdown,
 } from '../scanner/src/posture/accuracy-scorecard.js';
 import { mappingCoverageOf } from '../scanner/src/posture/auditor-walkthrough.js';
@@ -234,7 +235,11 @@ function readLatestIndependentRun(version) {
   if (!full) return { run: null, verdict: null, baselineRunId };
   const verdict = full.engineVersion === version ? realcodeEvaluate({ floors: base ? base.floors : null, current: full, tier: 'release' }) : null;
   const { perEntry, unscored, ...rest } = full;
-  void perEntry; void unscored;
+  void unscored;
+  // Per-entry rows are not carried into the scorecard; the per-split recall is counted here, from the committed split of each entry.
+  const splits = readJsonIfPresent('bench/independent/splits.json');
+  const bySplit = recallBySplit({ perEntry, splitAssignment: splits && splits.assignment });
+  if (bySplit) rest.bySplit = bySplit;
   return { run: rest, verdict: verdict ? { status: verdict.status, why: verdict.why } : null, baselineRunId };
 }
 

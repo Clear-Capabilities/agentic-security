@@ -92,3 +92,22 @@ closure is not read; the Python definitions are read as text by indentation. Mea
 **Python route decorators** — `py-route-decorators.js`: reads the whole decorator stack a Flask/FastAPI route belongs to (`decoratorStack`, `pyRouteDecoratorAuth`) so a project wrapper around the login or permission check (`@acme_login_required`, `@permissions_required(...)`) counts as a check, and `isPublicByPurpose` for routes that must be reachable without a session (login, password reset, token exchange, liveness). Used by the route inventory (`scanRoutes` in `engine.js`), the AuthZ matrix (`posture/business-logic.js`) and `fastapi-hardening.js`. Two project-level passes run after the per-file scan because the fact they need is not in the route's file: `dropProjectProtectedCsrf` (`csrf.js`: global CSRF middleware, SameSite cookies, header-only credentials; a file that builds its own app is judged alone) and `dropFastapiAuthDeclaredElsewhere` (`fastapi-hardening.js`: class-level `Depends` on the view class or a base class in another file, router `dependencies=`). Both record what they removed in the suppression log.
 
 **Seed scripts** — `seed-data-script.js` (`isSeedDataScript(file, content)`, 0.228.0): a database seed script needs BOTH a seed path (a file named seed or ending in -seed, or a seed, seeds or seeders directory) and row-writing code (an ORM or sample-data generator name, a bulk insert). `weak-randomness.js` and `sensitive-data-logging.js` return nothing for one. The path alone is not enough (a wallet's `seed/` directory is still judged); the code alone is the application. Tests: `test/traced-flow-source.test.js`.
+
+## Round 22 (0.228.10): three detections designed from advisories no earlier round had measured
+
+Earlier recall work was designed from the same development entries it was then scored on, and it did not carry to unseen advisories
+(development 32%, validation 3%, a fresh development sample 6%). These three were chosen from the causes of the fresh sample's misses,
+keeping only weaknesses that are decidable from the code in front of the rule and that fired on nothing else across the fixed versions of
+145 development-split projects and the real-code project sets:
+
+- `client-env-exposure.js` (`scanClientEnvExposure`, CWE-200): the whole environment object, a spread of it or a serialisation of it,
+  given to a bundler environment plugin or define map. A list of names, one variable or an object built from an allowlist is not reported.
+- `fail-open-validator.js` (`scanFailOpenValidator`, CWE-287): a function named as a validity decision answers `true` on the early exit
+  that tests the absence of a name ending in secret, key, token, signature or password. A switch (`requireToken`), a function that is
+  not a validity decision, and a `false` answer are not reported. The function body is located past the parameter list, so a brace in a
+  parameter type is not taken for the body.
+- `xss-reflected-multilang.js`, PHP: a template short echo or an unescaped Blade echo of a request value (a superglobal, the framework
+  request object, or a bare `get`/`post`/`input` helper called with a literal name). A method call (`$item->get`), a static call on
+  another class, a cast and the framework escapers (`e`, `esc_html`, `h`) are not reported.
+
+Pinned in both directions by `test/round-22-general-mechanisms.test.js` on fixtures written for the rules.

@@ -45,7 +45,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CACHE_DIR = path.join(HERE, 'cache');
 
 /** Source files worth scanning. Mirrors the miner's extension list. */
-const SOURCE_EXT = /\.(?:js|jsx|mjs|cjs|ts|tsx|py|java|cs|kt|go|php|rb)$/i;
+const SOURCE_EXT = /\.(?:js|jsx|mjs|cjs|ts|tsx|py|java|cs|kt|go|php|rb|l?hs)$/i;
 /** Never materialise these, whatever the scope resolves to. */
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|coverage|vendor)\//i;
 

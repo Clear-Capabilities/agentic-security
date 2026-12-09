@@ -91,6 +91,28 @@ export function isCoveredBy(set, path) {
 }
 
 /**
+ * The longest access path the lattice keeps, in segments. A longer path is cut to its first MAX_PATH_SEGMENTS segments.
+ *
+ * Without a bound the lattice is infinite. Objects that point back at their owner inside a loop (`node.owner = this;
+ * this.nodes[i] = node; node.signal[k] = node`) copy every tracked field of one object under a field of the other on each pass,
+ * so paths grew by a few segments per pass and the set doubled: a 25-line constructor reached 800,000 paths and the scan did not
+ * end (found on a real framework's constructor, where one scan ran for 12 hours). No deadline could stop it, because the time
+ * went inside single steps.
+ *
+ * Cutting is the over-approximate direction this lattice already takes: the kept prefix covers everything below it, so no
+ * tainted location becomes clean. What is lost is the distinction between fields more than MAX_PATH_SEGMENTS deep.
+ */
+export const MAX_PATH_SEGMENTS = 8;
+
+export function boundPath(path) {
+  let dots = 0;
+  for (let i = path.indexOf('.'); i >= 0; i = path.indexOf('.', i + 1)) {
+    if (++dots === MAX_PATH_SEGMENTS) return path.slice(0, i);
+  }
+  return path;
+}
+
+/**
  * Add `path` to the set. If a strictly-shorter prefix already covers `path`,
  * the set is unchanged. If `path` covers existing longer descendants, they
  * are removed (they're now redundant — taint at the shorter prefix subsumes
@@ -98,6 +120,7 @@ export function isCoveredBy(set, path) {
  */
 export function addPath(set, path) {
   if (typeof path !== 'string' || !path) return set;
+  path = boundPath(path);
   const out = new Set(set);
   // Strict-prefix already in set? Nothing to add.
   let idx = path.lastIndexOf('.');

@@ -259,3 +259,23 @@ No real human adjudication was performed to build this, so every real-code gate
 the rest) reports `insufficient-population` or `unmeasured`, never a pass.
 `npm run evaluation:synthetic` exercises the whole path on three authored files,
 labelled synthetic throughout; its numbers say nothing about engine accuracy.
+
+## Supplementary sets (Haskell, extra Python), and what unseen entries score
+
+Two manifests sit beside the population and never enter it, so its digest and split assignment are untouched:
+
+- `manifest-haskell.json` (`mine-haskell.mjs`): the public Haskell advisory database, admitted by the same rule as the population (a weakness class assigned by the database, exactly one fix commit, a modified Haskell implementation file). 10 of 45 published advisories qualify; the file records why each other one was left out.
+- `manifest-python.json` (`mine-supplement.mjs`): 60 further Python advisories, none of them in `manifest.json`, admitted by the population's own rule.
+
+Fetch and score either with `--manifest=<file name>` on `materialise-cli.mjs` and `runner.mjs`. A supplementary run has no split assignment.
+
+Measured 2026-12-09, engine 0.228.10, deep configuration, localized scoring, on entries nobody had read when they were scored:
+
+| Set | Detected | Detected anywhere in the project (diagnostic) |
+|---|---|---|
+| Haskell advisories | 0 of 10 (too few for a rate) | 1 of 10 |
+| Extra Python advisories | 2 of 60 (3.3%) | 15 of 60 |
+| Development-split entries outside the measured population, second sample of 70 (1 unscored) | 4 of 69 (5.8%) | 16 of 69 |
+| Development-split TypeScript and Python entries outside the population (1 unscored) | TypeScript 7 of 95 (7.4%), Python 2 of 10 | 31 of 105 |
+
+Read with the population's own figures: entries studied while designing detections score far higher than these, so these are the closer estimate for code the engine has not seen. The first sample of 70 was read to design three detections after it scored 4 of 70; it scores 6 of 70 now and is development data from then on. The same applies to any set above the moment its misses are studied.

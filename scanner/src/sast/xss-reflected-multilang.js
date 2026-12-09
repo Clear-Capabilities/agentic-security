@@ -41,8 +41,11 @@ const LANGS = {
     sinks: [
       /\b(?:echo|print)\b[^;\n]*\$_(?:GET|POST|REQUEST|COOKIE)\b/,
       /\bprintf\s*\([^;\n]*\$_(?:GET|POST|REQUEST|COOKIE)\b/,
+      // A template's short echo (`<?= ... ?>`) or unescaped Blade echo (`{!! ... !!}`) of a request value: a superglobal, the
+      // framework request object, or a request helper called with a literal field name.
+      /(?:<\?=|\{!!)\s*[^?\n]*?(?:\$_(?:GET|POST|REQUEST|COOKIE)\b|(?<![\w>:$])(?:get|post|input)\s*\(\s*['"]|(?<![\w>:$])request\s*\(\s*(?:['"]|\)\s*->\s*(?:input|get|query|post)\s*\()|\$request\s*->\s*(?:input|get|query|post)\s*\(|\b(?:Input|Request)\s*::\s*(?:get|input|query|post)\s*\()/,
     ],
-    escaper: /\b(?:htmlspecialchars|htmlentities|strip_tags|filter_var|urlencode|rawurlencode|json_encode|intval|floatval|htmlspecialchars_decode)\s*\(/,
+    escaper: /\b(?:htmlspecialchars|htmlentities|strip_tags|filter_var|urlencode|rawurlencode|json_encode|intval|floatval|htmlspecialchars_decode|esc_html|esc_attr|esc_url|esc_js|esc_textarea|html_escape|html_entity_encode|absint)\s*\(|(?<![\w>:$])(?:e|h|escape|clean|purify)\s*\(|\bHtml\s*::\s*(?:encode|entities|clean)\s*\(|\(\s*(?:int|float|bool)\s*\)/,
   },
   ruby: {
     ext: /\.rb$/i,

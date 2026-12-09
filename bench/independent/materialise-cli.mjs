@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { materialiseEntry } from './materialise.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const man = JSON.parse(fs.readFileSync(path.join(HERE, 'manifest.json'), 'utf8'));
-// --selection=<file> / --offset=N / --limit=M restrict which entries are materialised (same meaning as in runner.mjs).
+// --manifest=<file name> / --selection=<file> / --offset=N / --limit=M choose which entries are materialised (same meaning as in runner.mjs).
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1];
+const manifestName = arg('manifest') || 'manifest.json';
+if (!/^manifest(?:-[a-z0-9]+)*\.json$/.test(manifestName)) { process.stderr.write(`--manifest takes the file name of a manifest in bench/independent, got ${manifestName}\n`); process.exit(2); }
+const man = JSON.parse(fs.readFileSync(path.join(HERE, manifestName), 'utf8'));
 if (arg('selection')) {
   const want = new Set(JSON.parse(fs.readFileSync(arg('selection'), 'utf8')).ids);
   man.entries = man.entries.filter((e) => want.has(e.id));
