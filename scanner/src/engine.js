@@ -102,6 +102,8 @@ import { deadBranchRanges as _deadBranchRanges, isLineInDeadRange as _isLineInDe
 import { scanJavaDeserialization } from './sast/java-deserialization.js';
 import { blankComments } from './sast/_comment-strip.js';
 import { scanJwtExp } from './sast/jwt-exp.js';
+import { scanClientEnvExposure } from './sast/client-env-exposure.js';
+import { scanFailOpenValidator } from './sast/fail-open-validator.js';
 import { scanSiblingGuard } from './sast/sibling-guard.js';
 import { scanAuthzSubjectConsistency } from './sast/authz-subject-consistency.js';
 import { scanWeakHashCacheKey } from './sast/weak-hash-cache-key.js';
@@ -9045,6 +9047,8 @@ async function queryRegistries(components){
       _aF.push(...(runDetector(_detectorErrors,p,'scanJNDI',()=>scanJNDI(p,cc))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanJavaDeserialization',()=>scanJavaDeserialization(p,cc))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanJwtExp',()=>scanJwtExp(p,cc))||[]));
+      _aF.push(...(runDetector(_detectorErrors,p,'scanClientEnvExposure',()=>scanClientEnvExposure(p,cc))||[]));
+      _aF.push(...(runDetector(_detectorErrors,p,'scanFailOpenValidator',()=>scanFailOpenValidator(p,cc))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanZipSlip',()=>scanZipSlip(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanSiblingGuard',()=>scanSiblingGuard(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanAuthzSubjectConsistency',()=>scanAuthzSubjectConsistency(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanWeakHashCacheKey',()=>scanWeakHashCacheKey(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanRailsSkipAuthFilter',()=>scanRailsSkipAuthFilter(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanFilterEnforceAsymmetry',()=>scanFilterEnforceAsymmetry(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanReadPermissionWrite',()=>scanReadPermissionWrite(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanNondominatingAuthzCheck',()=>scanNondominatingAuthzCheck(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJsbnSecureRandom',()=>scanJsbnSecureRandom(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanEmptyHmacKey',()=>scanEmptyHmacKey(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanRedirectCredentialForwarding',()=>scanRedirectCredentialForwarding(p,cc))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanFileUpload',()=>scanFileUpload(p,cc))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanPathFileHandling',()=>scanPathFileHandling(p,cc))||[]));

@@ -9,6 +9,28 @@
 > make the history less accurate, not more.
 
 
+## 0.228.10 - A scan that never ended, recall shown per split, and the first Haskell and larger Python and TypeScript measurements
+
+**A scan that did not end.** A constructor whose objects point back at their owner inside a loop (`node.owner = this; this.nodes[i] = node`) made the data-flow engine copy every tracked field of one object under a field of the other on each pass. The set of tracked paths doubled per pass and one scan of a real framework ran for 12 hours. Tracked field paths are now cut at eight segments (`MAX_PATH_SEGMENTS` in `dataflow/access-paths.js`); the cut keeps every tainted location tainted. A 25-line reproduction went from not finishing in 60 seconds to 0.6 seconds. `test/cyclic-object-paths.test.js` runs the scan in a child process and fails without the bound.
+
+**Recall per split on the scorecard.** The independent section now prints recall for development and validation entries beside the headline, because detections are designed by studying development entries and the headline mixes the two. On run `1cccdcdacb72` (283 advisories, 0 unscored): 74 detected overall, development 72 of 225 (32.0%), validation 2 of 58 (3.4%). No entry changed verdict against the previous run.
+
+**Three detections designed from development entries:** a client bundle given the whole server environment (`CLIENT-ENV-EXPOSURE`), a validator that returns success when its check cannot run (`FAIL-OPEN-VALIDATOR`), and a PHP template that echoes a request value unescaped. Over 61,576 real-project files they report nothing unexpected; over the fixed versions of 145 development repositories they report twice, both real.
+
+**Measurements on advisories nobody had read when they were scored** (deep configuration, localized scoring; method and commands in `bench/independent/README.md`):
+
+| Set | Detected |
+|---|---|
+| Haskell advisories (new set, `manifest-haskell.json`) | 0 of 10, too few for a rate |
+| Further Python advisories (new set, `manifest-python.json`) | 2 of 60 (3.3%) |
+| TypeScript development-split entries outside the population | 7 of 95 (7.4%) |
+| Python development-split entries outside the population | 2 of 10 |
+| Second mixed sample of development-split entries | 4 of 69 (5.8%), 1 unscored |
+
+These are the closer estimate for code the engine has not seen, and they are far below the headline. A first mixed sample of 70 scored 4 before its misses were read to design the three detections above and scores 6 now; it is development data from that point.
+
+The scorer and the fetch driver take `--manifest=<file name>` for a supplementary set, and the fetcher counts Haskell files when it chooses how much of a repository to keep.
+
 ## 0.228.9 - Typed Python route parameters and token options passed by name
 
 Two rules whose sampled reports on real projects were mostly wrong, each narrowed by a fact the code states.

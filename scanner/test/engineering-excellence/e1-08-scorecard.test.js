@@ -1,7 +1,7 @@
 // E1-08: the scorecard shows independent accuracy and the curated regression net as two different things, with provenance.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildScorecard, renderScorecardMarkdown, summarizeIndependentRun, summarizeMeasurement } from '../../src/posture/accuracy-scorecard.js';
+import { buildScorecard, recallBySplit, renderScorecardMarkdown, summarizeIndependentRun, summarizeMeasurement } from '../../src/posture/accuracy-scorecard.js';
 import { scorePopulation, headline } from '../../../bench/independent/scorer.mjs';
 
 const entry = (i, lang) => ({ id: `${lang}-${i}`, repo: `org/${lang}-${i}`, cve: null, parentCommit: `p${lang}${i}`, fixCommit: `f${lang}${i}`, language: lang, cwe: 'CWE-89' });
@@ -112,4 +112,26 @@ test('summarizeIndependentRun is null without a run and never throws on a thin o
   const s = summarizeMeasurement({ engineVersion: '1.0.0', worktreeClean: true }, null, fakeRun({ engineVersion: '1.0.0' }));
   assert.equal(s.independentRun.comparableToCurrentEngine, true);
   assert.equal(s.currentEngineIndependentAccuracy, 'measured');
+});
+
+test('recall is shown per split beside the headline, and only when every entry has a split', () => {
+  const run = fakeRun({ engineVersion: '1.0.0' });
+  // the scoring rows are the per-entry rows; put the first 70 in development and the rest in validation
+  const rows = [];
+  for (const [lang, { n, hits }] of Object.entries({ python: { n: 60, hits: 24 }, go: { n: 40, hits: 12 }, kotlin: { n: 3, hits: 1 } })) for (let i = 0; i < n; i++) rows.push(row(entry(i, lang), i < hits));
+  const assignment = Object.fromEntries(rows.map((r, i) => [r.id, i < 70 ? 'dev' : 'validation']));
+  const by = recallBySplit({ perEntry: rows, splitAssignment: assignment });
+  assert.deepEqual(by.map((g) => [g.split, g.detected, g.entries]), [['dev', 34, 70], ['validation', 3, 33]]);
+  const md = scorecardWith({ ...run, bySplit: by }).md;
+  assert.match(md, /\*\*Recall by split \(localized\):\*\* development 34\/70 \(48\.6%\); validation 3\/33 \(9\.1%\)\./);
+  assert.match(md, /closer estimate for unseen code/);
+
+  // one entry without a split: nothing is counted and nothing is rendered
+  delete assignment[rows[5].id];
+  assert.equal(recallBySplit({ perEntry: rows, splitAssignment: assignment }), null);
+  assert.doesNotMatch(scorecardWith(run).md, /Recall by split/);
+  // a row's own split wins over the map; a single split is not rendered as a comparison
+  const one = recallBySplit({ perEntry: rows.map((r) => ({ ...r, split: 'dev' })), splitAssignment: {} });
+  assert.deepEqual(one.map((g) => g.split), ['dev']);
+  assert.doesNotMatch(scorecardWith({ ...run, bySplit: one }).md, /Recall by split/);
 });

@@ -153,6 +153,29 @@ export function summarizeMeasurement(provenance, independent, independentRun = n
  * Only the localized definition is a claim. A language below the declared minimum is `insufficient_population` and shows counts, never a rate;
  * a language in the manifest that was not scored at all is listed as unmeasured. Pure.
  */
+/**
+ * Localized recall of one run counted per split (development, validation), or null when the run does not say which split each entry is in.
+ * Engine changes are designed by studying development entries, so the development figure describes code the engine was fitted to and the
+ * validation figure is the closer estimate for code nobody studied. The split comes from the row itself (`split`) or from the map the
+ * scorecard builder attaches (`run.splitAssignment`, read from the committed splits file). Every row must have a split, or nothing is shown. Pure.
+ */
+export function recallBySplit(run) {
+  const rows = run && Array.isArray(run.perEntry) ? run.perEntry : null;
+  if (!rows || !rows.length) return null;
+  const of = run.splitAssignment || {};
+  const groups = new Map();
+  for (const r of rows) {
+    const split = r.split || of[r.id];
+    if (typeof split !== 'string' || !split) return null;
+    const g = groups.get(split) || { split, entries: 0, detected: 0 };
+    g.entries += 1; g.detected += r.tpLocal ? 1 : 0;
+    groups.set(split, g);
+  }
+  const order = ['dev', 'validation', 'sealed'];
+  return [...groups.values()].sort((x, y) => (order.indexOf(x.split) + 9) % 9 - (order.indexOf(y.split) + 9) % 9 || x.split.localeCompare(y.split))
+    .map((g) => ({ ...g, recall: g.detected / g.entries }));
+}
+
 export function summarizeIndependentRun(run, provenance) {
   if (!run || !run.scoring) return null;
   const loc = run.scoring.definitions.localized;
@@ -173,6 +196,7 @@ export function summarizeIndependentRun(run, provenance) {
     denominators: { inScope: d.inScope, scored: d.scored, unscored: d.unscored, unscoredByClass: d.unscoredByClass, unaccounted: d.unaccounted, reconciles: d.reconciles },
     headline: run.headline ? { quotable: run.headline.quotable === true, reason: run.headline.reason || null, precision: run.headline.precision ? rate(run.headline.precision) : null, recall: run.headline.recall ? rate(run.headline.recall) : null, f1: run.headline.f1 ?? null, f1Interval: run.headline.f1Interval || null } : null,
     byLanguage, unmeasuredLanguages,
+    bySplit: Array.isArray(run.bySplit) ? run.bySplit : recallBySplit(run),
     minEntriesForRate: run.scoring.minEntriesForRate,
     fixedVersionPressure: run.scoring.fixedVersionPressure || null,
   };
@@ -844,6 +868,11 @@ export function renderScorecardMarkdown(m) {
       L.push(`**Headline (localized):** precision ${pc(run.headline.precision)}, recall ${pc(run.headline.recall)}, F1 ${run.headline.f1 === null ? 'n/a' : run.headline.f1.toFixed(3)}${run.headline.f1Interval && run.headline.f1Interval.status === 'measured' ? ` (95% interval ${iv(run.headline.f1Interval)}, resampling whole repositories)` : ' (interval unmeasured)'}.`);
     } else {
       L.push(`**No headline figure:** ${run.headline && run.headline.reason ? run.headline.reason : 'the run is not quotable'}.`);
+    }
+    if (run.bySplit && run.bySplit.length > 1) {
+      const name = (x) => (x === 'dev' ? 'development' : x);
+      L.push('');
+      L.push(`**Recall by split (localized):** ${run.bySplit.map((g) => `${name(g.split)} ${g.detected}/${g.entries} (${(g.recall * 100).toFixed(1)}%)`).join('; ')}. Engine changes are designed by studying development entries, so the development figure describes code the engine was fitted to. The validation figure, on entries nobody has read, is the closer estimate for unseen code, and the headline above mixes the two.`);
     }
     L.push('');
     L.push(`| Language | Scored | Recall | Precision | Recall 95% interval | Status |`);

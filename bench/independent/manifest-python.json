@@ -1,0 +1,1021 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Supplementary python advisory set: separate from the main population and its splits",
+  "ecosystem": "pip",
+  "advisoriesRead": 89,
+  "leftOut": {
+    "not exactly one fix commit": 23,
+    "fix modified no implementation file": 5,
+    "primary file is another language": 1
+  },
+  "entries": [
+    {
+      "id": "GHSA-22wc-j8c9-7gxg",
+      "cve": "CVE-2026-144395",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: ReadWriteLock can overwrite victim-owned files through a directory swap",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "d7324f591a2532e28427dae342d73680cc4cf6e7",
+      "parentCommit": "54fe35c3b1f2e783ee7c018ef0439404a31ed16b",
+      "files": [
+        "src/filelock/_identity.py",
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:30.118Z"
+    },
+    {
+      "id": "GHSA-24pw-rf5p-mgp7",
+      "cve": "CVE-2026-77318",
+      "cwe": "CWE-306",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Jupyter MCP Server: Unauthenticated management routes can hijack the Jupyter backend in standalone HTTP mode",
+      "repo": "datalayer/jupyter-mcp-server",
+      "fixCommit": "c2e98fca2df1bbd608451ec416aaa38a4d246fc5",
+      "parentCommit": "27b91e551d8bbca2da32c334f9f13267290ff815",
+      "files": [
+        "jupyter_mcp_server/CLI.py",
+        "jupyter_mcp_server/server.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:51.007Z"
+    },
+    {
+      "id": "GHSA-2hjf-7455-w946",
+      "cve": "CVE-2026-104199",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "aMQTT: Inefficient Regular Expression Complexity and Uncontrolled Resource Consumption and Improper Input Validation",
+      "repo": "Yakifo/amqtt",
+      "fixCommit": "e48a8a65027667f936d415db7f01d3ac350104e0",
+      "parentCommit": "2637127b41f633bc8885bc786f05e3d39b0308a4",
+      "files": [
+        "amqtt/broker.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:49.885Z"
+    },
+    {
+      "id": "GHSA-2mr3-rxrq-238c",
+      "cve": "CVE-2026-77315",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Flyto2 Core: http.paginate follows server-supplied next-page URLs (Link header / cursor) without SSRF revalidation",
+      "repo": "flytohub/flyto-core",
+      "fixCommit": "bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f",
+      "parentCommit": "ae2b38eb0df215fa9239662d4a696810c0027354",
+      "files": [
+        "src/cli/recipe.py",
+        "src/core/modules/atomic/browser/record.py",
+        "src/core/modules/atomic/data/csv_write.py",
+        "src/core/modules/atomic/data/json_to_csv.py",
+        "src/core/modules/atomic/file/copy.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:52.091Z"
+    },
+    {
+      "id": "GHSA-386w-3w6q-9c53",
+      "cve": "CVE-2026-144405",
+      "cwe": "CWE-667",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "FileLock on Unix lets two processes hold one lock after another user removes the lock file",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "571eb998ea65c1cdd54157c70e4c592e6ac3cd04",
+      "parentCommit": "08fedecb2c1d56ccae4558fee9b45a6b3c6cf429",
+      "files": [
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_strict.py",
+        "src/filelock/_unix.py",
+        "src/filelock/_util.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:31.203Z"
+    },
+    {
+      "id": "GHSA-3qgw-g8j9-rcg4",
+      "cve": "CVE-2026-140095",
+      "cwe": "CWE-1333",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "python-semver: Super-quadratic ReDoS in _LAST_NUMBER via attacker-controlled version strings",
+      "repo": "python-semver/python-semver",
+      "fixCommit": "fbf1e8f21c050256579de9199e53b6807e49014a",
+      "parentCommit": "a4b7d337b1eb699ad4bad532a4b3fc68f8ec2408",
+      "files": [
+        "src/semver/version.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:40.415Z"
+    },
+    {
+      "id": "GHSA-3r7g-mq96-7hhc",
+      "cve": "CVE-2026-134019",
+      "cwe": "CWE-502",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "PyTables: Remote code execution via auto-unpickled HDF5 attributes",
+      "repo": "PyTables/PyTables",
+      "fixCommit": "8ae7154191676c2ab12ba36450972d0be77efde3",
+      "parentCommit": "6508c4d51e63cbb3f7cec540bd83905a7450a9a0",
+      "files": [
+        "doc/scripts/pickletrouble.py",
+        "doc/scripts/tutorial1.py",
+        "examples/tutorial1-2.py",
+        "examples/vlarray2.py",
+        "tables/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:44.923Z"
+    },
+    {
+      "id": "GHSA-43hx-xm7w-3mhj",
+      "cve": "CVE-2026-77332",
+      "cwe": "CWE-116",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "memtomem-stm: Surfaced memory data can escape the Markdown compatibility boundary",
+      "repo": "memtomem/memtomem-stm",
+      "fixCommit": "3d50ba61cbfafba6db261e35c18eed0c3805b390",
+      "parentCommit": "d2f6d5c432d777c41e711bafc764cd66a81be3f5",
+      "files": [
+        "src/memtomem_stm/surfacing/formatter.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:48.830Z"
+    },
+    {
+      "id": "GHSA-53pm-wgxf-c6qf",
+      "cve": "CVE-2026-132276",
+      "cwe": "CWE-1333",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "wcmatch: Polynomial-time ReDoS when matching untrusted names against multi-star patterns (default flags)",
+      "repo": "facelessuser/wcmatch",
+      "fixCommit": "83491aadde57780330f993620083e979f645c80c",
+      "parentCommit": "4cee92d1bb88ca99ecff89aef4ce97fade5b0b21",
+      "files": [
+        "hatch_build.py",
+        "wcmatch/_wcparse.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:46.456Z"
+    },
+    {
+      "id": "GHSA-555j-qj3j-c8jv",
+      "cve": "CVE-2026-132275",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "svglib: Exponential resource consumption via nested <use> references in svg2rlg",
+      "repo": "deeplook/svglib",
+      "fixCommit": "7380d3c3836940fd75f8e203fff80077b7d5a425",
+      "parentCommit": "e4b7fd4240dfeef90772a7dd29643e3c980a1c8c",
+      "files": [
+        "src/svglib/svglib.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:47.507Z"
+    },
+    {
+      "id": "GHSA-57mc-wxv7-332q",
+      "cve": "CVE-2026-144339",
+      "cwe": "CWE-1322",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Read-handle oplock stalls unrelated async tasks on Windows",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "f6d1366d1c3b76f22109c772e3e2218b1815f769",
+      "parentCommit": "3b1f500149e7410dd4f1f88ca4a12215dedc2a89",
+      "files": [
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:35.621Z"
+    },
+    {
+      "id": "GHSA-5gvf-7wqf-r4cv",
+      "cve": "CVE-2026-141556",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "lxml_html_clean: Cleaner(safe_attrs_only=False) keeps javascript: in iframe srcdoc and SVG animation values",
+      "repo": "fedora-python/lxml_html_clean",
+      "fixCommit": "883db209e04222a1959f7773f5bde1da0224fbe1",
+      "parentCommit": "c83f0befb32505782858f56a17ac572fbf979f62",
+      "files": [
+        "lxml_html_clean/clean.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:37.724Z"
+    },
+    {
+      "id": "GHSA-5qxg-3g64-7g62",
+      "cve": "CVE-2026-144338",
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Shared-directory entries delay read-write locks beyond timeout",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "d7324f591a2532e28427dae342d73680cc4cf6e7",
+      "parentCommit": "54fe35c3b1f2e783ee7c018ef0439404a31ed16b",
+      "files": [
+        "src/filelock/_identity.py",
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:19.041Z"
+    },
+    {
+      "id": "GHSA-69rv-9gxw-r2jh",
+      "cve": "CVE-2026-144351",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftFileLock recovery can admit two holders through a foreign-owned record",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "dc52a59fe437d6470e24127759af30a0952bab6a",
+      "parentCommit": "13dae4c0aa28c09681864addc9e0cda322fa1e13",
+      "files": [
+        "src/filelock/_soft.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:22.372Z"
+    },
+    {
+      "id": "GHSA-6hxh-7x44-pwfg",
+      "cve": "CVE-2026-144389",
+      "cwe": "CWE-412",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Windows read-handle oplock holds stale soft-lock recovery past timeout",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "59d46b0c2c2b8f66bd7342c304e8bbea5250df09",
+      "parentCommit": "184931a64dd221e68f41586bcab91a2f9e59b419",
+      "files": [
+        "src/filelock/_util.py",
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:25.762Z"
+    },
+    {
+      "id": "GHSA-6pm8-6f34-9v3g",
+      "cve": "CVE-2026-77316",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Flyto2 Core: SSRF guard bypass via DNS rebinding (validate_url_ssrf resolves-then-connects without pinning)",
+      "repo": "flytohub/flyto-core",
+      "fixCommit": "bf748df864d348004cf45d830bc59f62c5c4a58a",
+      "parentCommit": "bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f",
+      "files": [
+        "src/core/modules/atomic/ai/vision_analyze.py",
+        "src/core/modules/atomic/communication/slack_send.py",
+        "src/core/modules/atomic/communication/webhook_trigger.py",
+        "src/core/modules/atomic/graphql/mutation.py",
+        "src/core/modules/atomic/graphql/query.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:51.526Z"
+    },
+    {
+      "id": "GHSA-6w8w-m5rc-xhvp",
+      "cve": "CVE-2026-144403",
+      "cwe": "CWE-283",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Mixed strict and soft locks can overlap after foreign sentinel removal",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "7daf40d54221471123a76a66714120facd26bcb1",
+      "parentCommit": "a8a2b5a9bbf43f8bd8014382a483acbfa804f8c3",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:28.944Z"
+    },
+    {
+      "id": "GHSA-72jh-722p-rqr3",
+      "cve": "CVE-2026-77331",
+      "cwe": "CWE-362",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "memtomem-stm: Concurrent LTM recovery can duplicate reconnects or reuse a cancelled transport session",
+      "repo": "memtomem/memtomem-stm",
+      "fixCommit": "761db1802df7ce4881ff4c3acee6d674925da498",
+      "parentCommit": "3d50ba61cbfafba6db261e35c18eed0c3805b390",
+      "files": [
+        "src/memtomem_stm/surfacing/mcp_client.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:47.997Z"
+    },
+    {
+      "id": "GHSA-859w-52fx-hcm6",
+      "cve": "CVE-2026-64855",
+      "cwe": "CWE-295",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "soapbar: verify_envelope_bsp accepts an unauthenticated embedded certificate (signature forgery / authentication bypass)",
+      "repo": "hitoshyamamoto/soapbar",
+      "fixCommit": "8daaf221c1a681e6656a580b01f89f155ad97200",
+      "parentCommit": "ede42c3aa7678e2c717a19ff1efa97d0736f53a1",
+      "files": [
+        "examples/04_ws_security_signing/sign_and_verify.py",
+        "src/soapbar/core/wssecurity.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:45.946Z"
+    },
+    {
+      "id": "GHSA-8f2v-28m2-26xx",
+      "cve": "CVE-2026-144388",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Temporary-directory exhaustion can expose files through strict lock publication",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "57a8d6498cfe807a6c53598e36ce29a790b8fc6b",
+      "parentCommit": "e7aefbdf242e61ece0eae229811b64c714554ad2",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:26.223Z"
+    },
+    {
+      "id": "GHSA-8gxc-gmm5-cjc4",
+      "cve": "CVE-2026-144383",
+      "cwe": "CWE-460",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Failed async release can unlock under a later holder",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "2e1e1f6dca24f18cde0e8badda5ccaa444f63809",
+      "parentCommit": "5aa061c429efcaec93df35f453a7e7c8299e0449",
+      "files": [
+        "src/filelock/_async.py",
+        "src/filelock/_async_read_write.py",
+        "src/filelock/_soft_rw/_async.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:27.841Z"
+    },
+    {
+      "id": "GHSA-96p7-33vc-xgf2",
+      "cve": "CVE-2026-142652",
+      "cwe": "CWE-89",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Agenta: SQL injection in tracing full-text content filter",
+      "repo": "Agenta-AI/agenta",
+      "fixCommit": "345d6d3e22bc0ece92ebefdf11d8e453c658e51c",
+      "parentCommit": "9924b1bede0495bed5bc41842a2d08c9d6e29642",
+      "files": [
+        "api/oss/src/dbs/postgres/tracing/utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:37.232Z"
+    },
+    {
+      "id": "GHSA-9x8x-crjq-g64h",
+      "cve": "CVE-2026-77359",
+      "cwe": "CWE-350",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Jupyter MCP Server: Browser DNS rebinding can hijack the Jupyter backend through management routes",
+      "repo": "datalayer/jupyter-mcp-server",
+      "fixCommit": "c2e98fca2df1bbd608451ec416aaa38a4d246fc5",
+      "parentCommit": "27b91e551d8bbca2da32c334f9f13267290ff815",
+      "files": [
+        "jupyter_mcp_server/CLI.py",
+        "jupyter_mcp_server/server.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:50.446Z"
+    },
+    {
+      "id": "GHSA-c57w-9q2x-54pc",
+      "cve": "CVE-2026-77284",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Morgan: Path traversal via attacker-controlled filenames and URLs from a package index",
+      "repo": "python-morgan/morgan",
+      "fixCommit": "d10c6a433df45d903f40069fe87dcadd9734f82e",
+      "parentCommit": "1346b38ad1317aa67851defb0af297de2eb8a90d",
+      "files": [
+        "morgan/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:16.661Z"
+    },
+    {
+      "id": "GHSA-c7vg-7rqj-fjhq",
+      "cve": "CVE-2026-144340",
+      "cwe": "CWE-410",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: Untrusted lock waits can stall release of private async locks",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "80485f8e43c13bc7f84bbdbd4b58d4b227ddb7de",
+      "parentCommit": "d7324f591a2532e28427dae342d73680cc4cf6e7",
+      "files": [
+        "src/filelock/_async.py",
+        "src/filelock/_async_read_write.py",
+        "src/filelock/_soft_rw/_async.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:35.089Z"
+    },
+    {
+      "id": "GHSA-cffv-grgg-g429",
+      "cve": "CVE-2026-14535",
+      "cwe": "CWE-1023",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Fickling MLAllowlist analysis can miss non-allowlisted imports",
+      "repo": "trailofbits/fickling",
+      "fixCommit": "41ce7cb01edd97072994039574a2301ebb3f463d",
+      "parentCommit": "91a40fc03544f6f92b789195078da97eb714aa41",
+      "files": [
+        "fickling/analysis.py",
+        "fickling/ml.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:39.922Z"
+    },
+    {
+      "id": "GHSA-cx2x-xp53-fq3w",
+      "cve": "CVE-2026-144335",
+      "cwe": "CWE-665",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: Failed async lock construction disables fork resets for other locks",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "c427c56c6df5f95f5cf0ff9c075f76a775df1a0d",
+      "parentCommit": "57a8d6498cfe807a6c53598e36ce29a790b8fc6b",
+      "files": [
+        "src/filelock/_async_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:33.866Z"
+    },
+    {
+      "id": "GHSA-f37p-fqrx-f498",
+      "cve": "CVE-2026-144392",
+      "cwe": "CWE-412",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Read-only oplock can hold strict lock acquisition past its timeout",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "5aa061c429efcaec93df35f453a7e7c8299e0449",
+      "parentCommit": "45ad9959a4ab8b78fc701db9b4947517f54fb232",
+      "files": [
+        "src/filelock/_strict.py",
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:26.788Z"
+    },
+    {
+      "id": "GHSA-f65c-c2qh-wf3m",
+      "cve": "CVE-2026-144333",
+      "cwe": "CWE-834",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Planted claims delay bounded StrictSoftFileLock acquires",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "158c903aa40ee3adcacd928cbb270223bd6bc8be",
+      "parentCommit": "03b89d1c8611134c4e7f77fec68f7d1f5304384b",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:34.397Z"
+    },
+    {
+      "id": "GHSA-f858-585q-v7xp",
+      "cve": null,
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "FlexViz: Cross-site scripting through a map style in a shared or imported dashboard spec",
+      "repo": "flex-analytics/flexviz",
+      "fixCommit": "7476be755794e30ab0b40bebf3c84d8c37ab835d",
+      "parentCommit": "771b7e6e3bff6ee72efb0120d97357bd64e5c515",
+      "files": [
+        "flexviz/adapters/plotly_adapter.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:41.019Z"
+    },
+    {
+      "id": "GHSA-f8rf-rcrx-h6r9",
+      "cve": "CVE-2026-137189",
+      "cwe": "CWE-346",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Jupyter MCP Server: Host-header spoof bypasses the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix",
+      "repo": "datalayer/jupyter-mcp-server",
+      "fixCommit": "5db55d551f929a19b2acb6248385fc87383b419b",
+      "parentCommit": "2b184b18209bf856e53fa681111853e6e076496c",
+      "files": [
+        "jupyter_mcp_server/server.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:45.429Z"
+    },
+    {
+      "id": "GHSA-fff3-xpx8-wvvv",
+      "cve": "CVE-2026-144394",
+      "cwe": "CWE-283",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftReadWriteLock admits overlapping writers after directory inode reuse",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "45ad9959a4ab8b78fc701db9b4947517f54fb232",
+      "parentCommit": "4c4010fc87a432a903c2ea8a2766d9b6f4a66000",
+      "files": [
+        "src/filelock/_soft_rw/_storage.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:29.448Z"
+    },
+    {
+      "id": "GHSA-fmp2-7mgr-gp5h",
+      "cve": "CVE-2026-144334",
+      "cwe": "CWE-427",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: Planted Windows path prevents private soft-lock recovery",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "4f7a3d72f74157a638fa0a79dac45865f0cb8358",
+      "parentCommit": "c427c56c6df5f95f5cf0ff9c075f76a775df1a0d",
+      "files": [
+        "src/filelock/_identity.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:19.595Z"
+    },
+    {
+      "id": "GHSA-fv38-chg5-6pg2",
+      "cve": "CVE-2026-141547",
+      "cwe": "CWE-15",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "PDM: A project pdm.toml can still set cache_dir, which brings back project-controlled plugin code at pdm startup",
+      "repo": "pdm-project/pdm",
+      "fixCommit": "8cfea30571b0694dacbc7c5e4459527f83a4c4cc",
+      "parentCommit": "c7e0cd571bfedc16bd80c7a116afe6569550da17",
+      "files": [
+        "src/pdm/project/config.py",
+        "src/pdm/project/core.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:32.756Z"
+    },
+    {
+      "id": "GHSA-gqj6-5294-r46r",
+      "cve": "CVE-2026-144381",
+      "cwe": "CWE-732",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Strict soft lock can chmod unrelated directory",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "f028e2bea5e8c45c47b30a9c33ec38b015d5da22",
+      "parentCommit": "d746e455b427ec3139ee36596cd226c0bf6d4484",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:20.739Z"
+    },
+    {
+      "id": "GHSA-grm3-hcqf-hm28",
+      "cve": "CVE-2026-115875",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "EverOS: Path traversal in the knowledge document upload via unvalidated filename",
+      "repo": "EverMind-AI/EverOS",
+      "fixCommit": "42629dfd4d06dc833cb662a6592aa4cb8e69828b",
+      "parentCommit": "6dcd3ebda24720e4459075603d9f2fa1ff6ef92f",
+      "files": [
+        "src/everos/component/embedding/factory.py",
+        "src/everos/component/embedding/openai_provider.py",
+        "src/everos/component/llm/client.py",
+        "src/everos/config/settings.py",
+        "src/everos/infra/persistence/sqlite/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:17.886Z"
+    },
+    {
+      "id": "GHSA-gvhc-qmqx-22pq",
+      "cve": "CVE-2026-144350",
+      "cwe": "CWE-345",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftFileLock recovery can admit two holders through a live break name",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "13dae4c0aa28c09681864addc9e0cda322fa1e13",
+      "parentCommit": "f000cc7dc095718273ae26c959072c0d9a50ff7d",
+      "files": [
+        "src/filelock/_soft.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:22.903Z"
+    },
+    {
+      "id": "GHSA-h4mc-mqxc-5vrm",
+      "cve": "CVE-2026-144384",
+      "cwe": "CWE-667",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Soft locks admit overlapping holders with a foreign procfs mount",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "245f523d3414792c5e6640f0483c2d8cff9704ed",
+      "parentCommit": "2e1e1f6dca24f18cde0e8badda5ccaa444f63809",
+      "files": [
+        "src/filelock/_identity.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:25.240Z"
+    },
+    {
+      "id": "GHSA-hh7f-fmp2-c679",
+      "cve": "CVE-2026-141557",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Potato: SSRF protection in /api/web_agent/proxy can be bypassed with a redirect or a backslash in the URL",
+      "repo": "davidjurgens/potato",
+      "fixCommit": "4e6f4d8c4a2160cdea6cafe0c0ec58badc4ce18d",
+      "parentCommit": "37b54a7640b2c6b3680c76f5a3bdeb758c35ff9d",
+      "files": [
+        "potato/server_utils/url_guard.py",
+        "potato/web_proxy.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:32.268Z"
+    },
+    {
+      "id": "GHSA-hjx8-83j4-9x3q",
+      "cve": "CVE-2026-144353",
+      "cwe": "CWE-73",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: ReadWriteLock can delete a private file from a leftover SQLite journal",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "4c4010fc87a432a903c2ea8a2766d9b6f4a66000",
+      "parentCommit": "dc52a59fe437d6470e24127759af30a0952bab6a",
+      "files": [
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:21.330Z"
+    },
+    {
+      "id": "GHSA-j77v-qg7h-37qr",
+      "cve": "CVE-2026-144387",
+      "cwe": "CWE-835",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftReadWriteLock timeout overrun on growing generation log",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "6f0f71da7a85346c59176371054cfc9718e492e8",
+      "parentCommit": "245f523d3414792c5e6640f0483c2d8cff9704ed",
+      "files": [
+        "src/filelock/_soft_rw/_async.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_sync.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:24.041Z"
+    },
+    {
+      "id": "GHSA-jcf5-mpj4-xfg8",
+      "cve": "CVE-2026-144349",
+      "cwe": "CWE-610",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: ReadWriteLock can remove unrelated empty directories",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "f000cc7dc095718273ae26c959072c0d9a50ff7d",
+      "parentCommit": "cf2171746e6c6afdfc73b6d8c7d87eaf40082107",
+      "files": [
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:36.169Z"
+    },
+    {
+      "id": "GHSA-jcqr-c9r9-vgjh",
+      "cve": "CVE-2026-144342",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Read-only local account can stall strict lock acquisition on Windows",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "856b39c59e8dd6c85ef381927b8a76d369c108e5",
+      "parentCommit": "158c903aa40ee3adcacd928cbb270223bd6bc8be",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:18.443Z"
+    },
+    {
+      "id": "GHSA-jrjx-9jjw-747m",
+      "cve": "CVE-2026-77309",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "AIT-GUI route chain allows unauthenticated Python execution in server process",
+      "repo": "NASA-AMMOS/AIT-GUI",
+      "fixCommit": "beb8fc0813eded89f985d3eb9a73535dd327726d",
+      "parentCommit": "fc58ddd2d603fc3258d7963115d8a16b104cebb3",
+      "files": [
+        "ait/gui/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:49.385Z"
+    },
+    {
+      "id": "GHSA-jw9g-h6rh-jp8v",
+      "cve": "CVE-2026-144393",
+      "cwe": "CWE-283",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftReadWriteLock admits overlapping writers through a moved writable tree",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "45ad9959a4ab8b78fc701db9b4947517f54fb232",
+      "parentCommit": "4c4010fc87a432a903c2ea8a2766d9b6f4a66000",
+      "files": [
+        "src/filelock/_soft_rw/_storage.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:28.366Z"
+    },
+    {
+      "id": "GHSA-m6fh-58r7-x697",
+      "cve": "CVE-2026-14534",
+      "cwe": "CWE-184",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Fickling safety checks can miss dangerous standard-library imports",
+      "repo": "trailofbits/fickling",
+      "fixCommit": "e8408615b63adf034f891f653692ab9b51f0f5af",
+      "parentCommit": "9461416831151b6c07150bd1ee68f873b89a005e",
+      "files": [
+        "fickling/fickle.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:38.857Z"
+    },
+    {
+      "id": "GHSA-m7hp-ffpv-6jhv",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "django-cms permission cache exposes other sites' page-tree metadata",
+      "repo": "django-cms/django-cms",
+      "fixCommit": "450c700e3beafbe00fec53654beb97c60babc0cc",
+      "parentCommit": "1a6c36794f182700b85cdceec12d5589d7369b4f",
+      "files": [
+        "cms/admin/pageadmin.py",
+        "cms/cache/permissions.py",
+        "cms/utils/page_permissions.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:16.108Z"
+    },
+    {
+      "id": "GHSA-p9g8-wvh4-2jmx",
+      "cve": "CVE-2026-74870",
+      "cwe": "CWE-532",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "openssl-encrypt HSM diagnostics and debug logging expose hardware-derived data",
+      "repo": "jahlives/openssl_encrypt",
+      "fixCommit": "d69ecf25b7e8c8c585f4ae9cc11405b1eefc740e",
+      "parentCommit": "27533ffcb2713d505e11bf29f35358395dc2416c",
+      "files": [
+        "openssl_encrypt/modules/asymmetric_core.py",
+        "openssl_encrypt/modules/crypt_cli.py",
+        "openssl_encrypt/plugins/hsm/fido2_pepper/__init__.py",
+        "openssl_encrypt/unittests/test_hsm_cli_no_pepper_leak.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:36.724Z"
+    },
+    {
+      "id": "GHSA-q5j8-xrw5-8mhf",
+      "cve": "CVE-2026-144391",
+      "cwe": "CWE-732",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Writable strict sentinel can admit a soft lock beside its holder",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "d746e455b427ec3139ee36596cd226c0bf6d4484",
+      "parentCommit": "59d46b0c2c2b8f66bd7342c304e8bbea5250df09",
+      "files": [
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:27.328Z"
+    },
+    {
+      "id": "GHSA-q87h-c5m7-659j",
+      "cve": "CVE-2026-132277",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Inscriptis: Quadratic memory growth from sibling <table> elements in get_text()",
+      "repo": "weblyzard/inscriptis",
+      "fixCommit": "dc122894cd671a0227f8fdad60464acddaf40fc8",
+      "parentCommit": "a863dd7bb26abd721d5d8c59871b782d700369c8",
+      "files": [
+        "src/inscriptis/model/tag/table_tag.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:46.982Z"
+    },
+    {
+      "id": "GHSA-qg3h-xpfc-449f",
+      "cve": "CVE-2026-144336",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Crafted lock database delays free ReadWriteLock acquisition",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "780b93afc5873c9c0ba979e2cec07761b596a554",
+      "parentCommit": "3d721a6f04d5c5b49dbf9eb459377275debf50b1",
+      "files": [
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:33.290Z"
+    },
+    {
+      "id": "GHSA-qhq2-c99f-cqjv",
+      "cve": "CVE-2026-144404",
+      "cwe": "CWE-755",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Read-only handles can strand strict lock claims on Windows",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "51978e4a4bf433ec6c2d21b1b95baf9547f43b91",
+      "parentCommit": "1a9befa4599c9ad4fece2c2032a9f73dbd86674b",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_strict.py",
+        "src/filelock/_windows.py",
+        "src/filelock/asyncio.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:30.666Z"
+    },
+    {
+      "id": "GHSA-v72p-9mx4-gh3c",
+      "cve": "CVE-2026-144352",
+      "cwe": "CWE-413",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: ReadWriteLock write holds overlap on read-only SQLite header",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "2fa1dd6bf4341a78a511374e710bb2967ea28092",
+      "parentCommit": "2ed77b40eda2bc7fbd0e14a5cad175295f4973b6",
+      "files": [
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:24.691Z"
+    },
+    {
+      "id": "GHSA-vfhw-gfwp-vxfj",
+      "cve": "CVE-2026-141555",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "lxml_html_clean: Cleaner(comments=False) keeps a comment that closes <noscript> in the browser, which allows XSS",
+      "repo": "fedora-python/lxml_html_clean",
+      "fixCommit": "c83f0befb32505782858f56a17ac572fbf979f62",
+      "parentCommit": "ac9bc3a375827021be82732e7067c928abeba14e",
+      "files": [
+        "lxml_html_clean/clean.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:38.276Z"
+    },
+    {
+      "id": "GHSA-vggp-mrgc-7g8j",
+      "cve": "CVE-2026-144385",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: ReadWriteLock write holds overlap after WAL header race",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "2ed77b40eda2bc7fbd0e14a5cad175295f4973b6",
+      "parentCommit": "6f0f71da7a85346c59176371054cfc9718e492e8",
+      "files": [
+        "src/filelock/_read_write.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:23.426Z"
+    },
+    {
+      "id": "GHSA-vwcw-r26r-22cc",
+      "cve": null,
+      "cwe": "CWE-269",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Delegated django CMS administrators can take over superuser accounts",
+      "repo": "django-cms/django-cms",
+      "fixCommit": "be0baa565572d82ca1290b22bb3ad5eb8129a347",
+      "parentCommit": "80be8078925f2ff61824b8dfc1622dc51c43f298",
+      "files": [
+        "cms/admin/useradmin.py",
+        "cms/utils/permissions.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:15.507Z"
+    },
+    {
+      "id": "GHSA-wfmg-598x-58c5",
+      "cve": "CVE-2026-141546",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "KiCad MCP Pro: Variant export tools write outside KICAD_MCP_WORKSPACE_ROOT via unvalidated variant and output_name arguments",
+      "repo": "oaslananka/kicad-mcp-pro",
+      "fixCommit": "1ddb8ce1d3a8a67d4670f947a582d07c9ba29130",
+      "parentCommit": "227cdb736d3c1272b61599379d4378bcfc0eea62",
+      "files": [
+        "src/kicad_mcp/tools/variants.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:39.347Z"
+    },
+    {
+      "id": "GHSA-x3f4-g3q6-f985",
+      "cve": "CVE-2026-144386",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftReadWriteLock heartbeat overwrites victim-owned files after inode reuse",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "184931a64dd221e68f41586bcab91a2f9e59b419",
+      "parentCommit": "fbd563787ce54b9a4094dd46af0a11ffc34bb53b",
+      "files": [
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:21.857Z"
+    },
+    {
+      "id": "GHSA-x88r-fhx7-52h6",
+      "cve": "CVE-2026-62970",
+      "cwe": "CWE-306",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Nextcloud MCP Server: Unauthenticated cross-user scope tampering & disclosure on the user-management API (`/users/{id}/scopes` & `/access`)",
+      "repo": "cbcoutinho/nextcloud-mcp-server",
+      "fixCommit": "9739058e94510433a587fdb9fa38aee2d5325e40",
+      "parentCommit": "25b898622b10f90eae65442194afa5135a0a0dc8",
+      "files": [
+        "nextcloud_mcp_server/api/access.py",
+        "nextcloud_mcp_server/api/passwords.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:17.243Z"
+    },
+    {
+      "id": "GHSA-x9cq-qqfm-8972",
+      "cve": "CVE-2026-144341",
+      "cwe": "CWE-834",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Readable database oplock delays async cancellation on Windows",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "2a7f045f0e000e9e554f07ab6aebd4c3adbbda22",
+      "parentCommit": "27084ed7eb3a99c20847e3c5f1c75d6726b514fd",
+      "files": [
+        "src/filelock/_read_write.py",
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-09T16:48:20.209Z"
+    }
+  ]
+}

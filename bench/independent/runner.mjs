@@ -438,7 +438,13 @@ export function rangesFromTrees(dir) {
 async function main() {
   // STATE_SEAM_COMPLETION_PRD M3 — see scanDir for the per-entry assertion.
   await disableStateWrites();
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+  // --manifest=<file name>: score a supplementary set that sits beside the main population (manifest-haskell.json, manifest-python.json).
+  // A name only, never a path, and it must be one of this directory's manifests. Such a run has no split assignment: its entries are
+  // in none of the population's splits, and its result is reported apart from the population's.
+  const manifestArg = (process.argv.find(a => a.startsWith('--manifest=')) || '').split('=')[1];
+  if (manifestArg && !/^manifest(?:-[a-z0-9]+)*\.json$/.test(manifestArg)) throw new Error(`--manifest takes the file name of a manifest in bench/independent, got ${manifestArg}`);
+  const supplementary = !!manifestArg && manifestArg !== 'manifest.json';
+  const manifest = JSON.parse(fs.readFileSync(manifestArg ? path.join(HERE, manifestArg) : MANIFEST, 'utf8'));
   // --selection=<file>: score only the ids a selection file names (a split or a stratified sample chosen by a driver that wrote it down).
   // The manifest the rest of this run sees IS the selection, so every denominator below is the selection's.
   const selectionArg = (process.argv.find(a => a.startsWith('--selection=')) || '').split('=')[1];
@@ -753,7 +759,7 @@ async function main() {
   };
   // Complete denominator accounting, three definitions kept apart, per language / CWE / split, with intervals and the
   // insufficient_population rule (scorer.mjs). `scoring.definitions.localized` is the only block that may be quoted.
-  const splits = loadSplits();
+  const splits = supplementary ? null : loadSplits();
   report.splits = splits ? { protocolHash: splits.protocolHash, counts: splits.counts } : null;
   report.scoring = scorePopulation({ rows: perEntry, unscored, manifestEntries: selected, splits, protocolHash: splits ? splits.protocolHash : undefined });
   report.headline = headline(report.scoring);

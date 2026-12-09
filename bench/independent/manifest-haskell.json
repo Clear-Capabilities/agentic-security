@@ -1,0 +1,183 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Haskell advisory set: counts only, separate from the main population and its splits",
+  "advisoriesRead": 45,
+  "leftOut": {
+    "no fix reference": 7,
+    "more than one fix reference": 12,
+    "fix reference is not a commit": 14,
+    "no weakness class": 2
+  },
+  "entries": [
+    {
+      "id": "HSEC-2023-0003",
+      "cve": "CVE-2013-1436",
+      "cwe": "CWE-94",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "code injection in *xmonad-contrib*",
+      "repo": "xmonad/xmonad-contrib",
+      "fixCommit": "d3b2a01e3d01ac628e7a3139dd55becbfa37cf51",
+      "parentCommit": "129e98773e658f3319b371b3e953d08cd6c47f55",
+      "files": [
+        "XMonad/Hooks/DynamicLog.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:36.735Z"
+    },
+    {
+      "id": "HSEC-2023-0005",
+      "cve": "CVE-2013-0243",
+      "cwe": "CWE-295",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "tls-extra: certificate validation does not check Basic Constraints",
+      "repo": "haskell-tls/hs-tls",
+      "fixCommit": "15885c0649ceabd2f4d2913df8ac6dc63d6b3b37",
+      "parentCommit": "0b51f14b808a9422c63dffddcde0b64cbc649f3a",
+      "files": [
+        "extra/Network/TLS/Extra/Certificate.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:37.387Z"
+    },
+    {
+      "id": "HSEC-2023-0006",
+      "cve": null,
+      "cwe": "CWE-295",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "x509-validation does not enforce pathLenConstraint",
+      "repo": "haskell-tls/hs-certificate",
+      "fixCommit": "06d15dbbc53739314760d8504ca764000770e46e",
+      "parentCommit": "13ffb8a9d09ce2379e0ef17c4748c72f389cfe48",
+      "files": [
+        "x509-validation/Data/X509/Validation.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:38.004Z"
+    },
+    {
+      "id": "HSEC-2023-0015",
+      "cve": null,
+      "cwe": "CWE-672",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "cabal-install uses expired key policies",
+      "repo": "haskell/cabal",
+      "fixCommit": "dcfdc9cffd74cade4e8cf3df37c5993413ffd30f",
+      "parentCommit": "47eb77ba3248083c0dd6c31cd4e15f4ea7bd749f",
+      "files": [
+        "cabal-install/src/Distribution/Client/CmdUpdate.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:38.598Z"
+    },
+    {
+      "id": "HSEC-2025-0004",
+      "cve": null,
+      "cwe": "CWE-23",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Broken Path Sanitization in spacecookie Library",
+      "repo": "sternenseemann/spacecookie",
+      "fixCommit": "2854a8a70833e7abdeeff3c02596a6f2a2f35c61",
+      "parentCommit": "962b3c12b6d5a07f44808d57a0734cba711d2e53",
+      "files": [
+        "src/Network/Gopher/Util.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:39.226Z"
+    },
+    {
+      "id": "HSEC-2025-0006",
+      "cve": null,
+      "cwe": "CWE-403",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Private key leak via inherited file descriptor",
+      "repo": "kazu-yamamoto/crypton-certificate",
+      "fixCommit": "e353d450c381c9d6b903c4257927e0c89c97acb1",
+      "parentCommit": "a1778999f2a8a086c1c97e4234df61e7fbf526d4",
+      "files": [
+        "x509-store/Data/X509/File.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:39.860Z"
+    },
+    {
+      "id": "HSEC-2026-0002",
+      "cve": "CVE-2026-40471",
+      "cwe": "CWE-352",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Hackage CSRF vulnerability",
+      "repo": "haskell/hackage-server",
+      "fixCommit": "2de3ae45082f8f3f29a41f6aff620d09d0e74058",
+      "parentCommit": "866279e7f8e633c2d63f957b51d7e6836b91aced",
+      "files": [
+        "src/Distribution/Server.hs",
+        "src/Distribution/Server/Features/Sitemap.hs",
+        "src/Distribution/Server/Framework/Auth.hs",
+        "src/Distribution/Server/Framework/Cron.hs",
+        "src/Distribution/Server/Pages/PackageFromTemplate.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:40.568Z"
+    },
+    {
+      "id": "HSEC-2026-0004",
+      "cve": "CVE-2026-40472",
+      "cwe": "CWE-84",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Hackage package metadata stored XSS vulnerability",
+      "repo": "haskell/hackage-server",
+      "fixCommit": "2de3ae45082f8f3f29a41f6aff620d09d0e74058",
+      "parentCommit": "866279e7f8e633c2d63f957b51d7e6836b91aced",
+      "files": [
+        "src/Distribution/Server.hs",
+        "src/Distribution/Server/Features/Sitemap.hs",
+        "src/Distribution/Server/Framework/Auth.hs",
+        "src/Distribution/Server/Framework/Cron.hs",
+        "src/Distribution/Server/Pages/PackageFromTemplate.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:41.159Z"
+    },
+    {
+      "id": "HSEC-2026-0014",
+      "cve": null,
+      "cwe": "CWE-22",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Arbitrary file write via path traversal in unpackToDir",
+      "repo": "vmchale/libarchive",
+      "fixCommit": "325a2296379905557de1fa21b28d86f34bab2441",
+      "parentCommit": "1f437f8f8fa1be72f5ca59a9b8ebb851a1e78bf9",
+      "files": [
+        "libarchive/src/Codec/Archive/Internal/Unpack.hs",
+        "libarchive/src/Codec/Archive/Internal/Unpack/Lazy.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:41.745Z"
+    },
+    {
+      "id": "HSEC-2026-0017",
+      "cve": null,
+      "cwe": "CWE-787",
+      "labelSource": "haskell-security-advisory-database",
+      "severity": null,
+      "summary": "Out-of-bounds writes in BMP RLE and TIFF strip decoding",
+      "repo": "haskell-github-trust/Juicy.Pixels",
+      "fixCommit": "9c9a3d75ed0a998b5bfd49534a364a9e52e74ba2",
+      "parentCommit": "38c93adf4e75fe7b8729658545b5d7c30f4ce2ef",
+      "files": [
+        "src/Codec/Picture/Bitmap.hs",
+        "src/Codec/Picture/Tiff.hs"
+      ],
+      "language": "haskell",
+      "minedAt": "2026-12-09T13:43:42.412Z"
+    }
+  ]
+}
