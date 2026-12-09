@@ -9,6 +9,28 @@
 > make the history less accurate, not more.
 
 
+## 0.228.9 - Typed Python route parameters and token options passed by name
+
+Two rules whose sampled reports on real projects were mostly wrong, each narrowed by a fact the code states.
+
+- **Python: a route parameter that cannot carry text is not request text.** The traced analysis already skipped a handler parameter annotated `int`, `UUID` and similar. It now also skips the pydantic UUID variants (`UUID1` to `UUID8`), `timedelta` and the remaining constrained and strict numeric types, and a parameter annotated with an enum class that the same file defines: the framework rejects any value outside the enum's own constants. An imported name is not known to be an enum and is still treated as request text, as is a class with any other base. The reports this removes were file responses whose path was built from a UUID and an enum member.
+- **Token expiry: options passed by name.** The rule read only the call's own argument text, so `jwt.sign(payload, key, signOptions)` was reported even when `signOptions` was declared two lines above with `expiresIn`. A named options object that the file declares with an expiry, or assigns one to (`options.expiresIn = ...`), is no longer reported. A parameter the caller supplies, a call result, a named object the file never gives an expiry and a call with no options are still reported.
+
+Tests in both directions: `test/framework-models-r5.test.js` (fails on the previous Python helper) and `test/jwt-exp-named-options.test.js`.
+
+### Measured
+
+- **Real-code development projects (16).** Default view: Python 101 to 98, TypeScript 167 to 165. The nine known real findings in those projects are all still reported.
+- **Independent population (283 advisories), re-run because the Python change alters which parameters count as request input.** Run `6858c5dcce72` is identical to the previous run entry by entry: 74 detected at the fix site, precision 74 of 79, recall 74 of 283, F1 0.409, 283 scored and none unscored.
+- The corpus, mutation, layer-recall, provenance, rule-evidence, self-scan and real-code precision gates pass with no baseline change, and the full suite passes (13,894 of 13,932, the rest skipped).
+- **Recall on advisories no round was tuned on is far lower than the headline.** The 283 are 225 development entries, which earlier rounds studied, and 58 validation entries, which nobody reads. By split the same run is 72 of 225 (32%) on development and 2 of 58 (3%) on validation. To check that from a second direction, 70 development-split advisories that had never been in the measured population were chosen by a fixed hash rule and scored with this engine: 4 of 70 (6%) detected at the fix site, 14 of 70 with the right weakness somewhere in the package, none unscored. Read the 26% headline as a figure on mostly studied entries; recall on unseen advisories is in the 3% to 6% range. This release changes no figure; the scorecard does not yet show the split beside the headline.
+
+### Limits
+
+- A token wrapper that forwards its caller's options is still reported: whether callers pass an expiry is not visible in the file.
+- An enum imported from another module does not count; the parameter stays request text.
+
+
 ## 0.228.8 - A deterministic fix that moves values out of SQL text into bound parameters
 
 A SQL-injection finding in JavaScript, TypeScript or Python can now get a proposed patch without a model. The fix was designed from the weakness (keep the statement text constant, pass the values beside it), not from particular benchmark rows: the previous fixer round built repairs from development rows and none carried to rows it had not seen.
