@@ -43,7 +43,7 @@
     "@babel/core": "^8.1.5",
     "@babel/preset-react": "^8.1.5",
     "@babel/preset-typescript": "^8.1.5",
-    "js-yaml": "^5.5.1",
+    "js-yaml": "^5.6.0",
     "safe-regex": "^2.1.1"
   },
   "optionalDependencies": {
@@ -295,6 +295,8 @@
     "bench:independent": "node ../bench/independent/runner.mjs",
     "bench:independent:fetch": "node ../bench/independent/fetch.mjs",
     "bench:independent:mine": "node ../bench/independent/mine.mjs",
+    "bench:independent:mine-haskell": "node ../bench/independent/mine-haskell.mjs",
+    "bench:independent:mine-supplement": "node ../bench/independent/mine-supplement.mjs",
     "bench:independent:materialise": "node ../bench/independent/materialise-cli.mjs",
     "bench:independent:why-missed": "node ../bench/independent/why-missed.mjs",
     "bench:independent:materialise-new": "node ../bench/independent/materialise-new.mjs",
