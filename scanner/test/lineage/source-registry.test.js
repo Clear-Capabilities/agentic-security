@@ -294,12 +294,13 @@ test('pinned coverage counts: re-measured after merging the Rust + Java SARD cat
   // capture (`py:django-url-capture`, path-param). Re-measured against the live catalog.
   // 900 -> 921 and 740 -> 761 modeled (0.220.0): the tRPC, Django view, GraphQL, gRPC, route-module and 15 h3 sources; the two Celery annotation
   // sources were added and removed within the round (the dispatch edge carries a task's arguments). Re-measured against the live catalog.
-  assert.equal(SOURCES.length, 921);
-  assert.equal(results.filter((r) => r.coverageStatus === 'modeled').length, 761);
+  // 921 -> 923 and 761 -> 763 modeled (0.228.11, round 23): the `forms` and `params` parts of a WSGI-style request object. Re-measured against the live catalog.
+  assert.equal(SOURCES.length, 923);
+  assert.equal(results.filter((r) => r.coverageStatus === 'modeled').length, 763);
   assert.equal(results.filter((r) => r.coverageStatus === 'partial').length, 42);
   assert.equal(results.filter((r) => r.coverageStatus === 'candidate').length, 118);
   assert.equal(results.filter((r) => r.coverageStatus === 'unsupported').length, 0);
-  assert.equal(761 + 42 + 118, SOURCES.length);
+  assert.equal(763 + 42 + 118, SOURCES.length);
 });
 
 // ───────────────────────────────────────────────────────────────────────────

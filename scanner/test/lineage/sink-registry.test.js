@@ -569,12 +569,14 @@ test('pinned sink coverage counts: re-measured after merging the Rust + Java SAR
   // 1158 -> 1160, 840 -> 842 modeled (0.220.0, Haskell round 12): hasql's Statement constructor and Session.sql (CWE-89). Re-measured against the live catalog.
   // 1160 -> 1158, 842 -> 840 modeled (0.220.0, the real-code sets): py-response-setitem and js-response-setheader removed (Django, werkzeug and
   // Node's ServerResponse reject CR/LF in header values).
-  assert.equal(SINKS.length, 1158);
-  assert.equal(results.filter((r) => r.coverageStatus === 'modeled').length, 840);
+  // 1158 -> 1188, 840 -> 870 modeled (0.228.11, round 23): reading, writing and deleting through a path object (CWE-22, the receiver is the
+  // path), the two-path Node file operations (copy, rename, move, link) and the fs-extra one-path writers. Re-measured against the live catalog.
+  assert.equal(SINKS.length, 1188);
+  assert.equal(results.filter((r) => r.coverageStatus === 'modeled').length, 870);
   assert.equal(results.filter((r) => r.coverageStatus === 'partial').length, 17);     // the 17 DOM/React/jQuery CWE-79 entries
   assert.equal(results.filter((r) => r.coverageStatus === 'candidate').length, 9);    // the 9 CWE-90 LDAP entries
   assert.equal(results.filter((r) => r.coverageStatus === 'unsupported').length, 292);
-  assert.equal(840 + 17 + 9 + 292, SINKS.length);
+  assert.equal(870 + 17 + 9 + 292, SINKS.length);
 });
 
 test('pinned privacy-catalog coverage counts: 16 modeled / 2 partial / 0 candidate / 0 unsupported', () => {
