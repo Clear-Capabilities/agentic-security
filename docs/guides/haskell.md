@@ -110,6 +110,25 @@ reported for a socket handle or for an uncalled entry point that slurps standard
 process's pipe. A partial function (`head`) on a parameter is reported for a framework handler or an uncalled function,
 not inside a helper the program itself calls.
 
+Two rules read the shape of one expression instead of a call (since round 24, `hs-dotdot-filter-split-path` and
+`hs-narrow-product-allocation`, both medium):
+
+- **A parent-directory check on `splitPath` pieces (CWE-22).** `splitPath` keeps the separator on every piece but the
+  last (`splitPath "a/../b"` is `["a/", "../", "b"]`), so a piece inside the path is never equal to `".."`. An equality
+  or membership test against `".."` on those pieces (`filter`, `any`, `all`, `elem`, `notElem`, `takeWhile`,
+  `dropWhile`, `map`, a list comprehension, in the same expression or the same top-level binding with its `where` and
+  `let` bindings) is reported. Nothing is reported when the split is `splitDirectories`, the comparison is
+  `equalFilePath`, the piece goes through `dropTrailingPathSeparator` first, or the code also tests `"../"`.
+- **An allocation sized by a product computed in a narrow type (CWE-190).** `fromIntegral (w * h)` multiplies in the
+  type of `w` and `h` and widens afterwards, so with `Int32`, `Word32` or a narrower type the product has already
+  wrapped. It is reported where the expression is the size handed to an allocator (a mutable vector's `new`,
+  `mallocBytes`, `mallocForeignPtrBytes`, `allocaBytes`, `newArray`, `newByteArray`, a vector or ByteString `replicate`,
+  ByteString `create` and `unsafeCreate`) and one factor's type is known in the module: a record field declared with the
+  type and bound by a pattern or read with its accessor, or a variable with a type signature. Widening each factor first
+  (`fromIntegral w * fromIntegral h`) is not reported; neither are `Int`, `Integer` or untyped factors, or a product that
+  is not an allocation size. A type that only inference would give (a value returned by a function in another module) is
+  not seen.
+
 ## Sources, sinks and sanitizers
 
 The taint engine follows a value from a source to a sink through your functions (including across modules and through

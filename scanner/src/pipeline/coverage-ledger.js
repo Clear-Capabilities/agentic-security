@@ -54,7 +54,7 @@ export const ANALYZER_NAMES = Object.freeze([
   'scanGoExtended', 'scanGoStructural', 'scanGraphQL', 'scanGraphQLModule', 'scanHostHeader',
   'scanIaC', 'scanInstallScripts', 'scanJNDI', 'scanJavaBenchExtras', 'scanJavaDeserialization',
   'scanJavaSAST', 'scanJavaStructural', 'scanJsFrameworkStructural', 'scanJulietShape',
-  'scanJwtExp', 'scanClientEnvExposure', 'scanFailOpenValidator', 'scanIncompleteTagStrip', 'scanK8sAdmission', 'scanKotlin', 'scanLDAPInjection', 'scanLanguageSecretConcat', 'scanLLM', 'scanLLMOwasp',
+  'scanJwtExp', 'scanClientEnvExposure', 'scanFailOpenValidator', 'scanIncompleteTagStrip', 'scanUnboundedRecursion', 'scanDeadStreamEvent', 'scanBlockListFamily', 'scanNulTruncation', 'scanMcpHttpExposure', 'scanShellOperatorDenylist', 'scanDjangoMarkSafeComposed', 'scanK8sAdmission', 'scanKotlin', 'scanLDAPInjection', 'scanLanguageSecretConcat', 'scanLLM', 'scanLLMOwasp',
   'scanLaravelHardening', 'scanLlmApp', 'scanLlmCost', 'scanLlmRedteam', 'scanLlmTradingAgent',
   'scanLogicVulns', 'scanMCP', 'scanMassAssignment', 'scanMiddlewareOrdering', 'scanMlSupplyChain',
   'scanMobile', 'scanMobileManifest', 'scanModelLoad', 'scanMutationXSS', 'scanNoSQLInjection',

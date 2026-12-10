@@ -1,0 +1,1029 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Supplementary typescript advisory set: separate from the main population and its splits",
+  "ecosystem": "npm",
+  "advisoriesRead": 243,
+  "leftOut": {
+    "not exactly one fix commit": 66,
+    "already in another manifest": 60,
+    "primary file is another language": 48,
+    "fix modified no implementation file": 9
+  },
+  "entries": [
+    {
+      "id": "GHSA-25mm-r35j-6hgm",
+      "cve": "CVE-2026-140252",
+      "cwe": "CWE-667",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:18.302Z"
+    },
+    {
+      "id": "GHSA-25qc-m4pw-2w8r",
+      "cve": "CVE-2026-122247",
+      "cwe": "CWE-284",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Budibase: Unauthenticated global-admin & database creation via tenant-confusion bypass of the one-time init guard (`POST /api/global/users/init`)",
+      "repo": "Budibase/budibase",
+      "fixCommit": "362a7fe9aea594531ece1cf15be76cc00bfb88b9",
+      "parentCommit": "ca86e0f35860eeac821dfe02720d46f9ab906bb0",
+      "files": [
+        "packages/worker/src/api/controllers/global/users.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:36.930Z"
+    },
+    {
+      "id": "GHSA-3g82-77xr-68x5",
+      "cve": "CVE-2026-63386",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "js-toml allows uncontrolled recursion in `load()` leading `RangeError` (stack exhaustion) on deeply nested input",
+      "repo": "sunnyadn/js-toml",
+      "fixCommit": "4e10acf1f99ff3cb443c58b8f0a57664e41e87c6",
+      "parentCommit": "fd899788d110d5cd79c86faf12d5ab39cff4f350",
+      "files": [
+        "src/index.ts",
+        "src/load/exception.ts",
+        "src/load/index.ts",
+        "src/load/interpreter.ts",
+        "src/load/load.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:39.312Z"
+    },
+    {
+      "id": "GHSA-3gg2-335m-rxc6",
+      "cve": "CVE-2026-126359",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Hono: `css` helper does not escape a closing tag split between the template and an interpolated value, allowing HTML injection",
+      "repo": "honojs/hono",
+      "fixCommit": "15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",
+      "parentCommit": "3cb29de8f110654c37aa9b4c7eccdeae5254f5f2",
+      "files": [
+        "src/helper/css/common.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:00.649Z"
+    },
+    {
+      "id": "GHSA-3v2p-hm54-8qcq",
+      "cve": "CVE-2026-128080",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "OpenTelemetry JavaScript: Insertion of Sensitive Information into Log File and Exposure of Sensitive Information to an Unauthorized Actor in @opentelemetry/inst",
+      "repo": "open-telemetry/opentelemetry-js",
+      "fixCommit": "e086dec7f9304107ef6d50b5877be88895c06aa7",
+      "parentCommit": "59dac70d00d46fa56b2b921cf721fd922730f23d",
+      "files": [
+        "experimental/packages/opentelemetry-instrumentation-http/src/http.ts",
+        "experimental/packages/opentelemetry-instrumentation-http/src/internal-types.ts",
+        "experimental/packages/opentelemetry-instrumentation-http/src/types.ts",
+        "experimental/packages/opentelemetry-instrumentation-http/src/utils.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:56.324Z"
+    },
+    {
+      "id": "GHSA-46wx-v44x-9hh2",
+      "cve": "CVE-2026-126355",
+      "cwe": "CWE-352",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Hono: `csrf()` does not check requests sent by hyperlink auditing (`text/ping`)",
+      "repo": "honojs/hono",
+      "fixCommit": "bf16471913b5199212dac33f5d170f94745dd26a",
+      "parentCommit": "d88fab372415277a9e540e895650943dd08eef4a",
+      "files": [
+        "src/middleware/csrf/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:58.386Z"
+    },
+    {
+      "id": "GHSA-4c2f-96cf-f5fc",
+      "cve": "CVE-2026-75522",
+      "cwe": "CWE-295",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "OpenID4VP: X.509 chain validation accepts a forged certificate that reuses a trusted anchor's Subject DN without verifying its signature",
+      "repo": "openeudi/openid4vp",
+      "fixCommit": "a3ffd435aadd61aff1f75ec4b2e1a0f44ffabf16",
+      "parentCommit": "095026ab8288e1355faded1b7be737667aa31d94",
+      "files": [
+        "src/trust/ChainBuilder.ts",
+        "src/trust/TrustEvaluator.ts",
+        "src/trust/x509-utils.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:45.552Z"
+    },
+    {
+      "id": "GHSA-4h7h-rv7c-7m2v",
+      "cve": "CVE-2026-126356",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Hono: `validator('form')` skips validation for `multipart/form-data` requests with extra parameters",
+      "repo": "honojs/hono",
+      "fixCommit": "d88fab372415277a9e540e895650943dd08eef4a",
+      "parentCommit": "34f90432a1794b28e52802670efcd01963f716d6",
+      "files": [
+        "src/validator/validator.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:58.900Z"
+    },
+    {
+      "id": "GHSA-4m76-xfj5-7975",
+      "cve": "CVE-2026-126357",
+      "cwe": "CWE-288",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Hono: `mount()` and `app.mount()` can forward a path that bypasses middleware scoped inside the mount prefix",
+      "repo": "honojs/hono",
+      "fixCommit": "34f90432a1794b28e52802670efcd01963f716d6",
+      "parentCommit": "8a103aa59bcfbffd5396b1548a0dff3688777c36",
+      "files": [
+        "src/hono-base.ts",
+        "src/middleware/mount/index.ts",
+        "src/utils/url.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:59.384Z"
+    },
+    {
+      "id": "GHSA-4p8p-pjpq-2w7h",
+      "cve": "CVE-2026-76892",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "tsParticles: Malformed JSON requests can terminate the @tsparticles/mcp-server HTTP process",
+      "repo": "tsparticles/tsparticles",
+      "fixCommit": "25fb70e7f527a91568adaef576570289083f243b",
+      "parentCommit": "97bae92be72deebcf47220862342ed79be2ed064",
+      "files": [
+        "integrations/mcp-server/src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:14.590Z"
+    },
+    {
+      "id": "GHSA-5pm8-86m8-9m6r",
+      "cve": "CVE-2026-126345",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "basic-ftp: Uncaught TypeError in MLSD directory-listing parser via __proto__ fact name causes DoS in Client.list()",
+      "repo": "patrickjuchli/basic-ftp",
+      "fixCommit": "a22664a45d889f7d281e5bdd212c68c0a58d0ae6",
+      "parentCommit": "c6d277c560eaefab377bc98393da9093faf94a8f",
+      "files": [
+        "src/parseListMLSD.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:05.176Z"
+    },
+    {
+      "id": "GHSA-5xhm-p3jx-2fmc",
+      "cve": "CVE-2026-137187",
+      "cwe": "CWE-862",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "@zereight/mcp-gitlab gitlab_api_request: Project allowlist is silently skipped for any GitLab API path that has no parseable project ID",
+      "repo": "zereight/gitlab-mcp",
+      "fixCommit": "9faa3beab973cae147d57f125b79e2b25d30520e",
+      "parentCommit": "d2fed8b9db8514388fea766632f4dd33b7f03d04",
+      "files": [
+        "scripts/generate-tool-docs.ts",
+        "tools/gitlab-api-request.ts",
+        "tools/tool-descriptions.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:29.305Z"
+    },
+    {
+      "id": "GHSA-6w3r-6hpr-hp6p",
+      "cve": "CVE-2026-63501",
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "ag-psd: Uncontrolled Memory Allocation in PSD Layer Decoding (totalMemoryLimit bypass)",
+      "repo": "Agamnentzar/ag-psd",
+      "fixCommit": "57ea7d865238b6b7c8a2e976bcf2a77e03116e2f",
+      "parentCommit": "e64f0c96a5b8f9ea7c79599d08bbcfc57345b781",
+      "files": [
+        "src/psdReader.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:15.159Z"
+    },
+    {
+      "id": "GHSA-7589-6fvf-x4pw",
+      "cve": "CVE-2026-121707",
+      "cwe": "CWE-1333",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Effect: ReDoS in Schema.TemplateLiteral compiled regex",
+      "repo": "Effect-TS/effect",
+      "fixCommit": "3cc3c6e1a64cbdc360e9d28e44f3ec3ce0ece6e3",
+      "parentCommit": "ff54da3cb7272f3224f28308021e9e125df0b7ec",
+      "files": [
+        "packages/effect/src/ParseResult.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:43.841Z"
+    },
+    {
+      "id": "GHSA-7h45-q5jx-7r87",
+      "cve": "CVE-2026-129239",
+      "cwe": "CWE-269",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Directus: Share update allows reassigning user_created and role",
+      "repo": "directus/directus",
+      "fixCommit": "5869c06f6997af0d2f13b39b3d19297dd2ed2f65",
+      "parentCommit": "2d9902964aacee0c7b352bf7104c3dca686c4d98",
+      "files": [
+        "api/src/services/shares.ts",
+        "packages/system-data/src/app-access-permissions/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:49.899Z"
+    },
+    {
+      "id": "GHSA-7jvc-9xq8-frff",
+      "cve": "CVE-2026-71425",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Outstatic: Authenticated GitHub REST proxy can send OAuth token to non-GitHub origins",
+      "repo": "avitorio/outstatic",
+      "fixCommit": "03b9147a04336986174ef0be1c300b3abbbec3e1",
+      "parentCommit": "65df36bc0464784d45f776d1de6b9fc9d9d9c15d",
+      "files": [
+        "packages/outstatic/src/utils/constants.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:47.305Z"
+    },
+    {
+      "id": "GHSA-7m8x-x364-m26j",
+      "cve": null,
+      "cwe": "CWE-306",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Signal K Server: Buffered logs exposed to unauthenticated WebSocket clients",
+      "repo": "SignalK/signalk-server",
+      "fixCommit": "1bee85114a4cb7403aba71632d9902792d6b4f0c",
+      "parentCommit": "925a73a6198c93cec3d54069542ba5224102b9b1",
+      "files": [
+        "src/interfaces/ws.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:06.211Z"
+    },
+    {
+      "id": "GHSA-833v-v58w-294h",
+      "cve": "CVE-2026-76807",
+      "cwe": "CWE-346",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Todoist MCP Server: Browser DNS rebinding lets websites write and delete Todoist data through local MCP server",
+      "repo": "todoist/todoist-mcp",
+      "fixCommit": "245bf29cf5dbd8272e2aa896ad38557f91f8a16a",
+      "parentCommit": "13757657a91e7f3e9ae8a2cb5428c77b6b1c04e2",
+      "files": [
+        "src/main-http.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:44.919Z"
+    },
+    {
+      "id": "GHSA-96x6-fvhx-49hg",
+      "cve": "CVE-2026-128075",
+      "cwe": "CWE-209",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Nuxt exposes the message and data of unhandled errors thrown during server rendering",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "8c56b71e4d0377c5c047799078db09c6b3d4fde5",
+      "parentCommit": "97424dd21c59b60cc7ece28576e15069ca0fdbc4",
+      "files": [
+        "packages/nuxt/src/app/composables/error.ts",
+        "packages/nuxt/src/app/entry.ts",
+        "packages/nuxt/src/app/error.ts",
+        "packages/nuxt/src/components/runtime/server-component.ts",
+        "packages/nuxt/src/pages/runtime/plugins/router.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:51.937Z"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "cve": "CVE-2026-140006",
+      "cwe": "CWE-116",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "repo": "isaacs/minimatch",
+      "fixCommit": "784603e09641970d2ba2caf8c73a95d1015cc67d",
+      "parentCommit": "d70a7bbc73140bd771daf5c30869b28dbc48929c",
+      "files": [
+        "src/escape.ts",
+        "src/index.ts",
+        "src/unescape.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:23.798Z"
+    },
+    {
+      "id": "GHSA-cf2h-pxjq-68xw",
+      "cve": "CVE-2026-140008",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "minimatch: Quadratic compile time for long wildcard patterns (regression in 11.0.0 `mergeRows`)",
+      "repo": "isaacs/minimatch",
+      "fixCommit": "8a26917fa43e2b865dd6017f7acf6ac2fd5190cd",
+      "parentCommit": "4362d0b3597a1778932a3531210b5120df3a5a36",
+      "files": [
+        "src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:24.745Z"
+    },
+    {
+      "id": "GHSA-f3x9-2chm-73c8",
+      "cve": "CVE-2026-128071",
+      "cwe": "CWE-436",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Nuxt: Incomplete fix for GHSA-6gq8-jgmh-3ffp: an encoded slash (`%2F`) in the request path bypasses route rules on catch-all page routes",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "084396b101e3b4d3545e86ff80dc313496bc87c0",
+      "parentCommit": "89d3306d1976dd52ac2e73078806a3e889cbb8bd",
+      "files": [
+        "packages/nitro-server/src/index.ts",
+        "packages/nitro-server/src/runtime/utils/route-rules.ts",
+        "packages/nuxt/src/core/templates.ts",
+        "packages/nuxt/src/core/utils/index.ts",
+        "packages/nuxt/src/core/utils/route-rules.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:53.125Z"
+    },
+    {
+      "id": "GHSA-f4j9-crrj-867q",
+      "cve": "CVE-2026-126362",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Astro: Reflected XSS via unescaped slot names in @astrojs/svelte",
+      "repo": "withastro/astro",
+      "fixCommit": "5e476365378e41aa2745d003b2383d02008d7b44",
+      "parentCommit": "290b196ddb48de11783ff128e2b7272c61490a20",
+      "files": [
+        "packages/integrations/svelte/src/client.svelte.ts",
+        "packages/integrations/svelte/src/server.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:04.104Z"
+    },
+    {
+      "id": "GHSA-gg5j-6742-v827",
+      "cve": "CVE-2026-128065",
+      "cwe": "CWE-863",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "@grpc/grpc-js: RBAC override configs in VirtualHost and Route resources are not applied",
+      "repo": "grpc/grpc-node",
+      "fixCommit": "b8f3ced4d4699338dd33dc0f7b1d68d689a31d0e",
+      "parentCommit": "c63ed15f0c5568fd689dd4ef8157ccae800cddc7",
+      "files": [
+        "packages/grpc-js-xds/src/http-filter/rbac-filter.ts",
+        "packages/grpc-js-xds/src/server.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:01.233Z"
+    },
+    {
+      "id": "GHSA-h7c4-q426-7jh9",
+      "cve": "CVE-2026-76893",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "tsParticles: A single anonymous MCP session can monopolize HTTP mode and deny new clients",
+      "repo": "tsparticles/tsparticles",
+      "fixCommit": "d3b5672bd61bb847abfa21193c34eabf7aba6896",
+      "parentCommit": "fa9070eb1f1e542fa2b89cf6295b7cd312d37e2f",
+      "files": [
+        "integrations/mcp-server/src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:14.000Z"
+    },
+    {
+      "id": "GHSA-h7mg-cq63-vhpq",
+      "cve": "CVE-2026-126358",
+      "cwe": "CWE-863",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Hono: RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator",
+      "repo": "honojs/hono",
+      "fixCommit": "8a103aa59bcfbffd5396b1548a0dff3688777c36",
+      "parentCommit": "15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",
+      "files": [
+        "src/router/reg-exp-router/node.ts",
+        "src/router/reg-exp-router/prepared-router.ts",
+        "src/router/reg-exp-router/router.ts",
+        "src/router/reg-exp-router/trie.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:00.073Z"
+    },
+    {
+      "id": "GHSA-hf59-9xwc-2g4p",
+      "cve": "CVE-2026-128076",
+      "cwe": "CWE-116",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Nuxt: Colliding island props can share one `/__nuxt_island` path (incomplete fix for CVE-2026-46342)",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "6f1b93c643355688bc9e2d7434723f7fd3f25092",
+      "parentCommit": "1e7dfa6a753fd4a22f8e100407e82f3042393c0f",
+      "files": [
+        "packages/nuxt/src/app/island-hash.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:51.422Z"
+    },
+    {
+      "id": "GHSA-hhp5-vh47-5858",
+      "cve": "CVE-2026-141416",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Bootstrap: Datepicker data API turns a sanitizer-preserved `data-bs-vcp-options` attribute into executable calendar HTML",
+      "repo": "twbs/bootstrap",
+      "fixCommit": "0710e4096c854c3be6a4a7a2bba404f93d449993",
+      "parentCommit": "cdfbb05c38d3624f9df2225255361672ab1a4bb8",
+      "files": [
+        "js/src/datepicker.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:17.213Z"
+    },
+    {
+      "id": "GHSA-hj9c-qx2w-g7mh",
+      "cve": "CVE-2026-107853",
+      "cwe": "CWE-252",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "tiny-secp256k1: Stale buffer after ignored wasm failure accepts invalid infinity tweak",
+      "repo": "bitcoinjs/tiny-secp256k1",
+      "fixCommit": "ba1af1fceea95967a172c6438ed9302730bb7c01",
+      "parentCommit": "573fbc12beb6dd6fdc539f5b3faf726f60efd6a5",
+      "files": [
+        "src_ts/index.ts",
+        "src_ts/validate_error.ts",
+        "src_ts/wasm_loader.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:41.827Z"
+    },
+    {
+      "id": "GHSA-hqmv-qgp3-jx75",
+      "cve": "CVE-2026-140007",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "minimatch: Global pattern cache retains large expansions, enabling memory exhaustion",
+      "repo": "isaacs/minimatch",
+      "fixCommit": "d70a7bbc73140bd771daf5c30869b28dbc48929c",
+      "parentCommit": "9880b42628158305340c2bbe2602261206027984",
+      "files": [
+        "src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:24.278Z"
+    },
+    {
+      "id": "GHSA-jmv2-qgxf-f995",
+      "cve": "CVE-2026-126363",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Astro: Reflected XSS via unescaped slot names in @astrojs/solid-js",
+      "repo": "withastro/astro",
+      "fixCommit": "290b196ddb48de11783ff128e2b7272c61490a20",
+      "parentCommit": "9c889945820781a336217aa84a507e320445aabd",
+      "files": [
+        "packages/integrations/solid/src/server.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:03.574Z"
+    },
+    {
+      "id": "GHSA-jq3q-62jc-fqq9",
+      "cve": "CVE-2026-68934",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "code-review-mcp-server: Command injection via unsanitized folderPath/baseBranch parameters",
+      "repo": "Orcus2021/code-review-mcp-server",
+      "fixCommit": "d11642322b607556affaaa3fd631d4f8942c05d8",
+      "parentCommit": "8141a8f11dbfc5e7bc5bebe7f8290c70c341ad81",
+      "files": [
+        "src/utils/formatComment.ts",
+        "src/utils/getGitHandler.ts",
+        "src/utils/githubProvider/cliProvider.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:50.371Z"
+    },
+    {
+      "id": "GHSA-jwgx-mp9m-jwcr",
+      "cve": "CVE-2026-58192",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "appium allows unauthenticated arbitrary file/directory deletion in @appium/storage-plugin",
+      "repo": "appium/appium",
+      "fixCommit": "5fee01752f2782e96fbe64fd13520b433d4a7535",
+      "parentCommit": "1445da48d8b619d5a7c8a996ae29a214d7d7716b",
+      "files": [
+        "packages/storage-plugin/lib/plugin.ts",
+        "packages/storage-plugin/lib/storage.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:39.804Z"
+    },
+    {
+      "id": "GHSA-mc8m-rr6c-r5qr",
+      "cve": "CVE-2026-93363",
+      "cwe": "CWE-862",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "@payloadcms/storage-vercel-blob has access control bypass of uploads in Vercel Storage adapter",
+      "repo": "payloadcms/payload",
+      "fixCommit": "47abe9bb5c444330dbfaa9a5bc2033337932270b",
+      "parentCommit": "c491d5fb4c1835e8e651836d82bfb962d8076b4c",
+      "files": [
+        "packages/payload/src/exports/internal.ts",
+        "packages/payload/src/uploads/endpoints/uploadInstructions.ts",
+        "packages/storage-r2/src/adapter.ts",
+        "packages/storage-r2/src/handleMultiPartUpload.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:17.249Z"
+    },
+    {
+      "id": "GHSA-mc8w-wjhw-45x5",
+      "cve": "CVE-2026-114516",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Etherpad: Pre-auth arbitrary file read",
+      "repo": "ether/etherpad",
+      "fixCommit": "9c8d16d50e2fdfd9693ab35c43280410cb4db2fc",
+      "parentCommit": "f8686dda1043b4003efe0d06afce2aea68d814aa",
+      "files": [
+        "src/node/utils/Minify.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:40.330Z"
+    },
+    {
+      "id": "GHSA-mf4q-589h-8gwx",
+      "cve": "CVE-2026-137184",
+      "cwe": "CWE-214",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "PowerShell MCP: WinRM credentials exposed in spawned PowerShell command line",
+      "repo": "IMRRD/powershell-mcp",
+      "fixCommit": "8ca5bb2d4cbd7acbb94da2a7a46cfb4078c938ff",
+      "parentCommit": "ea8528c7711633a2014d1bc9a3d0375299ab157a",
+      "files": [
+        "src/powershell.ts",
+        "src/winrm.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:32.737Z"
+    },
+    {
+      "id": "GHSA-mfr8-8qww-v76h",
+      "cve": "CVE-2026-119790",
+      "cwe": "CWE-362",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Next.js: Information disclosure across root params when a 'use cache' function is called through unstable_cache()",
+      "repo": "vercel/next.js",
+      "fixCommit": "d605874e5a4b8b6b7dca1b6e07bcabb44d0e2e5b",
+      "parentCommit": "80c96ede21798d4ad54da12fe50d5b00a09b06e3",
+      "files": [
+        "packages/next/src/server/use-cache/use-cache-wrapper.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:50.852Z"
+    },
+    {
+      "id": "GHSA-mh32-jxcr-mh9f",
+      "cve": "CVE-2026-126361",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Astro: XSS via attribute injection in dynamic tag names",
+      "repo": "withastro/astro",
+      "fixCommit": "e023abac912d7cb6af2b9fb5107ef5dabc667096",
+      "parentCommit": "e3bec3d2c770cb53771dad723db57a2ebf931b42",
+      "files": [
+        "packages/astro/src/runtime/server/jsx.ts",
+        "packages/astro/src/runtime/server/render/component.ts",
+        "packages/astro/src/runtime/server/render/streaming.ts",
+        "packages/astro/src/runtime/server/render/util.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:56.801Z"
+    },
+    {
+      "id": "GHSA-mjrq-cffv-q4qc",
+      "cve": "CVE-2026-128070",
+      "cwe": "CWE-552",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Nuxt dev server serves files from a parent directory with a stray lockfile or workspace file",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "89d3306d1976dd52ac2e73078806a3e889cbb8bd",
+      "parentCommit": "7528c3ce6d452a402c0e44e658c8edb2144d839b",
+      "files": [
+        "packages/schema/src/config/common.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:57.828Z"
+    },
+    {
+      "id": "GHSA-mx6p-3fg7-v6pj",
+      "cve": "CVE-2026-77283",
+      "cwe": "CWE-350",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "obsidian-sync-mcp: Missing Host/Origin validation lets a public website drive a victim's Obsidian vault via DNS rebinding (no-auth mode)",
+      "repo": "es617/obsidian-sync-mcp",
+      "fixCommit": "d4d2cbbb02ffadaecf1d6252902b8d08610c7018",
+      "parentCommit": "31fcf8143c8f2aeb9b2e38b39a18ae26b545b14e",
+      "files": [
+        "src/main.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:44.350Z"
+    },
+    {
+      "id": "GHSA-pj28-6c95-2682",
+      "cve": "CVE-2026-141468",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Bootstrap: The Toggler plugin turns sanitizer-approved `data-*` attributes into an executable inline event handler",
+      "repo": "twbs/bootstrap",
+      "fixCommit": "9598cdc049926a161de7401d4ac05e091e6ed80d",
+      "parentCommit": "0710e4096c854c3be6a4a7a2bba404f93d449993",
+      "files": [
+        "js/src/toggler.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:16.610Z"
+    },
+    {
+      "id": "GHSA-qfx6-q44v-9qqw",
+      "cve": "CVE-2026-62297",
+      "cwe": "CWE-789",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "ag-psd can exhaust memory when parsing crafted PSD dimensions",
+      "repo": "Agamnentzar/ag-psd",
+      "fixCommit": "2d7da68400990bae8ba248a065eb45021fa8000a",
+      "parentCommit": "340a8b65761a91f613413dbcb49868270bf9a2e9",
+      "files": [
+        "src/helpers.ts",
+        "src/index.ts",
+        "src/psd.ts",
+        "src/psdReader.ts",
+        "src/psdWriter.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:55.210Z"
+    },
+    {
+      "id": "GHSA-qv5m-9pm6-hqp3",
+      "cve": "CVE-2026-126343",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "@hono/node-server: Unhandled `ECONNRESET` on the socket during an asynchronous WebSocket upgrade crashes the process",
+      "repo": "honojs/node-server",
+      "fixCommit": "61cc0267e613e684401f17c27538ba3bf97339a4",
+      "parentCommit": "a152a45b4941f5100c43ca662e0d6db0e60d851e",
+      "files": [
+        "src/websocket.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:05.645Z"
+    },
+    {
+      "id": "GHSA-qxr8-q827-836c",
+      "cve": "CVE-2026-137196",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+      "repo": "isaacs/node-glob",
+      "fixCommit": "17cb20749bc65a64ec44d40de2736cc587564866",
+      "parentCommit": "7473a9c87e0176de81d8a4b05f8c040568452d63",
+      "files": [
+        "src/ignore.ts",
+        "src/walker.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:26.829Z"
+    },
+    {
+      "id": "GHSA-r2q3-7m4h-63qg",
+      "cve": "CVE-2026-122244",
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Budibase: Cross-privilege Stored XSS in the Budibase Builder via broken HTML-escaping in `jsonFormatter.format()` rendered through `{@html}` in the CSP-less Bui",
+      "repo": "Budibase/budibase",
+      "fixCommit": "5f37fb43728639c540cc7233283f1100e9315424",
+      "parentCommit": "1c7c0839020fa2dfca76634e995ec8f52d83778d",
+      "files": [
+        "packages/frontend-core/src/utils/jsonFormatter.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:37.546Z"
+    },
+    {
+      "id": "GHSA-r2qv-x3rg-p49m",
+      "cve": "CVE-2026-114497",
+      "cwe": "CWE-862",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "codebase-memory-mcp: UI process-kill route skipped the ownership check on Windows, allowing termination of arbitrary processes",
+      "repo": "DeusData/codebase-memory-mcp",
+      "fixCommit": "0baddf788737b1b0792f5af7ac63e05de87f382a",
+      "parentCommit": "d82637457778a5c387956c4e519738eeeee7964b",
+      "files": [
+        "graph-ui/vite.config.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:30.753Z"
+    },
+    {
+      "id": "GHSA-r32g-3hfv-h4jj",
+      "cve": "CVE-2026-137188",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "PinePaper MCP: Server-side request forgery in URL fetching",
+      "repo": "pinepaper/mcp-server",
+      "fixCommit": "162731d341ddb468f08c5f93e0ac65bb64ddd7bc",
+      "parentCommit": "7d5408c789d198eacc5594098e5d60b920b2fc67",
+      "files": [
+        "src/tools/handlers.ts",
+        "src/tools/handlers/brand-intake.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:28.651Z"
+    },
+    {
+      "id": "GHSA-r3h5-4585-7x3w",
+      "cve": "CVE-2026-126364",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Astro: Image endpoint in @astrojs/node can read files from a case-variant sibling of the output directory on case-sensitive filesystems",
+      "repo": "withastro/astro",
+      "fixCommit": "7da442bb286e0c29e1c9e1add6727b7cbf434f1a",
+      "parentCommit": "7a1255f1e6149f9542f083681cf1654414606e41",
+      "files": [
+        "packages/internal-helpers/src/path.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:57.351Z"
+    },
+    {
+      "id": "GHSA-r4jh-29pc-gfqr",
+      "cve": "CVE-2026-126346",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "basic-ftp: Uncaught exception crashes the Node.js process when a password (or resumed-download path) contains CR/LF",
+      "repo": "patrickjuchli/basic-ftp",
+      "fixCommit": "0495b906bdf891e68806721b07b333dba65ec88e",
+      "parentCommit": "4e0a098b516cd1872d0f2730acbb81fff5db27b6",
+      "files": [
+        "src/FtpContext.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:04.628Z"
+    },
+    {
+      "id": "GHSA-r99w-jh2x-3mg9",
+      "cve": "CVE-2026-128077",
+      "cwe": "CWE-436",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Nuxt: Incomplete fix for GHSA-9v7c-q64q-vv33: a leading `//` in the request path bypasses `server/middleware` path checks and server route rules on page routes",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "75c12c6fb4c22ec2cbde0051da24776d2dffa868",
+      "parentCommit": "6f1b93c643355688bc9e2d7434723f7fd3f25092",
+      "files": [
+        "packages/nitro-server/src/runtime/utils/event.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:55.831Z"
+    },
+    {
+      "id": "GHSA-r9jc-w898-3fv6",
+      "cve": "CVE-2026-128074",
+      "cwe": "CWE-1333",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Nuxt payload URL generation has quadratic cost for repeated slashes in the request path",
+      "repo": "nuxt/nuxt",
+      "fixCommit": "97424dd21c59b60cc7ece28576e15069ca0fdbc4",
+      "parentCommit": "8c11d965dad5bfc58d4c25e796915aec045acb78",
+      "files": [
+        "packages/nuxt/src/runtime/server/renderer/early-404.ts",
+        "packages/nuxt/src/runtime/server/renderer/url.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:52.603Z"
+    },
+    {
+      "id": "GHSA-rhh4-g77r-r9qj",
+      "cve": "CVE-2026-119349",
+      "cwe": "CWE-694",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Next.js: Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments",
+      "repo": "vercel/next.js",
+      "fixCommit": "6596840a0fa3c2633735b05e41ca3d9ab01ece41",
+      "parentCommit": "18eeffb5fabd91911852d44cf56948b3f2cbee04",
+      "files": [
+        "packages/next/src/server/use-cache/use-cache-wrapper.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:42.350Z"
+    },
+    {
+      "id": "GHSA-rvfr-cqwq-rc4j",
+      "cve": "CVE-2026-110789",
+      "cwe": "CWE-130",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "libp2p: ASN.1 DER decoder drives an unbounded synchronous loop on attacker-controlled length fields, stalling the Node event loop pre-auth",
+      "repo": "libp2p/js-libp2p",
+      "fixCommit": "ef6e1851cb00511a4793a5e68948e0cdad385332",
+      "parentCommit": "423335b45798368f33260c6bd4b4112408991023",
+      "files": [
+        "packages/crypto/src/keys/rsa/der.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:48.817Z"
+    },
+    {
+      "id": "GHSA-v775-f652-7rv6",
+      "cve": "CVE-2026-137200",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Socket.IO: Engine.IO DoS via unhandled upgrade error",
+      "repo": "socketio/socket.io",
+      "fixCommit": "f8e8746492f4118c7ef6a40e51f9c26fdc3ecc31",
+      "parentCommit": "f97d51a810d4f266122eb99bb6c083cd383638f0",
+      "files": [
+        "packages/engine.io/lib/server.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:26.381Z"
+    },
+    {
+      "id": "GHSA-vc7v-qv4w-wrv8",
+      "cve": "CVE-2026-119351",
+      "cwe": "CWE-362",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Next.js: Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata",
+      "repo": "vercel/next.js",
+      "fixCommit": "80c96ede21798d4ad54da12fe50d5b00a09b06e3",
+      "parentCommit": "b175f52b05a5f6c6c39ca72565ea178542be323b",
+      "files": [
+        "packages/next/src/server/app-render/work-unit-async-storage.external.ts",
+        "packages/next/src/server/use-cache/use-cache-wrapper.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:49.403Z"
+    },
+    {
+      "id": "GHSA-vg83-hcp4-5qcc",
+      "cve": "CVE-2026-75518",
+      "cwe": "CWE-266",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "DOMShell: domshell_eval classified as read-tier can execute side-effecting JavaScript without --allow-write",
+      "repo": "apireno/DOMShell",
+      "fixCommit": "03c1d7625e220297aff0dde37613d65cfe6f9a36",
+      "parentCommit": "2d63dab07c12aafb2d8790e07e859c0105279f40",
+      "files": [
+        "mcp-server/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:46.103Z"
+    },
+    {
+      "id": "GHSA-x2vm-cf3p-m2w8",
+      "cve": "CVE-2026-119793",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "libp2p: gossipsub creates a permanent topics-map entry per distinct subscription with no cap in the default config",
+      "repo": "libp2p/js-libp2p",
+      "fixCommit": "d5534174d8b7d23ac1bd45a7e738664fbfb0cf4c",
+      "parentCommit": "47cf9cdc15a465f84df11f4add0f15110d0c870a",
+      "files": [
+        "packages/gossipsub/src/constants.ts",
+        "packages/gossipsub/src/gossipsub.ts",
+        "packages/gossipsub/src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:48.356Z"
+    },
+    {
+      "id": "GHSA-xggf-m53x-jc3f",
+      "cve": "CVE-2026-95860",
+      "cwe": "CWE-285",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "node-opcua: Namespace-Level RBAC Fail-Open - Anonymous Write/Call Bypass via Unbound `DefaultRolePermissions",
+      "repo": "node-opcua/node-opcua",
+      "fixCommit": "0261e873900800983c622e01120f484dc6063698",
+      "parentCommit": "c2e0dfe852d0a75eb69494ce59df942dc82514d4",
+      "files": [
+        "packages/node-opcua-address-space/source/session_context.ts",
+        "packages/node-opcua-server/source/server_engine.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:13.406Z"
+    },
+    {
+      "id": "GHSA-xvcc-vqjv-phqh",
+      "cve": "CVE-2026-63496",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "augment-virShell allows Command Injection in `grep()` via Unsanitized `searchPattern`",
+      "repo": "electrovir/augment-vir",
+      "fixCommit": "9e1a3592903a56e500959be72276ede1708c3437",
+      "parentCommit": "c0a17704c98c56c381336a70f99d1c59c968e7d3",
+      "files": [
+        "packages/node/src/augments/fs/grep.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:32:47.888Z"
+    },
+    {
+      "id": "GHSA-xxrh-5hgg-gj4h",
+      "cve": "CVE-2026-102650",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Nuxt Content: Unauthenticated SQLite Function DoS via Content Query API",
+      "repo": "nuxt/content",
+      "fixCommit": "847d523a48e76d861175b325abf0de40dc5864ed",
+      "parentCommit": "d8fed0c3ddbcad5805772e1ef8da9fbe841e772e",
+      "files": [
+        "src/runtime/internal/security.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T12:33:12.917Z"
+    }
+  ]
+}

@@ -1,0 +1,1077 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Supplementary python advisory set: separate from the main population and its splits",
+  "ecosystem": "pip",
+  "advisoriesRead": 278,
+  "leftOut": {
+    "already in another manifest": 120,
+    "not exactly one fix commit": 87,
+    "fix modified no implementation file": 9,
+    "primary file is another language": 2
+  },
+  "entries": [
+    {
+      "id": "GHSA-26p8-2jq9-3vq9",
+      "cve": "CVE-2026-116692",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "MLflow vulnerable to remote code execution on unauthenticated servers via third-party scorer deserialization importing caller-placed artifact modules",
+      "repo": "mlflow/mlflow",
+      "fixCommit": "a732443e695c3c677680c54320efc394c81654ab",
+      "parentCommit": "395db9deef3d7487511eed8df85f77aedd799de1",
+      "files": [
+        "mlflow/genai/scorers/base.py",
+        "mlflow/genai/scorers/scorer_utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:06.158Z"
+    },
+    {
+      "id": "GHSA-2qm8-x737-gmw5",
+      "cve": "CVE-2026-119196",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pyasn1 has quadratic CPU consumption in constructed BIT STRING decoding",
+      "repo": "pyasn1/pyasn1",
+      "fixCommit": "73ba7b043cc7e92cb37f16f2c955bff93b0e6f6c",
+      "parentCommit": "ce3ec3390784780a530047e0e77be5ff457636a4",
+      "files": [
+        "pyasn1/codec/ber/decoder.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:41.117Z"
+    },
+    {
+      "id": "GHSA-3fx2-cqw9-xr3c",
+      "cve": "CVE-2026-118667",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "LangGraph: Unencoded identifiers in LangGraph SDK v3 streaming can redirect authenticated GET requests",
+      "repo": "langchain-ai/langgraph",
+      "fixCommit": "d89c7e100ec6fc1512544d23b0a7c5169699ef3e",
+      "parentCommit": "2d942085e214ef6b99b6f54ed4d544a7c7c5ac56",
+      "files": [
+        "libs/sdk-py/langgraph_sdk/_async/stream.py",
+        "libs/sdk-py/langgraph_sdk/_sync/stream.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:04.307Z"
+    },
+    {
+      "id": "GHSA-42gh-23hr-vphw",
+      "cve": "CVE-2026-119206",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible long runtimes when retrieving page labels",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "b891fef37000cd86baa6e9848a3387d080b3b03e",
+      "parentCommit": "2311602284028d47fa28dc66ef1392c8fc9efae2",
+      "files": [
+        "pypdf/_doc_common.py",
+        "pypdf/_page_labels.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:38.600Z"
+    },
+    {
+      "id": "GHSA-4vqv-7265-gm2w",
+      "cve": "CVE-2026-119207",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible large memory usage for exceptions in strict mode",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "64270258c0eced720f7960aecf8cef31afd39f8d",
+      "parentCommit": "4c3e39aa429266c69612c5f9c90e9949a4a7d9a9",
+      "files": [
+        ".github/scripts/check_gh_pages_updates.py",
+        ".github/scripts/check_urls.py",
+        "make_release.py",
+        "pypdf/_cmap.py",
+        "pypdf/_codecs/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:39.158Z"
+    },
+    {
+      "id": "GHSA-542m-9234-8gvf",
+      "cve": "CVE-2026-115911",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "vLLM: DoS via unbounded chat_template Jinja2 rendering exhausts the renderer thread pool",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "cff08b461e086523cee8bba5bd3c66d302625134",
+      "parentCommit": "fc2c801ad93bcd8d7cd863645ee3ac8533cc85be",
+      "files": [
+        "vllm/entrypoints/openai/responses/serving.py",
+        "vllm/envs.py",
+        "vllm/renderers/base.py",
+        "vllm/renderers/hf.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:54.711Z"
+    },
+    {
+      "id": "GHSA-5849-834g-hvw5",
+      "cve": "CVE-2026-119203",
+      "cwe": "CWE-835",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible infinite loop when hitting EOF in standard xref table during trailer search",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "06593f993789a4b573dd955730c1a7051128bb2a",
+      "parentCommit": "f176db1a1f7f9af3e472e69a843ef1175653b044",
+      "files": [
+        "pypdf/_reader.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:36.242Z"
+    },
+    {
+      "id": "GHSA-62m5-6wh8-28x7",
+      "cve": "CVE-2026-119208",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible long runtimes/large memory usage for encrypted PDF files",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "82b91951dc74496bb3efe6465434f041bb6a5e6b",
+      "parentCommit": "a93fe3a901fd00af38f0a105c3ba7175fa72dcb4",
+      "files": [
+        "pypdf/_doc_common.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:39.867Z"
+    },
+    {
+      "id": "GHSA-64vx-6h2c-rjh7",
+      "cve": "CVE-2026-61536",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Banks: Unsafe importlib.import_module of attacker-controlled Tool.import_path in CompletionExtension allows RCE",
+      "repo": "masci/banks",
+      "fixCommit": "e443f112b80a20ac24438afe4eb8f8a746a8396d",
+      "parentCommit": "3c9d09ddccf20dc020853c9a68306d373a31bbab",
+      "files": [
+        "src/banks/extensions/completion.py",
+        "src/banks/filters/tool.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:35.220Z"
+    },
+    {
+      "id": "GHSA-6627-m3xw-93mp",
+      "cve": "CVE-2026-112908",
+      "cwe": "CWE-732",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: StrictSoftFileLock creates its claim directories without the lock mode, so another local user with a write bit on them can end a live hold",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "parentCommit": "977d2c3990d2d7ccc53abefe6434fa403c35bc70",
+      "files": [
+        "src/filelock/_lease.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_soft_rw/_sync.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:57.284Z"
+    },
+    {
+      "id": "GHSA-6757-hggm-hp2w",
+      "cve": "CVE-2026-115912",
+      "cwe": "CWE-502",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "vLLM: Public multimodal SHM handle forgery reaches worker-side `pickle.loads()` with insecure serialization disabled",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "3d5625cc3c2474994107047d7a6ecb8e4008f9b0",
+      "parentCommit": "72e7874fa669617fd20c716e08cb486032f542c1",
+      "files": [
+        "vllm/distributed/device_communicators/shm_object_storage.py",
+        "vllm/entrypoints/scale_out/token_in_token_out/serving.py",
+        "vllm/multimodal/cache/base.py",
+        "vllm/multimodal/cache/shm.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:53.123Z"
+    },
+    {
+      "id": "GHSA-69hj-f68j-2879",
+      "cve": "CVE-2026-112909",
+      "cwe": "CWE-706",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: UnixFileLock truncates and chmods any regular file another user renames or hard-links onto the lock path",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "e1e825b1992f69fb6b346dc395d5ae4893536c0a",
+      "parentCommit": "5e3f2ec0c5fb17cb2635b60b2b68bc63ab81ca2d",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_descriptor.py",
+        "src/filelock/_read_write.py",
+        "src/filelock/_soft.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:01.140Z"
+    },
+    {
+      "id": "GHSA-6jp4-8v48-cc5v",
+      "cve": "CVE-2026-117601",
+      "cwe": "CWE-347",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Electrum: Malicious server can replace a just-broadcast tx and try to trick user into RBF-ing it",
+      "repo": "spesmilo/electrum",
+      "fixCommit": "90fe30822561e515a9d2d6e5a352cc07780999eb",
+      "parentCommit": "e8c79fa662123217ac5eba6fa7d62fa53f46b563",
+      "files": [
+        "electrum/address_synchronizer.py",
+        "electrum/plugins/watchtower/watchtower.py",
+        "electrum/synchronizer.py",
+        "electrum/util.py",
+        "electrum/wallet.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:47.369Z"
+    },
+    {
+      "id": "GHSA-6wcv-rj3c-mhv3",
+      "cve": "CVE-2026-123368",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: .env read through a symlink outside the project can expose the CI job's environment",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "c43204ad4dab11d54e20574a52bc4e5835246ca5",
+      "parentCommit": "162cf90f41b78d475751fca69bd5553e1511b4b9",
+      "files": [
+        "src/compose_lint/_env_file.py",
+        "src/compose_lint/_selection.py",
+        "src/compose_lint/_service_env.py",
+        "src/compose_lint/parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:27.939Z"
+    },
+    {
+      "id": "GHSA-7984-qgvg-3j9c",
+      "cve": "CVE-2026-118669",
+      "cwe": "CWE-863",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "OAuthLib: Token grants can use attacker-supplied client_id for authorization after authenticating a different client",
+      "repo": "oauthlib/oauthlib",
+      "fixCommit": "c951a1d09f99f14e3240973fa83c4f4287d4753d",
+      "parentCommit": "68b292affd4e45daeb5842c70e1092f025f234e1",
+      "files": [
+        "oauthlib/oauth2/rfc6749/grant_types/authorization_code.py",
+        "oauthlib/oauth2/rfc6749/grant_types/base.py",
+        "oauthlib/oauth2/rfc6749/grant_types/client_credentials.py",
+        "oauthlib/oauth2/rfc6749/grant_types/refresh_token.py",
+        "oauthlib/oauth2/rfc6749/grant_types/resource_owner_password_credentials.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:43.828Z"
+    },
+    {
+      "id": "GHSA-8397-8qf6-f2gm",
+      "cve": "CVE-2026-115913",
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "vLLM: Phi-4 multimodal audio encoder materializes and retains full attention matrices: a single max-length audio OOM-crashes the vLLM engine",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "3d52578e13454de0bb8352cac988347cdcc89928",
+      "parentCommit": "81c993658e0bbdbf9d30c92cfc52baa73853b242",
+      "files": [
+        "vllm/model_executor/models/phi4mm_audio.py",
+        "vllm/model_executor/models/phi4mm_utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:51.357Z"
+    },
+    {
+      "id": "GHSA-85gg-2gfq-q95m",
+      "cve": "CVE-2026-87008",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Code Graph RAG structural tools follow out-of-root symlinks",
+      "repo": "vitali87/code-graph-rag",
+      "fixCommit": "2648c95aa550ce2d9361a8e75ed669d5f4b451b8",
+      "parentCommit": "7c79f7e1042286aee61cb0514f38969c0a4af384",
+      "files": [
+        "codebase_rag/utils/path_utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:31.035Z"
+    },
+    {
+      "id": "GHSA-8m4g-j4wp-wgcg",
+      "cve": "CVE-2026-114616",
+      "cwe": "CWE-287",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Authlib accepts an empty HMAC key, allowing JWS/JWT signature forgery (HS256/HS384/HS512)",
+      "repo": "authlib/authlib",
+      "fixCommit": "4ff30db442c70e29486e1982cb0ad37c037f5f4b",
+      "parentCommit": "9a86ff3e54e3c87d419d425c105f03fd84f3fe39",
+      "files": [
+        "authlib/jose/rfc7518/oct_key.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:07.609Z"
+    },
+    {
+      "id": "GHSA-8mx5-7m5m-r77g",
+      "cve": "CVE-2026-112910",
+      "cwe": "CWE-732",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: WindowsFileLock ignores mode: a 0o600 lock file and the ReadWriteLock database inherit the directory ACL",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "e1e825b1992f69fb6b346dc395d5ae4893536c0a",
+      "parentCommit": "5e3f2ec0c5fb17cb2635b60b2b68bc63ab81ca2d",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_descriptor.py",
+        "src/filelock/_read_write.py",
+        "src/filelock/_soft.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:58.546Z"
+    },
+    {
+      "id": "GHSA-8prr-f582-jqq3",
+      "cve": "CVE-2026-115885",
+      "cwe": "CWE-532",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "LangGraph CLI prints the registry push token in `langgraph deploy --verbose` output",
+      "repo": "langchain-ai/langgraph",
+      "fixCommit": "1afaca35a0d4962fb0203a0e9133a07ffd6a553c",
+      "parentCommit": "49cce0ca852be4cfb567a1cbe0e511ff325a1682",
+      "files": [
+        "libs/cli/langgraph_cli/deploy.py",
+        "libs/cli/langgraph_cli/exec.py",
+        "libs/cli/langgraph_cli/host_backend.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:55.376Z"
+    },
+    {
+      "id": "GHSA-9c4x-gm8v-wgc4",
+      "cve": "CVE-2026-112911",
+      "cwe": "CWE-283",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: StrictSoftFileLock and SoftReadWriteLock adopt a protocol directory another user created first, losing mutual exclusion",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "parentCommit": "977d2c3990d2d7ccc53abefe6434fa403c35bc70",
+      "files": [
+        "src/filelock/_lease.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_soft_rw/_sync.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:57.958Z"
+    },
+    {
+      "id": "GHSA-9fpx-fr6j-2vh6",
+      "cve": "CVE-2026-33050",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "GeoNode has OS command injection via uploaded file layer name",
+      "repo": "GeoNode/geonode",
+      "fixCommit": "1408290c0bb54872924a9b334a516db9758a2180",
+      "parentCommit": "a595f66fd68b09dd138417d0d63db4c399b0508f",
+      "files": [
+        "geonode/upload/handlers/common/vector.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:34.712Z"
+    },
+    {
+      "id": "GHSA-9j6q-wvj5-jgjg",
+      "cve": "CVE-2026-112912",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: Symlink swap during SoftFileLock's writability check leaks whether a path exists and is writable by the lock taker",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "e1e825b1992f69fb6b346dc395d5ae4893536c0a",
+      "parentCommit": "5e3f2ec0c5fb17cb2635b60b2b68bc63ab81ca2d",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_descriptor.py",
+        "src/filelock/_read_write.py",
+        "src/filelock/_soft.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:00.520Z"
+    },
+    {
+      "id": "GHSA-9m75-vc3g-4x39",
+      "cve": "CVE-2026-119195",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pyasn1 has quadratic-time denial of service in constructed string and indefinite-length ANY decoding",
+      "repo": "pyasn1/pyasn1",
+      "fixCommit": "4ce00797c594b59c1fd6b86d9ebc3ba87b7ec9f9",
+      "parentCommit": "73ba7b043cc7e92cb37f16f2c955bff93b0e6f6c",
+      "files": [
+        "pyasn1/codec/ber/decoder.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:42.160Z"
+    },
+    {
+      "id": "GHSA-9pg5-8c7x-5hfx",
+      "cve": "CVE-2026-119284",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "joserfc: Compact JWS size guard allocates attacker-controlled segments before rejection",
+      "repo": "authlib/joserfc",
+      "fixCommit": "397e04f4bbce0b94d86e31c1c003f4640af8fb39",
+      "parentCommit": "8074dc72eb20f46e968235575db6228d5bbe3b33",
+      "files": [
+        "src/joserfc/_rfc7515/registry.py",
+        "src/joserfc/_rfc7516/compact.py",
+        "src/joserfc/_rfc7516/registry.py",
+        "src/joserfc/_rfc7797/compact.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:44.420Z"
+    },
+    {
+      "id": "GHSA-9vhv-g5hf-m7m7",
+      "cve": "CVE-2026-102610",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "fast-agent: `fast-agent serve` binds HTTP to 0.0.0.0 with no authentication by default; with --shell this is unauthenticated remote command execution",
+      "repo": "evalstate/fast-agent",
+      "fixCommit": "ba99f89c3ec7f1ef1c8b1ebce381c12b60dfea29",
+      "parentCommit": "b8d81d6ada74e56e64598c6d2912f1e8826c2e72",
+      "files": [
+        "src/fast_agent/__init__.py",
+        "src/fast_agent/acp/slash_commands.py",
+        "src/fast_agent/batch/structured.py",
+        "src/fast_agent/cli/commands/acp.py",
+        "src/fast_agent/cli/commands/batch.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:33.002Z"
+    },
+    {
+      "id": "GHSA-c73q-w75p-j82v",
+      "cve": "CVE-2026-116672",
+      "cwe": "CWE-639",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Authlib RFC 7592 examples omit registration-access-token client binding",
+      "repo": "authlib/authlib",
+      "fixCommit": "1bd2a313492ce0a4d0571c150730907aa3fc91ff",
+      "parentCommit": "311da11e41ae44fac570ac5224a45e0fec993939",
+      "files": [
+        "authlib/oauth2/rfc7592/endpoint.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:37.893Z"
+    },
+    {
+      "id": "GHSA-cggf-277g-3q54",
+      "cve": "CVE-2026-119204",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible large memory usage when parsing page tree",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "ea4ac663133f1b3de1d7a8f2e6fa239802fde79e",
+      "parentCommit": "06593f993789a4b573dd955730c1a7051128bb2a",
+      "files": [
+        "pypdf/_configuration.py",
+        "pypdf/_doc_common.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:36.810Z"
+    },
+    {
+      "id": "GHSA-cp25-j9x5-p5xm",
+      "cve": "CVE-2026-103022",
+      "cwe": "CWE-116",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Urwid: handle_short_request() crashes on non-ASCII POST body (UnicodeEncodeError DoS)",
+      "repo": "urwid/urwid",
+      "fixCommit": "b79d9a96843a6f5950bb2bfab5d059bdc61c538b",
+      "parentCommit": "567e3006d6c26ace8e7e73117645314be09dfc81",
+      "files": [
+        "urwid/display/web.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:32.122Z"
+    },
+    {
+      "id": "GHSA-cwqr-hh33-gh44",
+      "cve": "CVE-2026-112915",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock ReadWriteLock: a crafted lock database makes every acquire stall or hang regardless of timeout",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "5e3f2ec0c5fb17cb2635b60b2b68bc63ab81ca2d",
+      "parentCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_read_write.py",
+        "src/filelock/_windows.py",
+        "tasks/capabilities.py",
+        "tasks/coverage_pragmas.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:59.306Z"
+    },
+    {
+      "id": "GHSA-f5m9-jfrj-jjj7",
+      "cve": "CVE-2026-116694",
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "OpenTelemetry Python: Unbounded memory allocation in Jaeger baggage propagation",
+      "repo": "open-telemetry/opentelemetry-python",
+      "fixCommit": "65c4eeb87cd3815dc795d3b5485e9ea0d5affcc7",
+      "parentCommit": "79f8ed44ce1e444bcf9aafbef7141a2ba16e8432",
+      "files": [
+        "propagator/opentelemetry-propagator-jaeger/src/opentelemetry/propagators/jaeger/__init__.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:07.048Z"
+    },
+    {
+      "id": "GHSA-fj95-fr6c-h845",
+      "cve": "CVE-2026-112934",
+      "cwe": "CWE-62",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: SoftReadWriteLock holder refresh writes through a hard link and hangs on a named pipe that another local user renames over its record",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "parentCommit": "977d2c3990d2d7ccc53abefe6434fa403c35bc70",
+      "files": [
+        "src/filelock/_lease.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_soft_rw/_sync.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:03.062Z"
+    },
+    {
+      "id": "GHSA-fm9c-5rcf-2q5p",
+      "cve": "CVE-2026-119194",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pyasn1 has quadratic CPU use in schemaless BER/CER/DER container decoding",
+      "repo": "pyasn1/pyasn1",
+      "fixCommit": "a36e3a3d067148d26197a6b7221fd0e2cde9cc86",
+      "parentCommit": "4ce00797c594b59c1fd6b86d9ebc3ba87b7ec9f9",
+      "files": [
+        "pyasn1/codec/ber/decoder.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:42.663Z"
+    },
+    {
+      "id": "GHSA-fq56-3cx3-fjxp",
+      "cve": "CVE-2026-112935",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: SoftFileLock stale-lock break removes a live lock file on a reused inode number and admits two holders",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "740ff666b62a88496c8d7394e4e6230605e4d62b",
+      "parentCommit": "86c6d5fb9c23bbcc9f20ab7eda0d625305549b64",
+      "files": [
+        "src/filelock/_api.py",
+        "src/filelock/_lease.py",
+        "src/filelock/_marker.py",
+        "src/filelock/_soft.py",
+        "src/filelock/_unix.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:03.721Z"
+    },
+    {
+      "id": "GHSA-gcwf-c25f-p9rv",
+      "cve": "CVE-2026-77433",
+      "cwe": "CWE-601",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Kiwi TCMS account confirmation open redirect through protocol-relative URLs",
+      "repo": "kiwitcms/Kiwi",
+      "fixCommit": "65d8f7c2743d7f06a4fca77c060b9d561f02f948",
+      "parentCommit": "494385fc5c1c5e295fca4ae4515eeceff4122382",
+      "files": [
+        "tcms/kiwi_auth/views.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:28.785Z"
+    },
+    {
+      "id": "GHSA-gh9r-c94j-cmp5",
+      "cve": "CVE-2026-115878",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Stanza: RCE via pickle deserialization in the lemmatizer",
+      "repo": "stanfordnlp/stanza",
+      "fixCommit": "b21e1c9b47b4fccff21d3b0a6c0687a19410c2f0",
+      "parentCommit": "670dfb524f8516ea7ff3f6e6e530d8b6c27a9170",
+      "files": [
+        "setup.py",
+        "stanza/models/lemma/trainer.py",
+        "stanza/utils/lemma/convert_lemma_dict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:35.764Z"
+    },
+    {
+      "id": "GHSA-gj9m-f8ph-pmhr",
+      "cve": "CVE-2026-102895",
+      "cwe": "CWE-287",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "GPUStack: Authentication bypass via trusted loopback source (reverse-proxy TCP peer or X-GPUStack-Real-IP header) grants unauthenticated admin",
+      "repo": "gpustack/gpustack",
+      "fixCommit": "53f42a6a553542974396d16a4ff6b12bcbedb48d",
+      "parentCommit": "aff1b0d15153349d730ffab46969a26ee2317259",
+      "files": [
+        "gpustack/api/auth.py",
+        "gpustack/cmd/start.py",
+        "gpustack/config/config.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:31.566Z"
+    },
+    {
+      "id": "GHSA-gq5q-89c7-vhvx",
+      "cve": "CVE-2026-115914",
+      "cwe": "CWE-617",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "vLLM DeepSeek-OCR image processing vulnerable to denial of service",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "c15672cfb49152ebf65cfd188e71b84593ec5686",
+      "parentCommit": "58b3298457dde7b4554b3b4e20b238c0ac2c3a65",
+      "files": [
+        "vllm/model_executor/models/deepseek_ocr.py",
+        "vllm/model_executor/models/deepseek_ocr2.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:52.000Z"
+    },
+    {
+      "id": "GHSA-h2r5-x5m7-3935",
+      "cve": "CVE-2026-115910",
+      "cwe": "CWE-345",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Python Social Auth: OpenID Connect nonce is not bound to the browser session, so a stolen authorization code logs the attacker in as the victim",
+      "repo": "python-social-auth/social-core",
+      "fixCommit": "c2f2ae4663bef19ee8b07f2cf5a2344f9155d826",
+      "parentCommit": "93ca3b72e9e839c6f18f6a549ccf3ac43c8db405",
+      "files": [
+        "social_core/backends/open_id_connect.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:48.485Z"
+    },
+    {
+      "id": "GHSA-h3rc-j82p-2c3h",
+      "cve": "CVE-2026-115915",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "vLLM: Untrusted EPS inputs can trigger denial of service or Ghostscript RCE",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "710ac56e691d4713feca50a43e6c440f07d373fd",
+      "parentCommit": "edca360f13aeff2f5a76cc288c87d5af55d080b8",
+      "files": [
+        "vllm/multimodal/image.py",
+        "vllm/multimodal/media/image.py",
+        "vllm/transformers_utils/processors/kimi_k25_vision_fused.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:52.573Z"
+    },
+    {
+      "id": "GHSA-j7qq-vr8c-xvw3",
+      "cve": "CVE-2026-116691",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "MLflow CrewAI autologging records LLM provider API keys in logged trace spans",
+      "repo": "mlflow/mlflow",
+      "fixCommit": "20927930d27f0072fcfeb7f024f24ad8c5e77c47",
+      "parentCommit": "e3072980bfdc761ba9d6bf1f02ee0e92aa930e2b",
+      "files": [
+        "mlflow/crewai/autolog.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:05.625Z"
+    },
+    {
+      "id": "GHSA-j8f7-rjxc-mr56",
+      "cve": "CVE-2026-112936",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: ReadWriteLock follows a symlink at the lock path into SQLite",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "4d45e83caf7e31f9a12fb44526bdc07f70114f04",
+      "parentCommit": "9376e9b1429dc9bbd8eadb916d195ea549768cd3",
+      "files": [
+        "src/filelock/_read_write.py",
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:01.730Z"
+    },
+    {
+      "id": "GHSA-jpxq-7h8p-2q76",
+      "cve": "CVE-2026-119283",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "joserfc: Unbounded JWE General JSON `recipients` Array Leads to CPU Exhaustion (DoS) via Repeated RSA Private-Key Decryption",
+      "repo": "authlib/joserfc",
+      "fixCommit": "d6dc8df6c7609277e741069d3733e43996c1cd17",
+      "parentCommit": "26a10275e88276184f91ae2a6409647bfac7fea5",
+      "files": [
+        "src/joserfc/_rfc7516/json.py",
+        "src/joserfc/_rfc7516/message.py",
+        "src/joserfc/_rfc7516/registry.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:45.101Z"
+    },
+    {
+      "id": "GHSA-m462-7rxw-wvpg",
+      "cve": "CVE-2026-112938",
+      "cwe": "CWE-363",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: StrictSoftFileLock follows a symbolic link swapped in at <path>.filelock and creates claim files in a directory another local user chooses",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "parentCommit": "977d2c3990d2d7ccc53abefe6434fa403c35bc70",
+      "files": [
+        "src/filelock/_lease.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_soft_rw/_sync.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:02.429Z"
+    },
+    {
+      "id": "GHSA-m65p-9j7q-6w33",
+      "cve": "CVE-2026-116690",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "MLflow vulnerable to arbitrary file read on unauthenticated servers via prompt model version source",
+      "repo": "mlflow/mlflow",
+      "fixCommit": "81730a2ce4ebcd60d5d18f68c96f422ad7e30772",
+      "parentCommit": "7e90050109819dff7e0a0404cd12f3849c6fac10",
+      "files": [
+        "mlflow/prompt/constants.py",
+        "mlflow/server/handlers.py",
+        "mlflow/server/js/src/experiment-tracking/pages/prompts/api.ts",
+        "mlflow/store/model_registry/abstract_store.py",
+        "mlflow/tracking/client.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:32:04.904Z"
+    },
+    {
+      "id": "GHSA-mfr5-77xh-9j7h",
+      "cve": "CVE-2026-119205",
+      "cwe": "CWE-835",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible infinite loop when cloning dictionaries",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "f176db1a1f7f9af3e472e69a843ef1175653b044",
+      "parentCommit": "c7d391c2d70d76f899f12dd1b8b320d62773d5fc",
+      "files": [
+        "pypdf/generic/_data_structures.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:37.373Z"
+    },
+    {
+      "id": "GHSA-mm57-4v3p-rchx",
+      "cve": "CVE-2026-119197",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pyasn1 has quadratic-complexity denial of service in binary REAL decoding",
+      "repo": "pyasn1/pyasn1",
+      "fixCommit": "ce3ec3390784780a530047e0e77be5ff457636a4",
+      "parentCommit": "72e4803405816c371ed3b2cb4be181c47f038406",
+      "files": [
+        "pyasn1/codec/ber/decoder.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:41.652Z"
+    },
+    {
+      "id": "GHSA-mpqx-q82w-9x46",
+      "cve": "CVE-2026-119286",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "GraphQL-core has denial of service via memory leak in aborted validations",
+      "repo": "graphql-python/graphql-core",
+      "fixCommit": "3c319fd9f4b8f6c9db4189520561bf8dd0e70be9",
+      "parentCommit": "f0598fe71727066c35dd2b39fd98671155066e2a",
+      "files": [
+        "src/graphql/validation/validate.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:43.307Z"
+    },
+    {
+      "id": "GHSA-pcg2-g6cj-q92c",
+      "cve": "CVE-2026-116577",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Tornado: Quadratic CPU usage when parsing HTTP headers with line folding",
+      "repo": "tornadoweb/tornado",
+      "fixCommit": "1b7a1dc9f340f52de929852e8125aa12f25297c9",
+      "parentCommit": "80ec6222be073c7de359332c860371bbae6971dc",
+      "files": [
+        "tornado/httputil.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:46.742Z"
+    },
+    {
+      "id": "GHSA-pjh6-c8mg-3x7m",
+      "cve": "CVE-2026-116579",
+      "cwe": "CWE-409",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Autobahn Python: permessage-brotli inflates a whole frame before maxMessagePayloadSize is checked (incomplete fix of GHSA-hxp9-w8x3-p566)",
+      "repo": "crossbario/autobahn-python",
+      "fixCommit": "a41442bbee4f6126a8ce1bb892840124c24d16f1",
+      "parentCommit": "db22cead4e4d0cd855070fa02ba2e81276c968df",
+      "files": [
+        "src/autobahn/asyncio/websocket.py",
+        "src/autobahn/exception.py",
+        "src/autobahn/websocket/compress_base.py",
+        "src/autobahn/websocket/compress_brotli.py",
+        "src/autobahn/websocket/compress_bzip2.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:56.008Z"
+    },
+    {
+      "id": "GHSA-q97c-p368-75c4",
+      "cve": "CVE-2026-115916",
+      "cwe": "CWE-129",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "vLLM: Out-of-vocabulary prompt token id passes input validation and triggers a CUDA device-side assert (engine crash / DoS)",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "37cecc8141e2dcba9dd534897a164d4baaf27229",
+      "parentCommit": "b2d3a3b9ad7c58e96a825a33112c571610219460",
+      "files": [
+        "vllm/tokenizers/hf.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:53.663Z"
+    },
+    {
+      "id": "GHSA-r4j5-9xpp-3985",
+      "cve": "CVE-2026-115927",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Tornado: Event loop blocking and excess memory use from chunked bodies with many small chunks",
+      "repo": "tornadoweb/tornado",
+      "fixCommit": "ceab33581489751a66fba8566ad6d5960d4b01c8",
+      "parentCommit": "d283047127c72466f98dcb3714470f26fb99699f",
+      "files": [
+        "tornado/http1connection.py",
+        "tornado/httpserver.py",
+        "tornado/simple_httpclient.py",
+        "tornado/web.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:46.198Z"
+    },
+    {
+      "id": "GHSA-rfpc-qcw5-3pc4",
+      "cve": "CVE-2026-112939",
+      "cwe": "CWE-345",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "filelock: SoftFileLock removes a live holder's marker when another user forges the PID in a writable marker",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "eeceaa846cbe4df72718d94c8371ca1ab8f5b3cc",
+      "parentCommit": "860103ab430e263dedb098d1393e92de0c0bccfe",
+      "files": [
+        "src/filelock/_identity.py",
+        "src/filelock/_soft.py",
+        "src/filelock/_windows.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:59.932Z"
+    },
+    {
+      "id": "GHSA-vpp8-g58w-m8mp",
+      "cve": null,
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Twisted: Unauthenticated Remote Denial of Service in the Twisted HTTP/2 Server via Rapid Stream Reset",
+      "repo": "twisted/twisted",
+      "fixCommit": "498939422b69d5a75c4b8f81fa7926423dac534d",
+      "parentCommit": "e4bee3138a21057f3e46c657f463c4cd8ce674f6",
+      "files": [
+        "src/twisted/web/_http2.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:45.604Z"
+    },
+    {
+      "id": "GHSA-vvpg-rrww-wpmh",
+      "cve": "CVE-2026-115917",
+      "cwe": "CWE-942",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "vLLM: Permissive default CORS origins allow cross-origin requests to the vLLM HTTP server",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "fcae5c98870ff2c20659731dce7ba3a3ff0d48aa",
+      "parentCommit": "26a488ad93d12c658449a19dea2eb78f1be38f83",
+      "files": [
+        "vllm/entrypoints/launchers/cli_args.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:50.762Z"
+    },
+    {
+      "id": "GHSA-vvr2-h2jp-838m",
+      "cve": "CVE-2026-77604",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Code Graph RAG: MCP paginated read_file path traversal / arbitrary file read",
+      "repo": "vitali87/code-graph-rag",
+      "fixCommit": "6541e920a27961fa8f3ff49ef38c0e0bd09cd626",
+      "parentCommit": "daea785ded2d3924c8d88907dde9c32be0613c18",
+      "files": [
+        "codebase_rag/mcp/tools.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:33.666Z"
+    },
+    {
+      "id": "GHSA-w7qv-268h-9h3f",
+      "cve": "CVE-2026-63417",
+      "cwe": "CWE-532",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Logging Redactor: PII data in str/repr of non primitive objects was not being redacted",
+      "repo": "armurox/loggingredactor",
+      "fixCommit": "361a528e56437b9c269e69f3863de4b3e568391b",
+      "parentCommit": "75ae0a094bcbb7b1806cca7eba652c785c463fa9",
+      "files": [
+        "loggingredactor/redacting_filter.py",
+        "setup.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:34.178Z"
+    },
+    {
+      "id": "GHSA-wfhq-q4j2-c37m",
+      "cve": "CVE-2026-112941",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "filelock: SoftReadWriteLock follows a lock tree swapped in after its first acquire and writes lock records into directories of the user running the lock",
+      "repo": "tox-dev/filelock",
+      "fixCommit": "bfa066d65a1ba9106f86ee9d027f7588b9c77e03",
+      "parentCommit": "977d2c3990d2d7ccc53abefe6434fa403c35bc70",
+      "files": [
+        "src/filelock/_lease.py",
+        "src/filelock/_soft_rw/_protocol.py",
+        "src/filelock/_soft_rw/_storage.py",
+        "src/filelock/_soft_rw/_sync.py",
+        "src/filelock/_strict.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:56.624Z"
+    },
+    {
+      "id": "GHSA-x3rh-gjgm-fmqc",
+      "cve": "CVE-2026-119209",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "pypdf has possible large memory usage when parsing cross-reference streams",
+      "repo": "py-pdf/pypdf",
+      "fixCommit": "a93fe3a901fd00af38f0a105c3ba7175fa72dcb4",
+      "parentCommit": "64270258c0eced720f7960aecf8cef31afd39f8d",
+      "files": [
+        "pypdf/_reader.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:40.536Z"
+    },
+    {
+      "id": "GHSA-x567-49g5-p4cf",
+      "cve": "CVE-2026-115918",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "vLLM: Responses API bypasses trust_request_chat_template for chat_template_kwargs",
+      "repo": "vllm-project/vllm",
+      "fixCommit": "cff08b461e086523cee8bba5bd3c66d302625134",
+      "parentCommit": "fc2c801ad93bcd8d7cd863645ee3ac8533cc85be",
+      "files": [
+        "vllm/entrypoints/openai/responses/serving.py",
+        "vllm/envs.py",
+        "vllm/renderers/base.py",
+        "vllm/renderers/hf.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T12:31:54.178Z"
+    }
+  ]
+}

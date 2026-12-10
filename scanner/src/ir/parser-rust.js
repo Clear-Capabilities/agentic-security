@@ -475,7 +475,16 @@ function _lowerChain(chain) {
   return { kind: 'call', callee: segs.join('.'), args };
 }
 
+// The lowering descends once per nesting level of the expression text, and the text is whatever file is being scanned. A
+// depth limit turns pathological nesting into an unknown expression instead of an exhausted call stack.
+const MAX_EXPR_DEPTH = 200;
+let _exprDepth = 0;
 function _lowerExpr(text) {
+  if (_exprDepth >= MAX_EXPR_DEPTH) return U;
+  _exprDepth++;
+  try { return _lowerExprAt(text); } finally { _exprDepth--; }
+}
+function _lowerExprAt(text) {
   let s = String(text || '').trim();
   if (!s) return U;
   // fully parenthesized

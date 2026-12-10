@@ -3154,7 +3154,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(97730);
 /* harmony import */ var _posture_material_change_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(74629);
 /* harmony import */ var _fix_approver_registry_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(10437);
-/* harmony import */ var _posture_deterministic_fix_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(37548);
+/* harmony import */ var _posture_deterministic_fix_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(23139);
 /* harmony import */ var _posture_fix_plan_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(96768);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(71130);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(31174);
@@ -5623,7 +5623,7 @@ const _internals = { CACHE_DIR, CVE_RE, _stalenessTier };
 
 /***/ }),
 
-/***/ 37548:
+/***/ 23139:
 /***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
 
@@ -5843,6 +5843,125 @@ function planEncodeFix(finding, content) {
   return null;
 }
 
+;// CONCATENATED MODULE: ./src/posture/deterministic-fix-api.js
+// Deterministic repairs for runtime API misuses whose correct form is one edit on the reported line (the round-24 rules of
+// `sast/node-api-pitfalls.js` and `sast/shell-operator-denylist.js`). Each produces the form the detector that raised the finding
+// reads as fixed, changes only the reported operation, and refuses with the missing fact named when the line does not hold the shape.
+//
+//   nul-truncation-dotall     `/\0.*/` gains the `s` flag (JS/TS); `re.sub(r'\x00.*', '', s)` gains `flags=re.DOTALL` (Python).
+//   stream-close-event        a cleanup handler on 'finished'/'closed'/'ended' listens for 'close', which every stream emits once, on
+//                             success, error and abort alike.
+//   blocklist-check-family    `list.check(ip)` passes the family, when the file's import of the net module is one this can extend.
+//   shell-denylist-linebreak  a searched list of shell operators gains the line break and the carriage return. This narrows what the
+//                             filter accepts and nothing else; the finding's own advice (run an argument vector, no shell) is the
+//                             complete repair and is a person's change.
+
+const deterministic_fix_api_JS_EXT = /\.(?:[cm]?[jt]sx?)$/i;
+const deterministic_fix_api_PY_EXT = /\.py$/i;
+const deterministic_fix_api_OBLIGATIONS = ['rescan-original-absent', 'project-tests'];
+
+function deterministic_fix_api_withLine(content, line, text) {
+  const lines = content.split('\n');
+  lines[line - 1] = text;
+  return lines.join('\n');
+}
+const deterministic_fix_api_proposed = (ruleId, purpose, file, patched, line, extra = {}) => ({
+  disposition: 'proposed', ruleId, purpose, patch: { [file]: patched }, scope: { line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_api_OBLIGATIONS, ...extra,
+});
+const deterministic_fix_api_review = (ruleId, ...missingFacts) => ({ disposition: 'needs-review', ruleId, missingFacts });
+const deterministic_fix_api_notApplicable = (ruleId, reason) => ({ disposition: 'not-applicable', ruleId, reason });
+const idIs = (finding, prefix) => String(finding.id || '').startsWith(prefix + ':');
+
+function nulTruncation(finding, content) {
+  const rule = 'nul-truncation-dotall';
+  const text = content.split('\n')[finding.line - 1];
+  if (typeof text !== 'string') return deterministic_fix_api_notApplicable(rule, 'the reported line does not exist');
+  if (deterministic_fix_api_JS_EXT.test(finding.file)) {
+    const re = /(\.replace\(\s*\/(?:\\0|\\x00|\\u0000)\.\*\$?\/)([a-z]*)(\s*,\s*(['"`])\4\s*\))/g;
+    const hits = [...text.matchAll(re)].filter((m) => !m[2].includes('s'));
+    if (!hits.length) return deterministic_fix_api_notApplicable(rule, 'no NUL truncation without the dot-all flag on the reported line');
+    if (hits.length > 1) return deterministic_fix_api_review(rule, 'which of the truncations on the line the finding names');
+    const m = hits[0];
+    return deterministic_fix_api_proposed(rule, 'input-canonicalization', finding.file, deterministic_fix_api_withLine(content, finding.line, text.slice(0, m.index) + m[1] + m[2] + 's' + m[3] + text.slice(m.index + m[0].length)), finding.line);
+  }
+  if (deterministic_fix_api_PY_EXT.test(finding.file)) {
+    const m = /(\bre\.sub\(\s*[rb]{0,2}(['"])(?:\\0|\\x00|\\u0000|\\000)\.\*\$?\2\s*,\s*[rb]{0,2}(['"])\3\s*,\s*)/.exec(text);
+    if (!m) return deterministic_fix_api_notApplicable(rule, 'no NUL truncation on the reported line');
+    // The call must close on this line for the flag to be placed.
+    let depth = 1; let i = m.index + m[0].length;
+    for (; i < text.length && depth > 0; i++) { if (text[i] === '(') depth++; else if (text[i] === ')') depth--; }
+    if (depth !== 0) return deterministic_fix_api_review(rule, 'where the re.sub call ends (it continues on another line)');
+    const inner = text.slice(m.index + m[0].length, i - 1);
+    if (/\bflags\s*=|\bre\.(?:DOTALL|S)\b/.test(inner)) return deterministic_fix_api_notApplicable(rule, 'the call already passes flags');
+    let d = 0; let topComma = false;
+    for (const ch of inner) { if (ch === '(' || ch === '[' || ch === '{') d++; else if (ch === ')' || ch === ']' || ch === '}') d--; else if (ch === ',' && d === 0) topComma = true; }
+    if (topComma) return deterministic_fix_api_review(rule, 'whether the extra positional argument is a count or flags');
+    return deterministic_fix_api_proposed(rule, 'input-canonicalization', finding.file, deterministic_fix_api_withLine(content, finding.line, text.slice(0, i - 1) + ', flags=re.DOTALL' + text.slice(i - 1)), finding.line);
+  }
+  return deterministic_fix_api_notApplicable(rule, 'no transformation for this file type');
+}
+
+function deadStreamEvent(finding, content) {
+  const rule = 'stream-close-event';
+  if (!deterministic_fix_api_JS_EXT.test(finding.file)) return deterministic_fix_api_notApplicable(rule, 'no transformation for this file type');
+  const text = content.split('\n')[finding.line - 1];
+  if (typeof text !== 'string') return deterministic_fix_api_notApplicable(rule, 'the reported line does not exist');
+  const hits = [...text.matchAll(/(\.\s*(?:on|once|addListener)\(\s*)(['"])(finished|closed|ended)\2/g)];
+  if (!hits.length) return deterministic_fix_api_notApplicable(rule, 'no handler for a never-emitted stream event on the reported line');
+  if (hits.length > 1) return deterministic_fix_api_review(rule, 'which handler on the line the finding names');
+  const m = hits[0];
+  return deterministic_fix_api_proposed(rule, 'resource-release', finding.file, deterministic_fix_api_withLine(content, finding.line, text.slice(0, m.index) + m[1] + m[2] + 'close' + m[2] + text.slice(m.index + m[0].length)), finding.line);
+}
+
+function blockListFamily(finding, content) {
+  const rule = 'blocklist-check-family';
+  if (!deterministic_fix_api_JS_EXT.test(finding.file)) return deterministic_fix_api_notApplicable(rule, 'no transformation for this file type');
+  const text = content.split('\n')[finding.line - 1];
+  if (typeof text !== 'string') return deterministic_fix_api_notApplicable(rule, 'the reported line does not exist');
+  const hits = [...text.matchAll(/(\.\s*check\(\s*)([A-Za-z_$][\w$.]*)(\s*\))/g)];
+  if (!hits.length) return deterministic_fix_api_notApplicable(rule, 'no one-argument check call with a plain name on the reported line');
+  if (hits.length > 1) return deterministic_fix_api_review(rule, 'which check call on the line the finding names');
+  // How the file reaches the net module decides how isIP is spelled.
+  const named = /^([ \t]*import\s*\{)([^}]*)(\}\s*from\s*['"](?:node:)?net['"])/m.exec(content);
+  const namespace = /\bimport\s+(?:\*\s+as\s+)?([A-Za-z_$][\w$]*)\s+from\s*['"](?:node:)?net['"]|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*['"](?:node:)?net['"]\s*\)/.exec(content);
+  let isIp; let out = content;
+  if (named) {
+    isIp = 'isIP';
+    if (!/\bisIP\b/.test(named[2])) out = out.replace(named[0], `${named[1]}${named[2].replace(/\s*$/, '')}, isIP ${named[3]}`);
+  } else if (namespace) isIp = `${namespace[1] || namespace[2]}.isIP`;
+  else return deterministic_fix_api_review(rule, 'how this file imports the net module (isIP is needed to name the family)');
+  const m = hits[0];
+  const lineNow = out.split('\n').findIndex((l) => l === text) + 1;
+  if (lineNow < 1) return deterministic_fix_api_review(rule, 'the reported line after the import was extended');
+  const fixed = text.slice(0, m.index) + m[1] + m[2] + `, ${isIp}(${m[2]}) === 6 ? 'ipv6' : 'ipv4'` + m[3] + text.slice(m.index + m[0].length);
+  return deterministic_fix_api_proposed(rule, 'address-family', finding.file, deterministic_fix_api_withLine(out, lineNow, fixed), finding.line, { notes: ['IPv6 ranges still have to be added to the list with their family; this makes the check consult them.'] });
+}
+
+function shellDenylist(finding, content) {
+  const rule = 'shell-denylist-linebreak';
+  const text = content.split('\n')[finding.line - 1];
+  if (typeof text !== 'string') return deterministic_fix_api_notApplicable(rule, 'the reported line does not exist');
+  if (!deterministic_fix_api_JS_EXT.test(finding.file) && !deterministic_fix_api_PY_EXT.test(finding.file)) return deterministic_fix_api_notApplicable(rule, 'no transformation for this file type');
+  // The literal must open and close on the reported line.
+  const m = /(=\s*(?:frozenset|set|tuple|list|new\s+Set)?\(?\s*[([{])((?:\s*(['"])(?:\\.|(?!\3)[^\\\n])*\3\s*,?)+)(\s*[)\]}])/.exec(text);
+  if (!m) return deterministic_fix_api_review(rule, 'the whole list on the reported line (it spans several lines or holds something other than string literals)');
+  if (/\\n/.test(m[2])) return deterministic_fix_api_notApplicable(rule, 'the list already holds a line break');
+  const quote = m[3];
+  const body = m[2].replace(/\s*,?\s*$/, '');
+  const fixed = text.slice(0, m.index) + m[1] + body + `, ${quote}\\n${quote}, ${quote}\\r${quote}` + m[4] + text.slice(m.index + m[0].length);
+  return deterministic_fix_api_proposed(rule, 'command-separator-denylist', finding.file, deterministic_fix_api_withLine(content, finding.line, fixed), finding.line, { notes: ['A complete repair runs the parsed argument vector without a shell; this closes the line-break bypass of the existing filter.'] });
+}
+
+/** The plan for a finding of one of the API-misuse rules, or null when the finding is none of them. */
+function planApiPitfallFix(finding, content) {
+  if (!finding || typeof content !== 'string' || !Number.isInteger(finding.line)) return null;
+  if (idIs(finding, 'nul-truncation')) return nulTruncation(finding, content);
+  if (idIs(finding, 'dead-stream-event')) return deadStreamEvent(finding, content);
+  if (idIs(finding, 'blocklist-family')) return blockListFamily(finding, content);
+  if (idIs(finding, 'shell-operator-denylist')) return shellDenylist(finding, content);
+  return null;
+}
+
 ;// CONCATENATED MODULE: ./src/posture/deterministic-fix-sql.js
 // SQL built by putting values into the statement text (CWE-89): move each value into a bound parameter.
 //
@@ -6036,6 +6155,7 @@ function planSqlFix(finding, content) {
 //
 // planDeterministicFix returns the decision (patch or needs-review, purpose, scope, required obligations); synthesizeDeterministicPatch is
 // the legacy entry point and returns { patch, ruleId, ... } or null, so a needs-review case is never mistaken for a fix.
+
 
 
 
@@ -6326,6 +6446,9 @@ function planDeterministicFix(finding, fileContent) {
   // against the reported line.
   const enc = planEncodeFix(finding, fileContent);
   if (enc) return enc;
+  // Runtime API misuses with a one-edit correct form (deterministic-fix-api.js).
+  const api = planApiPitfallFix(finding, fileContent);
+  if (api) return api;
   // SQL text built from values (deterministic-fix-sql.js): bind them, where the driver and the positions are decidable.
   const sql = planSqlFix(finding, fileContent);
   if (sql) return sql;

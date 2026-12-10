@@ -10,6 +10,8 @@
 //
 // Also exports extractors for Python re.compile() and Java Pattern.compile().
 
+import { extractPyAssembledPatterns, extractJsAssembledPatterns } from './regex-fragments.js';
+
 const MAX_BODY_LEN = 500;
 // Every regular-expression metacharacter escaped, for a pattern built from a name found in the scanned source.
 const reEscape = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -216,6 +218,33 @@ function hasRepetition(node) {
 // A repetition immediately followed by a negative lookahead that forbids its own next character can only end at the end of a
 // maximal run (`\*{2,}(?!\*)`, `\d+(?!\d)`): it has exactly one way to match, the possessive idiom of engines without
 // possessive quantifiers. Such a run is marked `atomic` and is not a source of ambiguity.
+const oneChar = (n) => n && n.type === 'literal' && typeof n.ch === 'string' && n.ch.length === 1;
+/** Is `body` a choice of single-character consumers that can take X only when Y does not follow, with X then Y required next? */
+function closedByGuardedPair(body, x, y) {
+  if (!oneChar(x) || !oneChar(y)) return false;
+  let b = body;
+  while (b && b.type === 'group') b = b.child;
+  if (!b || b.type !== 'alt') return false;
+  let guarded = false;
+  for (let br of b.branches || []) {
+    while (br && br.type === 'group') br = br.child;
+    if (br && br.type === 'class') {
+      // A set that excludes X (a negated set listing it, or a positive set without it).
+      const c = br.chars;
+      if (c === 'ANY') return false;
+      if (c.startsWith(NEG) ? !c.includes(x.ch) : c.includes(x.ch)) return false;
+      continue;
+    }
+    if (oneChar(br)) { if (br.ch === x.ch) return false; continue; }
+    if (br && br.type === 'concat' && br.items.length === 2 && oneChar(br.items[0]) && br.items[0].ch === x.ch) {
+      const a = br.items[1];
+      if (a.type === 'assert' && a.neg && !a.behind && oneChar(a.child) && a.child.ch === y.ch) { guarded = true; continue; }
+    }
+    return false;
+  }
+  return guarded;
+}
+
 function markAtomicRuns(node) {
   if (!node || typeof node !== 'object') return node;
   if (node.child) node.child = markAtomicRuns(node.child);
@@ -232,6 +261,12 @@ function markAtomicRuns(node) {
           ? repChars.length && repChars.every((a) => a !== 'ANY' && !a.startsWith(NEG) && look.some((b) => b === 'ANY' || (!b.startsWith(NEG) && [...a].every((ch) => b.includes(ch)))))
           : repChars.length && look.length && !overlapsAny(repChars, look);
         if (ends) node.items[i] = { type: 'atomic', child: rep };
+      }
+      // The block-comment idiom `(?:[^*]|\*(?!/))*\*/`: every iteration consumes one character, the only branch that can
+      // consume the closer's first character refuses to when the closer's second character follows, and the closer is
+      // required next. The run ends at the first closer and nowhere else.
+      if ((rep.type === 'star' || rep.type === 'plus') && closedByGuardedPair(rep.child, nxt, node.items[i + 2])) {
+        node.items[i] = { type: 'atomic', child: rep };
       }
     }
   }
@@ -403,9 +438,10 @@ function _walk(node, reasons, quantifierDepth) {
           for (let k = 1; k < items.length; k++) {
             // Check if all items before k can be empty (nullable prefix)
             const prefixNullable = items.slice(0, k).every(canBeEmpty);
-            // An assertion is zero-width but it is a constraint, not an optional consumer that lets two items trade characters.
-            const prevNullable = items[k - 1].type !== 'assert' && (canBeEmpty(items[k - 1]) || items[k - 1].type === 'star' || items[k - 1].type === 'opt');
-            if (prevNullable || prefixNullable) {
+            // The item can begin an iteration only when everything before it can match nothing. An optional item directly
+            // before it, behind something required, does not make it a second way to start: `(<p>\s*</p>)+` opens with `<`
+            // once per iteration, and was reported because a `<` also follows the optional run.
+            if (prefixNullable) {
               const fc_k = collectFirstChars(items[k]);
               for (const a of first) {
                 for (const b of fc_k) {
@@ -627,12 +663,54 @@ function extractKotlinRegexBodies(code) {
   return out;
 }
 
-export function scanRegexReDoS(file, raw) {
+/**
+ * Patterns assembled from named fragments (`regex-fragments.js`), judged for exponential backtracking only. A pattern is
+ * reported at the innermost constant that is unsafe: one that merely contains an already reported fragment is not reported
+ * again, so one defect is one finding at the line that holds it.
+ */
+function scanAssembledPatterns(file, raw, isPy) {
+  const findings = [];
+  if (!isPy && /[^\n]{1000}/.test(raw)) return findings;   // a bundle is somebody's build output
+  let patterns;
+  try { patterns = isPy ? extractPyAssembledPatterns(raw) : extractJsAssembledPatterns(raw); } catch { return findings; }
+  const unsafeNames = new Set();
+  const seenLines = new Set();
+  for (const p of patterns) {
+    if (p.deps.some((d) => unsafeNames.has(d))) { if (p.name) unsafeNames.add(p.name); continue; }
+    const dotAll = isPy ? /\bre(?:gex)?\.(?:DOTALL|S)\b|\(\?[a-z]*s/.test(raw) : String(p.flags || '').includes('s');
+    const result = isUnsafeRegex(p.body, { dotAll });
+    if (!result.unsafe) continue;
+    if (p.name) unsafeNames.add(p.name);
+    if (seenLines.has(p.line)) continue;
+    seenLines.add(p.line);
+    findings.push({
+      id: `redos-nfa:${file}:${p.line}`,
+      file,
+      line: p.line,
+      vuln: 'ReDoS — Catastrophic Backtracking (NFA analysis)',
+      severity: 'high',
+      family: 'redos',
+      cwe: 'CWE-1333',
+      parser: 'NFA',
+      confidence: 0.8,
+      description: `The pattern ${p.name ? `\`${p.name}\` ` : ''}assembled here from named fragments (${p.deps.slice(0, 4).join(', ')}${p.deps.length > 4 ? ', ...' : ''}) has ${result.reason}: pieces that are each linear can consume the same characters once they are joined. A crafted input can cause exponential backtracking, consuming 100% CPU.`,
+      remediation: 'Make the overlapping pieces disjoint (each branch of a repeated alternation must start with a character no other branch accepts), or use possessive quantifiers or atomic groups where the engine has them. Consider a linear-time engine for patterns matched against untrusted input.',
+      snippet: `/${p.body.slice(0, 60)}${p.body.length > 60 ? '...' : ''}/`,
+    });
+  }
+  return findings;
+}
+
+export function scanRegexReDoS(file, raw, opts = {}) {
   if (!file || !raw || typeof raw !== 'string') return [];
   if (raw.length > 500_000) return [];
   const findings = [];
   let bodies = [];
-  if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) bodies = extractJsRegexBodies(raw);
+  const jsFile = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file);
+  if (jsFile || /\.py$/i.test(file)) findings.push(...scanAssembledPatterns(file, raw, !jsFile));
+  // JavaScript literals are the engine's own `scanReDoS`; a caller that already ran it asks for the assembled patterns only.
+  if (opts.assembledOnly) return findings;
+  if (jsFile) bodies = extractJsRegexBodies(raw);
   else if (/\.py$/i.test(file)) bodies = extractPyRegexBodies(raw);
   else if (/\.java$/i.test(file)) bodies = extractJavaRegexBodies(raw);
   // NOTE: Go's regexp package uses RE2 (guaranteed linear time, no catastrophic

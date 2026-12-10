@@ -363,8 +363,8 @@ function buildHaskellCoverage(i) {
 
 // EXTERNAL MODULE: ./src/language/haskell-budget-state.js
 var haskell_budget_state = __webpack_require__(80291);
-// EXTERNAL MODULE: ./src/language/haskell-ir.js + 1 modules
-var haskell_ir = __webpack_require__(18821);
+// EXTERNAL MODULE: ./src/language/haskell-ir.js
+var haskell_ir = __webpack_require__(4521);
 ;// CONCATENATED MODULE: ./src/language/assurance.js
 // Scan health and assurance for Haskell and Nix analysis (X-007).
 //
