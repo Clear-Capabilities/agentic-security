@@ -35,6 +35,8 @@ Nothing moved on advisories the round had not read. The studied misses explain i
 
 **Advisory data problems found while reading**, listed in `bench/independent/README.md` and left as they are in the frozen manifests: the stored file list is cut to five paths and omits the fixed file in at least four entries, four pairs of entries are one fix under two ids, and two entries are not fixes in the stated language.
 
+**Population run `07573cf04d6d`** (283 advisories, 0 unscored): 74 detected, precision 74 of 79, the same as run `1cccdcdacb72` on 0.228.10, with no entry changing verdict.
+
 **Checks.** `test:sast` 1233 pass, `test:dataflow` 1799 pass, `test:lifecycle` 508 pass; mutation, layer recall, replay corpus, self-scan and real-code precision gates unchanged with no baseline touched. The supplementary miner now skips advisories in every manifest beside it.
 
 ## 0.228.10 - A scan that never ended, recall shown per split, and the first Haskell and larger Python and TypeScript measurements
