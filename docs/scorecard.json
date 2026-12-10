@@ -2,11 +2,11 @@
   "schema": "agentic-security/accuracy-scorecard@1",
   "provenance": {
     "engineVersion": "0.228.12",
-    "bundleSha256": "5478452e0625ee05bf726198776e0bd0d32d8fe9e61c6e013d64e0862737d8c8",
-    "commit": "a0fc4887fc157cd76354c2b2058bc16e2957b75c",
+    "bundleSha256": "a0481e50998505e0db45ed346f85d414043188b66495d047a74b3e8378a363c7",
+    "commit": "44f7c5e7746d13a14db4cba2f0f470a1223552d2",
     "worktreeClean": true,
     "nodeVersion": "v24.20.0",
-    "generatedAt": "2026-12-10T18:11:22.306Z",
+    "generatedAt": "2026-12-10T18:49:27.317Z",
     "corpusVersion": "8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0",
     "scope": "bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run)"
   },
@@ -1010,7 +1010,7 @@
   },
   "provenanceCoverage": {
     "measuredThisRun": true,
-    "n": 247,
+    "n": 250,
     "d": 573
   },
   "taintRecall": {
@@ -2225,10 +2225,10 @@
       "evidenceConversion": {
         "status": "measured",
         "numerator": 2,
-        "denominator": 10,
-        "percent": 20,
+        "denominator": 11,
+        "percent": 18.2,
         "byState": {
-          "single-signal": 8,
+          "single-signal": 9,
           "corroborated": 2,
           "taint-confirmed": 0,
           "execution-proven": 0
@@ -2265,8 +2265,8 @@
   },
   "measurement": {
     "engineVersion": "0.228.12",
-    "commit": "a0fc4887fc157cd76354c2b2058bc16e2957b75c",
-    "bundleSha256": "5478452e0625ee05bf726198776e0bd0d32d8fe9e61c6e013d64e0862737d8c8",
+    "commit": "44f7c5e7746d13a14db4cba2f0f470a1223552d2",
+    "bundleSha256": "a0481e50998505e0db45ed346f85d414043188b66495d047a74b3e8378a363c7",
     "cleanMeasurement": true,
     "currentEngineRealcodeVerdict": "unmeasured",
     "currentEngineRealcodeReason": "no release-tier real-code verdict for this engine",
@@ -2826,7 +2826,7 @@
             "source": "bench/mutation/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": null,
@@ -2860,7 +2860,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": null,
@@ -2883,7 +2883,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": null,
@@ -2906,7 +2906,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": null,
@@ -2940,7 +2940,7 @@
             "source": "bench/layer-recall/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": null,
@@ -3003,7 +3003,7 @@
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": "the three patches the committed end-to-end demo verified",
@@ -3071,14 +3071,14 @@
               "value": 0
             },
             "n": 2,
-            "d": 10,
-            "value": 0.2,
+            "d": 11,
+            "value": 0.18181818181818182,
             "status": "measured",
             "reason": null,
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3093,15 +3093,15 @@
               "kind": "abs",
               "value": 0
             },
-            "n": 247,
+            "n": 250,
             "d": 573,
-            "value": 0.43106457242582896,
+            "value": 0.4363001745200698,
             "status": "measured",
             "reason": null,
             "source": "bench/self-scan/measure.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": "reported, not gated: resolution runs under a time budget, so the count moves with machine load",
@@ -3210,7 +3210,7 @@
             "source": "scorecard reference scan",
             "measuredOn": {
               "engineVersion": "0.228.12",
-              "at": "2026-12-10T18:11:22.306Z"
+              "at": "2026-12-10T18:49:27.317Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3368,7 +3368,28 @@
     "previousNote": null,
     "comparison": {
       "compared": 18,
-      "regressions": [],
+      "regressions": [
+        {
+          "metric": "evidence-rate",
+          "name": "Evidence rate",
+          "key": "corroborated",
+          "label": "Findings corroborated or stronger",
+          "previous": {
+            "status": "measured",
+            "unit": "rate",
+            "n": 2,
+            "d": 10,
+            "value": 0.2
+          },
+          "current": {
+            "status": "measured",
+            "unit": "rate",
+            "n": 2,
+            "d": 11,
+            "value": 0.18181818181818182
+          }
+        }
+      ],
       "lost": [],
       "improvements": [],
       "moved": [
@@ -3387,9 +3408,9 @@
           "current": {
             "status": "measured",
             "unit": "rate",
-            "n": 247,
+            "n": 250,
             "d": 573,
-            "value": 0.43106457242582896
+            "value": 0.4363001745200698
           }
         }
       ],

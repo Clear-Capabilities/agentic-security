@@ -10,8 +10,8 @@ that produced them.
 | Field | Value |
 | --- | --- |
 | Engine version | 0.228.12 |
-| Bundle SHA-256 | `5478452e0625ee05bf726198776e0bd0d32d8fe9e61c6e013d64e0862737d8c8` |
-| Commit | `a0fc4887fc157cd76354c2b2058bc16e2957b75c` |
+| Bundle SHA-256 | `a0481e50998505e0db45ed346f85d414043188b66495d047a74b3e8378a363c7` |
+| Commit | `44f7c5e7746d13a14db4cba2f0f470a1223552d2` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-10T18:11:22.306Z |
+| Generated (UTC) | 2026-12-10T18:49:27.317Z |
 
 ## Effectiveness: the ten metrics
 
@@ -37,7 +37,7 @@ is in the second table.
 | 5 | Deep-tier taint recall | 19/19 (100.0%) | 19/19 (100.0%) | same | measured this run |
 | 6 | Confidence calibration | unmeasured | n/a | n/a | no held-out labelled set exists at bench/calibration-holdout/labels.jsonl, so the confidence the engine reports is unverified (waiver review date 2027-02-01) |
 | 7 | Verified fix rate | 2/3 (66.7%) | 2/3 (66.7%) | same | measured this run |
-| 8 | Evidence rate | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run |
+| 8 | Evidence rate | 2/11 (18.2%) | 2/10 (20.0%) | -1.8 pt | measured this run |
 | 9 | Finding resolution rate | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet |
 | 10 | Cost and repeatability | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` |
 
@@ -59,8 +59,8 @@ is in the second table.
 | 7 | Fix attempts that passed re-scan, project tests and attack replay | 2/3 (66.7%) | 2/3 (66.7%) | same | measured this run; the three patches the committed end-to-end demo verified | `scorecard strategic metrics` |
 | 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.228.7 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
-| 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 247/573 (43.1%) | 342/572 (59.8%) | -16.7 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings corroborated or stronger | 2/11 (18.2%) | 2/10 (20.0%) | -1.8 pt | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
+| 8 | Findings with a resolved introducing commit | 250/573 (43.6%) | 342/572 (59.8%) | -16.2 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -70,11 +70,12 @@ is in the second table.
 
 Compared with 0.228.11: 18 component(s) had a usable figure in both releases.
 
-- **Regressions:** none
+- **Regressions:** 
+  - Evidence rate, Findings corroborated or stronger: 2/10 (20.0%) to 2/11 (18.2%)
 - **Measurements lost:** none
 - **Improvements:** none
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 342/572 (59.8%) to 247/573 (43.1%)
+  - Evidence rate, Findings with a resolved introducing commit: 342/572 (59.8%) to 250/573 (43.6%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +297,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 247/573 (43.1%) |
+| 250/573 (43.6%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
@@ -310,11 +311,11 @@ Counted on a scan of examples/assurance-demo (network off). These describe one r
 | Metric | Figure | Basis |
 | --- | --- | --- |
 | Assurance Coverage | 100% (files 3/3 (100%), analyzers 163/163 (100%)) | the lower of files completed and analyzers completed |
-| Evidence Conversion | 2/10 (20%) | findings corroborated or stronger, over all findings |
+| Evidence Conversion | 2/11 (18.2%) | findings corroborated or stronger, over all findings |
 | Verified Remediation Rate | 2/3 (66.7%) | the three patches the committed end-to-end demo verified; a lower bound where a class has no attack replay |
 | Security Learning Rate | not measured | nothing measures it independently of the rule compiler's own corpus |
 
-Evidence states reached: single-signal 8, corroborated 2, taint-confirmed 0, execution-proven 0.
+Evidence states reached: single-signal 9, corroborated 2, taint-confirmed 0, execution-proven 0.
 
 ## Compliance mapping coverage
 
