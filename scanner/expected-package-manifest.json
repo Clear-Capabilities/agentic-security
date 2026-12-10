@@ -20,7 +20,7 @@
     "vendor/java-parser/node_modules/lodash-es/package.json"
   ],
   "fileCount": {
-    "expected": 3095,
+    "expected": 3246,
     "tolerance": 150
   }
 }
