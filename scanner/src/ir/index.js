@@ -8,6 +8,7 @@ import { parseJsFile } from './parser-js.js';
 import { parseCSharpFile } from './parser-cs.js';
 import { parseKotlinFile } from './parser-kt.js';
 import { parsePythonFile as parsePythonFileRegex } from './parser-py.js';
+import { canonicalizePythonModuleAliases } from './py-module-aliases.js';
 import {
   parsePythonFile as parsePythonFileCst,
   parsePythonFilesBatch as parsePythonFilesBatchCst,
@@ -116,6 +117,12 @@ function _chooseParser() {
 }
 
 function _parsePythonFiles(pyEntries) {
+  // Module aliases (`import requests as r`) are rewritten to the module name whichever parser produced the IR (py-module-aliases.js).
+  const contentOf = new Map(pyEntries.map((e) => [e.file, e.content]));
+  return _parsePythonFilesRaw(pyEntries).map((ir) => (ir && contentOf.has(ir.file) ? canonicalizePythonModuleAliases(ir, contentOf.get(ir.file)) : ir));
+}
+
+function _parsePythonFilesRaw(pyEntries) {
   // pyEntries: [{ file, content }, ...]
   const choice = _chooseParser();
   if (choice.parser === 'cst') {
@@ -372,9 +379,9 @@ export function parsePythonFile(file, code) {
   const choice = _chooseParser();
   if (choice.parser === 'cst') {
     const r = parsePythonFileCst(file, code);
-    if (r) return r;
+    if (r) return canonicalizePythonModuleAliases(r, code);
   }
-  return parsePythonFileRegex(file, code);
+  return canonicalizePythonModuleAliases(parsePythonFileRegex(file, code), code);
 }
 
 export { parseJsFile, parseJavaFile, parseCSharpFile, parseKotlinFile, parseGoFile, parsePhpFile, parseRubyFile, parseRustFile, parseCppFile, buildCallGraph, buildClassHierarchy, computeSSA, isSSAEnabled, probePythonAvailable, pythonParserDegradation, resetPythonParserDegradation };

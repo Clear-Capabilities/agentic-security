@@ -417,3 +417,15 @@ the remaining constrained and strict numeric types, and a parameter annotated wi
 `Enum`, `IntEnum`, `StrEnum`, `Flag` or `IntFlag`; `_FILE_ENUMS`, refilled per file in `_process_one`). The framework rejects any value
 outside the enum's own constants, so the parameter is not request text. An imported name is not known to be an enum and stays marked, as
 does a class with any other base. Test: `test/framework-models-r5.test.js` (fails on the previous helper).
+
+## Round 23 (0.228.11): Python aliases, worker dispatch, call-form decorators
+
+- `py-module-aliases.js` (`pythonModuleAliases`, `canonicalizePythonModuleAliases`, wired in `index.js` around the Python parse):
+  `import requests as rq` makes `rq.get` the same callee as `requests.get` in the IR, so catalog entries keyed on the module name
+  apply. An alias is left alone when the name is rebound, is a parameter, names two modules, equals the module's own last segment, or
+  comes from a from-import.
+- `parser-py.helper.py` `_dispatch_call`: a function handed to a thread, process, timer, executor or task runner (`target=` with
+  `args=`, `run_in_executor`, `spawn`, `add_task`, `to_thread`, `run_in_threadpool`, `start_soon`, `run_sync`) is lowered to a call of
+  that function with those arguments, so taint in the arguments reaches the worker's body.
+- `parser-py.helper.py` `_apply_call_form_decorators`: a module-level statement `deco(...)(fn)` attaches the decorator to `fn`, the
+  form used to register a route without the `@` syntax.

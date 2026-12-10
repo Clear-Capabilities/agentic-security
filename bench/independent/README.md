@@ -267,6 +267,8 @@ Two manifests sit beside the population and never enter it, so its digest and sp
 - `manifest-haskell.json` (`mine-haskell.mjs`): the public Haskell advisory database, admitted by the same rule as the population (a weakness class assigned by the database, exactly one fix commit, a modified Haskell implementation file). 10 of 45 published advisories qualify; the file records why each other one was left out.
 - `manifest-python.json` (`mine-supplement.mjs`): 60 further Python advisories, none of them in `manifest.json`, admitted by the population's own rule.
 
+- `manifest-python-2.json` and `manifest-typescript-2.json` (`mine-supplement.mjs`): 60 more advisories each, mined after round 22. The miner skips every advisory already in any manifest beside it, so no set overlaps another. Nobody has read their entries; they are scored for counts only.
+
 Fetch and score either with `--manifest=<file name>` on `materialise-cli.mjs` and `runner.mjs`. A supplementary run has no split assignment.
 
 Measured 2026-12-09, engine 0.228.10, deep configuration, localized scoring, on entries nobody had read when they were scored:
@@ -279,3 +281,19 @@ Measured 2026-12-09, engine 0.228.10, deep configuration, localized scoring, on 
 | Development-split TypeScript and Python entries outside the population (1 unscored) | TypeScript 7 of 95 (7.4%), Python 2 of 10 | 31 of 105 |
 
 Read with the population's own figures: entries studied while designing detections score far higher than these, so these are the closer estimate for code the engine has not seen. The first sample of 70 was read to design three detections after it scored 4 of 70; it scores 6 of 70 now and is development data from then on. The same applies to any set above the moment its misses are studied.
+
+### Round 23 (engine 0.228.11): the same sets before and after
+
+Round 23 added seven data-flow mechanisms and one detection, designed from 48 studied misses (cross-site scripting, request forgery and path classes). Scored on 2026-12-09 with the released 0.228.10 engine and with the round's engine on the same fetched trees:
+
+| Set | 0.228.10 | 0.228.11 | Status of the set |
+|---|---|---|---|
+| Second extra Python set (1 unscored) | 3 of 59 | 3 of 59 | unseen |
+| Second extra TypeScript set | 7 of 60 | 7 of 60 | unseen |
+| First extra Python set | 2 of 60 | 3 of 60 | studied for this round |
+| The 34 studied misses inside the population's splits | 0 of 34 | 1 of 34 | studied for this round |
+
+The round did not move either unseen set. Most of the studied misses are defects inside a library's own escaping or validation code, with no request source and no sink for a data flow to connect, so flow mechanisms do not reach them. Total findings on the 119 unseen projects rose by 20 across both sets between the two runs.
+
+Problems in the advisory data found while reading the studied entries, recorded here and not corrected in the frozen manifests: the `files` list keeps the first five changed files in alphabetical order and so omits the file that carries the fix in at least four entries (localized scoring cannot credit a detection there); four pairs of entries are one fix listed under two advisory ids; one fix is in C code of a Ruby package; one is a version bump of a hosted script URL.
+

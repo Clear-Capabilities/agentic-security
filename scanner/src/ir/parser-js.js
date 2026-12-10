@@ -999,7 +999,8 @@ export function parseJsFile(file, code) {
           const rhsExpr = exprOf(path.node.right);
           const nodeId = nextNodeId();
           const line = path.node.loc?.start?.line || 0;
-          addNode(fn, { id: nodeId, kind: 'assign', target: id, source: rhsExpr, line, succ: [], pred: [] });
+          // `compound`: `x += v` keeps what `x` held and adds to it, which is how a callback accumulates into a captured variable.
+          addNode(fn, { id: nodeId, kind: 'assign', target: id, source: rhsExpr, line, succ: [], pred: [], ...(path.node.operator === '+=' ? { compound: true } : {}) });
           assignSiteOf.set(path.node, nodeId);
           if (typeof id === 'string') recordWrite(fn, id, rhsExpr, nodeId);
         },

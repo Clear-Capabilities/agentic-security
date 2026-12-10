@@ -111,3 +111,14 @@ keeping only weaknesses that are decidable from the code in front of the rule an
   another class, a cast and the framework escapers (`e`, `esc_html`, `h`) are not reported.
 
 Pinned in both directions by `test/round-22-general-mechanisms.test.js` on fixtures written for the rules.
+
+## Round 23 (0.228.11): tag stripping that a line break defeats
+
+`incomplete-tag-strip.js` (`scanIncompleteTagStrip`, CWE-79, JS/TS, Python, Ruby, PHP): a removal call (replacement is the empty
+string) whose literal pattern matches the inside of a tag with a quantified dot and lacks the flag that lets a dot cross a line break
+(`s` in JavaScript and PHP, `m` in Ruby, DOTALL in Python, including a compiled pattern used by name). A tag written across two lines
+is then not removed. A negated class, an explicit alternative with a line break, the flag, a non-empty replacement, an HTML comment
+pattern and a minified bundle (by name or by a line over 1000 characters) are not reported. Measured before release over 62,043 files
+of the studied advisory trees (vulnerable and fixed) and 4,825 files of this repository, its dependencies and the replay corpus: one
+finding in project code, the studied advisory's vulnerable line, absent from its fix. Tests are in
+`test/round-23-taint-mechanisms.test.js`, fixtures `test/fixtures/round-23/incomplete-tag-strip/`.

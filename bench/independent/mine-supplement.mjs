@@ -6,7 +6,7 @@
 // language into a separate manifest, under exactly the admission rule of mine.mjs (a weakness class assigned by the advisory
 // database, exactly one referenced fix commit, at least one modified implementation file) and with nothing chosen by hand.
 //
-// Every advisory already in manifest.json is skipped, so the supplement never overlaps the population or any of its splits, and
+// Every advisory already in manifest.json or in an earlier supplementary manifest is skipped, so sets never overlap, and
 // manifest.json itself is not written: its digest and its split assignment stay exactly as they were. Entries here have never been
 // read while designing a detection; once they are studied for that purpose they stop being an unseen estimate and must be reported
 // as development data.
@@ -72,8 +72,11 @@ function main() {
     process.exit(2);
   }
   const OUT = path.join(HERE, outName);
-  const population = JSON.parse(fs.readFileSync(path.join(HERE, 'manifest.json'), 'utf8'));
-  const seen = new Set(population.entries.map((e) => e.id));
+  // Every manifest beside this script is skipped, the population and earlier supplementary sets alike, so sets never overlap.
+  const seen = new Set();
+  for (const name of fs.readdirSync(HERE).filter((n) => /^manifest(?:-[a-z0-9]+)*\.json$/.test(n) && n !== outName)) {
+    for (const e of JSON.parse(fs.readFileSync(path.join(HERE, name), 'utf8')).entries || []) seen.add(e.id);
+  }
   const entries = []; const leftOut = {}; let read = 0; let cursor = null;
   const skip = (why) => { leftOut[why] = (leftOut[why] || 0) + 1; };
   for (let page = 1; page <= pages && entries.length < limit; page++) {
@@ -84,7 +87,7 @@ function main() {
     for (const a of res.body) {
       if (entries.length >= limit) break;
       read++;
-      if (seen.has(a.ghsa_id)) { skip('already in the main population manifest'); continue; }
+      if (seen.has(a.ghsa_id)) { skip('already in another manifest'); continue; }
       seen.add(a.ghsa_id);
       if (!(a.cwes && a.cwes[0])) { skip('no weakness class'); continue; }
       const refs = (a.references || []).map((x) => (typeof x === 'string' ? x : x && x.url)).filter(Boolean);

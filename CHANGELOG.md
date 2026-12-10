@@ -9,6 +9,36 @@
 > make the history less accurate, not more.
 
 
+## 0.228.11 - Seven data-flow mechanisms and one detection, measured against the previous release on unseen advisories: no gain there
+
+**What was built.** From 48 studied misses (cross-site scripting, request forgery, path traversal), each gap confirmed on a minimal reproduction first:
+
+- A path object built from a request value and then read, written or deleted through its own methods (Python). Directory creation is deliberately not reported.
+- `import requests as rq`: an aliased module is the module it names.
+- A function handed to a thread, process, timer, executor or task runner receives its arguments (Python).
+- A route registered by calling the decorator, `route(...)(handler)`, with no `@` line (Python).
+- The `forms`, `query` and `params` parts of a WSGI-style request are request input.
+- Copy, rename, move and link in Node file APIs, where either path may be the request value.
+- A callback that appends to an outer variable (`items.forEach(i => { html += i.name })`) carries the collection's taint to it.
+- New detection `INCOMPLETE-TAG-STRIP` (JS/TS, Python, Ruby, PHP): tags removed by a pattern whose dot cannot cross a line break, so a tag written across two lines survives. Over 62,043 files of studied advisory trees and 4,825 files of this repository and its dependencies it reports one line of project code: the vulnerable line of a studied advisory, gone in its fix.
+
+**What it bought, measured against 0.228.10 on the same fetched trees** (deep configuration, localized scoring):
+
+| Set | 0.228.10 | 0.228.11 |
+|---|---|---|
+| Second extra Python set, unseen (new, `manifest-python-2.json`, 1 unscored) | 3 of 59 | 3 of 59 |
+| Second extra TypeScript set, unseen (new, `manifest-typescript-2.json`) | 7 of 60 | 7 of 60 |
+| First extra Python set, studied for this round | 2 of 60 | 3 of 60 |
+| The 34 studied misses inside the population's splits | 0 of 34 | 1 of 34 |
+
+Nothing moved on advisories the round had not read. The studied misses explain it: most are defects inside a library's own escaping or validation code (a template filter, a hydration helper, an address deny-list), with no request source and no sink for a flow to connect. Further flow mechanisms are not expected to reach them.
+
+**Advisory data problems found while reading**, listed in `bench/independent/README.md` and left as they are in the frozen manifests: the stored file list is cut to five paths and omits the fixed file in at least four entries, four pairs of entries are one fix under two ids, and two entries are not fixes in the stated language.
+
+**Population run `07573cf04d6d`** (283 advisories, 0 unscored): 74 detected, precision 74 of 79, the same as run `1cccdcdacb72` on 0.228.10, with no entry changing verdict.
+
+**Checks.** `test:sast` 1233 pass, `test:dataflow` 1799 pass, `test:lifecycle` 508 pass; mutation, layer recall, replay corpus, self-scan and real-code precision gates unchanged with no baseline touched. The supplementary miner now skips advisories in every manifest beside it.
+
 ## 0.228.10 - A scan that never ended, recall shown per split, and the first Haskell and larger Python and TypeScript measurements
 
 **A scan that did not end.** A constructor whose objects point back at their owner inside a loop (`node.owner = this; this.nodes[i] = node`) made the data-flow engine copy every tracked field of one object under a field of the other on each pass. The set of tracked paths doubled per pass and one scan of a real framework ran for 12 hours. Tracked field paths are now cut at eight segments (`MAX_PATH_SEGMENTS` in `dataflow/access-paths.js`); the cut keeps every tainted location tainted. A 25-line reproduction went from not finishing in 60 seconds to 0.6 seconds. `test/cyclic-object-paths.test.js` runs the scan in a child process and fails without the bound.

@@ -1,0 +1,1069 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Supplementary python advisory set: separate from the main population and its splits",
+  "ecosystem": "pip",
+  "advisoriesRead": 198,
+  "leftOut": {
+    "not exactly one fix commit": 71,
+    "already in another manifest": 60,
+    "fix modified no implementation file": 6,
+    "primary file is another language": 1
+  },
+  "entries": [
+    {
+      "id": "GHSA-24mq-4vc6-2prf",
+      "cve": "CVE-2026-129299",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "mail-parser: Uncaught exceptions and silent header loss in mail-parser on attacker-controlled input",
+      "repo": "SpamScope/mail-parser",
+      "fixCommit": "ce3cf3559db1ff806bda598b378de9f8c2a5be96",
+      "parentCommit": "70e65f7e139fab1d1ea9036c6a706017a020fe29",
+      "files": [
+        "src/mailparser/const.py",
+        "src/mailparser/core.py",
+        "src/mailparser/utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:50.856Z"
+    },
+    {
+      "id": "GHSA-259w-wmqg-fp76",
+      "cve": "CVE-2026-86046",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "termux-sync: Arbitrary file write during restore via attacker-controlled manifest source path",
+      "repo": "djunekz/termux-sync",
+      "fixCommit": "9c8637b280ee3e126885def5ff5b326c289ee7cf",
+      "parentCommit": "bf95f02f96d765f7565aa7404503cc1e54bb8180",
+      "files": [
+        "src/termux_sync/__init__.py",
+        "termux-sync.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:52.400Z"
+    },
+    {
+      "id": "GHSA-2h4w-29cv-2cmv",
+      "cve": "CVE-2026-113663",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "AG2: Newline injection in SandboxShellTool bypasses allowed=[...] and readonly=True, enabling arbitrary command execution",
+      "repo": "ag2ai/ag2",
+      "fixCommit": "3cd86726bb731eb11d6270f0ef9e50e42b5abb39",
+      "parentCommit": "f8dc76beb237ee94a2d559356abb6335787156d9",
+      "files": [
+        "ag2/tools/sandbox/adapter/shell.py",
+        "ag2/tools/sandbox/filter.py",
+        "ag2/tools/shell/tool.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:31:00.255Z"
+    },
+    {
+      "id": "GHSA-32p6-cwhc-8r78",
+      "cve": "CVE-2026-129229",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "NLTK: Compile-time regex DoS in NLTK search/tokenizer sinks: quadratic regex-engine compile bypasses the match-only timeout",
+      "repo": "nltk/nltk",
+      "fixCommit": "002bcf714ef8cb8baf94436f4be73e5516914412",
+      "parentCommit": "9247c6ce0a8f193e5aa21abe694abdd145829c1e",
+      "files": [
+        "nltk/corpus/reader/xmldocs.py",
+        "nltk/data.py",
+        "nltk/redos.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:39.780Z"
+    },
+    {
+      "id": "GHSA-3h95-x772-4765",
+      "cve": "CVE-2026-129224",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Uncontrolled recursion in CCG lexicon parser causes denial of service via deeply nested category input",
+      "repo": "nltk/nltk",
+      "fixCommit": "30e93eb7b69021293e019042fe0cedb99c95b054",
+      "parentCommit": "0b6975377d0334af604d32c9d83b26b46e1d437c",
+      "files": [
+        "nltk/ccg/lexicon.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:37.937Z"
+    },
+    {
+      "id": "GHSA-3pfc-79r8-p8r7",
+      "cve": "CVE-2026-126195",
+      "cwe": "CWE-502",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Ray Data read_numpy deserialization of untrusted data via hardcoded allow_pickle=True",
+      "repo": "ray-project/ray",
+      "fixCommit": "82b9e44af1bb2e104da499ec8866d53540a0d637",
+      "parentCommit": "50736e4a83d0a79de1184e81737f233bf947bc3b",
+      "files": [
+        "python/ray/data/_internal/datasource/numpy_datasource.py",
+        "python/ray/data/read_api.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:26.041Z"
+    },
+    {
+      "id": "GHSA-4j63-6c4x-wfg4",
+      "cve": "CVE-2026-126192",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Soup Sieve: General sibling combinator inside :has() matches untrusted HTML in quadratic time",
+      "repo": "facelessuser/soupsieve",
+      "fixCommit": "ffb88cca745c591224f74a8e86414a85e8f35fc0",
+      "parentCommit": "537d072664390021db756f9d158f4a68b85ff930",
+      "files": [
+        "soupsieve/css_match.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:56.868Z"
+    },
+    {
+      "id": "GHSA-53pg-5qp8-mhvr",
+      "cve": "CVE-2026-129230",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Uncontrolled recursion in WordNet Synset hypernym walkers (max_depth/min_depth/hypernym_paths/hypernym_distances) causes DoS",
+      "repo": "nltk/nltk",
+      "fixCommit": "34adf1ee425b5c817d2a88c674bac68672e3ab26",
+      "parentCommit": "002bcf714ef8cb8baf94436f4be73e5516914412",
+      "files": [
+        "nltk/corpus/reader/wordnet.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:40.235Z"
+    },
+    {
+      "id": "GHSA-56v3-jrq2-4q9m",
+      "cve": "CVE-2026-77597",
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "iSponsorBlockTV: SSRF via Malicious SSDP Response Spoofing in Local Device Discovery",
+      "repo": "dmunozv04/iSponsorBlockTV",
+      "fixCommit": "7d315115f41523632588fb0b22d46d85807172b7",
+      "parentCommit": "83faf7cab22a24f87a5aa94b4e5153c601877262",
+      "files": [
+        "src/iSponsorBlockTV/dial_client.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:45.516Z"
+    },
+    {
+      "id": "GHSA-59f9-gqg8-mqpj",
+      "cve": "CVE-2026-126296",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Path Traversal in save_maxent_params / load_maxent_params Allow Arbitrary File READ/WRITE",
+      "repo": "nltk/nltk",
+      "fixCommit": "2a92b71827d754ae8920261e7ed0c4bb283ab2d7",
+      "parentCommit": "838b4aa6692c5cfd49f8605146f9e0e453d28cc0",
+      "files": [
+        "nltk/chunk/named_entity.py",
+        "nltk/classify/maxent.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:53.406Z"
+    },
+    {
+      "id": "GHSA-5g9x-qwh5-33x4",
+      "cve": "CVE-2026-69138",
+      "cwe": "CWE-639",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "djangocms-versioning: Authorization Bypass Through User-Controlled Key and Missing Authorization",
+      "repo": "django-cms/djangocms-versioning",
+      "fixCommit": "d8c570daa5f7805e8be51f15545fe77b24c44daf",
+      "parentCommit": "986e9f30c46d55ff784ab7c5d175e24e23e510bb",
+      "files": [
+        "djangocms_versioning/models.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:49.266Z"
+    },
+    {
+      "id": "GHSA-63wh-5r5m-wxr7",
+      "cve": "CVE-2026-129227",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Uncontrolled recursion in Tree.fromlist causes denial of service via deeply nested list input",
+      "repo": "nltk/nltk",
+      "fixCommit": "ae4c5c900a81608026a43bd4ed17ff048c447c8c",
+      "parentCommit": "2f4f0d47e2c452c89cabc2a5f761332d51066ea8",
+      "files": [
+        "nltk/tree/tree.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:38.798Z"
+    },
+    {
+      "id": "GHSA-6655-6qjp-jx7x",
+      "cve": "CVE-2026-126191",
+      "cwe": "CWE-1333",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Soup Sieve: Exponential ReDoS in selector compilation via \\9-run in CSS_ESCAPES/IDENTIFIER",
+      "repo": "facelessuser/soupsieve",
+      "fixCommit": "dbfa2854ff31a863326bd6660d4e55c6f068db9e",
+      "parentCommit": "2e464750bfd739816b8f135a482754743d205fa0",
+      "files": [
+        "hatch_build.py",
+        "soupsieve/css_parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:55.250Z"
+    },
+    {
+      "id": "GHSA-6f4g-xm8v-pgv6",
+      "cve": "CVE-2026-123369",
+      "cwe": "CWE-117",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "compose-lint: Compose file text can issue GitHub Actions workflow commands through the compose-lint Action",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "672bd11145621f787c295fb11f3a859cdec1b38d",
+      "parentCommit": "c43204ad4dab11d54e20574a52bc4e5835246ca5",
+      "files": [
+        "src/compose_lint/_output.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:31:02.711Z"
+    },
+    {
+      "id": "GHSA-6w35-hmhh-pv63",
+      "cve": "CVE-2026-77419",
+      "cwe": "CWE-639",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "django-email-learning: IDOR in CourseView allows any authenticated org member to view another organization's course",
+      "repo": "AvaCodeSolutions/django-email-learning",
+      "fixCommit": "184c6d5529a5f46eb11ef6c1a9ac6cde292fc561",
+      "parentCommit": "4625e17b0733dfa9c329ae382f4bb692e328cac7",
+      "files": [
+        "django_email_learning/decorators.py",
+        "django_email_learning/platform/api/views/misc.py",
+        "django_email_learning/platform/api/views/organisations.py",
+        "django_email_learning/platform/views/courses.py",
+        "django_email_learning/platform/views/learners.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:27.383Z"
+    },
+    {
+      "id": "GHSA-72px-j8gh-p79x",
+      "cve": "CVE-2026-129297",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "mail-parser: Sender IP address spoofing in get_server_ipaddress()",
+      "repo": "SpamScope/mail-parser",
+      "fixCommit": "ce3cf3559db1ff806bda598b378de9f8c2a5be96",
+      "parentCommit": "70e65f7e139fab1d1ea9036c6a706017a020fe29",
+      "files": [
+        "src/mailparser/const.py",
+        "src/mailparser/core.py",
+        "src/mailparser/utils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:51.974Z"
+    },
+    {
+      "id": "GHSA-7g44-g9rc-x53w",
+      "cve": "CVE-2026-126193",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Soup Sieve: Uncontrolled recursion in CSS parser lets nested pseudo-class selectors exhaust the Python call stack",
+      "repo": "facelessuser/soupsieve",
+      "fixCommit": "52de12f157a373614ad0f486d434551c5a4378ee",
+      "parentCommit": "934fa322d4d1a4f696603057f84651a75ca713f3",
+      "files": [
+        "soupsieve/__init__.py",
+        "soupsieve/__meta__.py",
+        "soupsieve/css_match.py",
+        "soupsieve/css_parser.py",
+        "soupsieve/css_types.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:55.895Z"
+    },
+    {
+      "id": "GHSA-7mxv-7h3q-9324",
+      "cve": "CVE-2026-128134",
+      "cwe": "CWE-426",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "NLTK dot2img runs Graphviz 'dot' without the trusted-exec chokepoint, enabling local code execution via a writable PATH element",
+      "repo": "nltk/nltk",
+      "fixCommit": "b002a7288c22db86fd6ca2d9526e3f91d6fda797",
+      "parentCommit": "cf94b3095e7c5775371e47d9c9aee1d443f10946",
+      "files": [
+        "nltk/parse/dependencygraph.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:52.898Z"
+    },
+    {
+      "id": "GHSA-8776-qf3h-26r3",
+      "cve": "CVE-2026-71535",
+      "cwe": "CWE-347",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Mareforma: Unsigned Claims Can Be Promoted to REPLICATED via Missing Signature Enforcement in Convergence Path",
+      "repo": "mareforma/mareforma",
+      "fixCommit": "e1bf09e515693a7f2a2a80852b05fa66be44302e",
+      "parentCommit": "cabbff8036f34ba7c00d2aa4cc0d58a55ebea372",
+      "files": [
+        "mareforma/_graph.py",
+        "mareforma/db/core.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:46.646Z"
+    },
+    {
+      "id": "GHSA-8846-p9w9-5frf",
+      "cve": "CVE-2026-129223",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Natural Language Toolkit (NLTK): Uncontrolled recursion (crash DoS) in Synset.tree()/acyclic_tree() via WordNet relation traversal",
+      "repo": "nltk/nltk",
+      "fixCommit": "0e474a7d73c95b42aa2c792f364e4f9bf4096c56",
+      "parentCommit": "42d99b7a295d04eb02f27bccd5d0ce086cd39665",
+      "files": [
+        "nltk/util.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:37.487Z"
+    },
+    {
+      "id": "GHSA-88f4-frh5-gmcr",
+      "cve": "CVE-2026-123371",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: A `.compose-lint.yml` symlinked outside the project is read, and a parse error quotes part of the target",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "e80547d33b2114040c4bc0e34ef210aee51f5058",
+      "parentCommit": "1d3b62db8906f7060cdf318bfb80c7abe3ba60fa",
+      "files": [
+        "src/compose_lint/_selection.py",
+        "src/compose_lint/cli.py",
+        "src/compose_lint/config.py",
+        "src/compose_lint/parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:31:01.488Z"
+    },
+    {
+      "id": "GHSA-8fx7-8jr8-84rv",
+      "cve": "CVE-2026-126303",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "NLTK: Unbounded CPU consumption in SteppingRecursiveDescentParser.parse() with ambiguous or self-embedding grammars",
+      "repo": "nltk/nltk",
+      "fixCommit": "e20c40e26ec9306de885703f6e53250695f1f49b",
+      "parentCommit": "8fc4deb8741c7a67205e7aba87022c64f6f23b23",
+      "files": [
+        "nltk/parse/recursivedescent.py",
+        "nltk/tokenize/destructive.py",
+        "nltk/tokenize/legality_principle.py",
+        "nltk/tokenize/treebank.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:54.762Z"
+    },
+    {
+      "id": "GHSA-8hwc-9vw4-p6q9",
+      "cve": "CVE-2026-144411",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Hermes Agent Messaging gateway: any allowed chat user could run host shell commands through /goal gate add",
+      "repo": "NousResearch/hermes-agent",
+      "fixCommit": "1cb3ab617363ffab9e55239a7d2ab0d6f9c10473",
+      "parentCommit": "e1d773a6a6ebc478a23132a78a11209cdfae430b",
+      "files": [
+        "gateway/slash_commands.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:25.584Z"
+    },
+    {
+      "id": "GHSA-8v59-qmwv-4p6q",
+      "cve": "CVE-2026-125123",
+      "cwe": "CWE-117",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: File paths embedded in pull requests can inject CI workflow commands through command-line error messages ",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "542e63126f795564a65c63887ea0dc558a500688",
+      "parentCommit": "977da9724789264c2662afe47f79220e915442c2",
+      "files": [
+        "src/compose_lint/_output.py",
+        "src/compose_lint/cli.py",
+        "src/compose_lint/rules/CL0004_image_not_pinned.py",
+        "src/compose_lint/rules/CL0005_unbound_ports.py",
+        "src/compose_lint/rules/CL0009_security_profile.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:57.526Z"
+    },
+    {
+      "id": "GHSA-9ffx-rrgx-mhgx",
+      "cve": "CVE-2026-129221",
+      "cwe": "CWE-74",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: ARFF_Formatter Injects Weka ARFF Schema Directives via Attacker-Controlled Class Labels",
+      "repo": "nltk/nltk",
+      "fixCommit": "56031eabc1ac6e5a109cb78bb18d10e0b7589594",
+      "parentCommit": "9fd622c8133e02db34f91d255e8de75eba8bd102",
+      "files": [
+        "nltk/classify/weka.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:36.445Z"
+    },
+    {
+      "id": "GHSA-c59x-vh6j-3w8v",
+      "cve": "CVE-2026-128136",
+      "cwe": "CWE-502",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: AllowlistUnpickler does not deny numpy submodule-local file-I/O sinks",
+      "repo": "nltk/nltk",
+      "fixCommit": "a44a7af69bca87e92d9c4a701fcbbe4512e8d450",
+      "parentCommit": "838b4aa6692c5cfd49f8605146f9e0e453d28cc0",
+      "files": [
+        "nltk/parse/transitionparser.py",
+        "nltk/picklesec.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:32.690Z"
+    },
+    {
+      "id": "GHSA-ccv3-xq4j-5gw7",
+      "cve": "CVE-2026-77479",
+      "cwe": "CWE-863",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "FitTrackee: Map/route privacy bypass: precise GPS coordinates of a private route exposed via the chart_data API",
+      "repo": "SamR1/FitTrackee",
+      "fixCommit": "969849895f7139839e6c27025e217583dbd4e57e",
+      "parentCommit": "71fd6e2fb75214b58ff2687dc08bc7cdbaf4d0b8",
+      "files": [
+        "fittrackee/workouts/utils/chart.py",
+        "fittrackee/workouts/utils/geometry.py",
+        "fittrackee/workouts/utils/sports.py",
+        "fittrackee/workouts/workouts.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:26.952Z"
+    },
+    {
+      "id": "GHSA-cj8f-5fp3-6m88",
+      "cve": "CVE-2026-129232",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Quadratic CPU exhaustion in NLTK XMLCorpusView.read_block via deeply nested XML corpus tags",
+      "repo": "nltk/nltk",
+      "fixCommit": "002bcf714ef8cb8baf94436f4be73e5516914412",
+      "parentCommit": "9247c6ce0a8f193e5aa21abe694abdd145829c1e",
+      "files": [
+        "nltk/corpus/reader/xmldocs.py",
+        "nltk/data.py",
+        "nltk/redos.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:41.099Z"
+    },
+    {
+      "id": "GHSA-f2h2-f4fc-p978",
+      "cve": "CVE-2026-129228",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Uncontrolled recursion in Toolbox settings helpers causes denial of service via deeply nested input",
+      "repo": "nltk/nltk",
+      "fixCommit": "0b6975377d0334af604d32c9d83b26b46e1d437c",
+      "parentCommit": "ae4c5c900a81608026a43bd4ed17ff048c447c8c",
+      "files": [
+        "nltk/toolbox.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:39.316Z"
+    },
+    {
+      "id": "GHSA-ffr9-mgrr-wcvr",
+      "cve": "CVE-2026-126300",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Quadratic CPU exhaustion in TreebankWordTokenizer.span_tokenize via list.pop(0) in quote-restore loop",
+      "repo": "nltk/nltk",
+      "fixCommit": "e20c40e26ec9306de885703f6e53250695f1f49b",
+      "parentCommit": "8fc4deb8741c7a67205e7aba87022c64f6f23b23",
+      "files": [
+        "nltk/parse/recursivedescent.py",
+        "nltk/tokenize/destructive.py",
+        "nltk/tokenize/legality_principle.py",
+        "nltk/tokenize/treebank.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:54.312Z"
+    },
+    {
+      "id": "GHSA-fg9w-wfp5-j933",
+      "cve": "CVE-2026-126295",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: BllipParser passes caller-supplied model paths to the bllipparser C extension with no pathsec check, enabling arbitrary read",
+      "repo": "nltk/nltk",
+      "fixCommit": "fdde6d9ebf5fd612e817b49ec7fecd752802c268",
+      "parentCommit": "b417a98a9497b4a27067043e35e64c388e060686",
+      "files": [
+        "nltk/parse/bllip.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:53.868Z"
+    },
+    {
+      "id": "GHSA-g58v-j9g9-5gfg",
+      "cve": "CVE-2026-128137",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK corpus-reader view methods bypass the scoped root sandbox via intermediate-directory symlinks",
+      "repo": "nltk/nltk",
+      "fixCommit": "9f7cf06b4af4ca5c65381ed0abc17e989dc54400",
+      "parentCommit": "838b4aa6692c5cfd49f8605146f9e0e453d28cc0",
+      "files": [
+        "nltk/corpus/reader/api.py",
+        "nltk/metrics/agreement.py",
+        "nltk/sem/chat80.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:34.552Z"
+    },
+    {
+      "id": "GHSA-gfv3-m769-5xm3",
+      "cve": "CVE-2026-53998",
+      "cwe": "CWE-134",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Phoenix: Format String Injection in applyChatTemplate",
+      "repo": "Arize-ai/phoenix",
+      "fixCommit": "e7224a685589f2ffae1fefcc68ff210bd6ad28b8",
+      "parentCommit": "30ccbe6b38cc83719038bf30041335f29bae45e9",
+      "files": [
+        "src/phoenix/utilities/template_formatters.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:50.311Z"
+    },
+    {
+      "id": "GHSA-gm9r-hvc9-96gv",
+      "cve": "CVE-2026-129304",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Guard Core: Unvalidated X-Forwarded-For-derived string used as a Redis key component and interpolated into a KEYS glob pattern",
+      "repo": "Guard-Core/guard-core",
+      "fixCommit": "c07239fa1c5aa93e3f179440e79dad652977d3e4",
+      "parentCommit": "edb5588437814442a4df6705d91f8cef65d306b4",
+      "files": [
+        "guard_core/__init__.py",
+        "guard_core/_security_config_validators.py",
+        "guard_core/core/checks/helpers.py",
+        "guard_core/core/checks/implementations/authentication.py",
+        "guard_core/core/checks/implementations/emergency_mode.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:41.920Z"
+    },
+    {
+      "id": "GHSA-hr4h-4c45-v4q4",
+      "cve": "CVE-2026-125122",
+      "cwe": "CWE-117",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: Text in a pull request can issue CI workflow commands through JSON and SARIF output on stdout",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "542e63126f795564a65c63887ea0dc558a500688",
+      "parentCommit": "977da9724789264c2662afe47f79220e915442c2",
+      "files": [
+        "src/compose_lint/_output.py",
+        "src/compose_lint/cli.py",
+        "src/compose_lint/rules/CL0004_image_not_pinned.py",
+        "src/compose_lint/rules/CL0005_unbound_ports.py",
+        "src/compose_lint/rules/CL0009_security_profile.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:58.133Z"
+    },
+    {
+      "id": "GHSA-hxh5-gp44-rc6p",
+      "cve": "CVE-2026-71536",
+      "cwe": "CWE-347",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Mareforma: verify_bundle never checks a per-claim signature",
+      "repo": "mareforma/mareforma",
+      "fixCommit": "20caa4a5a9557a140a09a5d2c1c4a6a2124c0cc3",
+      "parentCommit": "cccbf4eafd3c34b20b1686f12c0cad76c87566ae",
+      "files": [
+        "mareforma/export_bundle.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:48.225Z"
+    },
+    {
+      "id": "GHSA-j8g8-j4j7-8j54",
+      "cve": "CVE-2026-128139",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "NLTK: XMLCorpusView comment and CDATA parsing permits quadratic CPU denial of service",
+      "repo": "nltk/nltk",
+      "fixCommit": "9cacbb95d97eaac7debb30d6e7decbe74d2c635f",
+      "parentCommit": "d0e3b26e1fddde7798bd9ed89bf6896bdddd1934",
+      "files": [
+        "nltk/corpus/reader/conll.py",
+        "nltk/corpus/reader/timit.py",
+        "nltk/corpus/reader/xmldocs.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:35.460Z"
+    },
+    {
+      "id": "GHSA-jf3h-8jvx-vcrg",
+      "cve": "CVE-2026-123372",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: A pull request can make compose-lint quote a secret from a CI-generated `.env` into its findings",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "977da9724789264c2662afe47f79220e915442c2",
+      "parentCommit": "e80547d33b2114040c4bc0e34ef210aee51f5058",
+      "files": [
+        "src/compose_lint/_merge.py",
+        "src/compose_lint/cli.py",
+        "src/compose_lint/engine.py",
+        "src/compose_lint/fix.py",
+        "src/compose_lint/parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:31:02.101Z"
+    },
+    {
+      "id": "GHSA-m29v-3g7g-9c63",
+      "cve": "CVE-2026-71533",
+      "cwe": "CWE-347",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Mareforma: search_claims skips verify-on-read, serving forged rows",
+      "repo": "mareforma/mareforma",
+      "fixCommit": "8b5291792128326a22f240123659d2754446c194",
+      "parentCommit": "eac3debd8b56f16c0f80d8efd319ee6ec1f241bb",
+      "files": [
+        "mareforma/db/__init__.py",
+        "mareforma/db/core.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:48.782Z"
+    },
+    {
+      "id": "GHSA-m4g8-47f9-h588",
+      "cve": "CVE-2026-129307",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "eml_parser: Algorithmic-complexity DoS (O(n^4) regex backtracking) in Received-header parsing",
+      "repo": "GOVCERT-LU/eml_parser",
+      "fixCommit": "54ea6e9f54fecda3059283ccdb6a6fd99e7ce92f",
+      "parentCommit": "0fedcf622ffcc6a14b1993f744d5a7fd91700839",
+      "files": [
+        "eml_parser/routing.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:44.088Z"
+    },
+    {
+      "id": "GHSA-mgv8-5r6j-2gjq",
+      "cve": null,
+      "cwe": "CWE-79",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "django CMS stored XSS in page deletion confirmation allows editor-to-administrator privilege escalation",
+      "repo": "django-cms/django-cms",
+      "fixCommit": "7f6f3a7f2aa602fc8d5d26c0d63feefccdec58b1",
+      "parentCommit": "6c3858514519f58f840de6c24532f242da616d7a",
+      "files": [
+        "cms/admin/forms.py",
+        "cms/admin/pageadmin.py",
+        "cms/forms/validators.py",
+        "cms/utils/urlutils.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:26.507Z"
+    },
+    {
+      "id": "GHSA-mmhr-3c5m-f64f",
+      "cve": "CVE-2026-126190",
+      "cwe": "CWE-407",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Soup Sieve: Polynomial-time denial of service in the descendant combinator",
+      "repo": "facelessuser/soupsieve",
+      "fixCommit": "ff1a5ce7e5addc31626d7b6053511fecdb4f6320",
+      "parentCommit": "144deae3721e4b02363571e4c802178059b056a4",
+      "files": [
+        "soupsieve/css_match.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:56.385Z"
+    },
+    {
+      "id": "GHSA-p34x-fmph-9fjx",
+      "cve": "CVE-2026-77312",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Flyto2 Core: Arbitrary file write via unguarded data.*/file.* modules (incomplete fix of CVE-2026-67429)",
+      "repo": "flytohub/flyto-core",
+      "fixCommit": "bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f",
+      "parentCommit": "ae2b38eb0df215fa9239662d4a696810c0027354",
+      "files": [
+        "src/cli/recipe.py",
+        "src/core/modules/atomic/browser/record.py",
+        "src/core/modules/atomic/data/csv_write.py",
+        "src/core/modules/atomic/data/json_to_csv.py",
+        "src/core/modules/atomic/file/copy.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:32.247Z"
+    },
+    {
+      "id": "GHSA-pcm8-fqjx-rvx8",
+      "cve": "CVE-2026-128140",
+      "cwe": "CWE-835",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Downloader cyclic collection indices cause an infinite closure walk",
+      "repo": "nltk/nltk",
+      "fixCommit": "b77d329db934711e053520588b22b4ac73539fa2",
+      "parentCommit": "a167e94bca8075198a3af176bfd6f6a997886f8f",
+      "files": [
+        "nltk/downloader.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:35.917Z"
+    },
+    {
+      "id": "GHSA-pfg2-w999-497v",
+      "cve": "CVE-2026-77313",
+      "cwe": "CWE-367",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Flyto2 Core: SSRF guard validates the resolved IP but connects by hostname, allowing DNS-rebinding TOCTOU",
+      "repo": "flytohub/flyto-core",
+      "fixCommit": "bf748df864d348004cf45d830bc59f62c5c4a58a",
+      "parentCommit": "bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f",
+      "files": [
+        "src/core/modules/atomic/ai/vision_analyze.py",
+        "src/core/modules/atomic/communication/slack_send.py",
+        "src/core/modules/atomic/communication/webhook_trigger.py",
+        "src/core/modules/atomic/graphql/mutation.py",
+        "src/core/modules/atomic/graphql/query.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:31.760Z"
+    },
+    {
+      "id": "GHSA-phmp-hrw4-r36r",
+      "cve": "CVE-2026-97698",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Mistune: Quadratic-time DoS in parse_link_href via unbounded parenthesis scan on empty-label links",
+      "repo": "lepture/mistune",
+      "fixCommit": "b4dd3284e52ec741ed9a227db29ade9017828e90",
+      "parentCommit": "1559d7b56debc567247202c485610d40435f3215",
+      "files": [
+        "src/mistune/core.py",
+        "src/mistune/helpers.py",
+        "src/mistune/inline_parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:44.597Z"
+    },
+    {
+      "id": "GHSA-pj7p-238h-76pv",
+      "cve": "CVE-2026-69139",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "djangocms-moderation: Moderation comments disclosed to non-participant staff via the admin changelist",
+      "repo": "django-cms/djangocms-moderation",
+      "fixCommit": "a044d9c98c127454b73e8a8ada6e59aaa0a8f621",
+      "parentCommit": "eae60da9df75bacebff13be378ac3341c2c7b798",
+      "files": [
+        "djangocms_moderation/admin.py",
+        "djangocms_moderation/models.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:46.105Z"
+    },
+    {
+      "id": "GHSA-q4c8-9gwf-255x",
+      "cve": "CVE-2026-129231",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Quadratic-time DoS in SeekableUnicodeStreamReader.readline on an unterminated corpus line via per-iteration full-buffer rescan",
+      "repo": "nltk/nltk",
+      "fixCommit": "002bcf714ef8cb8baf94436f4be73e5516914412",
+      "parentCommit": "9247c6ce0a8f193e5aa21abe694abdd145829c1e",
+      "files": [
+        "nltk/corpus/reader/xmldocs.py",
+        "nltk/data.py",
+        "nltk/redos.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:40.678Z"
+    },
+    {
+      "id": "GHSA-r7hm-rjvg-xx7j",
+      "cve": "CVE-2026-129302",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Guard Core: Quadratic ReDoS in built-in detection pattern freezes the event loop with a single request",
+      "repo": "Guard-Core/guard-core",
+      "fixCommit": "c07239fa1c5aa93e3f179440e79dad652977d3e4",
+      "parentCommit": "edb5588437814442a4df6705d91f8cef65d306b4",
+      "files": [
+        "guard_core/__init__.py",
+        "guard_core/_security_config_validators.py",
+        "guard_core/core/checks/helpers.py",
+        "guard_core/core/checks/implementations/authentication.py",
+        "guard_core/core/checks/implementations/emergency_mode.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:43.526Z"
+    },
+    {
+      "id": "GHSA-r7j4-crjv-h467",
+      "cve": "CVE-2026-125121",
+      "cwe": "CWE-117",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "compose-lint: Text in a pull request can still issue CI workflow commands through compose-lint 0.31.0's output",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "542e63126f795564a65c63887ea0dc558a500688",
+      "parentCommit": "977da9724789264c2662afe47f79220e915442c2",
+      "files": [
+        "src/compose_lint/_output.py",
+        "src/compose_lint/cli.py",
+        "src/compose_lint/rules/CL0004_image_not_pinned.py",
+        "src/compose_lint/rules/CL0005_unbound_ports.py",
+        "src/compose_lint/rules/CL0009_security_profile.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:58.673Z"
+    },
+    {
+      "id": "GHSA-rgg9-956j-3378",
+      "cve": "CVE-2026-71500",
+      "cwe": "CWE-754",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Mareforma: invalidated claims still promote to REPLICATED",
+      "repo": "mareforma/mareforma",
+      "fixCommit": "c9d8922132d916e4fd013890cb4e17921e00065e",
+      "parentCommit": "8b5291792128326a22f240123659d2754446c194",
+      "files": [
+        "mareforma/db/__init__.py",
+        "mareforma/db/core.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:47.700Z"
+    },
+    {
+      "id": "GHSA-rh8m-wqhc-qmrf",
+      "cve": "CVE-2026-129222",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Natural Language Toolkit (NLTK): Uncontrolled recursion (crash DoS) in DependencyGraph.tree()/triples()",
+      "repo": "nltk/nltk",
+      "fixCommit": "a74682757cee8c11128ad277d2f2bd0b8e1884ff",
+      "parentCommit": "2a6704952a442cb4f8f7171cacf0afed2374f536",
+      "files": [
+        "nltk/parse/dependencygraph.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:36.912Z"
+    },
+    {
+      "id": "GHSA-rm8w-w798-g545",
+      "cve": "CVE-2026-123796",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: Incomplete fix for GHSA-jf3h-8jvx-vcrg: a run stopped at the finding limit quotes a secret from a CI-generated `.env`",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "31ec460399e06e98aa0d1cc578368a1960a8a0b3",
+      "parentCommit": "8e4fac954c152f2254e95194a6a81121c0c72d5e",
+      "files": [
+        "src/compose_lint/engine.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:59.727Z"
+    },
+    {
+      "id": "GHSA-v858-xh7w-8jr5",
+      "cve": "CVE-2026-63634",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "pympp allows excessive sponsored transaction fees through padded calldata",
+      "repo": "tempoxyz/pympp",
+      "fixCommit": "57a750d0d980b8e6c3bea62a40b7621f176ff1f0",
+      "parentCommit": "3b3fb2789ed3f7f177faa6252a44ac8afd550855",
+      "files": [
+        "src/mpp/methods/tempo/intents.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:49.830Z"
+    },
+    {
+      "id": "GHSA-w7wg-6q7v-44f2",
+      "cve": "CVE-2026-129303",
+      "cwe": "CWE-693",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "Guard Core: Whitespace-collapse preprocessing permanently disables the CRLF-anchored http-splitting and command-injection detectors in the default detection mod",
+      "repo": "Guard-Core/guard-core",
+      "fixCommit": "c07239fa1c5aa93e3f179440e79dad652977d3e4",
+      "parentCommit": "edb5588437814442a4df6705d91f8cef65d306b4",
+      "files": [
+        "guard_core/__init__.py",
+        "guard_core/_security_config_validators.py",
+        "guard_core/core/checks/helpers.py",
+        "guard_core/core/checks/implementations/authentication.py",
+        "guard_core/core/checks/implementations/emergency_mode.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:42.752Z"
+    },
+    {
+      "id": "GHSA-whr6-fgpq-fpv9",
+      "cve": "CVE-2026-123373",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "compose-lint: A committed symlink makes compose-lint quote a file from outside the project into its output",
+      "repo": "tmatens/compose-lint",
+      "fixCommit": "364814329417dbbc34d1ad2f3981f8a7a023799e",
+      "parentCommit": "cfa72f05c2ef08d94c5feaeeab7fab5fd8b274ec",
+      "files": [
+        "src/compose_lint/_safe_read.py",
+        "src/compose_lint/_selection.py",
+        "src/compose_lint/_service_env.py",
+        "src/compose_lint/parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:31:00.804Z"
+    },
+    {
+      "id": "GHSA-ww7q-mxrj-5ffg",
+      "cve": "CVE-2026-97699",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Mistune: Quadratic-time DoS in inline image parsing (precedence_scan) bypasses not-is-image guards",
+      "repo": "lepture/mistune",
+      "fixCommit": "b4dd3284e52ec741ed9a227db29ade9017828e90",
+      "parentCommit": "1559d7b56debc567247202c485610d40435f3215",
+      "files": [
+        "src/mistune/core.py",
+        "src/mistune/helpers.py",
+        "src/mistune/inline_parser.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:45.028Z"
+    },
+    {
+      "id": "GHSA-x8q7-6c7m-52gw",
+      "cve": "CVE-2026-128138",
+      "cwe": "CWE-77",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "NLTK incomplete fix: additional JVM/JAR sandbox bypass through unvalidated launcher tokens in java() command arguments",
+      "repo": "nltk/nltk",
+      "fixCommit": "b36212795a522d2b7b176cf0e0d9d8da489ba6e6",
+      "parentCommit": "d11057e90af7de30a8df695cf9ae4860a3d231a5",
+      "files": [
+        "nltk/internals.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:35.011Z"
+    },
+    {
+      "id": "GHSA-xfcv-m889-fmqg",
+      "cve": "CVE-2026-129225",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "NLTK: Uncontrolled recursion in DependencyGraph traversal causes denial of service via deep dependency chains",
+      "repo": "nltk/nltk",
+      "fixCommit": "a74682757cee8c11128ad277d2f2bd0b8e1884ff",
+      "parentCommit": "2a6704952a442cb4f8f7171cacf0afed2374f536",
+      "files": [
+        "nltk/parse/dependencygraph.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:38.346Z"
+    },
+    {
+      "id": "GHSA-xfq4-8hf9-5h43",
+      "cve": "CVE-2026-71534",
+      "cwe": "CWE-345",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Mareforma: transparency_logged trusts the unsigned rekor block",
+      "repo": "mareforma/mareforma",
+      "fixCommit": "cccbf4eafd3c34b20b1686f12c0cad76c87566ae",
+      "parentCommit": "d8a45e887b6b0e4960ae04468efccf20c9bb37e5",
+      "files": [
+        "mareforma/__init__.py",
+        "mareforma/_graph.py",
+        "mareforma/db/__init__.py",
+        "mareforma/db/_schema_sql.py",
+        "mareforma/db/core.py"
+      ],
+      "language": "python",
+      "minedAt": "2026-12-10T01:30:47.257Z"
+    }
+  ]
+}

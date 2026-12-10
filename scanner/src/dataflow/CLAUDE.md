@@ -456,3 +456,26 @@ Not done: a helper that returns the value only after checking it (a validating h
 ## Access paths are bounded (0.228.10)
 
 `access-paths.js` `addPath` cuts a path to its first `MAX_PATH_SEGMENTS` (8) segments (`boundPath`). Without a bound the lattice is infinite: objects that point back at their owner inside a loop (`node.owner = this; this.nodes[i] = node; node.signal[k] = node`) copy every tracked field of one object under a field of the other on each pass, the set doubled per pass, and a 25-line constructor never finished (one scan of a real framework ran 12 hours; no deadline applies, the time is spent inside single steps). The cut is over-approximate (the kept prefix covers everything below it), so no tainted location becomes clean; fields deeper than the bound are no longer told apart. Any new code that builds a path by appending to an existing one must add it through `addPath`, never `set.add`. Pinned by `test/cyclic-object-paths.test.js` (fixture `test/fixtures/cyclic-object-paths/`), which runs the scan in a child process because a synchronous hang cannot be timed out from inside.
+
+## Round 23 (0.228.11): seven missing links between an ordinary source and an ordinary sink
+
+Each was confirmed on a minimal reproduction of a studied advisory miss before it was built, and each is pinned in both directions by
+`test/round-23-taint-mechanisms.test.js` (fixtures `test/fixtures/round-23/`).
+
+- **Receiver sinks** (`argIndex: 'receiver'` in `_sinkFindingsForCall`): the tainted value is the object the method is called on, not
+  an argument. The receiver is read from a member callee, from a dotted string callee (Python), or from the last chained inner call
+  that is not one of the method's own arguments. Used by the `py-pathobj` entries of `catalog-framework-models.js` (reading, writing
+  and deleting through a path object built from a request value). Directory creation is deliberately not a sink: on the studied
+  projects it doubled the findings per flow without naming a different defect. Both path-object families carry
+  `operatorOriginNotReported`, so a command-line script's own arguments are not reported (the self-scan gate caught that).
+- **Callback accumulators** (`_accumulatorsWrittenByCallback`): a callback passed to an element-wise method (`forEach`, `map`, ...)
+  that appends to or concatenates onto an outer variable taints that variable when the collection is tainted. `parser-js.js` marks
+  compound assignment (`compound: true`) so `html += x` is seen as an accumulation.
+- **Two-path file operations** (`js-fs-two`, `js-fsx`, `js-fsx-one`): copy, rename, move and link take a source and a destination
+  and either may be the request value; calls whose first argument is the path and whose second is content keep `argIndex: 0`.
+- **Request parts** (`catalog.js`): `forms`, `query` and `params` of a WSGI-style request object are sources like `args` and `form`.
+- Python module aliases, worker dispatch and call-form decorators are IR changes, described in `../ir/CLAUDE.md`.
+
+Measured: the first extra Python set (studied) went from 2 to 4 of 60 localized detections. None of the 34 studied misses of the main
+population moved: 23 are TypeScript and almost all are defects inside a library's own validation or escaping code, with no request
+source and no sink for a flow to connect. More flow mechanisms will not reach them.
