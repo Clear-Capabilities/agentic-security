@@ -1943,7 +1943,7 @@ function _isCoercionCall(expr) {
 // expression (via callContext._taintSources, not the state Set itself).
 // line: source line to attach to any emitted finding.
 // Returns { findings }.
-function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callContext, line, callKwargs) {
+function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callContext, line, callKwargs, innerCalls) {
   const findings = [];
   if (cat) {
     for (const e of cat) {
@@ -1965,13 +1965,30 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
           : (typeof e.argIndex === 'number' && _closedExpr(keyProp ? keyProp.value : (argExprs || [])[e.argIndex], callContext));
         if (closed) _cleanSinkSites.add(`${_currentFile}:${line}:${e.vuln.cwe}`);
       }
+      // `argIndex: 'receiver'`: the dangerous value is the object the method is called on (`target.write_bytes(data)`: the PATH is
+      // `target`; `data` being request input is the ordinary case and proves nothing). Only the receiver's taint counts.
+      // Some front ends hand the callee over as a dotted name (`target.write_bytes`): the receiver is then the name before the last dot.
+      let recvExpr = null;
+      if (e.kind === 'sink' && e.argIndex === 'receiver' && calleeExpr) {
+        if (calleeExpr.kind === 'member') recvExpr = calleeExpr.object;
+        else if (typeof calleeExpr === 'string' && calleeExpr.includes('.')) recvExpr = calleeExpr.slice(0, calleeExpr.lastIndexOf('.')).split('.').reduce((o, name) => (o ? { kind: 'member', object: o, prop: name } : { kind: 'ident', name }), null);
+        // A method chained on a call (`Path(target).write_bytes(data)`) arrives as a bare method name plus the calls it was chained on:
+        // the receiver is the last of those that is not one of the method's own arguments.
+        else if (typeof calleeExpr === 'string' && Array.isArray(innerCalls) && innerCalls.length) {
+          const own = new Set((argExprs || []).map((a) => JSON.stringify(a)));
+          const chain = innerCalls.filter((c) => c && c.kind === 'call' && !own.has(JSON.stringify({ kind: 'call', callee: c.callee, args: c.args })) && !own.has(JSON.stringify(c)));
+          if (chain.length) recvExpr = chain[chain.length - 1];
+        }
+      }
+      const recvTainted = !!recvExpr && !!exprTaint(recvExpr, state, callContext);
       if (e.kind === 'sink' && (
         e.argIndex === 'all' ? taints.some(Boolean) :
+        e.argIndex === 'receiver' ? recvTainted :
         (typeof e.argIndex === 'number' && taints[e.argIndex])
       )) {
         const taintedArgIdx = e.argIndex === 'all'
           ? taints.findIndex(Boolean) : e.argIndex;
-        const taintedArgExpr = keyProp ? keyProp.value : (argExprs || [])[taintedArgIdx];
+        const taintedArgExpr = recvExpr || (keyProp ? keyProp.value : (argExprs || [])[taintedArgIdx]);
         // String content analysis: skip if literal skeleton doesn't match injection family
         // Haskell entries are import-qualified, API-specific sinks (`preEscapedToHtml`, `callCommand`), never a generic
         // `.query()`-style call that may carry an unrelated string, so the literal-skeleton filter does not apply to them.
@@ -2599,6 +2616,62 @@ function _mergeSummaryFindings(callContext, callerQid, sum, via, callSite) {
   }
 }
 
+// Captured variables an inline per-element callback accumulates its element into.
+//
+// `items.forEach((it) => { out.push('<li>' + it.name + '</li>'); })` leaves `out` holding element data, but the callback is a separate
+// function and its write to the enclosing function's `out` was never carried back, so `res.send(out.join(''))` read clean while the
+// same loop written with `for...of` was reported. Decided from the callback's own body, with no guessing:
+//   - the call is an element-wise method (`forEach`, `map`, `filter`, ...) on a tainted receiver, given an inline function;
+//   - the callback calls a collection mutator (`push`, `unshift`, `add`, `set`, `append`) on a name that is neither one of its
+//     parameters nor assigned anywhere in it, with an argument that reads one of its parameters; or
+//   - it assigns a name that is not a parameter and whose every assignment in the callback adds to the name (`html += row(it)`,
+//     or `html = html + row(it)`), from an expression that reads one of its parameters.
+// A callback that only builds its own local value, or that pushes constants, names nothing.
+const _ELEMENTWISE = new Set(['forEach', 'map', 'filter', 'flatMap', 'reduce', 'reduceRight', 'some', 'every', 'find', 'findIndex', 'each']);
+const _ACCUMULATE = new Set(['push', 'unshift', 'add', 'set', 'append']);
+const _accumulatorCache = new WeakMap();
+function _exprReadsAny(e, names, depth = 0) {
+  if (!e || typeof e !== 'object' || depth > 40) return false;
+  if (Array.isArray(e)) return e.some((x) => _exprReadsAny(x, names, depth + 1));
+  if (e.kind === 'ident') return names.has(e.name);
+  if (e.kind === 'function-value') return false;
+  for (const k of Object.keys(e)) { const v = e[k]; if (v && typeof v === 'object' && _exprReadsAny(v, names, depth + 1)) return true; }
+  return false;
+}
+function _callbackAccumulators(fn) {
+  if (_accumulatorCache.has(fn)) return _accumulatorCache.get(fn);
+  const out = new Set();
+  const params = new Set((fn.params || []).filter((x) => typeof x === 'string'));
+  const nodes = fn.cfg && fn.cfg.nodes ? (typeof fn.cfg.nodes.values === 'function' ? [...fn.cfg.nodes.values()] : Object.values(fn.cfg.nodes)) : [];
+  const rootOf = (t) => (typeof t === 'string' ? t.split('.')[0] : null);
+  const assigned = new Map();
+  for (const n of nodes) if (n.kind === 'assign' && rootOf(n.target)) { const r = rootOf(n.target); (assigned.get(r) || assigned.set(r, []).get(r)).push(n); }
+  if (params.size) {
+    for (const n of nodes) {
+      if (n.kind !== 'call' || !n.callee || n.callee.kind !== 'member' || !_ACCUMULATE.has(n.callee.prop)) continue;
+      const path = accessPathOf(n.callee.object);
+      const root = rootOf(path);
+      if (!root || root === '_this_' || params.has(root) || assigned.has(root)) continue;
+      if ((n.args || []).some((a) => _exprReadsAny(a, params))) out.add(path);
+    }
+    for (const [root, list] of assigned) {
+      if (params.has(root) || root === '_this_') continue;
+      const self = new Set([root]);
+      if (list.every((n) => n.target === root && (n.compound || _exprReadsAny(n.source, self))) && list.some((n) => _exprReadsAny(n.source, params))) out.add(root);
+    }
+  }
+  _accumulatorCache.set(fn, out);
+  return out;
+}
+function _accumulatorsWrittenByCallback(node, state, callContext) {
+  const c = node && node.callee;
+  if (!c || c.kind !== 'member' || !_ELEMENTWISE.has(c.prop) || !callContext || !callContext._callGraph) return [];
+  const cb = (node.args || []).find((a) => a && a.kind === 'function-value' && a.qid);
+  if (!cb || !exprTaint(c.object, state, callContext)) return [];
+  const fn = functionRecord(callContext._callGraph, cb.qid);
+  return fn && fn.cfg ? [..._callbackAccumulators(fn)] : [];
+}
+
 // Apply a CFG node to a taint-state. Returns the new state + any finding emitted.
 function step(node, stateIn, callContext) {
   // `let`, not `const` — the 'call' case (built-in-mutation and mutated-param
@@ -3140,7 +3213,7 @@ function step(node, stateIn, callContext) {
           } else state.add(_recv);
         }
       }
-      findings.push(..._sinkFindingsForCall(node.callee, node.args, cat, argTaints, state, callContext, node.line, node.kwargs).findings);
+      findings.push(..._sinkFindingsForCall(node.callee, node.args, cat, argTaints, state, callContext, node.line, node.kwargs, node.innerCalls).findings);
       findings.push(..._nestedSinkFindings(node.args, state, callContext, node.line));
       // 2. P1.3 — higher-order taint flow. When the call is `arr.map(fn)` or
       //    `promise.then(fn)` and the receiver is tainted, propagate taint
@@ -3166,6 +3239,9 @@ function step(node, stateIn, callContext) {
         return higherOrderTaintFlow({ ...node, callee }, recvTainted);
       })();
       _recordCallbackInvocations(node, state, callContext);
+      // An inline callback run once per element of a tainted collection writes the elements into the variables it captures
+      // (`items.forEach((it) => { out.push(render(it)); })`): those variables are tainted after the call.
+      for (const name of _accumulatorsWrittenByCallback(node, state, callContext)) state = _addPathAliasAware(state, name, callContext);
       if (hoFlow && hoFlow.taintsCallbackParam === 0) {
         // The first arg should be the callback. If it's a plain ident or
         // function-value, the engine's per-callee summary path will pick it

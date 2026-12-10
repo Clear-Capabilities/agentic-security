@@ -205,11 +205,31 @@ _RQ_OPTION_KWARGS = {"job_timeout", "result_ttl", "ttl", "failure_ttl", "depends
 
 def _dispatch_call(call: ast.Call, line: int) -> "dict[str, Any] | None":
     """A task or job dispatch runs the named function with the given arguments on a worker: `task.delay(a, b)` and
-    `task.apply_async(args=[a, b], kwargs={...})` (Celery), `queue.enqueue(fn, a, b)` (RQ), `executor.submit(fn, a, b)`.
+    `task.apply_async(args=[a, b], kwargs={...})` (Celery), `queue.enqueue(fn, a, b)` (RQ), `executor.submit(fn, a, b)`, and the same shape under the other names a function is
+    handed to a worker with its arguments (`spawn`, `add_task`, `to_thread`, `run_in_threadpool`, `start_soon`, `run_sync`).
     The IR states the call `fn(a, b)` beside the dispatch so the function's body is analysed with those arguments."""
     f = call.func
+    # `Thread(target=fn, args=(a, b))`, also `Process` and `Timer`, constructed directly or started in the same expression
+    # (`Thread(target=fn, args=(a,)).start()`): the worker runs `fn(a, b)`.
+    ctor = call
+    if isinstance(f, ast.Attribute) and f.attr == "start" and isinstance(f.value, ast.Call) and not call.args:
+        ctor = f.value
+    cname = ctor.func.attr if isinstance(ctor.func, ast.Attribute) else (ctor.func.id if isinstance(ctor.func, ast.Name) else None)
+    if cname in ("Thread", "Process", "Timer"):
+        target = next((k.value for k in ctor.keywords if k.arg in ("target", "function")), None)
+        if isinstance(target, (ast.Name, ast.Attribute)):
+            targs: list[dict[str, Any]] = []
+            for k in ctor.keywords:
+                if k.arg == "args" and isinstance(k.value, (ast.List, ast.Tuple)):
+                    targs += [_lower_expr(a) for a in k.value.elts]
+                elif k.arg == "kwargs" and isinstance(k.value, ast.Dict):
+                    targs += [_lower_expr(v) for v in k.value.values]
+            return {"kind": "call", "callee": _flatten_callee(target), "args": targs, "line": line, "dispatch": cname}
     if not isinstance(f, ast.Attribute):
         return None
+    # `loop.run_in_executor(executor, fn, a, b)`: the function is the second argument.
+    if f.attr == "run_in_executor" and len(call.args) >= 2 and isinstance(call.args[1], (ast.Name, ast.Attribute)):
+        return {"kind": "call", "callee": _flatten_callee(call.args[1]), "args": [_lower_expr(a) for a in call.args[2:]], "line": line, "dispatch": f.attr}
     if f.attr == "delay" and isinstance(f.value, (ast.Name, ast.Attribute)):
         return {"kind": "call", "callee": _flatten_callee(f.value), "args": [_lower_expr(a) for a in call.args] + [_lower_expr(k.value) for k in call.keywords if k.arg], "line": line, "dispatch": "delay"}
     if f.attr == "apply_async" and isinstance(f.value, (ast.Name, ast.Attribute)):
@@ -222,7 +242,7 @@ def _dispatch_call(call: ast.Call, line: int) -> "dict[str, Any] | None":
             elif k.arg == "kwargs" and isinstance(k.value, ast.Dict):
                 args += [_lower_expr(v) for v in k.value.values]
         return {"kind": "call", "callee": _flatten_callee(f.value), "args": args, "line": line, "dispatch": "apply_async"}
-    if f.attr in ("enqueue", "enqueue_call", "submit") and call.args and isinstance(call.args[0], (ast.Name, ast.Attribute)):
+    if f.attr in ("enqueue", "enqueue_call", "submit", "spawn", "add_task", "to_thread", "run_in_threadpool", "start_soon", "run_sync") and call.args and isinstance(call.args[0], (ast.Name, ast.Attribute)):
         args = [_lower_expr(a) for a in call.args[1:]] + [_lower_expr(k.value) for k in call.keywords if k.arg and k.arg not in _RQ_OPTION_KWARGS]
         return {"kind": "call", "callee": _flatten_callee(call.args[0]), "args": args, "line": line, "dispatch": f.attr}
     return None
@@ -1038,6 +1058,32 @@ def _function_record(node: Any, file: str, cls: "str | None", dependency_target:
         return fn_rec
 
 
+def _apply_call_form_decorators(tree: ast.AST) -> None:
+    """`deco(...)(fn)` written as a statement is the decorator syntax spelled out (`@deco(...)` above `def fn` means
+    `fn = deco(...)(fn)`), and registries are often filled that way from a `register(app)` function: `mcp.tool()(export)`,
+    `app.route("/x")(view)`. The decorator call is attached to the module-level function it names, so everything that reads
+    decorators (entry points, route parameters) sees the registration. Only the exact shape counts: a call whose callee is itself
+    a call, given exactly one positional argument that is the bare name of a function defined once at module level."""
+    defs: dict[str, Any] = {}
+    dup: set[str] = set()
+    for n in getattr(tree, "body", []):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if n.name in defs:
+                dup.add(n.name)
+            defs[n.name] = n
+    if not defs:
+        return
+    for n in ast.walk(tree):
+        v = n.value if isinstance(n, (ast.Expr, ast.Assign)) else None
+        if not (isinstance(v, ast.Call) and isinstance(v.func, ast.Call) and len(v.args) == 1 and not v.keywords and isinstance(v.args[0], ast.Name)):
+            continue
+        fn = defs.get(v.args[0].id)
+        if fn is None or v.args[0].id in dup:
+            continue
+        if not any(ast.dump(d) == ast.dump(v.func) for d in fn.decorator_list):
+            fn.decorator_list.append(v.func)
+
+
 def _decorator_names(node: Any) -> list[str]:
     """Every decorator on a function, as both its dotted form and its last
     segment.
@@ -1264,6 +1310,7 @@ def _process_one(file: str, content: str) -> dict[str, Any]:
         return {"file": file, "functions": [], "topLevel": None, "_error": f"syntax-error: {e.msg} (line {e.lineno})"}
     _FILE_ENUMS.clear()
     _FILE_ENUMS.update(_collect_file_enums(tree))
+    _apply_call_form_decorators(tree)
     fns = _extract_functions(tree, file)
     # R14(b): lower top-level (module-scope) statements into a synthetic
     # <module> function, mirroring parser-js.js's Program-level lowering.

@@ -1582,7 +1582,7 @@ async function diagnosticsOf(scan) {
   try { wanted = JSON.parse(process.env.AGENTIC_SECURITY_DIAG_FILES || '[]'); } catch { wanted = []; }
   if (wanted.length) {
     try {
-      const irMod = await Promise.resolve(/* import() */).then(__webpack_require__.bind(__webpack_require__, 98297));
+      const irMod = await Promise.resolve(/* import() */).then(__webpack_require__.bind(__webpack_require__, 5210));
       irMod._resetIrParseFailures();
       const ir = await irMod.buildProjectIRAsync(Object.fromEntries(wanted.filter((f) => scan.fc && typeof scan.fc[f] === 'string').map((f) => [f, scan.fc[f]])));
       for (const f of wanted) {
@@ -1995,8 +1995,8 @@ async function runOllamaArm({ arm, task, request, workspaceDir, terms = [], time
 
 // EXTERNAL MODULE: ./src/context-intelligence/files.js
 var files = __webpack_require__(72873);
-// EXTERNAL MODULE: ./src/ir/index.js + 11 modules
-var src_ir = __webpack_require__(98297);
+// EXTERNAL MODULE: ./src/ir/index.js + 12 modules
+var src_ir = __webpack_require__(5210);
 // EXTERNAL MODULE: ./src/discovery/index.js + 6 modules
 var discovery = __webpack_require__(69619);
 // EXTERNAL MODULE: ./src/context-intelligence/build.js + 3 modules

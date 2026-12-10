@@ -1,0 +1,1058 @@
+{
+  "schema": "agentic-security/independent-manifest@1",
+  "role": "Supplementary typescript advisory set: separate from the main population and its splits",
+  "ecosystem": "npm",
+  "advisoriesRead": 93,
+  "leftOut": {
+    "not exactly one fix commit": 22,
+    "primary file is another language": 11
+  },
+  "entries": [
+    {
+      "id": "GHSA-2m57-xxmh-v696",
+      "cve": "CVE-2026-10055",
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Eclipse Theia: SSRF and internal response disclosure via request-service RPC",
+      "repo": "eclipse-theia/theia",
+      "fixCommit": "1635004f996d7a50fa7fb758563c29a63b900f2d",
+      "parentCommit": "5d2025ff567ee98ce24e7bdfea37a96d6c9ef8c5",
+      "files": [
+        "packages/core/src/browser/messaging/ws-connection-source.ts",
+        "packages/core/src/electron-node/hosting/electron-ws-origin-validator.ts",
+        "packages/core/src/node/backend-application-module.ts",
+        "packages/core/src/node/backend-application.ts",
+        "packages/core/src/node/hosting/backend-hosting-module.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:29.807Z"
+    },
+    {
+      "id": "GHSA-2mh4-2jfx-3h7r",
+      "cve": null,
+      "cwe": "CWE-524",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Response cache key omits role and share scope; anonymous, share and public-role requests can share cached responses",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "0f20df670e3cb534cf571f11d348340f1cb30d68",
+      "parentCommit": "d02d6cf36902d3f3589985a7fe0468905605d265",
+      "files": [
+        "api/src/utils/get-cache-key.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:24.419Z"
+    },
+    {
+      "id": "GHSA-2xp8-p559-r942",
+      "cve": "CVE-2026-141400",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "css-what: Deeply nested selectors overflow the parser call stack",
+      "repo": "fb55/css-what",
+      "fixCommit": "bcb0bdb6f01e33b84d19ec02e7ca1a5dd28650a1",
+      "parentCommit": "59de9295aea542be4828984824a02ae89638bae2",
+      "files": [
+        "src/parse.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:04.724Z"
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "cve": "CVE-2026-140118",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:25.697Z"
+    },
+    {
+      "id": "GHSA-3924-r96c-gp9w",
+      "cve": "CVE-2026-141514",
+      "cwe": "CWE-1321",
+      "labelSource": "github-security-advisory",
+      "severity": "low",
+      "summary": "minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache",
+      "repo": "isaacs/minimatch",
+      "fixCommit": "1c1198638b1df8fa0d688b55380bbfbe59fee908",
+      "parentCommit": "fbeb54c948d2e22f9e7d174aa8efe878dac54c68",
+      "files": [
+        "src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:27.560Z"
+    },
+    {
+      "id": "GHSA-3hmc-phch-vq53",
+      "cve": null,
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "d9: Directus Vulnerable to Unauthenticated Denial of Service via GraphQL Alias Amplification of Expensive Health Check Resolver",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "cfb05b8fc5bb00d15b00ed385caa848f694b2ccf",
+      "parentCommit": "ff27c30fa40a919dfe24a9968bd06eeb9b68a965",
+      "files": [
+        "api/src/services/graphql/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:07.867Z"
+    },
+    {
+      "id": "GHSA-3j9g-mpfq-47pc",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9 exposes sensitive hash fields in item revision history",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7956e594eedf194da2565f13971a5c136579ad3c",
+      "parentCommit": "2c9fefcb0e76d8d513cc4a33ec559cb93b9ca59d",
+      "files": [
+        "api/src/services/payload.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:16.802Z"
+    },
+    {
+      "id": "GHSA-3wwj-8j6r-q339",
+      "cve": "CVE-2026-140250",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:38.312Z"
+    },
+    {
+      "id": "GHSA-3xcw-6mj4-4c25",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "d9: Directus' Authenticated Users Can Extract Concealed Fields via Aggregate Queries",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7e0403632d8c11d2d2bcba1b43aec432a6ed185d",
+      "parentCommit": "53f5d9e28ea65f3a6779cc6e06e355c139de7e33",
+      "files": [
+        "api/src/utils/apply-query.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:19.225Z"
+    },
+    {
+      "id": "GHSA-4pf9-5fpx-xmr6",
+      "cve": "CVE-2026-140249",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:37.903Z"
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "cve": "CVE-2026-140119",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:25.279Z"
+    },
+    {
+      "id": "GHSA-636h-q6wh-5978",
+      "cve": null,
+      "cwe": "CWE-285",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus' insufficient permission checks can enable unauthenticated users to manually trigger Flows",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "2c9fefcb0e76d8d513cc4a33ec559cb93b9ca59d",
+      "parentCommit": "90fb2e7bf0bfcc3a51071ca111c1d998cc1b7e65",
+      "files": [
+        "api/src/flows.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:18.723Z"
+    },
+    {
+      "id": "GHSA-6mpw-63xj-mghh",
+      "cve": "CVE-2026-85283",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Enclave: Sandbox Escape - return-value sanitizer leaks host callback via Proxy .map()",
+      "repo": "agentfront/enclave",
+      "fixCommit": "5fcc188cbbb2c5953154eb560a508d4a8414c0f7",
+      "parentCommit": "86d39907ea6f0500fc6685ab3151404f3750aac2",
+      "files": [
+        "libs/core/src/adapters/worker-pool/safe-deserialize.ts",
+        "libs/core/src/double-vm/parent-vm-bootstrap.ts",
+        "libs/core/src/secure-proxy.ts",
+        "libs/core/src/sidecar/reference-resolver.ts",
+        "libs/core/src/value-sanitizer.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:14.176Z"
+    },
+    {
+      "id": "GHSA-6wwr-g865-f46r",
+      "cve": "CVE-2026-140248",
+      "cwe": "CWE-59",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Nested symlink target can escape node-tar extraction root",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:37.465Z"
+    },
+    {
+      "id": "GHSA-72fp-85cc-g945",
+      "cve": "CVE-2026-140241",
+      "cwe": "CWE-248",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:34.798Z"
+    },
+    {
+      "id": "GHSA-776f-wxg7-434f",
+      "cve": null,
+      "cwe": "CWE-203",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus Vulnerable to User Enumeration via Password Reset Timing Attack",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "a6ec87c3b5057b5616a611169020f9ebdb1348d8",
+      "parentCommit": "eb7890d705ca0ecf3e92d928a39e90265596f5bc",
+      "files": [
+        "api/src/services/users.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:18.285Z"
+    },
+    {
+      "id": "GHSA-783c-g97w-mq7q",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "d9 webhook flow error responses can expose sensitive data",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "9ba2f5e287bc36e6d94dbf1c916e6f2daa066f03",
+      "parentCommit": "e0655b1bf7b332620e22022d116deff1b163977b",
+      "files": [
+        "api/src/operations/condition/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:15.832Z"
+    },
+    {
+      "id": "GHSA-78g8-vm3p-97c6",
+      "cve": "CVE-2026-10054",
+      "cwe": "CWE-306",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Theia WebSocket Origin Validation Bypass Enables Terminal Command Execution",
+      "repo": "eclipse-theia/theia",
+      "fixCommit": "1635004f996d7a50fa7fb758563c29a63b900f2d",
+      "parentCommit": "5d2025ff567ee98ce24e7bdfea37a96d6c9ef8c5",
+      "files": [
+        "packages/core/src/browser/messaging/ws-connection-source.ts",
+        "packages/core/src/electron-node/hosting/electron-ws-origin-validator.ts",
+        "packages/core/src/node/backend-application-module.ts",
+        "packages/core/src/node/backend-application.ts",
+        "packages/core/src/node/hosting/backend-hosting-module.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:30.359Z"
+    },
+    {
+      "id": "GHSA-7fcv-4hr6-54fw",
+      "cve": "CVE-2026-108391",
+      "cwe": "CWE-306",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Mobile Next: HTTP server mode is reachable from the network without authentication",
+      "repo": "mobile-next/mobile-mcp",
+      "fixCommit": "f223952d389910675a3db598cf5424520abbfc35",
+      "parentCommit": "11a1d089c3e3a3cd0e101e37b7685f42647cf273",
+      "files": [
+        "src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:22.095Z"
+    },
+    {
+      "id": "GHSA-7w35-v7pm-5hfg",
+      "cve": null,
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus Has GraphQL Alias Amplification Denial of Service Due to Missing Query Cost/Complexity Limits",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "86ade753e889713fd59b543b482150a655a64cf2",
+      "parentCommit": "aacdd039937e19e2cbcecc6924a965616f884736",
+      "files": [
+        "api/src/middleware/graphql.ts",
+        "api/src/middleware/rate-limiter-ip.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:08.336Z"
+    },
+    {
+      "id": "GHSA-8f7q-f7xm-6c38",
+      "cve": null,
+      "cwe": "CWE-284",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus Has Improper Permission Handling on Deleted Fields",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "90fb2e7bf0bfcc3a51071ca111c1d998cc1b7e65",
+      "parentCommit": "3a76a3a80f3c4d384d7a99277dca8c2a651e6209",
+      "files": [
+        "api/src/services/fields.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:20.666Z"
+    },
+    {
+      "id": "GHSA-8xjg-jpfh-5257",
+      "cve": "CVE-2026-95854",
+      "cwe": "CWE-269",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "CircleCI MCP Server: Missing destructiveHint annotations on destructive MCP tools",
+      "repo": "CircleCI-Public/mcp-server-circleci",
+      "fixCommit": "394581e2443c6d74a313027e0c0448d743b7273d",
+      "parentCommit": "e10e4a8b823b044281c1dee599d9634f7f41ed2d",
+      "files": [
+        "src/index.ts",
+        "src/lib/flaky-tests/getFlakyTests.ts",
+        "src/tools/createPromptTemplate/tool.ts",
+        "src/tools/downloadUsageApiData/tool.ts",
+        "src/tools/getFlakyTests/tool.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:09.923Z"
+    },
+    {
+      "id": "GHSA-98v3-7xjr-fg83",
+      "cve": "CVE-2026-140251",
+      "cwe": "CWE-667",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:38.725Z"
+    },
+    {
+      "id": "GHSA-9hmx-4f52-v64x",
+      "cve": "CVE-2026-140231",
+      "cwe": "CWE-409",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "da66090c7a44b2140bd4a6343c478a8e411e1aa7",
+      "parentCommit": "8a0ce7a7a90bcc65bb7fdadc0fafbf526793f091",
+      "files": [
+        "src/next/create.ts",
+        "src/next/fs.ts",
+        "src/next/options.ts",
+        "src/next/parser.ts",
+        "src/next/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:31.771Z"
+    },
+    {
+      "id": "GHSA-9j36-46c5-8qff",
+      "cve": "CVE-2026-141399",
+      "cwe": "CWE-674",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "css-what: Serializing deeply nested selector ASTs exhausts the call stack",
+      "repo": "fb55/css-what",
+      "fixCommit": "f65a6cbdff1adecf999d808c1ce81d991f77d769",
+      "parentCommit": "ad0793041553df98bd1dea76cee8d0d7d3d043df",
+      "files": [
+        "src/stringify.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:05.185Z"
+    },
+    {
+      "id": "GHSA-9v9p-pxh4-qxj9",
+      "cve": "CVE-2026-145479",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Client-controlled `id` on file create becomes the storage-key prefix; prefix-based delete/replace can affect other objects",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7792afba141f9bd9249b132b16a40eba2d00a7b1",
+      "parentCommit": "f95759fb4af879ffb432474b626f549e2c342820",
+      "files": [
+        "api/src/services/payload.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:13.125Z"
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "cve": "CVE-2026-144291",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+      "repo": "isaacs/node-glob",
+      "fixCommit": "17cb20749bc65a64ec44d40de2736cc587564866",
+      "parentCommit": "7473a9c87e0176de81d8a4b05f8c040568452d63",
+      "files": [
+        "src/ignore.ts",
+        "src/walker.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:28.021Z"
+    },
+    {
+      "id": "GHSA-c8pq-854x-25q2",
+      "cve": "CVE-2026-144306",
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "Socket.IO: Engine.IO DoS via memory exhaustion",
+      "repo": "socketio/socket.io",
+      "fixCommit": "f0df289212e6ff138723933e33db891796f4d3d1",
+      "parentCommit": "0e247793ee17f8461a5c542c4f904a628150d30b",
+      "files": [
+        "packages/engine.io/lib/server.ts",
+        "packages/engine.io/lib/transport.ts",
+        "packages/engine.io/lib/transports-uws/polling.ts",
+        "packages/engine.io/lib/transports/polling.ts",
+        "packages/engine.io/lib/userver.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:27.100Z"
+    },
+    {
+      "id": "GHSA-f42p-ffpq-jh5c",
+      "cve": null,
+      "cwe": "CWE-601",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: `isRedirectAllowedOnLogin` bypass caused when backslash-prefixed targets are treated as relative; port is ignored in the PUBLIC_URL check",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "e0655b1bf7b332620e22022d116deff1b163977b",
+      "parentCommit": "0e720923dffa2567b7759c31d818ed81fe9a917a",
+      "files": [
+        "api/src/utils/is-redirect-allowed-on-login.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:22.973Z"
+    },
+    {
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "cve": "CVE-2026-140239",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:34.387Z"
+    },
+    {
+      "id": "GHSA-grmc-r8vw-226r",
+      "cve": "CVE-2026-85282",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Enclave: Sandbox Escape - callTool().then() leaks unwrapped host Promise",
+      "repo": "agentfront/enclave",
+      "fixCommit": "5fcc188cbbb2c5953154eb560a508d4a8414c0f7",
+      "parentCommit": "86d39907ea6f0500fc6685ab3151404f3750aac2",
+      "files": [
+        "libs/core/src/adapters/worker-pool/safe-deserialize.ts",
+        "libs/core/src/double-vm/parent-vm-bootstrap.ts",
+        "libs/core/src/secure-proxy.ts",
+        "libs/core/src/sidecar/reference-resolver.ts",
+        "libs/core/src/value-sanitizer.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:14.693Z"
+    },
+    {
+      "id": "GHSA-gvrf-jx37-rjv5",
+      "cve": "CVE-2026-140247",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:37.042Z"
+    },
+    {
+      "id": "GHSA-hf4r-j8mx-g7pj",
+      "cve": null,
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus's S3 assets become unavailable after a burst of HEAD requests",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7914db700b5134d019074a18b958480d5819e0fd",
+      "parentCommit": "cfb05b8fc5bb00d15b00ed385caa848f694b2ccf",
+      "files": [
+        "api/src/controllers/assets.ts",
+        "api/src/services/assets.ts",
+        "packages/storage-driver-s3/src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:11.367Z"
+    },
+    {
+      "id": "GHSA-hqgx-p3r3-2cfg",
+      "cve": "CVE-2026-140246",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:36.630Z"
+    },
+    {
+      "id": "GHSA-jmj2-9c5q-vw73",
+      "cve": "CVE-2026-140245",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:36.198Z"
+    },
+    {
+      "id": "GHSA-jwj7-74jh-p5c4",
+      "cve": "CVE-2026-95855",
+      "cwe": "CWE-346",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "CircleCI MCP Server: DNS rebinding allows invocation of MCP tools using the server-held PAT",
+      "repo": "CircleCI-Public/mcp-server-circleci",
+      "fixCommit": "e10e4a8b823b044281c1dee599d9634f7f41ed2d",
+      "parentCommit": "7ceb4b70a4ec691267f3b6436271c694457c1381",
+      "files": [
+        "src/transports/unified.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:09.374Z"
+    },
+    {
+      "id": "GHSA-m9x7-h9px-p447",
+      "cve": "CVE-2026-95856",
+      "cwe": "CWE-78",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "CircleCI MCP Server: Unauthenticated command injection in run_evaluation_tests leads to RCE in the CircleCI runner",
+      "repo": "CircleCI-Public/mcp-server-circleci",
+      "fixCommit": "a06e26c09f1c77a72f38f3a97aeaa20fa26ef8c3",
+      "parentCommit": "c25965d71078b69701a022a8dda0645d110aaf8b",
+      "files": [
+        "src/lib/auth/extractToken.ts",
+        "src/tools/runEvaluationTests/handler.ts",
+        "src/tools/runEvaluationTests/inputSchema.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:08.854Z"
+    },
+    {
+      "id": "GHSA-mhqm-9wj8-w7r4",
+      "cve": "CVE-2026-140244",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "parentCommit": "606d111ddb98ebe2bed0c8d1a84522ab1001502d",
+      "files": [
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:35.778Z"
+    },
+    {
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "cve": "CVE-2026-140238",
+      "cwe": "CWE-22",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:33.928Z"
+    },
+    {
+      "id": "GHSA-mpqv-hhgh-5rvm",
+      "cve": null,
+      "cwe": "CWE-269",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus allows privilege escalation using Share feature",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "d0e4fc0dfb66ccaa8238ed609576dc24bbd788d7",
+      "parentCommit": "36afd9dba10a3ccc895d49829191d8bbce710eca",
+      "files": [
+        "app/src/modules/settings/routes/roles/app-permissions.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:12.250Z"
+    },
+    {
+      "id": "GHSA-p96f-8xj2-g85p",
+      "cve": "CVE-2026-140237",
+      "cwe": "CWE-436",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling ",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:33.495Z"
+    },
+    {
+      "id": "GHSA-ph3c-p786-j4rp",
+      "cve": "CVE-2026-140242",
+      "cwe": "CWE-1284",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "6b815b7c10be504a01af2369a270add7099542d8",
+      "parentCommit": "eb92e178af52cd191d48eb70a846f61cc4dade1b",
+      "files": [
+        "src/pax.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:35.272Z"
+    },
+    {
+      "id": "GHSA-pmhq-qp9h-4gr9",
+      "cve": null,
+      "cwe": "CWE-284",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus incorrectly handles `_in` filter",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "8a59add5b9b0039cc77f0a00f0f6874a16531100",
+      "parentCommit": "fbaca91348958934721cb67936c92ac26b97a2dc",
+      "files": [
+        "packages/exceptions/src/failed-validation.ts",
+        "packages/utils/shared/generate-joi.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:21.129Z"
+    },
+    {
+      "id": "GHSA-q27g-6v5j-m8v3",
+      "cve": null,
+      "cwe": "CWE-770",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus's S3 assets become unavailable after a burst of malformed transformations",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7914db700b5134d019074a18b958480d5819e0fd",
+      "parentCommit": "cfb05b8fc5bb00d15b00ed385caa848f694b2ccf",
+      "files": [
+        "api/src/controllers/assets.ts",
+        "api/src/services/assets.ts",
+        "packages/storage-driver-s3/src/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:10.903Z"
+    },
+    {
+      "id": "GHSA-q786-2x7v-hqmc",
+      "cve": "CVE-2026-71484",
+      "cwe": "CWE-94",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "ContractCase: Unauthenticated Local gRPC Plugin Load RCE via Unsanitized dynamic import()",
+      "repo": "case-contract-testing/contract-case",
+      "fixCommit": "0e6827a13427dc469f6a0b14fe6cc8d45f34c6ea",
+      "parentCommit": "203d8bae31b82b42a70420447c63512836a2c98f",
+      "files": [
+        "packages/case-connector/src/connectors/case-boundary/internals/BoundaryPluginLoader.ts",
+        "packages/case-plugin-base/src/errors/ErrorCodes.ts",
+        "packages/dsl-java/src/main/java/io/contract_testing/contractcase/internal/client/rpc/AbstractRpcConnector.java",
+        "packages/dsl-java/src/main/java/io/contract_testing/contractcase/internal/client/server/ContractCaseProcess.java"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:10.443Z"
+    },
+    {
+      "id": "GHSA-qchf-7rv9-8wmm",
+      "cve": "CVE-2026-145478",
+      "cwe": "CWE-352",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: OpenID login's arbitrary query parameters override `redirect_uri`, `state`, `nonce` and `code_challenge`",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7f20016c7de2a65f3153412362bdedec5e26833c",
+      "parentCommit": "0ada7c00a33bb8cba168126c626042daa5cf449f",
+      "files": [
+        "api/src/auth/drivers/openid.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:23.961Z"
+    },
+    {
+      "id": "GHSA-qgpj-xrc4-vf62",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9 exposes GraphQL schema metadata when introspection is disabled",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "4e869043bb2c092d5aa0d6e893407f79fe5663d0",
+      "parentCommit": "22949f0e1e410c56922c379d4c1419e72544eb68",
+      "files": [
+        "api/src/services/graphql/index.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:16.356Z"
+    },
+    {
+      "id": "GHSA-qmhq-mh7j-xr7c",
+      "cve": "CVE-2026-126837",
+      "cwe": "CWE-180",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "MongoDB Node.js driver SRV validation can redirect database traffic outside the expected domain",
+      "repo": "mongodb/node-mongodb-native",
+      "fixCommit": "19e2d3b83768d78754de6332345303c95b9f67eb",
+      "parentCommit": "b7eb8fd14e2c0de44f8c87aa789d363e03ead651",
+      "files": [
+        "src/connection_string.ts",
+        "src/mongo_client.ts",
+        "src/sdam/srv_polling.ts",
+        "src/sdam/topology.ts",
+        "src/utils.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:15.287Z"
+    },
+    {
+      "id": "GHSA-qmqf-6vxq-c7f4",
+      "cve": null,
+      "cwe": "CWE-601",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Unauthenticated open redirect via unvalidated SAML `RelayState` in the ACS endpoint",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "fbaca91348958934721cb67936c92ac26b97a2dc",
+      "parentCommit": "abb0f48d0ffa96119f1849fc6620e8c724fdf5e4",
+      "files": [
+        "api/src/auth/drivers/saml.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:21.591Z"
+    },
+    {
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "cve": "CVE-2026-140236",
+      "cwe": "CWE-436",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:33.086Z"
+    },
+    {
+      "id": "GHSA-qvr7-q37g-v896",
+      "cve": null,
+      "cwe": "CWE-346",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "d9: Directus Has a Missing Cross-Origin Opener Policy",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "5b79c1f3135c5e1bd18ef1d3a7fcbe4e17e9bb6e",
+      "parentCommit": "9ba2f5e287bc36e6d94dbf1c916e6f2daa066f03",
+      "files": [
+        "api/src/app.ts",
+        "api/src/env.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:23.447Z"
+    },
+    {
+      "id": "GHSA-r2vf-x7cg-3g52",
+      "cve": "CVE-2026-103934",
+      "cwe": "CWE-693",
+      "labelSource": "github-security-advisory",
+      "severity": "critical",
+      "summary": "Enclave: Protection Mechanism Failure in @enclave-vm/core",
+      "repo": "agentfront/enclave",
+      "fixCommit": "140dbea3c3d994aa4277b8edfe5bb3c832dd64aa",
+      "parentCommit": "c938a47f57b756ed6e99edbee3a3d7250d0bb939",
+      "files": [
+        "libs/ast/src/index.ts",
+        "libs/ast/src/rules/resource-exhaustion.rule.ts",
+        "libs/ast/src/transforms/index.ts",
+        "libs/browser/src/adapters/inner-iframe-bootstrap.ts",
+        "libs/core/src/double-vm/parent-vm-bootstrap.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:13.668Z"
+    },
+    {
+      "id": "GHSA-r4h7-v3cc-86rw",
+      "cve": null,
+      "cwe": "CWE-532",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus is vulnerable to sensitive data exposure as user data is not being redacted when logged",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "16aa3cb19341edf981582527a2ea13d3ed54b76c",
+      "parentCommit": "a6ec87c3b5057b5616a611169020f9ebdb1348d8",
+      "files": [
+        "api/src/flows.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:12.689Z"
+    },
+    {
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "cve": "CVE-2026-140235",
+      "cwe": "CWE-20",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:32.618Z"
+    },
+    {
+      "id": "GHSA-wc4h-jrwv-c2rx",
+      "cve": null,
+      "cwe": "CWE-201",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus' conceal fields are searchable if read permissions enabled",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "7e0403632d8c11d2d2bcba1b43aec432a6ed185d",
+      "parentCommit": "53f5d9e28ea65f3a6779cc6e06e355c139de7e33",
+      "files": [
+        "api/src/utils/apply-query.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:19.705Z"
+    },
+    {
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "cve": "CVE-2026-140234",
+      "cwe": "CWE-158",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "f351e5b4a8916bc8c8f821d0ad926a17d26ea237",
+      "parentCommit": "23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d",
+      "files": [
+        "src/header.ts",
+        "src/parse.ts",
+        "src/pax.ts",
+        "src/read-entry.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:32.181Z"
+    },
+    {
+      "id": "GHSA-xhgj-x4mj-6c93",
+      "cve": null,
+      "cwe": "CWE-918",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9 SSRF via file import: default deny list does not cover private/IPv6 ranges; redirects are unbounded and not re-validated per hop",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "cd9638dbf8b3f911aca3f1aaf57dca32027cf661",
+      "parentCommit": "8a59add5b9b0039cc77f0a00f0f6874a16531100",
+      "files": [
+        "api/src/env.ts",
+        "api/src/request/index.ts",
+        "api/src/request/request-interceptor.ts",
+        "api/src/request/response-interceptor.ts",
+        "api/src/request/validate-ip.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:22.549Z"
+    },
+    {
+      "id": "GHSA-xm6h-2993-3ch9",
+      "cve": "CVE-2026-140230",
+      "cwe": "CWE-400",
+      "labelSource": "github-security-advisory",
+      "severity": "high",
+      "summary": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill",
+      "repo": "isaacs/node-tar",
+      "fixCommit": "73b352e0010d6c99794ea7374800816a46d3bdb2",
+      "parentCommit": "be7ad25b4064184690ffeac9f748b46c1f1c71c7",
+      "files": [
+        "src/list.ts",
+        "src/parse.ts",
+        "src/path-reservations.ts",
+        "src/unpack.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:31.277Z"
+    },
+    {
+      "id": "GHSA-xmvp-c3mm-c5m6",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus tokens are not redacted in Flow logs, exposing session credentials to all admin",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "ff27c30fa40a919dfe24a9968bd06eeb9b68a965",
+      "parentCommit": "be7781069ea8af02a7d77b7fa6bd089f7254a107",
+      "files": [
+        "api/src/flows.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:11.810Z"
+    },
+    {
+      "id": "GHSA-xvm9-4w4p-2x45",
+      "cve": null,
+      "cwe": "CWE-200",
+      "labelSource": "github-security-advisory",
+      "severity": "medium",
+      "summary": "d9: Directus' exact version number is exposed by the OpenAPI Spec",
+      "repo": "LaWebcapsule/d9",
+      "fixCommit": "3a76a3a80f3c4d384d7a99277dca8c2a651e6209",
+      "parentCommit": "7e0403632d8c11d2d2bcba1b43aec432a6ed185d",
+      "files": [
+        "api/src/services/specifications.ts"
+      ],
+      "language": "typescript",
+      "minedAt": "2026-12-10T01:31:20.227Z"
+    }
+  ]
+}

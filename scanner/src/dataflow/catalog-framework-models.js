@@ -111,6 +111,16 @@ const JS = [
     v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
   ...sinks('js-fs-recv', 'js', 'node', ['readdir', 'unlink', 'rm', 'rmdir', 'opendir'], { receiver: '^(?:fs|fsp|fsPromises|promises|fse)$' }, 0,
     v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
+  // File operations that take two paths (source and destination) or come from the extended file-system library: either path
+  // built from request input moves or overwrites a file the caller chose. Receiver-scoped, because `copy`, `move` and `rename`
+  // are ordinary method names elsewhere.
+  ...sinks('js-fs-two', 'js', 'node', ['copyFile', 'copyFileSync', 'rename', 'renameSync', 'cp', 'cpSync', 'symlink', 'symlinkSync', 'link', 'linkSync'], { receiver: '^(?:fs|fsp|fsPromises|promises|fse|fsExtra)$' }, 'all',
+    v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
+  ...sinks('js-fsx', 'js', 'fs-extra', ['copy', 'copySync', 'move', 'moveSync'], { receiver: '^(?:fs|fse|fsExtra|fsx)$' }, 'all',
+    v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
+  // One path, then content or options: only the path counts.
+  ...sinks('js-fsx-one', 'js', 'fs-extra', ['outputFile', 'outputFileSync', 'remove', 'removeSync', 'emptyDir', 'emptyDirSync', 'ensureDir', 'ensureDirSync'], { receiver: '^(?:fs|fse|fsExtra|fsx)$' }, 0,
+    v('Path Traversal (fs.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
   ...sinks('js-fs-write', 'js', 'node', ['writeFileSync', 'appendFile', 'appendFileSync', 'createWriteStream'], { operatorOriginNotReported: true, argNotObject: true, receiverNotBoundTo: ['open'] }, 0,
     v('Arbitrary File Write (fs.%m)', 'CWE-73', 'critical', PATH_REMEDIATION)),
   // Express res.sendFile / res.download. With a `root` option the send module
@@ -218,8 +228,13 @@ const PY = [
   ...sinks('py-shutil', 'py', 'shutil', ['rmtree', 'copy', 'copyfile', 'copy2', 'move'], { receiver: '^shutil$' }, 0,
     v('Path Traversal (shutil.%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
   // `Path(x).read_text()` lowers to one chained call whose arguments are Path's.
-  ...sinks('py-pathlib-read', 'py', 'pathlib', ['read_text', 'read_bytes', 'unlink', 'rmdir', 'iterdir'], { receiver: '^(?:Path|PurePath|PosixPath)$' }, 'all',
+  ...sinks('py-pathlib-read', 'py', 'pathlib', ['read_text', 'read_bytes', 'write_text', 'write_bytes', 'unlink', 'rmdir', 'iterdir'], { receiver: '^(?:Path|PurePath|PosixPath)$', operatorOriginNotReported: true }, 'all',
     v('Path Traversal (Path(...).%m)', 'CWE-22', 'high', PATH_REMEDIATION)),
+  // The same methods on a path held in a variable (`target = base / name; target.write_bytes(data)`): the receiver is the path.
+  // These method names belong to path objects; `open` is left out because many unrelated objects have one. A script writing the
+  // file named on its own command line is the operator's own input (`operatorOriginNotReported`, as for `open`).
+  ...sinks('py-pathobj', 'py', 'pathlib', ['read_text', 'read_bytes', 'write_text', 'write_bytes', 'unlink', 'rmdir'], { receiverExclude: '^(?:Path|PurePath|PosixPath|os|shutil)$', operatorOriginNotReported: true }, 'receiver',
+    v('Path Traversal (%m on a request-built path)', 'CWE-22', 'high', PATH_REMEDIATION)),
 
   // ReDoS: a pattern compiled from request data. The chained `re.compile(p).match(s)`
   // form is excluded: there the receiver chain names `compile` and the first
