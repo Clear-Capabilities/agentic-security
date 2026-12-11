@@ -1,9 +1,9 @@
-export const id = 2271;
-export const ids = [2271];
-export const modules = {
+export const __webpack_esm_id__ = 2271;
+export const __webpack_esm_ids__ = [2271];
+export const __webpack_esm_modules__ = {
 
-/***/ 22271:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 22271
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   PROVENANCE_BUNDLE_SCHEMA: () => (/* binding */ PROVENANCE_BUNDLE_SCHEMA),
@@ -12,7 +12,7 @@ export const modules = {
 /* harmony export */   signProvenanceEvidenceBundle: () => (/* binding */ signProvenanceEvidenceBundle),
 /* harmony export */   verifyProvenanceEvidenceBundle: () => (/* binding */ verifyProvenanceEvidenceBundle)
 /* harmony export */ });
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _evidence_bundle_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(98317);
 // Signed provenance evidence bundles (Finding Provenance PRD, M4 §4.1).
 //
@@ -160,6 +160,6 @@ function verifyProvenanceEvidenceBundle(bundle, publicKeyPem) {
 
 
 
-/***/ })
+/***/ }
 
 };

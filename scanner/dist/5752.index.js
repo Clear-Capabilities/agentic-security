@@ -1,9 +1,9 @@
-export const id = 5752;
-export const ids = [5752];
-export const modules = {
+export const __webpack_esm_id__ = 5752;
+export const __webpack_esm_ids__ = [5752];
+export const __webpack_esm_modules__ = {
 
-/***/ 25752:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25752
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -13,9 +13,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   cmdWitness: () => (/* binding */ cmdWitness),
 /* harmony export */   planContract: () => (/* binding */ planContract)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(51455);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(58298);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _lineage_completion_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(10276);
 // dag-commands.js: explicit, opt-in CLI entry points for the DAG-PRD capabilities that used to be library-only.
 //
@@ -474,6 +474,6 @@ async function cmdWitness(args) {
 }
 
 
-/***/ })
+/***/ }
 
 };

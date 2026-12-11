@@ -1,9 +1,9 @@
-export const id = 3001;
-export const ids = [3001];
-export const modules = {
+export const __webpack_esm_id__ = 3001;
+export const __webpack_esm_ids__ = [3001];
+export const __webpack_esm_modules__ = {
 
-/***/ 53001:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 53001
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   OUTCOMES: () => (/* binding */ OUTCOMES),
@@ -12,8 +12,8 @@ export const modules = {
 /* harmony export */   renderCalibrationReportSummary: () => (/* binding */ renderCalibrationReportSummary)
 /* harmony export */ });
 /* unused harmony exports CALIBRATION_FEEDBACK_FILE, loadCalibrationFeedback, _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(72561);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // FR-806 (assurance-hardening PRD): "Validate model calibration against
 // accepted and realized incidents where customers opt in | Calibration
@@ -215,9 +215,9 @@ function renderCalibrationReportSummary(report) {
   return lines.join('\n');
 }
 
-const _internals = { RELIABLE_N, _findFinding };
+const _internals = (/* unused pure expression or super */ null && ({ RELIABLE_N, _findFinding }));
 
 
-/***/ })
+/***/ }
 
 };

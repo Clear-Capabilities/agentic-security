@@ -1,9 +1,9 @@
-export const id = 1665;
-export const ids = [1665,4547];
-export const modules = {
+export const __webpack_esm_id__ = 1665;
+export const __webpack_esm_ids__ = [1665,4547];
+export const __webpack_esm_modules__ = {
 
-/***/ 61665:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 61665
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   planCuts: () => (/* binding */ planCuts)
@@ -560,10 +560,10 @@ function planSharedControls(graph, queries, candidates, opts = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 24547:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 24547
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   applyScenario: () => (/* binding */ applyScenario)
@@ -823,6 +823,6 @@ function applyScenario(baseGraph, scenario, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

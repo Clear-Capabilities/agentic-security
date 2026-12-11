@@ -1,9 +1,9 @@
-export const id = 8752;
-export const ids = [8752];
-export const modules = {
+export const __webpack_esm_id__ = 8752;
+export const __webpack_esm_ids__ = [8752];
+export const __webpack_esm_modules__ = {
 
-/***/ 58752:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58752
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   analyzeTranscript: () => (/* binding */ analyzeTranscript),
@@ -11,9 +11,9 @@ export const modules = {
 /* harmony export */   renderCacheStatusLine: () => (/* binding */ renderCacheStatusLine)
 /* harmony export */ });
 /* unused harmony export _internal */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 // Prompt-cache economics — turn Claude Code's own transcript usage into a
 // dollarized report: how much prompt caching saved, how much was wasted on
 // avoidable cache misses, and what invalidated the cache.
@@ -282,12 +282,12 @@ function formatCacheReport(result) {
 }
 
 // Test surface (underscore export is exempt from the dead-module gate).
-const _internal = {
+const _internal = (/* unused pure expression or super */ null && ({
   MODEL_RATES, CACHE_READ_MULT, CACHE_WRITE_MULT, CACHE_WRITE_1H_MULT,
   rateFor, locateTranscript, parseTranscriptUsage, computeCacheEconomics, detectInvalidators,
-};
+}));
 
 
-/***/ })
+/***/ }
 
 };

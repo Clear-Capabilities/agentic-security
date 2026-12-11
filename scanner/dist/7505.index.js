@@ -1,9 +1,9 @@
-export const id = 7505;
-export const ids = [7505,3499];
-export const modules = {
+export const __webpack_esm_id__ = 7505;
+export const __webpack_esm_ids__ = [3499,7505];
+export const __webpack_esm_modules__ = {
 
-/***/ 22289:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 22289
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   G: () => (/* binding */ makeContextSupplier)
@@ -153,10 +153,10 @@ function dedupe(controls) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 17505:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 17505
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -169,16 +169,16 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: makeBudget
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/util/glob.js
 var glob = __webpack_require__(30397);
 // EXTERNAL MODULE: ./src/language/discovery.js
 var discovery = __webpack_require__(30951);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
-;// CONCATENATED MODULE: ./src/discovery/partition.js
+var external_node_crypto_ = __webpack_require__(72561);
+;// ./src/discovery/partition.js
 //
 // Split the codebase into disjoint focus areas so parallel hunters cannot
 // converge on the same code.
@@ -302,7 +302,7 @@ function partitionNixFiles(fileContents, opts = {}) {
 
 // EXTERNAL MODULE: ./src/discovery/lenses.js
 var discovery_lenses = __webpack_require__(33499);
-;// CONCATENATED MODULE: ./src/discovery/classification.js
+;// ./src/discovery/classification.js
 //
 // The weakness a discovery candidate claims, as specific as the evidence allows.
 //
@@ -392,7 +392,7 @@ function classifyCandidate(lens, proposed, evidenceLines = []) {
 
 // EXTERNAL MODULE: ./src/discovery/llm-invoke.js
 var llm_invoke = __webpack_require__(56789);
-;// CONCATENATED MODULE: ./src/discovery/hunter.js
+;// ./src/discovery/hunter.js
 //
 // One bounded hunter run = one focus area seen through one lens.
 //
@@ -633,7 +633,7 @@ async function runHunter(focusArea, lens, ctx = {}, opts = {}) {
 
 // EXTERNAL MODULE: ./src/egress/redact.js
 var redact = __webpack_require__(11723);
-;// CONCATENATED MODULE: ./src/discovery/units.js
+;// ./src/discovery/units.js
 //
 // Units: the smallest thing a hunt can give a verdict on, and the ledger of which ones have one.
 //
@@ -878,7 +878,7 @@ function buildUnitPrompt(unit, ctx = {}) {
   return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length };
 }
 
-;// CONCATENATED MODULE: ./src/discovery/unit-hunt.js
+;// ./src/discovery/unit-hunt.js
 //
 // The coverage-driven hunt: work through the units that have no verdict, one small prompt each, until none is left or the
 // budget is spent. See units.js for what a unit, a verdict and an engine fact are.
@@ -971,7 +971,7 @@ var disprove = __webpack_require__(93953);
 var context_supplier = __webpack_require__(22289);
 // EXTERNAL MODULE: ./src/contracts/schema.js
 var schema = __webpack_require__(42207);
-;// CONCATENATED MODULE: ./src/contracts/qualification.js
+;// ./src/contracts/qualification.js
 // Structured qualification of a hunt candidate against a service contract (Epic B-02, B-04).
 //
 // Qualification answers one question: is there a supported hypothesis worth testing? It does not establish an exploit, and it does
@@ -1098,7 +1098,7 @@ var judge = __webpack_require__(79704);
 var state_dir = __webpack_require__(31174);
 // EXTERNAL MODULE: ./src/posture/verification/advisory-state.js
 var advisory_state = __webpack_require__(73826);
-;// CONCATENATED MODULE: ./src/discovery/memory.js
+;// ./src/discovery/memory.js
 // Cross-run discovery memory — PRD Phase 3 / C4.
 //
 // WHAT WAS MISSING
@@ -1280,7 +1280,11 @@ var identity = __webpack_require__(41877);
 var schema_kit = __webpack_require__(53353);
 // EXTERNAL MODULE: ./src/posture/verification-separation.js
 var verification_separation = __webpack_require__(3107);
-;// CONCATENATED MODULE: ./src/posture/verification/hypothesis-promotion.js
+;// ./src/posture/verification/hypothesis-promotion.js
+/* unused harmony import specifier */ var hypothesisIdFromFinding;
+/* unused harmony import specifier */ var digestOf;
+/* unused harmony import specifier */ var semanticId;
+/* unused harmony import specifier */ var isPlainObject;
 // Promoting an advisory hypothesis into a finding (X-207.AC02, AC03).
 //
 // A hunt hypothesis is advisory. It becomes a FINDING only through `promoteHypothesis`, which needs all three of:
@@ -1495,7 +1499,7 @@ function deepFreeze(o) {
 
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
 var config = __webpack_require__(90385);
-;// CONCATENATED MODULE: ./src/discovery/index.js
+;// ./src/discovery/index.js
 //
 // Compose the discovery pipeline:
 //
@@ -2000,10 +2004,10 @@ async function runDiscovery(ctx = {}, opts = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 33499:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 33499
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Hy: () => (/* binding */ lensByKey),
@@ -2197,6 +2201,6 @@ function buildHunterPrompt(focusArea, lens, ctx = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

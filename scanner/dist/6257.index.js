@@ -1,9 +1,9 @@
-export const id = 6257;
-export const ids = [6257];
-export const modules = {
+export const __webpack_esm_id__ = 6257;
+export const __webpack_esm_ids__ = [6257];
+export const __webpack_esm_modules__ = {
 
-/***/ 66257:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 66257
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   FIX_PROPOSAL_ERROR: () => (/* binding */ FIX_PROPOSAL_ERROR),
@@ -165,6 +165,6 @@ async function proposeOllamaFix({ finding, fileContent, scanRoot, env = process.
 }
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,15 +1,15 @@
-export const id = 6333;
-export const ids = [6333];
-export const modules = {
+export const __webpack_esm_id__ = 6333;
+export const __webpack_esm_ids__ = [6333];
+export const __webpack_esm_modules__ = {
 
-/***/ 78714:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 78714
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   persistLanguageArtifacts: () => (/* binding */ persistLanguageArtifacts)
 /* harmony export */ });
 /* unused harmony exports LANGUAGE_ANALYSIS_FILE, LANGUAGE_BOM_FILE, LANGUAGE_ARTIFACT_SCHEMA, hasLanguageContent, buildLanguageArtifacts */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31174);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(71130);
 /* harmony import */ var _context_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(52603);
@@ -32,7 +32,7 @@ const LANGUAGE_ANALYSIS_FILE = 'language-analysis.json';
 const LANGUAGE_BOM_FILE = 'language-bom.json';
 const LANGUAGE_ARTIFACT_SCHEMA = 'agentic-security/language-analysis@1';
 
-const sha256 = (s) => node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256').update(s).digest('hex');
+const sha256 = (s) => node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash('sha256').update(s).digest('hex');
 function canonical(v) {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
@@ -93,6 +93,6 @@ function persistLanguageArtifacts(root, scan) {
 }
 
 
-/***/ })
+/***/ }
 
 };

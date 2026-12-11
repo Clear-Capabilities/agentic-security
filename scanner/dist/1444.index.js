@@ -1,15 +1,15 @@
-export const id = 1444;
-export const ids = [1444];
-export const modules = {
+export const __webpack_esm_id__ = 1444;
+export const __webpack_esm_ids__ = [1444];
+export const __webpack_esm_modules__ = {
 
-/***/ 51444:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 51444
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   sweepGitHistory: () => (/* binding */ sweepGitHistory)
 /* harmony export */ });
 /* unused harmony exports extractAddedLines, splitDiffByFile, scanHistoryDiff */
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(31421);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(86564);
 /* harmony import */ var _util_git_hardening_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(78844);
 /* harmony import */ var _language_secrets_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(95108);
 // R15 (PRD §5) — git-history secret sweep.
@@ -147,6 +147,6 @@ function sweepGitHistory(scanRoot, detectFn, { maxCommits = 50, timeoutMs = 2000
 }
 
 
-/***/ })
+/***/ }
 
 };

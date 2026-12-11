@@ -1,19 +1,20 @@
-export const id = 9390;
-export const ids = [9390];
-export const modules = {
+export const __webpack_esm_id__ = 9390;
+export const __webpack_esm_ids__ = [9390];
+export const __webpack_esm_modules__ = {
 
-/***/ 69390:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 69390
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   auditCall: () => (/* binding */ auditCall)
 /* harmony export */ });
 /* unused harmony export verifyAuditLog */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77598);
-/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(83468);
-/* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
+/* unused harmony import specifier */ var fs;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(72561);
+/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(83468);
+/* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
 // Append-only audit log of MCP tool calls — OWASP MCP08.
 //
 // Format: one JSON object per line (NDJSON) at
@@ -58,7 +59,7 @@ const SESSION_ID = `${process.pid}-${Date.now().toString(36).slice(-6)}`;
 function _summarize(args) {
   let s;
   try { s = JSON.stringify(args); } catch { s = '<unserializable>'; }
-  s = (0,_redact_js__WEBPACK_IMPORTED_MODULE_4__/* .redactArgsBlob */ .MC)(s);
+  s = (0,_redact_js__WEBPACK_IMPORTED_MODULE_3__/* .redactArgsBlob */ .MC)(s);
   if (s.length > MAX_ARG_BYTES) s = s.slice(0, MAX_ARG_BYTES) + `…(+${s.length - MAX_ARG_BYTES})`;
   return s;
 }
@@ -104,7 +105,7 @@ function auditCall({ sessionRoot, tool, args, outcome, reason }) {
     let hasMarker = false;
     for (const m of MARKERS) { try { if (node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(sessionRoot, m))) { hasMarker = true; break; } } catch {} }
     if (!hasMarker) return;
-    const dir = (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_3__/* .stateDir */ .Pn)(sessionRoot);
+    const dir = (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__/* .stateDir */ .Pn)(sessionRoot);
     node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(dir, { recursive: true });
     const logFile = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, 'mcp-audit.log');
     const entry = {
@@ -158,6 +159,6 @@ function verifyAuditLog(logFile) {
 }
 
 
-/***/ })
+/***/ }
 
 };

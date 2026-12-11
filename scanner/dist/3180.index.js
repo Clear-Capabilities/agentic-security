@@ -1,9 +1,9 @@
-export const id = 3180;
-export const ids = [3180];
-export const modules = {
+export const __webpack_esm_id__ = 3180;
+export const __webpack_esm_ids__ = [3180];
+export const __webpack_esm_modules__ = {
 
-/***/ 73180:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 73180
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -12,12 +12,12 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:url"
-var external_node_url_ = __webpack_require__(73136);
-;// CONCATENATED MODULE: ./scripts/bundle-frontend.mjs
+var external_node_url_ = __webpack_require__(39061);
+;// ./scripts/bundle-frontend.mjs
 // bundle-frontend.mjs — Milestone 4, sub-project Self-contained HTML
 // report. A minimal, hand-rolled ES-module bundler, deliberately NOT a
 // general one — see this sub-project's own scoping doc for why a real
@@ -199,7 +199,7 @@ function bundleFrontendModules(entryAbsPath) {
 var export_json = __webpack_require__(40859);
 // EXTERNAL MODULE: ./src/shared/frontend-root.js
 var frontend_root = __webpack_require__(61185);
-;// CONCATENATED MODULE: ./scripts/generate-html-report.mjs
+;// ./scripts/generate-html-report.mjs
 // generate-html-report.mjs — Milestone 4, sub-project Self-contained
 // HTML report. Assembles ONE offline-safe HTML document: inline CSS,
 // one bundled inline <script> (Task 1's bundler over Task 2's
@@ -310,16 +310,16 @@ ${bundledJs}
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 61185:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 61185
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D: () => (/* binding */ resolveFrontendRoot)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 // frontend-root.js — locates the Data Flow Explorer's `frontend/` assets
 // (index.html/src/styles) regardless of whether this code is running:
 //   - unbundled, straight out of scanner/src/ or scanner/scripts/ (dev/test —
@@ -374,6 +374,6 @@ function resolveFrontendRoot(startDir) {
 }
 
 
-/***/ })
+/***/ }
 
 };

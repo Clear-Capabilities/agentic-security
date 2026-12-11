@@ -1,9 +1,9 @@
-export const id = 7439;
-export const ids = [7439];
-export const modules = {
+export const __webpack_esm_id__ = 7439;
+export const __webpack_esm_ids__ = [7439];
+export const __webpack_esm_modules__ = {
 
-/***/ 33889:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 33889
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -14,9 +14,9 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: BLOB_DIR, BUNDLE_LIMITS, BUNDLE_SCHEMA, INDEX_FILE, ROLES, bundleDigestOf, checkLogicalName, exportBundle, importBundle, verifyBundle
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/evidence-bundle.js
 var evidence_bundle = __webpack_require__(98317);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
@@ -25,7 +25,21 @@ var identity = __webpack_require__(41877);
 var redact = __webpack_require__(65388);
 // EXTERNAL MODULE: ./src/posture/assurance/schema-kit.js
 var schema_kit = __webpack_require__(53353);
-;// CONCATENATED MODULE: ./src/posture/portfolio/manifest.js
+;// ./src/posture/portfolio/manifest.js
+/* unused harmony import specifier */ var SCHEMA_VERSION;
+/* unused harmony import specifier */ var guardObject;
+/* unused harmony import specifier */ var result;
+/* unused harmony import specifier */ var checkHeader;
+/* unused harmony import specifier */ var checkFields;
+/* unused harmony import specifier */ var isPlainObject;
+/* unused harmony import specifier */ var checkString;
+/* unused harmony import specifier */ var checkCommit;
+/* unused harmony import specifier */ var checkDigest;
+/* unused harmony import specifier */ var checkEnum;
+/* unused harmony import specifier */ var isDigest;
+/* unused harmony import specifier */ var checkId;
+/* unused harmony import specifier */ var semanticId;
+/* unused harmony import specifier */ var digestOf;
 // Release assurance manifest (X-701).
 //
 // A manifest binds one release claim to the exact identities it is about, and says out loud what was NOT checked. It is a
@@ -72,7 +86,7 @@ const ID_FIELDS = Object.freeze([
 
 const manifestId = (m) => semanticId(MANIFEST_ID_PREFIX, m, ID_FIELDS);
 /** The digest a signature binds: the whole manifest, key-order independent. */
-const manifest_manifestDigest = (m) => digestOf(m);
+const manifestDigest = (m) => digestOf(m);
 
 /** Counts derived from the check lists. The stored `coverage` must equal this, so it cannot drift from the lists it summarizes. */
 function deriveCoverage(checks, scope) {
@@ -114,7 +128,7 @@ function closedKeys(ctx, p, obj, allowed, what) {
 
 function isCommitLike(v) { return typeof v === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(v); }
 
-function manifest_validateManifest(m) {
+function validateManifest(m) {
   const g = guardObject(m);
   const ctx = g.ctx;
   if (!g.ok) return result(ctx);
@@ -288,7 +302,15 @@ function manifest_validateManifest(m) {
   return result(ctx);
 }
 
-;// CONCATENATED MODULE: ./src/posture/portfolio/bundle.js
+;// ./src/posture/portfolio/bundle.js
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var canonicalJson;
+/* unused harmony import specifier */ var digestOfBytes;
+/* unused harmony import specifier */ var bundle_digestOf;
+/* unused harmony import specifier */ var redactSecrets;
+/* unused harmony import specifier */ var bundle_validateManifest;
+/* unused harmony import specifier */ var bundle_manifestDigest;
 // Portable, content-addressed evidence bundle and its OFFLINE verifier (X-702).
 //
 // A bundle is a directory:
@@ -434,7 +456,7 @@ function replayPrerequisites(replayManifests) {
  * @param {Array<{id:string, content:*}>} [a.receipts]  the verification receipt contents; each digest must equal the manifest's
  */
 function exportBundle({ outDir, manifest, findings = [], provenance = {}, replayManifests = [], toolchain = {}, receipts = [] }) {
-  const v = validateManifest(manifest);
+  const v = bundle_validateManifest(manifest);
   if (!v.ok) throw new Error(`refusing to export: the manifest is invalid (${v.errors[0].code} ${v.errors[0].path})`);
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length > 0) throw new Error('refusing to export into a non-empty directory');
 
@@ -458,7 +480,7 @@ function exportBundle({ outDir, manifest, findings = [], provenance = {}, replay
   for (const r of manifest.verificationReceipts) {
     const given = byId.get(r.id);
     if (!given) throw new Error(`refusing to export: receipt '${r.id}' cited by the manifest was not supplied`);
-    if (digestOf(given.content) !== r.digest) throw new Error(`refusing to export: receipt '${r.id}' content does not match the digest the manifest binds`);
+    if (bundle_digestOf(given.content) !== r.digest) throw new Error(`refusing to export: receipt '${r.id}' content does not match the digest the manifest binds`);
     add('receipt', `receipts/${r.id.replace(/[^A-Za-z0-9._-]/g, '_')}.json`, given.content);
   }
   if (items.length > BUNDLE_LIMITS.maxEntries) throw new Error('refusing to export: too many entries');
@@ -482,7 +504,7 @@ function indexFor(entries, manifest, replayManifests) {
   const body = {
     schema: BUNDLE_SCHEMA, schemaVersion: BUNDLE_VERSION,
     ...(manifest.synthetic === true ? { synthetic: true } : {}),
-    manifestId: manifest.id, manifestDigest: manifestDigest(manifest), entries,
+    manifestId: manifest.id, manifestDigest: bundle_manifestDigest(manifest), entries,
     replay: { attempted: false, prerequisites: replayPrerequisites(replayManifests) },
     limits: BUNDLE_LIMITS,
   };
@@ -491,7 +513,7 @@ function indexFor(entries, manifest, replayManifests) {
 
 /** The identity of a bundle: the manifest digest plus every entry's digest, independent of file order. */
 function bundleDigestOf(index) {
-  return digestOf({ manifestDigest: index.manifestDigest, entries: index.entries.map((e) => [e.role, e.name, e.digest, e.size]) });
+  return bundle_digestOf({ manifestDigest: index.manifestDigest, entries: index.entries.map((e) => [e.role, e.name, e.digest, e.size]) });
 }
 
 // ---------------------------------------------------------------- verify (offline)
@@ -557,10 +579,10 @@ function verifyBundle(dir) {
   if (mEntry && loaded.has(mEntry.name)) {
     try { manifest = JSON.parse(loaded.get(mEntry.name).bytes.toString('utf8')); } catch { err('MANIFEST_INVALID', 'manifest is not JSON'); }
     if (manifest) {
-      const v = validateManifest(manifest);
+      const v = bundle_validateManifest(manifest);
       if (!v.ok) err('MANIFEST_INVALID', `manifest fails validation: ${v.errors[0].code} ${v.errors[0].path}`, { detail: v.errors.slice(0, 5) });
       else {
-        if (manifestDigest(manifest) !== index.manifestDigest) err('MANIFEST_MISMATCH', 'the manifest is not the one the index was built for');
+        if (bundle_manifestDigest(manifest) !== index.manifestDigest) err('MANIFEST_MISMATCH', 'the manifest is not the one the index was built for');
         const have = new Set(index.entries.filter((e) => e?.role === 'receipt').map((e) => e.digest));
         for (const r of manifest.verificationReceipts) if (!have.has(r.digest)) err('MISSING_EVIDENCE', `receipt '${r.id}' cited by the manifest is not in the bundle`, { receipt: r.id });
       }
@@ -605,15 +627,17 @@ function importBundle({ from, to }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 67439:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 67439
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   TJ: () => (/* binding */ buildProgressView)
 /* harmony export */ });
 /* unused harmony exports PROGRESS_SCHEMA, PROGRESS_VERSION, FINDINGS_SCHEMA, aggregateFindings, reviewItemsFromInvariantCoverage, reviewItemsFromBoundaryContexts, portfolioProgressFields, attachPortfolioProgress */
+/* unused harmony import specifier */ var featureStatus;
+/* unused harmony import specifier */ var FEATURE_ID;
 /* harmony import */ var _assurance_config_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(90385);
 /* harmony import */ var _bundle_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(33889);
 /* harmony import */ var _wording_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9886);
@@ -888,10 +912,10 @@ function attachPortfolioProgress(rollup, input) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 34563:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 34563
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   GN: () => (/* binding */ ledgerPathFor),
@@ -900,8 +924,22 @@ function attachPortfolioProgress(rollup, input) {
 /* harmony export */   rU: () => (/* binding */ HEARTBEAT)
 /* harmony export */ });
 /* unused harmony exports LEDGER_SCHEMA, WEIGHT_RANGE, SKIP_CODES, validateBudgets, newLedger, selectUnit, scheduleNext, settleAttempt, heartbeat, routingBudgetFor, spendBoundOf, chargeModelSpend, createCancelScope, runScheduled */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var superviseSpawn;
+/* unused harmony import specifier */ var recoverExpired;
+/* unused harmony import specifier */ var cancelUnits;
+/* unused harmony import specifier */ var typedError;
+/* unused harmony import specifier */ var mutateStore;
+/* unused harmony import specifier */ var leaseUnit;
+/* unused harmony import specifier */ var renewLease;
+/* unused harmony import specifier */ var startUnit;
+/* unused harmony import specifier */ var readStore;
+/* unused harmony import specifier */ var failUnit;
+/* unused harmony import specifier */ var completeUnit;
+/* unused harmony import specifier */ var progressOf;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _sandbox_supervise_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(74676);
 /* harmony import */ var _work_units_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(90987);
 // Bounded portfolio scheduler: budgets, fairness and scoped cancellation (X-706).
@@ -1392,10 +1430,10 @@ async function runScheduled({
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 90987:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 90987
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   H9: () => (/* binding */ verifyStore),
@@ -1404,9 +1442,13 @@ async function runScheduled({
 /* harmony export */   uz: () => (/* binding */ readStore)
 /* harmony export */ });
 /* unused harmony exports DEPENDENCY_DIMENSIONS, PORTFOLIO_LIMITS, planPortfolio, appendEvent, newStore, recoverExpired, leaseUnit, startUnit, renewLease, checkDependencies, completeUnit, failUnit, blockUnit, unblockUnit, cancelUnits, progressOf, scopedResults, fullyVerifiedRepositories, openStore, mutateStore, runPortfolio */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var digestOf;
+/* unused harmony import specifier */ var isCommit;
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _evidence_bundle_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(98317);
 /* harmony import */ var _assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(41877);
 /* harmony import */ var _assurance_schema_kit_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(53353);
@@ -1817,6 +1859,6 @@ async function runPortfolio({ file, executor, holder = 'worker', clock = () => D
 }
 
 
-/***/ })
+/***/ }
 
 };

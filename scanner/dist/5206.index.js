@@ -1,9 +1,9 @@
-export const id = 5206;
-export const ids = [5206];
-export const modules = {
+export const __webpack_esm_id__ = 5206;
+export const __webpack_esm_ids__ = [5206];
+export const __webpack_esm_modules__ = {
 
-/***/ 15206:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 15206
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   correlateImageVulnerabilities: () => (/* binding */ correlateImageVulnerabilities)
@@ -27,6 +27,6 @@ async function correlateImageVulnerabilities({ inventory, fileContents, queryOSV
 }
 
 
-/***/ })
+/***/ }
 
 };

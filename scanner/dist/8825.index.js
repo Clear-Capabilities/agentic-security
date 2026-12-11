@@ -1,9 +1,9 @@
-export const id = 8825;
-export const ids = [8825];
-export const modules = {
+export const __webpack_esm_id__ = 8825;
+export const __webpack_esm_ids__ = [8825];
+export const __webpack_esm_modules__ = {
 
-/***/ 58825:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58825
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ARTIFACT_BUNDLE_SCHEMA: () => (/* binding */ ARTIFACT_BUNDLE_SCHEMA),
@@ -12,7 +12,7 @@ export const modules = {
 /* harmony export */   signArtifactEvidenceBundle: () => (/* binding */ signArtifactEvidenceBundle),
 /* harmony export */   verifyArtifactEvidenceBundle: () => (/* binding */ verifyArtifactEvidenceBundle)
 /* harmony export */ });
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _posture_evidence_bundle_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(98317);
 // A signed, portable evidence bundle for one image scan (PRD 5; the sibling-bundle pattern of provenance-evidence-bundle.js).
 // Ed25519, verifiable with only the public key, same key material and the same defence as its siblings: an ALLOWLIST of top-level
@@ -79,6 +79,6 @@ function verifyArtifactEvidenceBundle(bundle, publicKeyPem) {
 
 
 
-/***/ })
+/***/ }
 
 };

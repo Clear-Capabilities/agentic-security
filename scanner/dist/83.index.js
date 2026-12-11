@@ -1,18 +1,17 @@
-export const id = 83;
-export const ids = [83];
-export const modules = {
+export const __webpack_esm_id__ = 83;
+export const __webpack_esm_ids__ = [83];
+export const __webpack_esm_modules__ = {
 
-/***/ 20083:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 20083
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-__webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   EDGE_STATES: () => (/* binding */ EDGE_STATES),
 /* harmony export */   deriveEdgeStates: () => (/* binding */ deriveEdgeStates),
 /* harmony export */   identitiesUsingRiskyPaths: () => (/* binding */ identitiesUsingRiskyPaths),
 /* harmony export */   runtimeFlowsAbsentFromStatic: () => (/* binding */ runtimeFlowsAbsentFromStatic),
 /* harmony export */   validateExploitEvidence: () => (/* binding */ validateExploitEvidence)
 /* harmony export */ });
+/* unused harmony export EDGE_STATES */
 // Edge states and the identity-aware / absent-from-static queries of the Runtime-Corroborated Security Twin (PRD 2: "Edge States",
 // section 6). Pure: no fs, no I/O, never throws, never mutates the graph. It READS what `observation-correlation.js` and the
 // observation store already hold; it adds no second matching engine and writes nothing into the static graph (the overlay stays an
@@ -154,6 +153,6 @@ function identitiesUsingRiskyPaths(edgeStates) {
 }
 
 
-/***/ })
+/***/ }
 
 };

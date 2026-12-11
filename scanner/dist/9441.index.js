@@ -1,29 +1,29 @@
-export const id = 9441;
-export const ids = [9441];
-export const modules = {
+export const __webpack_esm_id__ = 9441;
+export const __webpack_esm_ids__ = [9441];
+export const __webpack_esm_modules__ = {
 
-/***/ 99441:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 99441
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   cmdMetrics: () => (/* binding */ cmdMetrics)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
 // EXTERNAL MODULE: ./src/posture/integrity.js
 var integrity = __webpack_require__(71130);
 // EXTERNAL MODULE: ./src/posture/fix-metrics.js
 var fix_metrics = __webpack_require__(32238);
-;// CONCATENATED MODULE: ./src/posture/strategic-metrics.js
+;// ./src/posture/strategic-metrics.js
 // Strategic metrics: three numbers a scan, its findings and its fix attempts already carry the inputs for, each reported with its numerator
 // and denominator and the basis it was counted on. Pure: no fs, no clock.
 //
@@ -190,7 +190,7 @@ function renderStrategicMetrics(m) {
   return L.join('\n');
 }
 
-;// CONCATENATED MODULE: ./src/posture/strategic-metrics-cli.js
+;// ./src/posture/strategic-metrics-cli.js
 // `agentic-security metrics [path] [--format text|json]`: the strategic metrics for the last scan and the recorded fix attempts.
 // Exit codes: 0 reported; 1 the last scan failed its integrity check; 2 no scan to report on, or a usage problem.
 
@@ -218,6 +218,6 @@ async function cmdMetrics(args, io = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

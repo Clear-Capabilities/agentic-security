@@ -1,9 +1,9 @@
-export const id = 5014;
-export const ids = [5014,5144];
-export const modules = {
+export const __webpack_esm_id__ = 5014;
+export const __webpack_esm_ids__ = [5014,5144];
+export const __webpack_esm_modules__ = {
 
-/***/ 45144:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 45144
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   addLegalHold: () => (/* binding */ addLegalHold),
@@ -13,7 +13,7 @@ export const modules = {
 /* harmony export */   removeLegalHold: () => (/* binding */ removeLegalHold)
 /* harmony export */ });
 /* unused harmony export LEGAL_HOLD_FILE */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31174);
 /* harmony import */ var _artifact_registry_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(70471);
 // FR-707 (assurance-hardening PRD): "Support legal hold and policy-
@@ -158,10 +158,10 @@ function removeLegalHold(scanRoot, artifact) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 25014:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25014
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -170,9 +170,9 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
 var assurance_config = __webpack_require__(90385);
 // EXTERNAL MODULE: ./src/posture/portfolio/wording.js
@@ -184,12 +184,12 @@ var scheduler = __webpack_require__(34563);
 // EXTERNAL MODULE: ./src/posture/portfolio/progress.js
 var progress = __webpack_require__(67439);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/posture/legal-hold.js
 var legal_hold = __webpack_require__(45144);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
-;// CONCATENATED MODULE: ./src/posture/portfolio/retention.js
+;// ./src/posture/portfolio/retention.js
 // Evidence retention for portfolio artifacts (X-708.AC01).
 //
 // `posture/retention-policy.js` ages the scanner's own registered state files. A portfolio keeps a different population: replay
@@ -399,10 +399,13 @@ function applyRetention({ root, logFile, actor, dryRun = false, ...planInput } =
 }
 
 // EXTERNAL MODULE: external "node:os"
-var external_node_os_ = __webpack_require__(48161);
+var external_node_os_ = __webpack_require__(16674);
 // EXTERNAL MODULE: ./src/posture/portfolio/bundle.js + 1 modules
 var bundle = __webpack_require__(33889);
-;// CONCATENATED MODULE: ./src/posture/portfolio/backend.js
+;// ./src/posture/portfolio/backend.js
+/* unused harmony import specifier */ var backend_crypto;
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
 // Pluggable storage backends and offline operation for portfolios (X-708.AC02, X-708.AC03).
 //
 // Everything in the portfolio works with no hosted service: state is plain files, written atomically, readable with the standard
@@ -601,7 +604,7 @@ class FileLockBackend {
 }
 
 /** Create the marker that makes a directory a shared backend. An explicit operator act; `openBackend` never does it. */
-function initSharedBackend(dir, { id = crypto.randomBytes(8).toString('hex') } = {}) {
+function initSharedBackend(dir, { id = backend_crypto.randomBytes(8).toString('hex') } = {}) {
   const root = path.resolve(dir);
   fs.mkdirSync(root, { recursive: true });
   const marker = path.join(root, BACKEND_MARKER);
@@ -683,7 +686,7 @@ function importState({ from, backend, name = 'portfolio-store.json' }) {
 }
 
 
-;// CONCATENATED MODULE: ./src/posture/portfolio/cli.js
+;// ./src/posture/portfolio/cli.js
 // `agentic-security portfolio <progress|retention|backend|export|import>` (X-707, X-708 CLI surface).
 //
 //   portfolio progress  --store <file> [--budgets <file>] [--findings <file>] [--blocking-severity <s>] [--now <ms>] [--json]
@@ -828,6 +831,6 @@ async function runPortfolioCommand(args, io = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

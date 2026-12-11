@@ -1,9 +1,9 @@
-export const id = 2923;
-export const ids = [2923];
-export const modules = {
+export const __webpack_esm_id__ = 2923;
+export const __webpack_esm_ids__ = [2923];
+export const __webpack_esm_modules__ = {
 
-/***/ 12923:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 12923
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   adapterFor: () => (/* binding */ adapterFor)
@@ -682,6 +682,6 @@ function adapterFor(name) {
 }
 
 
-/***/ })
+/***/ }
 
 };

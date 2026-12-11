@@ -1,32 +1,22 @@
-export const id = 8798;
-export const ids = [8798];
-export const modules = {
+export const __webpack_esm_id__ = 8798;
+export const __webpack_esm_ids__ = [8798];
+export const __webpack_esm_modules__ = {
 
-/***/ 18798:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 18798
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-__webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   PROOF_MARKER: () => (/* binding */ PROOF_MARKER),
-/* harmony export */   WITNESS_STATUS: () => (/* binding */ WITNESS_STATUS),
-/* harmony export */   WITNESS_VERSION: () => (/* binding */ WITNESS_VERSION),
-/* harmony export */   buildNixScriptWitness: () => (/* binding */ buildNixScriptWitness),
 /* harmony export */   haskellFixWitness: () => (/* binding */ haskellFixWitness),
-/* harmony export */   haskellFunctionAt: () => (/* binding */ haskellFunctionAt),
-/* harmony export */   haskellRunner: () => (/* binding */ haskellRunner),
-/* harmony export */   judgeFixWitness: () => (/* binding */ judgeFixWitness),
-/* harmony export */   nixFixWitness: () => (/* binding */ nixFixWitness),
-/* harmony export */   nixFlowTarget: () => (/* binding */ nixFlowTarget),
-/* harmony export */   runHaskellEval: () => (/* binding */ runHaskellEval),
 /* harmony export */   runHaskellWitness: () => (/* binding */ runHaskellWitness),
-/* harmony export */   runNixScriptWitness: () => (/* binding */ runNixScriptWitness),
-/* harmony export */   witnessNixFlow: () => (/* binding */ witnessNixFlow),
-/* harmony export */   witnessPayload: () => (/* binding */ witnessPayload)
+/* harmony export */   runNixScriptWitness: () => (/* binding */ runNixScriptWitness)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31421);
+/* unused harmony exports WITNESS_VERSION, PROOF_MARKER, WITNESS_STATUS, witnessPayload, buildNixScriptWitness, witnessNixFlow, nixFlowTarget, judgeFixWitness, haskellRunner, nixFixWitness, haskellFunctionAt, runHaskellEval */
+/* unused harmony import specifier */ var SHELL_PLACEHOLDER;
+/* unused harmony import specifier */ var analyzeNixScripts;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(86564);
 /* harmony import */ var _sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(75778);
 /* harmony import */ var _nix_script_taint_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(98078);
 /* harmony import */ var _posture_proof_fabric_generate_haskell_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(29926);
@@ -65,7 +55,7 @@ const PROOF_MARKER = 'PROVEN';
 const WITNESS_STATUS = Object.freeze(['reproduced', 'not-reproduced', 'invalid', 'unavailable', 'unsupported']);
 const SHELLS = new Set(['bash', 'sh', 'dash', 'ash', 'ksh', 'mksh']);
 const DEFAULT_TIMEOUT_MS = 20_000;
-const MAX_SCRIPT_BYTES = 256 * 1024;
+const MAX_SCRIPT_BYTES = (/* unused pure expression or super */ null && (256 * 1024));
 
 const shEscape = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
@@ -83,7 +73,7 @@ function witnessPayload(context, protection) {
   return raw;
 }
 
-const placeholderIndexes = (text) => { const out = []; for (let i = 0; i < text.length; i++) if (text[i] === _nix_script_taint_js__WEBPACK_IMPORTED_MODULE_5__/* .SHELL_PLACEHOLDER */ .v0) out.push(i); return out; };
+const placeholderIndexes = (text) => { const out = []; for (let i = 0; i < text.length; i++) if (text[i] === SHELL_PLACEHOLDER) out.push(i); return out; };
 const indexOfPosition = (text, line, col) => { let l = 1; let i = 0; while (i < text.length && l < line) { if (text[i] === '\n') l++; i++; } return i + col; };
 
 /**
@@ -101,13 +91,13 @@ function buildNixScriptWitness({ script, flow }) {
   if (ordinal < 0) return { status: 'unsupported', reason: 'the flow location does not match an interpolation in the generated script' };
   const payload = witnessPayload(flow.context, flow.protection);
   let out = ''; let n = 0;
-  for (const ch of script.generated) { if (ch === _nix_script_taint_js__WEBPACK_IMPORTED_MODULE_5__/* .SHELL_PLACEHOLDER */ .v0) { out += n === ordinal ? payload : 'benign'; n++; } else out += ch; }
+  for (const ch of script.generated) { if (ch === SHELL_PLACEHOLDER) { out += n === ordinal ? payload : 'benign'; n++; } else out += ch; }
   const body = out.replace(/^#!.*\n/, '');
   return { status: 'ready', lang: 'nix-shell', shell, ordinal, attrPath: script.attrPath, file: script.file, payload, code: `${body}\n`, context: flow.context, protection: flow.protection || null };
 }
 
 function which(name) {
-  for (const d of String(process.env.PATH || '').split(node_path__WEBPACK_IMPORTED_MODULE_2__.delimiter)) { const p = node_path__WEBPACK_IMPORTED_MODULE_2__.join(d, name); try { node_fs__WEBPACK_IMPORTED_MODULE_0__.accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__.constants.X_OK); return p; } catch { /* next */ } }
+  for (const d of String(process.env.PATH || '').split(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].delimiter)) { const p = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(d, name); try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].constants.X_OK); return p; } catch { /* next */ } }
   return null;
 }
 
@@ -120,8 +110,8 @@ function runNixScriptWitness(w, { timeoutMs = DEFAULT_TIMEOUT_MS, force } = {}) 
   if (!(0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .sandboxAvailable */ .$G)()) return { ...base, status: 'invalid', reason: 'no confinement primitive available; refusing to execute' };
   let root;
   try {
-    root = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), 'witness-')));
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, 'witness.sh'), w.code, 'utf8');
+    root = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), 'witness-')));
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, 'witness.sh'), w.code, 'utf8');
     // 1. a witness that does not parse proves nothing in either direction
     const syn = (0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .runConfined */ .id)([shellBin, '-n', 'witness.sh'], { root, timeoutMs, force });
     if (syn.status === 'disabled' || syn.status === 'error') return { ...base, backend: syn.backend, status: 'invalid', reason: `the sandbox could not run the syntax check (${syn.backend}): ${String(syn.stderr || '').trim() || 'no detail'}` };
@@ -131,18 +121,18 @@ function runNixScriptWitness(w, { timeoutMs = DEFAULT_TIMEOUT_MS, force } = {}) 
     const r = (0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .runConfined */ .id)([shellBin, 'witness.sh'], { root, timeoutMs, force });
     const ran = !r.timedOut && r.status !== 'disabled' && r.status !== 'error';
     if (!ran) return { ...base, backend: r.backend, status: 'invalid', reason: r.timedOut ? 'the witness exceeded its time budget' : `the sandbox could not execute it (${r.backend}): ${String(r.stderr || '').trim() || r.status}`, timedOut: !!r.timedOut };
-    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, PROOF_MARKER));
+    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, PROOF_MARKER));
     return { ...base, ran: true, backend: r.backend, status: proven ? 'reproduced' : 'not-reproduced', exitCode: r.exitCode,
       observed: proven ? `the payload created '${PROOF_MARKER}' by running inside the generated script` : null,
       reason: proven ? null : 'the script ran and the marker was not created: this witness did not reproduce the effect' };
   } catch (e) {
     return { ...base, status: 'invalid', reason: `witness harness error: ${String((e && e.message) || e)}` };
-  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(root, { recursive: true, force: true }); }
+  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(root, { recursive: true, force: true }); }
 }
 
 /** Finds the flow for (attrPath, ordinal) in a fresh analysis of `files`, and builds+runs its witness. */
 function witnessNixFlow(files, target, opts = {}) {
-  const a = (0,_nix_script_taint_js__WEBPACK_IMPORTED_MODULE_5__/* .analyzeNixScripts */ .S3)({ files });
+  const a = analyzeNixScripts({ files });
   const script = a.scripts.find((s) => s.attrPath === target.attrPath && (!target.file || s.file === target.file));
   if (!script) return { status: 'unsupported', ran: false, reason: `no generated script ${target.attrPath}` };
   const idx = placeholderIndexes(script.generated);
@@ -153,7 +143,7 @@ function witnessNixFlow(files, target, opts = {}) {
 
 /** The (attrPath, ordinal) of the flow a finding describes, taken from a fresh analysis. */
 function nixFlowTarget(files, finding) {
-  const a = (0,_nix_script_taint_js__WEBPACK_IMPORTED_MODULE_5__/* .analyzeNixScripts */ .S3)({ files });
+  const a = analyzeNixScripts({ files });
   const flow = a.flows.find((f) => f.file === finding.file && f.line === finding.line && f.attrPath && f.generatedLocation)
     || a.flows.find((f) => f.file === finding.file && f.attrPath === finding.attrPath && f.generatedLocation);
   if (!flow) return null;
@@ -196,17 +186,17 @@ function runHaskellWitness(source, { timeoutMs = 60_000, force } = {}) {
   if (!(0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .sandboxAvailable */ .$G)()) return { ...base, status: 'invalid', reason: 'no confinement primitive available; refusing to execute' };
   let root;
   try {
-    root = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), 'witness-hs-')));
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, 'Witness.hs'), source, 'utf8');
+    root = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), 'witness-hs-')));
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, 'Witness.hs'), source, 'utf8');
     const r = (0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .runConfined */ .id)([hr.path, 'Witness.hs'], { root, timeoutMs, force });
     if (r.status === 'disabled' || r.status === 'error') return { ...base, backend: r.backend, status: 'invalid', reason: `the sandbox could not execute it: ${String(r.stderr || '').trim() || r.status}` };
     if (r.timedOut) return { ...base, backend: r.backend, status: 'invalid', reason: 'the witness exceeded its time budget', timedOut: true };
     if (/error|parse error|Could not find module/i.test(String(r.stderr || '')) && r.exitCode !== 0) return { ...base, backend: r.backend, status: 'invalid', reason: `the program did not compile or run: ${String(r.stderr).trim().split('\n')[0]}` };
-    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, PROOF_MARKER));
+    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, PROOF_MARKER));
     return { ...base, ran: true, backend: r.backend, status: proven ? 'reproduced' : 'not-reproduced', exitCode: r.exitCode, reason: proven ? null : 'the program ran and the marker was not created' };
   } catch (e) {
     return { ...base, status: 'invalid', reason: `witness harness error: ${String((e && e.message) || e)}` };
-  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(root, { recursive: true, force: true }); }
+  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(root, { recursive: true, force: true }); }
 }
 
 /** A `witness` hook for runFixLifecycle over a Nix generated-script finding: runs the original and the patched tree. */
@@ -277,17 +267,17 @@ function runHaskellEval(tree, file, expr, { timeoutMs = 60_000, force } = {}) {
   if (!(0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .sandboxAvailable */ .$G)()) return { ...base, status: 'invalid', reason: 'no confinement primitive available; refusing to execute' };
   let root;
   try {
-    root = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), 'witness-hs-')));
-    for (const [f, t] of Object.entries(tree)) if (/\.l?hs$/i.test(f) && typeof t === 'string') { node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_2__.dirname(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, f)), { recursive: true }); node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, f), t); }
+    root = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), 'witness-hs-')));
+    for (const [f, t] of Object.entries(tree)) if (/\.l?hs$/i.test(f) && typeof t === 'string') { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].dirname(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, f)), { recursive: true }); node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, f), t); }
     const r = (0,_sandbox_index_js__WEBPACK_IMPORTED_MODULE_4__/* .runConfined */ .id)([ghc, '-isrc', '-i.', '-e', `:load *${file}`, '-e', expr], { root, timeoutMs, force });
     if (r.status === 'disabled' || r.status === 'error') return { ...base, backend: r.backend, status: 'invalid', reason: `the sandbox could not execute it: ${String(r.stderr || '').trim() || r.status}` };
     if (r.timedOut) return { ...base, backend: r.backend, status: 'invalid', reason: 'the witness exceeded its time budget', timedOut: true };
-    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, PROOF_MARKER));
+    const proven = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, PROOF_MARKER));
     if (!proven && /\[GHC-\d+\]|Could not find module|parse error|error:\s/.test(String(r.stderr || ''))) return { ...base, backend: r.backend, status: 'invalid', reason: `the module did not load or run: ${String(r.stderr).trim().split('\n').find((l) => l.trim()) || 'GHC rejected it'}` };
     return { ...base, ran: true, backend: r.backend, status: proven ? 'reproduced' : 'not-reproduced', exitCode: r.exitCode, reason: proven ? null : 'the function ran and the marker was not created' };
   } catch (e) {
     return { ...base, status: 'invalid', reason: `witness harness error: ${String((e && e.message) || e)}` };
-  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(root, { recursive: true, force: true }); }
+  } finally { if (root) node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(root, { recursive: true, force: true }); }
 }
 
 const importsOf = (text) => [...String(text).matchAll(/^import\s+(?:safe\s+)?(?:qualified\s+)?([A-Z][\w.']*)/gm)].map((m) => m[1]);
@@ -315,6 +305,6 @@ function haskellFixWitness(finding, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

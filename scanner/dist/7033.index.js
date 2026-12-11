@@ -1,9 +1,9 @@
-export const id = 7033;
-export const ids = [7033];
-export const modules = {
+export const __webpack_esm_id__ = 7033;
+export const __webpack_esm_ids__ = [7033];
+export const __webpack_esm_modules__ = {
 
-/***/ 37033:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 37033
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -20,16 +20,17 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: RESOLVED_PASS_VERSION, configuredNixAdvisories, configuredNixMeta, mergeEvaluationHealth
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/language/trusted-inputs.js
 var trusted_inputs = __webpack_require__(6342);
 // EXTERNAL MODULE: ./src/language/haskell-manifests.js
 var haskell_manifests = __webpack_require__(16522);
 // EXTERNAL MODULE: ./src/language/haskell-resolved-graph.js
 var haskell_resolved_graph = __webpack_require__(86359);
-;// CONCATENATED MODULE: ./src/language/nix-closure.js
+;// ./src/language/nix-closure.js
+/* unused harmony import specifier */ var createHash;
 // Resolved derivation and closure inventory (NIX-008).
 //
 // Reads EXPLICITLY SUPPLIED, target-specific exports produced by supported Nix tools; it never runs nix,
@@ -369,8 +370,8 @@ var cvss = __webpack_require__(32146);
 // EXTERNAL MODULE: ./src/language/nix-parser.js
 var nix_parser = __webpack_require__(54352);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
-;// CONCATENATED MODULE: ./src/language/nix-advisory-feed.js
+var external_node_path_ = __webpack_require__(75663);
+;// ./src/language/nix-advisory-feed.js
 // Live advisory feed for the upstream software inside a Nix closure (NIX-009 follow-on).
 //
 // OSV has no nixpkgs ecosystem, so the Hackage approach (ask OSV by ecosystem and package name) does not carry over. The source used
@@ -647,7 +648,7 @@ async function refreshNixAdvisories(identities, opts = {}) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/language/nix-sca.js
+;// ./src/language/nix-sca.js
 // Patch-aware Nix vulnerability matching and reachability (NIX-009).
 //
 // Input is a resolved closure (nix-closure.js), pinned advisory records, optional nixpkgs metadata
@@ -1075,12 +1076,12 @@ function licenseReport(nodes, meta, policy) {
 // EXTERNAL MODULE: ./src/language/haskell-supply.js
 var haskell_supply = __webpack_require__(86349);
 // EXTERNAL MODULE: external "node:child_process"
-var external_node_child_process_ = __webpack_require__(31421);
+var external_node_child_process_ = __webpack_require__(86564);
 // EXTERNAL MODULE: external "node:net"
-var external_node_net_ = __webpack_require__(77030);
+var external_node_net_ = __webpack_require__(58299);
 // EXTERNAL MODULE: external "node:os"
-var external_node_os_ = __webpack_require__(48161);
-;// CONCATENATED MODULE: ./src/language/nix-eval-isolation.js
+var external_node_os_ = __webpack_require__(16674);
+;// ./src/language/nix-eval-isolation.js
 // Isolated, opt-in Nix evaluation (NIX-011).
 //
 // Ordinary scanning NEVER evaluates customer Nix: nothing imports this module on the default path. An
@@ -1444,7 +1445,7 @@ function mergeEvaluationHealth(scanHealth, result) {
 
 
 
-;// CONCATENATED MODULE: ./src/language/resolved-pass.js
+;// ./src/language/resolved-pass.js
 // Resolved dependency data in the scan path (QA-005.AC04): explicit exports a user or tool wrote on purpose become part of a normal scan,
 // instead of being reachable only from a unit test.
 //
@@ -1686,6 +1687,6 @@ async function runSelectedNixEval(root, env = process.env, overrides = {}) {
 
 
 
-/***/ })
+/***/ }
 
 };

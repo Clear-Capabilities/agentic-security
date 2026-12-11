@@ -1,16 +1,16 @@
-export const id = 8476;
-export const ids = [8476];
-export const modules = {
+export const __webpack_esm_id__ = 8476;
+export const __webpack_esm_ids__ = [8476];
+export const __webpack_esm_modules__ = {
 
-/***/ 78476:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 78476
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   synthesizeRules: () => (/* binding */ synthesizeRules)
 /* harmony export */ });
 /* unused harmony export _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // Auto-rule synthesis from repeated FPs (FR-LEARN-6).
 //
@@ -118,9 +118,9 @@ function synthesizeRules(scanRoot, opts = {}) {
   return proposals;
 }
 
-const _internals = { DEFAULT_FP_THRESHOLD };
+const _internals = (/* unused pure expression or super */ null && ({ DEFAULT_FP_THRESHOLD }));
 
 
-/***/ })
+/***/ }
 
 };

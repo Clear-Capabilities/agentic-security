@@ -1,9 +1,9 @@
-export const id = 9801;
-export const ids = [9801];
-export const modules = {
+export const __webpack_esm_id__ = 9801;
+export const __webpack_esm_ids__ = [9801];
+export const __webpack_esm_modules__ = {
 
-/***/ 49801:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 49801
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   checkSecretLive: () => (/* binding */ checkSecretLive)
@@ -79,9 +79,9 @@ async function checkSecretLive(secret, { timeoutMs = 4000 } = {}) {
 
 // Pure surfaces exposed for tests (no network) — kept off the public API so the
 // dead-module guard doesn't flag them; `checkSecretLive` is the wired entry.
-const _internal = { buildLiveCheckRequest, classifyStatus };
+const _internal = (/* unused pure expression or super */ null && ({ buildLiveCheckRequest, classifyStatus }));
 
 
-/***/ })
+/***/ }
 
 };

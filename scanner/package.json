@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@vercel/ncc": "^0.45.0",
+    "@vercel/ncc": "^0.45.1",
     "java-parser": "^3.0.1"
   },
   "overrides": {

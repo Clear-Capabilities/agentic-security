@@ -1,9 +1,9 @@
-export const id = 6626;
-export const ids = [6626,2659];
-export const modules = {
+export const __webpack_esm_id__ = 6626;
+export const __webpack_esm_ids__ = [2659,6626];
+export const __webpack_esm_modules__ = {
 
-/***/ 42659:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 42659
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   qc: () => (/* binding */ IMPACT_VERSION),
@@ -88,10 +88,10 @@ function validateImpactAssessment(record) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 66626:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 66626
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -99,7 +99,7 @@ __webpack_require__.d(__webpack_exports__, {
   computeImpactAssessment: () => (/* binding */ computeImpactAssessment)
 });
 
-;// CONCATENATED MODULE: ../frontend/src/lib/focus-controls.js
+;// ../frontend/src/lib/focus-controls.js
 // Milestone 3, sub-project M3-UX-Query, Task 3. Nine focus-control graph
 // traversals over the SAME DataFlowGraph v1 structure the query language
 // (lib/query-language.js) reads. Each function returns the SAME
@@ -256,7 +256,7 @@ var export_json = __webpack_require__(40859);
 var ids = __webpack_require__(45034);
 // EXTERNAL MODULE: ./src/lineage/impact-assessment.js
 var impact_assessment = __webpack_require__(42659);
-;// CONCATENATED MODULE: ./src/lineage/impact-engine.js
+;// ./src/lineage/impact-engine.js
 // impact-engine.js — M5 deliverable #4 (FR-507): the pure read/
 // aggregate computation behind "assess impact" from a compromised
 // node/edge/flow/data element. Reuses the already-shipped, already-
@@ -527,6 +527,6 @@ function computeImpactAssessment(graph, targetId, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

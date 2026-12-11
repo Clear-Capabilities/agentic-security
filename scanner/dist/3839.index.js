@@ -1,16 +1,16 @@
-export const id = 3839;
-export const ids = [3839];
-export const modules = {
+export const __webpack_esm_id__ = 3839;
+export const __webpack_esm_ids__ = [3839];
+export const __webpack_esm_modules__ = {
 
-/***/ 23839:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 23839
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   queryFindingsMemory: () => (/* binding */ queryFindingsMemory)
 /* harmony export */ });
 /* unused harmony export _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // Findings memory — natural-language Q&A over the institutional knowledge
 // the scanner has accumulated. Backs the MCP query_findings_memory tool.
@@ -163,9 +163,9 @@ function queryFindingsMemory(scanRoot, query) {
   return { results: results.slice(0, 10), count: results.length };
 }
 
-const _internals = { _terms, _score, _findingHaystack };
+const _internals = (/* unused pure expression or super */ null && ({ _terms, _score, _findingHaystack }));
 
 
-/***/ })
+/***/ }
 
 };

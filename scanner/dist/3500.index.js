@@ -1,22 +1,22 @@
-export const id = 3500;
-export const ids = [3500,3917];
-export const modules = {
+export const __webpack_esm_id__ = 3500;
+export const __webpack_esm_ids__ = [3500,3917];
+export const __webpack_esm_modules__ = {
 
-/***/ 63500:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 63500
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   cmdReleasePackage: () => (/* binding */ cmdReleasePackage)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
 // EXTERNAL MODULE: ./src/posture/integrity.js
@@ -25,7 +25,10 @@ var integrity = __webpack_require__(71130);
 var identity = __webpack_require__(41877);
 // EXTERNAL MODULE: ./src/posture/assurance/schema-kit.js
 var schema_kit = __webpack_require__(53353);
-;// CONCATENATED MODULE: ./src/posture/assurance/evidence-registry.js
+;// ./src/posture/assurance/evidence-registry.js
+/* unused harmony import specifier */ var digestOf;
+/* unused harmony import specifier */ var SUPPORTED_MAJOR;
+/* unused harmony import specifier */ var isPlainObject;
 // The evidence contract inventory (E7-01): every kind of evidence the product emits, how each names its schema and identity, and one uniform way to
 // bind any of them to an immutable snapshot.
 //
@@ -243,10 +246,10 @@ function checkLineage(refs) {
 
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/posture/evidence-bundle.js
 var evidence_bundle = __webpack_require__(98317);
-;// CONCATENATED MODULE: ./src/posture/assurance/release-package.js
+;// ./src/posture/assurance/release-package.js
 // The signed release assurance package (E7-03): everything a reviewer needs to judge one release, in one portable file that can be checked offline.
 //
 // WHAT IT HOLDS. A snapshot (the code and tool the evidence is about), the evidence itself (each record with its EvidenceRef), the lineage that ties them
@@ -370,7 +373,8 @@ function signReleasePackage(pkg, privateKeyPem) {
 var release_verdict = __webpack_require__(618);
 // EXTERNAL MODULE: ./src/posture/assurance/release-package-verify.js
 var release_package_verify = __webpack_require__(93917);
-;// CONCATENATED MODULE: ./src/posture/assurance/candidate-qualification.js
+;// ./src/posture/assurance/candidate-qualification.js
+/* unused harmony import specifier */ var candidate_qualification_crypto;
 // Candidate qualification (threat-model PRD FR-10.1, FR-10.2, section 6 "Candidate release gates").
 //
 // A release claim is qualified for an EXACT scanner, target artifact, deployment profile, policy and observation window, and only for
@@ -409,20 +413,20 @@ const canon = (v) => {
   // an undefined value is absent, exactly as JSON would carry it, so a packet and its JSON round trip have one digest
   return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`;
 };
-const packetDigest = (p) => `sha256:${external_node_crypto_.createHash('sha256').update(canon({ ...p, signature: undefined })).digest('hex')}`;
+const packetDigest = (p) => `sha256:${external_node_crypto_["default"].createHash('sha256').update(canon({ ...p, signature: undefined })).digest('hex')}`;
 
 /** Sign a packet with an Ed25519 private key; `verifyCandidatePacket` checks it with the key the caller trusts. */
 function signCandidatePacket(packet, privateKeyPem) {
   const body = { schema: CANDIDATE_SCHEMA, version: CANDIDATE_VERSION, ...packet };
   delete body.signature;
-  return { ...body, signature: crypto.sign(null, Buffer.from(DOMAIN + canon(body)), privateKeyPem).toString('base64') };
+  return { ...body, signature: candidate_qualification_crypto.sign(null, Buffer.from(DOMAIN + canon(body)), privateKeyPem).toString('base64') };
 }
 function verifyCandidatePacket(packet, publicKeyPem) {
   if (!packet || packet.schema !== CANDIDATE_SCHEMA) return { ok: false, code: 'FORMAT' };
   // a packet from a newer or older writer is refused by name, never read with this version's meaning
   if (packet.version !== CANDIDATE_VERSION) return { ok: false, code: 'UNSUPPORTED_VERSION', version: packet.version ?? null };
   const { signature, ...body } = packet;
-  try { return external_node_crypto_.verify(null, Buffer.from(DOMAIN + canon(body)), publicKeyPem, Buffer.from(String(signature), 'base64')) ? { ok: true, code: 'VERIFIED' } : { ok: false, code: 'SIGNATURE' }; } catch { return { ok: false, code: 'SIGNATURE' }; }
+  try { return external_node_crypto_["default"].verify(null, Buffer.from(DOMAIN + canon(body)), publicKeyPem, Buffer.from(String(signature), 'base64')) ? { ok: true, code: 'VERIFIED' } : { ok: false, code: 'SIGNATURE' }; } catch { return { ok: false, code: 'SIGNATURE' }; }
 }
 
 /** Judge one case record against the packet's target. */
@@ -520,14 +524,14 @@ function revalidateDecision(decision, target, { packet = null, now = Date.now() 
 /** Write a decision atomically; an identical retried write leaves the same bytes. */
 function writeCandidateDecision(file, decision) {
   const body = `${canon(decision)}\n`;
-  try { if (external_node_fs_.readFileSync(file, 'utf8') === body) return { written: false, unchanged: true }; } catch { /* absent */ }
-  const tmp = external_node_path_.join(external_node_path_.dirname(file), `.${external_node_path_.basename(file)}.${process.pid}.${external_node_crypto_.randomBytes(4).toString('hex')}.tmp`);
-  external_node_fs_.writeFileSync(tmp, body, { mode: 0o644 });
-  external_node_fs_.renameSync(tmp, file);
+  try { if (external_node_fs_["default"].readFileSync(file, 'utf8') === body) return { written: false, unchanged: true }; } catch { /* absent */ }
+  const tmp = external_node_path_["default"].join(external_node_path_["default"].dirname(file), `.${external_node_path_["default"].basename(file)}.${process.pid}.${external_node_crypto_["default"].randomBytes(4).toString('hex')}.tmp`);
+  external_node_fs_["default"].writeFileSync(tmp, body, { mode: 0o644 });
+  external_node_fs_["default"].renameSync(tmp, file);
   return { written: true, unchanged: false };
 }
 
-;// CONCATENATED MODULE: ./src/posture/assurance/release-package-cli.js
+;// ./src/posture/assurance/release-package-cli.js
 // `agentic-security release-package build|verify`: assembles a signed release assurance package from the last scan and checks one offline.
 //
 //   release-package build [path] --private-key <pem> [--output <file>] [--fix-records <file>] [--public-key-out <file>]
@@ -617,7 +621,7 @@ async function build(args, say, git) {
   const out = external_node_path_.resolve(String(args.flags.output || external_node_path_.join(root, DEFAULT_OUT)));
   external_node_fs_.writeFileSync(out, JSON.stringify(pkg, null, 2) + '\n');
   if (args.flags['public-key-out']) {
-    const { createPublicKey } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 77598, 19));
+    const { createPublicKey } = await Promise.resolve(/* import() */).then(__webpack_require__.bind(__webpack_require__, 61190));
     external_node_fs_.writeFileSync(external_node_path_.resolve(String(args.flags['public-key-out'])), createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }));
   }
   const v = (0,release_verdict/* releaseVerdict */.D)(pkg);
@@ -686,16 +690,16 @@ async function cmdReleasePackage(args, io = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 93917:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 93917
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   verifyReleasePackage: () => (/* binding */ verifyReleasePackage)
 /* harmony export */ });
 /* unused harmony export MINIMUM_KINDS */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // The verifier for a signed release assurance package (E7-03). Used by `scripts/verify-release-package.mjs` (a command-line wrapper) and by `release-view`.
 //
 // This file imports nothing but Node built-ins. It does not use the producer's code, so a defect in the producer cannot make it agree with itself. What it
@@ -833,10 +837,10 @@ function verifyReleasePackage(pkg, publicKeyPem, { require: extraRequired = [] }
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 618:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 618
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D: () => (/* binding */ releaseVerdict),
@@ -938,6 +942,6 @@ function verifyStatedVerdict(pkg, opts) {
 }
 
 
-/***/ })
+/***/ }
 
 };

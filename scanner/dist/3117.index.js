@@ -1,17 +1,17 @@
-export const id = 3117;
-export const ids = [3117];
-export const modules = {
+export const __webpack_esm_id__ = 3117;
+export const __webpack_esm_ids__ = [3117];
+export const __webpack_esm_modules__ = {
 
-/***/ 93117:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 93117
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   iI: () => (/* binding */ summarizeForBadge),
 /* harmony export */   renderBadge: () => (/* binding */ renderBadge)
 /* harmony export */ });
 /* unused harmony exports badgeFromScanRoot, renderSvg, _internal */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // Live SVG badge generator (v0.72).
 //
@@ -201,9 +201,9 @@ function renderBadge({ format = 'svg', style = 'flat', scanRoot, scan } = {}) {
   return renderSvg(summary, { style });
 }
 
-const _internal = { COLORS, _ageString, _readLastScan };
+const _internal = (/* unused pure expression or super */ null && ({ COLORS, _ageString, _readLastScan }));
 
 
-/***/ })
+/***/ }
 
 };

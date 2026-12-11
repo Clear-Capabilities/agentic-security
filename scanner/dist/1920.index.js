@@ -1,9 +1,9 @@
-export const id = 1920;
-export const ids = [1920];
-export const modules = {
+export const __webpack_esm_id__ = 1920;
+export const __webpack_esm_ids__ = [1920];
+export const __webpack_esm_modules__ = {
 
-/***/ 61920:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 61920
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   productionFeedbackReport: () => (/* binding */ productionFeedbackReport),
@@ -193,9 +193,9 @@ function renderProductionFeedbackSummary(report) {
   return lines.length > 1 ? lines.join('\n') : null;
 }
 
-const _internals = { MS_PER_DAY };
+const _internals = (/* unused pure expression or super */ null && ({ MS_PER_DAY }));
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,9 +1,9 @@
-export const id = 1301;
-export const ids = [1301];
-export const modules = {
+export const __webpack_esm_id__ = 1301;
+export const __webpack_esm_ids__ = [1301];
+export const __webpack_esm_modules__ = {
 
-/***/ 81301:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 81301
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   describeTarget: () => (/* binding */ describeTarget),
@@ -11,8 +11,8 @@ export const modules = {
 /* harmony export */   validateTarget: () => (/* binding */ validateTarget)
 /* harmony export */ });
 /* unused harmony export _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 // Verifier target harness (FR-LIVE-HARNESS).
 //
 // Customer projects describe how to bring up the app they want the verifier
@@ -159,9 +159,9 @@ function validateTarget(target) {
   return { ok: false, reason: `unknown-shape:${target.shape}` };
 }
 
-const _internals = { MANIFEST_PATH };
+const _internals = (/* unused pure expression or super */ null && ({ MANIFEST_PATH }));
 
 
-/***/ })
+/***/ }
 
 };

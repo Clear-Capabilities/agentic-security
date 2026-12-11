@@ -1,9 +1,9 @@
-export const id = 5168;
-export const ids = [5168];
-export const modules = {
+export const __webpack_esm_id__ = 5168;
+export const __webpack_esm_ids__ = [5168];
+export const __webpack_esm_modules__ = {
 
-/***/ 85168:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 85168
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -12,8 +12,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   runsDir: () => (/* reexport safe */ _coordinator_js__WEBPACK_IMPORTED_MODULE_8__.AM),
 /* harmony export */   textOfRecord: () => (/* binding */ textOfRecord)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(41877);
 /* harmony import */ var _posture_assurance_config_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(90385);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
@@ -60,7 +60,7 @@ exit: 0 completed (read the disposition), 1 rejected, 2 usage, 3 blocked or prer
 
 const out = (args, text, json) => { process.stdout.write(args.flags.json ? `${JSON.stringify(json, null, 2)}\n` : `${text}\n`); };
 const err = (m) => { process.stderr.write(`agentic-security repair: ${m}\n`); };
-const readJsonFile = (p) => JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(p)), 'utf8'));
+const readJsonFile = (p) => JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(p)), 'utf8'));
 
 function textOfRecord(rec) {
   const lines = [`run ${rec.runId}  contract ${rec.contractId}`, `disposition: ${rec.disposition}   completion: ${rec.completion}   application: ${rec.application}   artifact: ${rec.artifact}   environment: ${rec.environment}`, `scope: ${rec.scope}`];
@@ -109,11 +109,11 @@ function proposersFor(plan, candidatesFile, root) {
 async function cmdPlan(args, root) {
   if (!args.flags.profile) { err('plan needs --profile'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   if (!args.flags.finding && !(args.flags.family && args.flags.file)) { err('plan needs --finding <id>, or --family and --file for a finding the scanner did not report'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
-  const r = (0,_intake_js__WEBPACK_IMPORTED_MODULE_6__/* .planFromInputs */ .Z)({ root, profilePath: node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.profile)), importId: args.flags.import ? String(args.flags.import) : undefined, findingId: args.flags.finding ? String(args.flags.finding) : undefined, family: args.flags.family ? String(args.flags.family) : undefined, file: args.flags.file ? String(args.flags.file) : undefined });
+  const r = (0,_intake_js__WEBPACK_IMPORTED_MODULE_6__/* .planFromInputs */ .Z)({ root, profilePath: node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.profile)), importId: args.flags.import ? String(args.flags.import) : undefined, findingId: args.flags.finding ? String(args.flags.finding) : undefined, family: args.flags.family ? String(args.flags.family) : undefined, file: args.flags.file ? String(args.flags.file) : undefined });
   if (!r.plan) { err(r.problems.length ? `the profile or contract is invalid:\n  ${r.problems.join('\n  ')}` : `blocked: ${r.blocked.join('; ')}`); return r.status === 'usage' ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage : _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-  const dest = args.flags.out ? node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.out)) : node_path__WEBPACK_IMPORTED_MODULE_1__.join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__/* .stateDir */ .Pn)(root), 'repair', 'plans', `${r.plan.contract.contractId.replace(':', '-')}.json`);
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(dest), { recursive: true });
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(dest, JSON.stringify(r.plan, null, 2) + '\n');
+  const dest = args.flags.out ? node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.out)) : node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__/* .stateDir */ .Pn)(root), 'repair', 'plans', `${r.plan.contract.contractId.replace(':', '-')}.json`);
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(dest), { recursive: true });
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(dest, JSON.stringify(r.plan, null, 2) + '\n');
   const summary = (0,_contracts_js__WEBPACK_IMPORTED_MODULE_7__/* .obligationSummary */ .NL)(r.plan.contract);
   out(args, [`plan ${dest}`, `contract ${r.plan.contract.contractId} (${r.plan.contract.family}), profile facts ${r.plan.contract.policyFacts[0].approval}`, ...summary.map((o) => `  ${o.required ? 'required' : 'optional'} ${o.kind.padEnd(24)} ${o.id}: ${o.scope}${o.requests !== null ? ` (${o.requests} requests, ${o.stateChecks} state checks)` : ''}`), ...(r.blocked.length ? [`blocked: ${r.blocked.join('; ')}`] : []), ...r.plan.contract.knownUnknowns.map((k) => `  unknown: ${k}`), supportLine(r.plan.contract), 'nothing was executed or applied'].join('\n'),
     { plan: dest, contractId: r.plan.contract.contractId, contractDigest: r.plan.contract.contractDigest, family: r.plan.contract.family, obligations: summary, blocked: r.blocked, knownUnknowns: r.plan.contract.knownUnknowns, support: (0,_contracts_js__WEBPACK_IMPORTED_MODULE_7__/* .supportFor */ .l3)(r.plan.contract.family, r.plan.contract.profile.runtime) });
@@ -128,7 +128,7 @@ async function execute(args, root, plan, policy, proposers, extra = {}) {
     const apply = args.flags.apply ? { approval: args.flags['approved-by'] ? { approvedBy: String(args.flags['approved-by']), reason: String(args.flags['approval-reason'] || '') } : undefined } : null;
     const r = await (0,_coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .runRepair */ .Lq)({ root, plan, policy, config: configFor(args, root), proposers, signal: ac.signal, apply, ...extra,
       onEvent: args.flags.json ? undefined : (e) => { if (e.kind === 'candidate') process.stderr.write(`  judging candidate ${e.candidateId} (round ${e.round})\n`); } });
-    out(args, `${textOfRecord(r.record)}\nrecord ${node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'record.json')}`, r.record);
+    out(args, `${textOfRecord(r.record)}\nrecord ${node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'record.json')}`, r.record);
     return r.exitCode;
   } finally { process.removeListener('SIGINT', onSig); process.removeListener('SIGTERM', onSig); }
 }
@@ -161,19 +161,19 @@ async function cmdResume(args, root) {
   if (r.record.completion === 'complete') { out(args, `run ${id} is complete (${r.record.disposition}); nothing to resume`, { record: r.record }); return exitForRecord(r.record); }
   for (const f of ['policy', 'budgets', 'candidates', 'model', 'apply']) if (args.flags[f]) { err(`resume cannot change --${f}: it re-runs the stored plan and policy only`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   let policy = null;
-  try { policy = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'policy.json'), 'utf8')); } catch { /* the default policy */ }
+  try { policy = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'policy.json'), 'utf8')); } catch { /* the default policy */ }
   if ((0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__/* .digestOf */ .ol)(policy || null) !== r.record.policyDigest && policy) { err('the stored policy does not match the record; refusing to resume'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
   // the same proposers: the recipe (if the family has one) and every stored candidate, in the order they were judged
   const stored = [];
   try {
     for (const c of r.record.candidates || []) {
       if (!c.candidateId) continue;
-      const cand = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'candidates', `${c.candidateId.replace(':', '-')}.json`), 'utf8'));
+      const cand = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'candidates', `${c.candidateId.replace(':', '-')}.json`), 'utf8'));
       if ((0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__/* .digestOf */ .ol)(cand.files) !== cand.patchDigest) { err(`stored candidate ${c.candidateId} does not match its digest`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
       if (cand.generator !== 'deterministic-recipe') stored.push({ files: cand.files, strategy: cand.strategy });
     }
   } catch (e) { err(`stored candidates could not be read: ${e.message}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-  try { node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'cancel'), { force: true }); } catch { /* ignore */ }
+  try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'cancel'), { force: true }); } catch { /* ignore */ }
   const proposers = [...recipeProposersFor(root, r.plan), ...(stored.length ? [(0,_candidates_js__WEBPACK_IMPORTED_MODULE_9__/* .queueProposer */ .uI)(stored, 'resumed-user-supplied')] : [])];
   return execute(args, root, r.plan, policy, proposers, { runId: id, resumedFrom: id });
 }
@@ -199,21 +199,21 @@ async function cmdExport(args, root) {
   if (!args.flags.out) { err('export needs --out <directory>'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   const r = (0,_coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .readRun */ .cI)(root, id);
   if (r.error) { err(r.error); return (0,_coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .isRunId */ .Pk)(id) ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked : _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
-  const dest = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.out));
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'patch'), { recursive: true });
+  const dest = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.out));
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'patch'), { recursive: true });
   const files = r.record.exactPatch?.files || {};
   const patchFiles = {};
   for (const [rel, text] of Object.entries(files)) {
     if (text === null) { patchFiles[rel] = null; continue; }
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'patch', rel);
-    if (!abs.startsWith(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'patch') + node_path__WEBPACK_IMPORTED_MODULE_1__.sep)) { err(`refusing to export a path outside the bundle: ${rel}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(abs), { recursive: true });
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(abs, text);
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'patch', rel);
+    if (!abs.startsWith(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'patch') + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep)) { err(`refusing to export a path outside the bundle: ${rel}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(abs), { recursive: true });
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(abs, text);
     patchFiles[rel] = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__/* .digestOf */ .ol)(text);
   }
   const contract = redactHeaders(r.plan.contract);
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'contract.json'), JSON.stringify(contract, null, 2) + '\n');
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'record.json'), JSON.stringify({ ...r.record, exactPatch: r.record.exactPatch ? { ...r.record.exactPatch, files: Object.fromEntries(Object.keys(files).map((k) => [k, files[k] === null ? null : `patch/${k}`])) } : null }, null, 2) + '\n');
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'contract.json'), JSON.stringify(contract, null, 2) + '\n');
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'record.json'), JSON.stringify({ ...r.record, exactPatch: r.record.exactPatch ? { ...r.record.exactPatch, files: Object.fromEntries(Object.keys(files).map((k) => [k, files[k] === null ? null : `patch/${k}`])) } : null }, null, 2) + '\n');
   const manifest = {
     schema: 'agentic-security/repair-export', schemaVersion: '1.0.0', runId: id, contractId: r.plan.contract.contractId, contractDigest: r.plan.contract.contractDigest,
     sourceDigest: r.plan.contract.sourceDigest, disposition: r.record.disposition, completion: r.record.completion, application: r.record.application, artifact: r.record.artifact, environment: r.record.environment,
@@ -225,7 +225,7 @@ async function cmdExport(args, root) {
     redactions: 'request header values in the contract are replaced by digests; patch bytes are exported unchanged',
     claim: r.record.disposition !== 'verified-for-contract' ? 'not verified' : r.record.environment === 'staging-verified' ? `verified for contract ${r.plan.contract.contractId} only, in the source and in image ${r.record.source.artifactDigest}, which a deployment receipt places in staging and on which the contract checks were re-run; the live staging service was not exercised` : r.record.artifact === 'artifact-verified' ? `verified for contract ${r.plan.contract.contractId} only, in the source and in image ${r.record.source.artifactDigest}; staging and deployment not observed` : `verified for contract ${r.plan.contract.contractId} only; source-only, nothing built or deployed`,
   };
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dest, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dest, 'bundle.json'), JSON.stringify(manifest, null, 2) + '\n');
   out(args, `exported ${id} to ${dest} (${Object.keys(patchFiles).length} patched file(s)); an export does not mean the patch is verified: ${manifest.claim}`, manifest);
   return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.ok;
 }
@@ -235,26 +235,26 @@ async function cmdVerify(args, root) {
   const dir = args._[2];
   if (!dir) { err('verify needs a bundle directory'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   let m;
-  try { m = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(dir), 'bundle.json'), 'utf8')); } catch (e) { err(`not a repair bundle: ${e.message}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
+  try { m = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(dir), 'bundle.json'), 'utf8')); } catch (e) { err(`not a repair bundle: ${e.message}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   const problems = [];
   const files = {};
   for (const [rel, d] of Object.entries(m.patchFiles || {})) {
     if (d === null) { files[rel] = null; continue; }
     let text = null;
-    try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(dir), 'patch', rel), 'utf8'); } catch { problems.push(`${rel}: missing from the bundle`); continue; }
+    try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(dir), 'patch', rel), 'utf8'); } catch { problems.push(`${rel}: missing from the bundle`); continue; }
     if ((0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__/* .digestOf */ .ol)(text) !== d) problems.push(`${rel}: the patch bytes do not match their digest`);
     files[rel] = text;
   }
   if (m.patchDigest && !problems.length && (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__/* .digestOf */ .ol)(files) !== m.patchDigest) problems.push('the patch digest does not match the patch files');
   let contract = null;
-  try { contract = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(dir), 'contract.json'), 'utf8')); } catch { problems.push('contract.json is missing'); }
+  try { contract = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(dir), 'contract.json'), 'utf8')); } catch { problems.push('contract.json is missing'); }
   if (contract && contract.contractDigest !== m.contractDigest) problems.push('the contract in the bundle is not the one the manifest names');
   let artifactMatches = null;
   if (args.flags.image) {
     // AC-16.5: the bundle names the exact image it was checked against; a different image is a different artifact
     try {
       const { readImage } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
-      const img = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.image))));
+      const img = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image))));
       artifactMatches = !!m.artifactDigest && img.digest === m.artifactDigest;
       if (!m.artifactDigest) problems.push('the bundle names no checked artifact');
       else if (!artifactMatches) problems.push(`the image is ${img.digest}, not the checked artifact ${m.artifactDigest}`);
@@ -302,8 +302,8 @@ async function cmdRecipes(args, root) {
     if (!args.flags['allow-execution']) { err('evaluating a recipe executes its example applications: pass --allow-execution'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
     const { exampleRunner } = await __webpack_require__.e(/* import() */ 5117).then(__webpack_require__.bind(__webpack_require__, 35117));
     // the examples ship with the source checkout (scanner/test/fixtures), next to src/ or to the bundle's dist/
-    const here = node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(new URL(import.meta.url).pathname);
-    const repoRoot = [node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(here, '..', '..'), node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(here, '..')].find((d) => node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(d, 'test', 'fixtures', 'repair'))) || node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(here, '..', '..');
+    const here = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(new URL(import.meta.url).pathname);
+    const repoRoot = [node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(here, '..', '..'), node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(here, '..')].find((d) => node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(d, 'test', 'fixtures', 'repair'))) || node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(here, '..', '..');
     const e = await (0,_recipes_js__WEBPACK_IMPORTED_MODULE_10__/* .evaluateRecipe */ ._2)(recipe, { repoRoot, run: exampleRunner({ config: configFor(args, root) }) });
     if (e.problems) { err(e.problems.join('; ')); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
     if (e.results.some((x) => x.outcome === 'example-unavailable')) { out(args, 'the recipe\'s examples are not available in this installation (they ship with the source checkout); nothing was recorded', e); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
@@ -340,11 +340,11 @@ async function cmdImport(args, root) {
   }
   if (!args.flags.file || !['sarif', 'normalized'].includes(args.flags.format)) { err('import needs --format sarif|normalized and --file <report.json>'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   let text;
-  try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.file)), 'utf8'); } catch (e) { err(`the report could not be read: ${e.message}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
-  const r = importReport({ root, format: args.flags.format, text, reportName: node_path__WEBPACK_IMPORTED_MODULE_1__.basename(String(args.flags.file)) });
+  try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.file)), 'utf8'); } catch (e) { err(`the report could not be read: ${e.message}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
+  const r = importReport({ root, format: args.flags.format, text, reportName: node_path__WEBPACK_IMPORTED_MODULE_1__["default"].basename(String(args.flags.file)) });
   if (!r.ok) { err(r.problems.join('; ')); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   const file = saveImport(root, r.record);
-  out(args, `${importText(r.record)}\nrecord ${node_path__WEBPACK_IMPORTED_MODULE_1__.relative(root, file)} (signed); nothing was executed or changed`, { ...r.record, problems: r.problems });
+  out(args, `${importText(r.record)}\nrecord ${node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(root, file)} (signed); nothing was executed or changed`, { ...r.record, problems: r.problems });
   return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.ok;
 }
 
@@ -366,7 +366,7 @@ async function cmdArtifact(args, root) {
   if (r.record.disposition !== 'verified-for-contract' || !r.record.exactPatch) { err(`run ${id} has no verified patch to look for (disposition ${r.record.disposition})`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
   const { readImage, compareArtifact, rerunOnArtifact, artifactVerdict } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
   let image;
-  try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
+  try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   const comparison = compareArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'] });
   let checks = [];
   if (args.flags['allow-execution'] && !comparison.problems.length) checks = await rerunOnArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'], config: configFor(args, root) });
@@ -375,7 +375,7 @@ async function cmdArtifact(args, root) {
   if (!args.flags['allow-execution'] && !comparison.problems.length) updated.source.problems.push('the contract checks were not re-run on the artifact (pass --allow-execution)');
   const valid = (0,_schemas_js__WEBPACK_IMPORTED_MODULE_5__/* .validateRepairRecord */ .bY)(updated);
   if (!valid.ok) { err(`the updated record failed its schema: ${valid.errors.map((e) => e.message).join('; ')}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'record.json'), `${JSON.stringify(updated, null, 2)}\n`);
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'record.json'), `${JSON.stringify(updated, null, 2)}\n`);
   out(args, [`artifact ${image.digest}: ${v.artifact}`, ...v.source.files.map((f) => `  ${f.state.padEnd(10)} ${f.file}`), ...v.source.packages.map((p) => `  ${p.state.padEnd(10)} ${p.path}@${p.version}`), ...v.source.checks.map((c) => `  ${c.status.padEnd(10)} ${c.obligation} on the artifact`), ...v.source.problems.map((p) => `  problem: ${p}`), 'staging and deployment are not observed'].join('\n'), { artifact: v.artifact, source: v.source });
   return v.artifact === 'artifact-verified' ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.ok : v.artifact === 'artifact-mismatch' ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.failed : _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked;
 }
@@ -396,9 +396,9 @@ async function cmdProfileDraft(args, root) {
   if (!family || !FAMILIES_SUPPORTED.includes(family)) { err(`the finding has no repair family; name one of ${FAMILIES_SUPPORTED.join(', ')}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
   const d = draftProfile({ root, finding, family });
   if (args.flags.out) {
-    const target = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.out));
+    const target = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.out));
     // 'wx' creates the file or fails if it exists, in one step: the draft is never written over a file
-    try { node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(target, `${JSON.stringify(d.profile, null, 2)}\n`, { flag: 'wx' }); }
+    try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(target, `${JSON.stringify(d.profile, null, 2)}\n`, { flag: 'wx' }); }
     catch (e) { if (e.code === 'EEXIST') { err(`${target} exists; the draft is never written over a file`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; } throw e; }
   }
   out(args, [args.flags.out ? `draft written to ${args.flags.out}` : JSON.stringify(d.profile, null, 2), 'read from the code:', ...d.detected.map((x) => `  ${x.field}: ${Array.isArray(x.value) ? x.value.join(', ') : x.value} (${x.basis})`), `to complete (${d.todo.length}); repair plan refuses the draft until every one is filled in:`, ...d.todo.map((t) => `  ${t}`)].join('\n'), d);
@@ -420,7 +420,7 @@ async function cmdStaging(args, root) {
   if (args.flags.image) {
     if (!args.flags['app-dir']) { err('--image needs --app-dir <dir>'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
     const { readImage, compareArtifact, rerunOnArtifact } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
-    try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
+    try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
     const comparison = compareArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'] });
     if (comparison.problems.length) checks = [{ obligation: 'artifact-content', status: 'failed', reason: comparison.problems.slice(0, 3).join('; ') }];
     else if (args.flags['allow-execution'] && r.record.exactPatch) checks = await rerunOnArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'], config: configFor(args, root) });
@@ -429,7 +429,7 @@ async function cmdStaging(args, root) {
   const updated = { ...r.record, environment: v.environment, staging: v.staging };
   const valid = (0,_schemas_js__WEBPACK_IMPORTED_MODULE_5__/* .validateRepairRecord */ .bY)(updated);
   if (!valid.ok) { err(`the updated record failed its schema: ${valid.errors.map((e) => e.message).join('; ')}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.dir, 'record.json'), `${JSON.stringify(updated, null, 2)}\n`);
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.dir, 'record.json'), `${JSON.stringify(updated, null, 2)}\n`);
   out(args, [`staging ${v.staging.status}: environment ${v.environment} (disposition ${updated.disposition}, artifact ${updated.artifact})`, ...v.staging.checks.map((c) => `  ${c.status.padEnd(10)} ${c.obligation} on the staged image`), ...v.staging.problems.map((p) => `  problem: ${p}`), v.staging.note].join('\n'), { environment: v.environment, staging: v.staging });
   return v.staging.status === 'verified' ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.ok : ['failed', 'mismatch'].includes(v.staging.status) ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.failed : ['invalid'].includes(v.staging.status) ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage : _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked;
 }
@@ -458,10 +458,10 @@ async function cmdRepair(args, root) {
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 60681:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 60681
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   $g: () => (/* binding */ allRecipes),
@@ -475,10 +475,10 @@ async function cmdRepair(args, root) {
 /* harmony export */   kg: () => (/* binding */ draftRecipe)
 /* harmony export */ });
 /* unused harmony exports RECIPE_SCHEMA, RECIPE_LEDGER_SCHEMA, RECIPE_STATES, containPathTransform, allowlistFetchTransform, passwordScryptTransform, TRANSFORMS, SHIPPED_RECIPES, validateRecipe, applicability */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(76760);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(75663);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(41877);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(31174);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(71130);
@@ -900,7 +900,7 @@ function recipeProposer(recipe, { nodeVersion } = {}) {
 // ---------------------------------------------------------------- the signed lifecycle ledger
 
 const ledgerFile = (root) => (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__.statePath)(root, 'repair-recipes', 'ledger.json');
-const hashOf = (e) => node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256').update(JSON.stringify(e)).digest('hex');
+const hashOf = (e) => node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash('sha256').update(JSON.stringify(e)).digest('hex');
 
 function verifyChain(ledger) {
   let prev = null;
@@ -917,7 +917,7 @@ function verifyChain(ledger) {
 function loadRecipeLedger(root) {
   const f = ledgerFile(root);
   let text; let ledger;
-  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(f, 'utf8'); } catch (e) {
+  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(f, 'utf8'); } catch (e) {
     if (e?.code === 'ENOENT') return { schema: RECIPE_LEDGER_SCHEMA, entries: [], drafts: {} };
     return { schema: RECIPE_LEDGER_SCHEMA, entries: [], drafts: {}, tampered: true, tamperReason: `the ledger cannot be read: ${String(e.message).slice(0, 80)}` };
   }
@@ -933,12 +933,12 @@ function saveRecipeLedger(root, ledger) {
   if (ledger.tampered) throw new Error(`refusing to write a ledger that failed verification: ${ledger.tamperReason}`);
   (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__.ensureStateDir)(root);
   const f = ledgerFile(root);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_3__.dirname(f), { recursive: true });
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].dirname(f), { recursive: true });
   const text = `${JSON.stringify({ schema: RECIPE_LEDGER_SCHEMA, entries: ledger.entries, drafts: ledger.drafts || {} }, null, 2)}\n`;
   const tmp = `${f}.${process.pid}.tmp`;
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.writeFileSync(tmp, text);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.renameSync(tmp, f);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.writeFileSync(`${f}.sig`, (0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .signLastScan */ .lU)(text));
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].writeFileSync(tmp, text);
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].renameSync(tmp, f);
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].writeFileSync(`${f}.sig`, (0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .signLastScan */ .lU)(text));
 }
 
 /** Every recipe the ledger knows: shipped documents plus operator drafts. */
@@ -974,7 +974,7 @@ function transition(root, recipe, to, { reason, actor, evaluation = null }) {
     if (!entry || entry.to !== 'evaluated' || entry.recipeDigest !== digest) return { ok: false, reason: 'the recipe changed since it was evaluated: evaluate it again' };
     evidence = entry.evidence;
   }
-  const rest = { recipeId: recipe.recipeId, version: recipe.version, recipeDigest: digest, from: state, to, reason: String(reason).slice(0, 500), actor: String(actor || node_os__WEBPACK_IMPORTED_MODULE_2__.userInfo().username || 'operator').slice(0, 80), evidence, prev: ledger.entries.length ? ledger.entries[ledger.entries.length - 1].hash : null };
+  const rest = { recipeId: recipe.recipeId, version: recipe.version, recipeDigest: digest, from: state, to, reason: String(reason).slice(0, 500), actor: String(actor || node_os__WEBPACK_IMPORTED_MODULE_2__["default"].userInfo().username || 'operator').slice(0, 80), evidence, prev: ledger.entries.length ? ledger.entries[ledger.entries.length - 1].hash : null };
   ledger.entries.push({ ...rest, hash: hashOf(rest) });
   try { saveRecipeLedger(root, ledger); } catch (e) { return { ok: false, reason: String(e.message).slice(0, 200) }; }
   return { ok: true, from: state, to };
@@ -1026,12 +1026,12 @@ async function evaluateRecipe(recipe, { repoRoot, run }) {
   if (errs.length) return { ok: false, recipeId: recipe?.recipeId, problems: errs };
   const results = [];
   for (const ex of recipe.examples) {
-    const dir = ex.fixture ? node_path__WEBPACK_IMPORTED_MODULE_3__.resolve(repoRoot, ex.fixture) : null;
-    if (dir && !node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync(dir)) { results.push({ id: ex.id, kind: ex.kind, expect: ex.expect, outcome: 'example-unavailable', ok: false }); continue; }
+    const dir = ex.fixture ? node_path__WEBPACK_IMPORTED_MODULE_3__["default"].resolve(repoRoot, ex.fixture) : null;
+    if (dir && !node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].existsSync(dir)) { results.push({ id: ex.id, kind: ex.kind, expect: ex.expect, outcome: 'example-unavailable', ok: false }); continue; }
     const fixtureDigest = dir ? (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(readTree(dir)) : (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(ex.text || '');
     let outcome; let obligations = null; let detail = null;
     if (ex.kind === 'safe-negative') {
-      const text = ex.text ?? node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__.join(dir, ex.entry), 'utf8');
+      const text = ex.text ?? node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(dir, ex.entry), 'utf8');
       // an example may carry the network policy its contract would declare, so a refusal is for the reason the example exists to show
       const r = TRANSFORMS[recipe.transform].apply(text, ex.network ? { contract: { obligations: [{ inputs: { network: ex.network } }] } } : {});
       outcome = r.applied ? 'applied' : 'refused';
@@ -1058,10 +1058,10 @@ async function evaluateRecipe(recipe, { repoRoot, run }) {
 function readTree(dir) {
   const out = {};
   const walk = (d, rel) => {
-    for (const e of node_fs__WEBPACK_IMPORTED_MODULE_1__.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const e of node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const r = rel ? `${rel}/${e.name}` : e.name;
-      if (e.isDirectory()) walk(node_path__WEBPACK_IMPORTED_MODULE_3__.join(d, e.name), r);
-      else if (e.isFile()) out[r] = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__.join(d, e.name), 'utf8');
+      if (e.isDirectory()) walk(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(d, e.name), r);
+      else if (e.isFile()) out[r] = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(d, e.name), 'utf8');
     }
   };
   walk(dir, '');
@@ -1069,6 +1069,6 @@ function readTree(dir) {
 }
 
 
-/***/ })
+/***/ }
 
 };

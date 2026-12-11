@@ -1,9 +1,9 @@
-export const id = 2432;
-export const ids = [2432,5561];
-export const modules = {
+export const __webpack_esm_id__ = 2432;
+export const __webpack_esm_ids__ = [2432,5561];
+export const __webpack_esm_modules__ = {
 
-/***/ 75561:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 75561
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   evaluateVerificationEvidence: () => (/* binding */ evaluateVerificationEvidence),
@@ -431,10 +431,10 @@ function evaluateVerificationEvidence(diff, requiredEvidenceFlowIds) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 52432:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 52432
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   appendLedgerEvent: () => (/* binding */ appendLedgerEvent),
@@ -443,10 +443,10 @@ function evaluateVerificationEvidence(diff, requiredEvidenceFlowIds) {
 /* harmony export */   ledgerPaths: () => (/* binding */ ledgerPaths),
 /* harmony export */   readLedgerEvents: () => (/* binding */ readLedgerEvents)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(51455);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(58298);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
 /* harmony import */ var _lineage_remediation_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(75561);
 // remediation-ledger.js — M5 deliverable #6 (Blast-Radius: Remediation
@@ -797,6 +797,6 @@ async function appendLedgerEvent(scanRoot, eventPayload, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

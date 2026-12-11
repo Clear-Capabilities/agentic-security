@@ -1,9 +1,9 @@
-export const id = 7039;
-export const ids = [7039,4399];
-export const modules = {
+export const __webpack_esm_id__ = 7039;
+export const __webpack_esm_ids__ = [4399,7039];
+export const __webpack_esm_modules__ = {
 
-/***/ 54399:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 54399
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MEMORY_PROFILES: () => (/* binding */ MEMORY_PROFILES),
@@ -14,7 +14,7 @@ export const modules = {
 /* harmony export */   recommendAdmission: () => (/* binding */ recommendAdmission)
 /* harmony export */ });
 /* unused harmony exports KNOWN_MODEL_SIZE_GB, evaluateMemoryAdmission */
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(48161);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(16674);
 /* harmony import */ var _oom_feedback_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6782);
 // Model family hints, RAM-aware memory profiles, and the memory-admission
 // check for the Ollama provider (agentic-security-ollama-offline-prd.md
@@ -287,19 +287,19 @@ function _recommendAdmissionCore({ profile, freeBytes, requestedContextTokens, r
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 27039:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 27039
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   getModelCapabilities: () => (/* binding */ getModelCapabilities)
 /* harmony export */ });
 /* unused harmony exports DEFAULT_CACHE_TTL_MS, capabilitiesFromShowMetadata, probeStructuredOutput, probeToolCalling, _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(48161);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(16674);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 /* harmony import */ var _ollama_provider_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(23837);
 /* harmony import */ var _model_capabilities_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(54399);
 // PRD §13.2 — the three-layer model capability detection strategy.
@@ -533,9 +533,9 @@ async function getModelCapabilities({ host, model, env = process.env, probe = fa
   return { ok: true, capabilities: _mergeLayer(capabilities, probeResult, 'runtimeProbe'), cached: false };
 }
 
-const _internals = { CACHE_DIR, _cacheKey, _cachePath };
+const _internals = (/* unused pure expression or super */ null && ({ CACHE_DIR, _cacheKey, _cachePath }));
 
 
-/***/ })
+/***/ }
 
 };

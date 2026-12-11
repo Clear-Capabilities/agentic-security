@@ -1,9 +1,9 @@
-export const id = 4516;
-export const ids = [4516];
-export const modules = {
+export const __webpack_esm_id__ = 4516;
+export const __webpack_esm_ids__ = [4516];
+export const __webpack_esm_modules__ = {
 
-/***/ 64516:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 64516
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -15,9 +15,9 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: BINDINGS_FILE, BOUNDARIES_REPORT_SCHEMA, BOUNDARIES_REPORT_VERSION, IDENTITIES_FILE, MAX_FINDINGS, TRACE_FILES, listConfigFiles, readScanFindings
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
 var assurance_config = __webpack_require__(90385);
 // EXTERNAL MODULE: ./src/posture/assurance/bounded-io.js
@@ -32,7 +32,8 @@ var identity = __webpack_require__(41877);
 var runtime_observation = __webpack_require__(61995);
 // EXTERNAL MODULE: ./src/lineage/deployment/boundary-graph.js
 var boundary_graph = __webpack_require__(8283);
-;// CONCATENATED MODULE: ./src/lineage/deployment/trace-correlation.js
+;// ./src/lineage/deployment/trace-correlation.js
+/* unused harmony import specifier */ var canonicalize;
 // trace-correlation.js: sanitize runtime traces and correlate them with the
 // static deployment boundary graph (X-303).
 //
@@ -577,7 +578,7 @@ function applyCorrelation(graph, correlation) {
 
 // EXTERNAL MODULE: ./src/lineage/deployment/projection.js + 2 modules
 var projection = __webpack_require__(83929);
-;// CONCATENATED MODULE: ./src/lineage/deployment/boundaries-run.js
+;// ./src/lineage/deployment/boundaries-run.js
 // boundaries-run.js: the operator entry point that builds a boundary context for scanned findings (X-308 wiring).
 //
 // Nothing in the default scan builds a boundary context. This is the one place that does, and it runs only when an operator
@@ -803,6 +804,6 @@ function renderBoundariesText(report) {
 }
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,25 +1,26 @@
-export const id = 7405;
-export const ids = [7405];
-export const modules = {
+export const __webpack_esm_id__ = 7405;
+export const __webpack_esm_ids__ = [7405];
+export const __webpack_esm_modules__ = {
 
-/***/ 67405:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 67405
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   cmdEval: () => (/* binding */ cmdEval)
 /* harmony export */ });
 /* unused harmony exports DEFAULT_SUITE_DIR, VARIANTS, FROZEN_VARIANT, leakageAudit, metricsFor, percentile, economicsOf, renderMarkdown, renderCsv, evaluateSuite */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(73136);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(39061);
 /* harmony import */ var _canonical_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(44652);
 /* harmony import */ var _store_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(65535);
 /* harmony import */ var _posture_evaluation_interval_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(99647);
 /* harmony import */ var _runner_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(28959);
 /* harmony import */ var _scripted_reader_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(49203);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_runner_js__WEBPACK_IMPORTED_MODULE_6__]);
-_runner_js__WEBPACK_IMPORTED_MODULE_6__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_runner_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_async_dependencies_result__[0];
 //
 // `agentic-security context eval`: the frozen synthetic suite, scored.
 //
@@ -259,10 +260,10 @@ async function cmdEval(root, args, format) {
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 28959:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 28959
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -270,9 +271,9 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */   ef: () => (/* binding */ runCase)
 /* harmony export */ });
 /* unused harmony exports LINE_TOLERANCE, locate */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _runScan_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(45950);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
 /* harmony import */ var _ir_index_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(5210);
@@ -286,7 +287,8 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _scripted_reader_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(49203);
 /* harmony import */ var _files_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(72873);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_runScan_js__WEBPACK_IMPORTED_MODULE_3__]);
-_runScan_js__WEBPACK_IMPORTED_MODULE_3__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_runScan_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_async_dependencies_result__[0];
 //
 // Runs the frozen synthetic suite through the compared systems and tallies per-case outcomes.
 //
@@ -430,17 +432,17 @@ async function runCase({ system, caseDef, variant, suiteDir, variantName = 'dci'
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 49203:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 49203
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Y$: () => (/* binding */ scriptedReader),
 /* harmony export */   ue: () => (/* binding */ readerIdentity)
 /* harmony export */ });
 /* unused harmony exports blocksFromReviewPrompt, blocksFromHuntPrompt, analyseRoute, decide */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 //
 // A deterministic, rule-based "reader" that stands in for a model in the SYNTHETIC evaluation suite.
 //
@@ -732,10 +734,10 @@ function readerIdentity() {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 99647:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 99647
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   HR: () => (/* binding */ recallOf),
@@ -745,7 +747,7 @@ function readerIdentity() {
 /* harmony export */   li: () => (/* binding */ f1Of)
 /* harmony export */ });
 /* unused harmony exports INTERVAL_METHODS, seededRng, seedFor */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // Documented 95% interval methods (QA-004.AC01).
 //
 // Two methods, each registered by name in the protocol (`thresholds.intervalMethod`) before any result is observed:
@@ -880,6 +882,6 @@ function wilsonInterval(successes, n, z = INTERVAL_METHODS['wilson-95'].z) {
 }
 
 
-/***/ })
+/***/ }
 
 };

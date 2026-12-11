@@ -1,9 +1,9 @@
-export const id = 5637;
-export const ids = [5637];
-export const modules = {
+export const __webpack_esm_id__ = 5637;
+export const __webpack_esm_ids__ = [5637];
+export const __webpack_esm_modules__ = {
 
-/***/ 55637:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 55637
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -12,12 +12,13 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */   renderPrDeltaText: () => (/* binding */ renderPrDeltaText)
 /* harmony export */ });
 /* harmony import */ var _posture_review_tier_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(81145);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31421);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(86564);
 /* harmony import */ var _util_git_hardening_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(78844);
 /* harmony import */ var _engine_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(67198);
 /* harmony import */ var _language_discovery_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(30951);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_engine_js__WEBPACK_IMPORTED_MODULE_3__]);
-_engine_js__WEBPACK_IMPORTED_MODULE_3__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_engine_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_async_dependencies_result__[0];
 // Shadowscan / security-DELTA on PR (v0.72).
 //
 // Most SAST PR-comment integrations show absolute counts — "12 findings
@@ -261,6 +262,6 @@ function renderPrDeltaText(delta) {
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ })
+/***/ }
 
 };

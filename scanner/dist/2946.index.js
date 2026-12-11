@@ -1,16 +1,16 @@
-export const id = 2946;
-export const ids = [2946];
-export const modules = {
+export const __webpack_esm_id__ = 2946;
+export const __webpack_esm_ids__ = [2946];
+export const __webpack_esm_modules__ = {
 
-/***/ 52946:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 52946
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   verifyWithCosign: () => (/* binding */ verifyWithCosign)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _sandbox_supervise_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(74676);
 /* harmony import */ var _sandbox_trust_domains_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(38832);
 // Signature verification by DELEGATION to cosign (PRD 5, requirement 5: "Sigstore, cosign"). This module does not implement keyless
@@ -34,10 +34,10 @@ const DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
 const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9.\-_/:]{0,300}$/;
 
 function findTool(name, pathEnv = process.env.PATH || '') {
-  for (const dir of pathEnv.split(node_path__WEBPACK_IMPORTED_MODULE_2__.delimiter)) {
+  for (const dir of pathEnv.split(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].delimiter)) {
     if (!dir) continue;
-    const p = node_path__WEBPACK_IMPORTED_MODULE_2__.join(dir, name);
-    try { node_fs__WEBPACK_IMPORTED_MODULE_0__.accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__.constants.X_OK); if (node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p).isFile()) return node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(p); } catch { /* next */ }
+    const p = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(dir, name);
+    try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].constants.X_OK); if (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p).isFile()) return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(p); } catch { /* next */ }
   }
   return null;
 }
@@ -52,10 +52,10 @@ async function verifyWithCosign({ repository, digest, publicKeyPem = null, certi
   if (publicKeyPem && keyless) return na('give either a public key or a keyless identity, not both');
   const bin = findTool('cosign', pathEnv);
   if (!bin) return na('cosign is not installed; nothing was verified');
-  const dir = node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), 'cosign-'));
+  const dir = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), 'cosign-'));
   try {
     const args = ['verify'];
-    if (publicKeyPem) { const kf = node_path__WEBPACK_IMPORTED_MODULE_2__.join(dir, 'key.pub'); node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(kf, publicKeyPem, { mode: 0o600 }); args.push('--key', kf); } else args.push('--certificate-identity', certificateIdentity, '--certificate-oidc-issuer', certificateOidcIssuer);
+    if (publicKeyPem) { const kf = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(dir, 'key.pub'); node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(kf, publicKeyPem, { mode: 0o600 }); args.push('--key', kf); } else args.push('--certificate-identity', certificateIdentity, '--certificate-oidc-issuer', certificateOidcIssuer);
     // cosign requires a transparency-log entry for a key-signed image unless told otherwise. A private registry or an air-gapped build has none, so
     // this is an explicit opt-in, never the default, and a result that skipped the log says so. Keyless verification always needs the log.
     if (ignoreTlog && publicKeyPem) args.push('--insecure-ignore-tlog=true');
@@ -75,10 +75,10 @@ async function verifyWithCosign({ repository, digest, publicKeyPem = null, certi
     if (/invalid signature|signature verification failed|crypto\/ecdsa|verification failed|certificate identity|none of the expected identities/.test(err)) return { state: 'invalid', via: 'cosign', reason: 'cosign rejected the signature or the identity' };
     if (/no signatures found|no matching signatures|no signatures associated|manifest unknown/.test(err)) return { state: 'missing', via: 'cosign', reason: 'no signature exists for this digest' };
     return na(`cosign could not complete the check (exit ${r.exitCode}): ${String(r.stderr).trim().split('\n').pop()?.slice(0, 160) ?? ''}`);
-  } finally { try { node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ } }
+  } finally { try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ } }
 }
 
 
-/***/ })
+/***/ }
 
 };

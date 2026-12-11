@@ -1,9 +1,9 @@
-export const id = 3477;
-export const ids = [3477,6907];
-export const modules = {
+export const __webpack_esm_id__ = 3477;
+export const __webpack_esm_ids__ = [3477,6907];
+export const __webpack_esm_modules__ = {
 
-/***/ 73477:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 73477
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -12,9 +12,9 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
 var assurance_config = __webpack_require__(90385);
 // EXTERNAL MODULE: ./src/posture/invariants/export.js
@@ -37,7 +37,23 @@ var schema = __webpack_require__(27784);
 var lifecycle = __webpack_require__(80891);
 // EXTERNAL MODULE: ./src/posture/invariants/scenarios.js
 var scenarios = __webpack_require__(9960);
-;// CONCATENATED MODULE: ./src/posture/invariants/repair.js
+;// ./src/posture/invariants/repair.js
+/* unused harmony import specifier */ var digestOf;
+/* unused harmony import specifier */ var semanticId;
+/* unused harmony import specifier */ var isPlainObject;
+/* unused harmony import specifier */ var isCommit;
+/* unused harmony import specifier */ var SCHEMA_VERSION;
+/* unused harmony import specifier */ var resolveAssuranceConfig;
+/* unused harmony import specifier */ var featureStatus;
+/* unused harmony import specifier */ var createReplayManifest;
+/* unused harmony import specifier */ var verifyPatchNegative;
+/* unused harmony import specifier */ var appendRepairRecord;
+/* unused harmony import specifier */ var withRepairStatus;
+/* unused harmony import specifier */ var verificationRepairFor;
+/* unused harmony import specifier */ var validateInvariant;
+/* unused harmony import specifier */ var verifyLedger;
+/* unused harmony import specifier */ var generateScenarios;
+/* unused harmony import specifier */ var findSecrets;
 // Verify a repair against invariants (X-406).
 //
 // A patch for a business-logic violation is `verified-fix` here only when ALL of this is shown by executed, receipted runs on a
@@ -384,7 +400,7 @@ async function runRegressionArtifact(artifact, o = {}) {
 
 // EXTERNAL MODULE: ./src/posture/invariants/project-input.js
 var project_input = __webpack_require__(93211);
-;// CONCATENATED MODULE: ./src/posture/invariants/cli.js
+;// ./src/posture/invariants/cli.js
 // `agentic-security invariants <export|coverage|regress>` (X-405 to X-407 CLI surface).
 //
 //   invariants export   --invariant <file> --fixture <dir> [--ledger <file>] [--commit <sha>] [--seed <n>] [--output <file>] [--json]
@@ -482,10 +498,10 @@ async function runInvariantsCommand(args, io = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 26907:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 26907
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   verifyPatchNegative: () => (/* binding */ verifyPatchNegative)
@@ -725,6 +741,6 @@ function ledgerFor(records, req, patchDigest, { rejected } = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

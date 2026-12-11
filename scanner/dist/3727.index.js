@@ -1,9 +1,9 @@
-export const id = 3727;
-export const ids = [3727];
-export const modules = {
+export const __webpack_esm_id__ = 3727;
+export const __webpack_esm_ids__ = [3727];
+export const __webpack_esm_modules__ = {
 
-/***/ 73727:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 73727
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -15,14 +15,14 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: REGISTRY_LIMITS, parseReference, resolveCredentials
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:os"
-var external_node_os_ = __webpack_require__(48161);
+var external_node_os_ = __webpack_require__(16674);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
-;// CONCATENATED MODULE: ./src/artifact/oci-layout.js
+var external_node_crypto_ = __webpack_require__(72561);
+;// ./src/artifact/oci-layout.js
 // Assemble an OCI image-layout archive (a plain tar) from a manifest, a config and layer blobs that were already fetched and
 // digest-verified. The result is exactly the shape `image-archive.js` reads from a local `oci-archive`, so a remote image and a local
 // one go through ONE parser and the same size and path guards. Nothing is extracted to disk.
@@ -50,7 +50,7 @@ function tarEntry(name, data) {
   return Buffer.concat([header, data, Buffer.alloc(pad, 0)]);
 }
 
-const sha256Hex = (buf) => external_node_crypto_.createHash('sha256').update(buf).digest('hex');
+const sha256Hex = (buf) => external_node_crypto_["default"].createHash('sha256').update(buf).digest('hex');
 
 /**
  * @param {{manifest: Buffer, config: Buffer, layers: Buffer[]}} img  bytes exactly as the registry served them
@@ -71,7 +71,7 @@ function buildOciArchive({ manifest, config, layers, mediaType = 'application/vn
   return { tar: Buffer.concat(parts), manifestDigest: `sha256:${manifestHex}` };
 }
 
-;// CONCATENATED MODULE: ./src/artifact/registry.js
+;// ./src/artifact/registry.js
 // A minimal OCI Distribution (v2) client for ONE purpose: fetching a single image the operator named explicitly
 // (`image scan --registry <ref>`), so it can be scanned like a local archive (PRD 5, requirement 1: "explicit remote OCI reference").
 //
@@ -120,11 +120,11 @@ class Credentials {
 }
 
 /** The registry's own credentials: environment first, then the Docker config entry for exactly this registry. Never another host's. */
-function resolveCredentials(registry, { env = process.env, dockerConfig = external_node_path_.join(external_node_os_.homedir(), '.docker', 'config.json') } = {}) {
+function resolveCredentials(registry, { env = process.env, dockerConfig = external_node_path_["default"].join(external_node_os_["default"].homedir(), '.docker', 'config.json') } = {}) {
   if (env.AGENTIC_SECURITY_REGISTRY_TOKEN) return new Credentials({ token: env.AGENTIC_SECURITY_REGISTRY_TOKEN });
   if (env.AGENTIC_SECURITY_REGISTRY_USER && env.AGENTIC_SECURITY_REGISTRY_PASSWORD) return new Credentials({ user: env.AGENTIC_SECURITY_REGISTRY_USER, password: env.AGENTIC_SECURITY_REGISTRY_PASSWORD });
   try {
-    const cfg = JSON.parse(external_node_fs_.readFileSync(dockerConfig, 'utf8'));
+    const cfg = JSON.parse(external_node_fs_["default"].readFileSync(dockerConfig, 'utf8'));
     const keys = [registry, `https://${registry}`, ...(registry === 'registry-1.docker.io' ? ['https://index.docker.io/v1/', 'docker.io'] : [])];
     for (const k of keys) {
       const auth = cfg.auths?.[k]?.auth;
@@ -287,6 +287,6 @@ function parseJson(buf, what) {
 }
 
 
-/***/ })
+/***/ }
 
 };

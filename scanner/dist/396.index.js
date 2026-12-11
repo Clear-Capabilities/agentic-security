@@ -1,9 +1,9 @@
-export const id = 396;
-export const ids = [396];
-export const modules = {
+export const __webpack_esm_id__ = 396;
+export const __webpack_esm_ids__ = [396];
+export const __webpack_esm_modules__ = {
 
-/***/ 12090:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 12090
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   KF: () => (/* binding */ toProofTier),
@@ -67,32 +67,32 @@ function fromProofTier(tier) {
 const COMPLETENESS = Object.freeze(['FULL', 'DEGRADED', 'INCOMPLETE']);
 
 
-/***/ }),
+/***/ },
 
-/***/ 30396:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 30396
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   cmdRules: () => (/* binding */ cmdRules)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:child_process"
-var external_node_child_process_ = __webpack_require__(31421);
+var external_node_child_process_ = __webpack_require__(86564);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/posture/rule-compiler/ir.js
 var rule_compiler_ir = __webpack_require__(87539);
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/lifecycle.js
+;// ./src/posture/rule-compiler/lifecycle.js
 // Rule lifecycle ledger: DRAFT -> CANDIDATE -> VALIDATED -> PROMOTED -> DEPRECATED/ROLLED_BACK.
 //
 // Append-only, hash-chained (same idiom as remediation-ledger.js / invariants/lifecycle.js): each entry links the
@@ -155,7 +155,7 @@ function stateOf(ledger, ruleId) { return currentState(ledger, ruleId); }
 var integrity = __webpack_require__(71130);
 // EXTERNAL MODULE: ./src/posture/rule-pack-signing.js
 var rule_pack_signing = __webpack_require__(99527);
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/store.js
+;// ./src/posture/rule-compiler/store.js
 // Persistence for the rule compiler: one directory per rule under `.agentic-security/rule-compiler/<id>/`
 // (`ir.json`, `ledger.json`, `evaluation.json`), the promoted custom-rule document at
 // `.agentic-security/rules/<id>.yml` (so the EXISTING `loadCustomRules`/`rule test` machinery picks it up with no
@@ -185,9 +185,9 @@ function ruleDir(scanRoot, id) { return (0,state_dir.statePath)(scanRoot, DIR, i
  */
 function loadLedger(scanRoot, env = process.env) {
   const f = (0,state_dir.statePath)(scanRoot, DIR, 'ledger.json');
-  if (!external_node_fs_.existsSync(f)) return newLedger();
+  if (!external_node_fs_["default"].existsSync(f)) return newLedger();
   let text;
-  try { text = external_node_fs_.readFileSync(f, 'utf8'); } catch (e) { return { ...newLedger(), tampered: true, tamperReason: `cannot read the ledger: ${e.message}` }; }
+  try { text = external_node_fs_["default"].readFileSync(f, 'utf8'); } catch (e) { return { ...newLedger(), tampered: true, tamperReason: `cannot read the ledger: ${e.message}` }; }
   let ledger;
   try { ledger = JSON.parse(text); } catch (e) { return { ...newLedger(), tampered: true, tamperReason: `the ledger is not valid JSON: ${e.message}` }; }
   if (!ledger || !Array.isArray(ledger.entries)) return { ...newLedger(), tampered: true, tamperReason: 'the ledger has no entries array' };
@@ -225,15 +225,15 @@ function authorKeysFrom(scanRoot, env) {
 
 function verifyAuthorSignature(text, sigPath, keys) {
   let sig;
-  try { sig = external_node_fs_.readFileSync(sigPath); } catch { return { ok: false, present: false, reason: 'no author signature' }; }
+  try { sig = external_node_fs_["default"].readFileSync(sigPath); } catch { return { ok: false, present: false, reason: 'no author signature' }; }
   if (!keys.length) return { ok: false, present: true, reason: `no trusted key (set ${PUBLIC_KEY_ENV})` };
   const body = Buffer.from(text, 'utf8');
   for (const k of keys) {
     try {
       const keyBytes = Buffer.from(k.publicKey, 'base64');
       if (keyBytes.length !== 32) continue;
-      const keyObj = external_node_crypto_.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: keyBytes.toString('base64url') }, format: 'jwk' });
-      if (external_node_crypto_.verify(null, body, keyObj, sig)) return { ok: true, present: true, keyId: k.id || '(unnamed)' };
+      const keyObj = external_node_crypto_["default"].createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: keyBytes.toString('base64url') }, format: 'jwk' });
+      if (external_node_crypto_["default"].verify(null, body, keyObj, sig)) return { ok: true, present: true, keyId: k.id || '(unnamed)' };
     } catch { /* next key */ }
   }
   return { ok: false, present: true, reason: 'bad signature' };
@@ -242,16 +242,16 @@ function verifyAuthorSignature(text, sigPath, keys) {
 function signWithAuthorKey(text, privateKeyB64) {
   const privBytes = Buffer.from(privateKeyB64, 'base64');
   if (privBytes.length !== 32) throw new Error('private key must be 32 bytes (raw ed25519)');
-  const keyObj = external_node_crypto_.createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), privBytes]), format: 'der', type: 'pkcs8' });
-  return external_node_crypto_.sign(null, Buffer.from(text, 'utf8'), keyObj);
+  const keyObj = external_node_crypto_["default"].createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), privBytes]), format: 'der', type: 'pkcs8' });
+  return external_node_crypto_["default"].sign(null, Buffer.from(text, 'utf8'), keyObj);
 }
 
 /** The public key (base64 raw) that pairs with a raw Ed25519 private key; printed by `promote` so the operator can set it in CI. */
 function publicKeyOf(privateKeyB64) {
   const privBytes = Buffer.from(privateKeyB64, 'base64');
   if (privBytes.length !== 32) return null;
-  const keyObj = external_node_crypto_.createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), privBytes]), format: 'der', type: 'pkcs8' });
-  return Buffer.from(external_node_crypto_.createPublicKey(keyObj).export({ format: 'jwk' }).x, 'base64url').toString('base64');
+  const keyObj = external_node_crypto_["default"].createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), privBytes]), format: 'der', type: 'pkcs8' });
+  return Buffer.from(external_node_crypto_["default"].createPublicKey(keyObj).export({ format: 'jwk' }).x, 'base64url').toString('base64');
 }
 
 /**
@@ -270,28 +270,28 @@ function saveLedger(scanRoot, ledger, { authorKey = null } = {}) {
   if (ok && authorKey) {
     try { ok = (0,state_dir.safeWriteState)(`${f}${AUTHOR_SIG_SUFFIX}`, signWithAuthorKey(text, authorKey)); authorSigned = ok; } catch (e) { return { ok: false, reason: `cannot author-sign the ledger: ${String(e.message).slice(0, 120)}` }; }
   } else if (ok) {
-    try { external_node_fs_.unlinkSync(`${f}${AUTHOR_SIG_SUFFIX}`); } catch { /* none to remove */ }
+    try { external_node_fs_["default"].unlinkSync(`${f}${AUTHOR_SIG_SUFFIX}`); } catch { /* none to remove */ }
   }
   return { ok, authorSigned };
 }
 
 function saveIR(scanRoot, ir) {
   if (!(0,state_dir.ensureStateDir)(scanRoot)) return { ok: false, reason: 'no safe state directory for this project' };
-  const f = external_node_path_.join(ruleDir(scanRoot, ir.id), 'ir.json');
+  const f = external_node_path_["default"].join(ruleDir(scanRoot, ir.id), 'ir.json');
   return { ok: (0,state_dir.safeWriteState)(f, JSON.stringify(ir, null, 2)), file: f };
 }
 
 function loadIR(scanRoot, id) {
-  const f = external_node_path_.join(ruleDir(scanRoot, id), 'ir.json');
-  try { return JSON.parse(external_node_fs_.readFileSync(f, 'utf8')); } catch { return null; }
+  const f = external_node_path_["default"].join(ruleDir(scanRoot, id), 'ir.json');
+  try { return JSON.parse(external_node_fs_["default"].readFileSync(f, 'utf8')); } catch { return null; }
 }
 
 function saveJson(scanRoot, id, name, doc) {
   if (!(0,state_dir.ensureStateDir)(scanRoot)) return { ok: false, reason: 'no safe state directory for this project' };
-  const f = external_node_path_.join(ruleDir(scanRoot, id), name);
+  const f = external_node_path_["default"].join(ruleDir(scanRoot, id), name);
   return { ok: (0,state_dir.safeWriteState)(f, JSON.stringify(doc, null, 2)), file: f };
 }
-function loadJson(scanRoot, id, name) { try { return JSON.parse(external_node_fs_.readFileSync(external_node_path_.join(ruleDir(scanRoot, id), name), 'utf8')); } catch { return null; } }
+function loadJson(scanRoot, id, name) { try { return JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].join(ruleDir(scanRoot, id), name), 'utf8')); } catch { return null; } }
 /** The corpus a rule was synthesized on, kept so `rules evaluate <id>` needs no flag and the evidence is the same corpus. */
 const saveCorpus = (r, id, spec) => saveJson(r, id, 'corpus.json', spec);
 const loadCorpus = (r, id) => loadJson(r, id, 'corpus.json');
@@ -304,7 +304,7 @@ const loadProvenance = (r, id) => loadJson(r, id, 'provenance.json');
 
 function saveEvaluation(scanRoot, id, evaluation) {
   if (!(0,state_dir.ensureStateDir)(scanRoot)) return { ok: false, reason: 'no safe state directory for this project' };
-  const f = external_node_path_.join(ruleDir(scanRoot, id), 'evaluation.json');
+  const f = external_node_path_["default"].join(ruleDir(scanRoot, id), 'evaluation.json');
   return { ok: (0,state_dir.safeWriteState)(f, JSON.stringify(evaluation, null, 2)) };
 }
 
@@ -312,18 +312,18 @@ function saveEvaluation(scanRoot, id, evaluation) {
  * already reads, scored against the exact corpus the rule was promoted on. */
 function writeFixtures(scanRoot, ir, corpus) {
   const ext = EXT[ir.languages[0]] || 'txt';
-  const base = external_node_path_.join(ruleDir(scanRoot, ir.id), 'fixtures');
+  const base = external_node_path_["default"].join(ruleDir(scanRoot, ir.id), 'fixtures');
   if (!(0,state_dir.ensureStateDir)(scanRoot)) return { ok: false, reason: 'no safe state directory for this project' };
   const written = [];
   for (const p of corpus.positives) {
-    const f = external_node_path_.join(base, 'vulnerable', `${p.label.replace(/[^a-z0-9_-]/gi, '_')}.${ext}`);
+    const f = external_node_path_["default"].join(base, 'vulnerable', `${p.label.replace(/[^a-z0-9_-]/gi, '_')}.${ext}`);
     if ((0,state_dir.safeWriteState)(f, p.code)) written.push(f);
   }
   for (const n of corpus.negatives) {
-    const f = external_node_path_.join(base, 'clean', `${n.label.replace(/[^a-z0-9_-]/gi, '_')}.${ext}`);
+    const f = external_node_path_["default"].join(base, 'clean', `${n.label.replace(/[^a-z0-9_-]/gi, '_')}.${ext}`);
     if ((0,state_dir.safeWriteState)(f, n.code)) written.push(f);
   }
-  return { ok: true, written, glob: external_node_path_.join(base, '**', '*') };
+  return { ok: true, written, glob: external_node_path_["default"].join(base, '**', '*') };
 }
 
 /** Promote: write the compiled custom-rule document to the live rules directory. Does not touch the ledger —
@@ -366,21 +366,21 @@ function signPublishedRule(file, privateKeyB64) {
  */
 function packTrust(scanRoot, id) {
   const file = (0,state_dir.statePath)(scanRoot, 'rules', `${id}.yml`);
-  if (!external_node_fs_.existsSync(file)) return { live: false, reason: 'not published', remediation: null };
+  if (!external_node_fs_["default"].existsSync(file)) return { live: false, reason: 'not published', remediation: null };
   let r;
   const origErr = console.error; console.error = () => {};
   try { r = (0,rule_pack_signing/* verifyRulePack */.Ig)(file, (0,rule_pack_signing/* loadTrustedKeys */.CW)(scanRoot)); } finally { console.error = origErr; }
   if (r.ok) return { live: true, via: r.passThrough ? 'signed, accepted in pass-through mode (no trusted keys are configured)' : `signed by ${r.keyId}`, reason: null, remediation: null };
   if (r.reason === 'unsigned' && r.allowUnsigned) return { live: true, via: 'unsigned, accepted because AGENTIC_SECURITY_ALLOW_UNSIGNED_PACKS=1', reason: null, remediation: null };
   const remediation = r.reason === 'unsigned'
-    ? `sign it (agentic-security-rule sign ${external_node_path_.relative(process.cwd(), file) || file} with your key, or re-run promote with --sign-key <base64>), or opt in for this environment with AGENTIC_SECURITY_ALLOW_UNSIGNED_PACKS=1`
+    ? `sign it (agentic-security-rule sign ${external_node_path_["default"].relative(process.cwd(), file) || file} with your key, or re-run promote with --sign-key <base64>), or opt in for this environment with AGENTIC_SECURITY_ALLOW_UNSIGNED_PACKS=1`
     : (r.remediation ?? 'see the signing setup in bin/agentic-security-rule.js');
   return { live: false, reason: r.reason, remediation };
 }
 
 function unpublishCustomRule(scanRoot, id) {
   const f = (0,state_dir.statePath)(scanRoot, 'rules', `${id}.yml`);
-  try { for (const x of [f, `${f}.sig`]) if (external_node_fs_.existsSync(x)) external_node_fs_.unlinkSync(x); return { ok: true }; } catch (e) { return { ok: false, reason: e.message }; }
+  try { for (const x of [f, `${f}.sig`]) if (external_node_fs_["default"].existsSync(x)) external_node_fs_["default"].unlinkSync(x); return { ok: true }; } catch (e) { return { ok: false, reason: e.message }; }
 }
 
 // EXTERNAL MODULE: ./src/posture/rule-compiler/corpus.js
@@ -389,7 +389,7 @@ var rule_compiler_corpus = __webpack_require__(43556);
 var promotion = __webpack_require__(57711);
 // EXTERNAL MODULE: ./src/posture/custom-rules.js
 var custom_rules = __webpack_require__(69400);
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/negative-corpus.js
+;// ./src/posture/rule-compiler/negative-corpus.js
 // The shared negative corpus shipped with the scanner (GA-07 §3, 0.195.27): safe, idiomatic code that no promoted rule may fire
 // on, the same on every machine and in every repository. `regression.js` puts it in front of the shared false-positive corpus, so
 // `rules evaluate`, `rules promote` and `rules regress` all hold a rule to it; a rule that fires on any entry is refused at
@@ -430,7 +430,7 @@ const SHIPPED_NEGATIVE_CORPUS = Object.freeze([
   { name: 'rs-parameterised-query', language: 'rust', code: 'let row = client.query_one("SELECT name FROM users WHERE id = $1", &[&id]).await?;\n' },
 ]);
 
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/regression.js
+;// ./src/posture/rule-compiler/regression.js
 // Regression integration for promoted rules (PRD 3, requirement 8): a promoted rule joins a corpus every later rule and every later
 // run is held to, instead of being checked once at promotion and forgotten.
 //
@@ -466,13 +466,13 @@ const SHARED_FP_ENV = 'AGENTIC_SECURITY_RULES_FP_CORPUS';
 function falsePositiveFiles(dir, prefix) {
   const out = [];
   let names = [];
-  try { names = external_node_fs_.readdirSync(dir).sort(); } catch { return out; }
+  try { names = external_node_fs_["default"].readdirSync(dir).sort(); } catch { return out; }
   for (const n of names.slice(0, MAX_FP_FILES)) {
-    const f = external_node_path_.join(dir, n);
+    const f = external_node_path_["default"].join(dir, n);
     try {
-      const st = external_node_fs_.lstatSync(f);
+      const st = external_node_fs_["default"].lstatSync(f);
       if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_FP_FILE) continue;
-      out.push({ label: `${prefix}:${n}`, file: n, language: EXT_OF[external_node_path_.extname(n).toLowerCase()] ?? 'any', code: external_node_fs_.readFileSync(f, 'utf8') });
+      out.push({ label: `${prefix}:${n}`, file: n, language: EXT_OF[external_node_path_["default"].extname(n).toLowerCase()] ?? 'any', code: external_node_fs_["default"].readFileSync(f, 'utf8') });
     } catch { /* unreadable: skipped */ }
   }
   return out;
@@ -481,8 +481,8 @@ function falsePositiveFiles(dir, prefix) {
 /** Operator-supplied false positives (real code a rule should never flag): the project's own directory, then every shared directory. */
 function operatorFalsePositives(root, env = process.env) {
   const out = falsePositiveFiles((0,state_dir.statePath)(root, ...FP_DIR.split('/')), 'operator-fp');
-  for (const dir of String(env[SHARED_FP_ENV] || '').split(external_node_path_.delimiter).map((s) => s.trim()).filter(Boolean)) {
-    out.push(...falsePositiveFiles(external_node_path_.resolve(dir), `shared-fp:${external_node_path_.basename(dir)}`));
+  for (const dir of String(env[SHARED_FP_ENV] || '').split(external_node_path_["default"].delimiter).map((s) => s.trim()).filter(Boolean)) {
+    out.push(...falsePositiveFiles(external_node_path_["default"].resolve(dir), `shared-fp:${external_node_path_["default"].basename(dir)}`));
   }
   return out;
 }
@@ -559,7 +559,7 @@ function regressRules(root, ledger, { only = null, thresholds } = {}) {
 
 // EXTERNAL MODULE: ./src/posture/proof-fabric/states.js
 var states = __webpack_require__(12090);
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/eligibility.js
+;// ./src/posture/rule-compiler/eligibility.js
 // X-eligibility (PRD 3 "Eligibility"): a finding may enter synthesis only with a stable id, a vulnerable span, a
 // CWE/family, code-flow evidence, and deterministic corroboration OR exploit proof. Reuses the existing
 // vocabularies rather than inventing a third: proof-fabric's evidence-state ladder when present, else the older
@@ -592,7 +592,7 @@ var proposal = __webpack_require__(47838);
 var mutation = __webpack_require__(85127);
 // EXTERNAL MODULE: ./src/posture/proof-fabric/reproducer.js
 var reproducer = __webpack_require__(37055);
-;// CONCATENATED MODULE: ./src/posture/rule-compiler/cli.js
+;// ./src/posture/rule-compiler/cli.js
 // CLI surface: `agentic-security rules synthesize|evaluate|promote|status|rollback|cost|regress`.
 //
 // Distinct from the pre-existing `labs synthesize-rule` (posture/rule-synthesis.js), which proposes SUPPRESSION
@@ -620,14 +620,14 @@ var reproducer = __webpack_require__(37055);
 
 function loadFinding(root, id) {
   const p = (0,state_dir.statePath)(root, 'last-scan.json');
-  if (!external_node_fs_.existsSync(p)) return null;
-  const last = JSON.parse(external_node_fs_.readFileSync(p, 'utf8'));
+  if (!external_node_fs_["default"].existsSync(p)) return null;
+  const last = JSON.parse(external_node_fs_["default"].readFileSync(p, 'utf8'));
   return (last.findings || []).find((f) => f.id === id || f.stableId === id) ?? null;
 }
 
 function readJsonArg(pathOrInline) {
   if (!pathOrInline) return null;
-  try { return JSON.parse(external_node_fs_.existsSync(pathOrInline) ? external_node_fs_.readFileSync(pathOrInline, 'utf8') : pathOrInline); } catch { return null; }
+  try { return JSON.parse(external_node_fs_["default"].existsSync(pathOrInline) ? external_node_fs_["default"].readFileSync(pathOrInline, 'utf8') : pathOrInline); } catch { return null; }
 }
 
 async function cmdRules(args, root) {
@@ -759,7 +759,7 @@ const fmtPct = (n) => (n == null ? 'unmeasured' : `${(n * 100).toFixed(1)}%`);
 
 /** Does this commit exist in the project's history? `true`, `false`, or `null` when the project is not a git repository. */
 function commitExists(root, sha) {
-  if (!external_node_fs_.existsSync(external_node_path_.join(root, '.git'))) return null;
+  if (!external_node_fs_["default"].existsSync(external_node_path_["default"].join(root, '.git'))) return null;
   try { (0,external_node_child_process_.execFileSync)('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: root, stdio: 'ignore' }); return true; } catch { return false; }
 }
 
@@ -800,7 +800,7 @@ async function cmdPromote(args, root) {
   // conflicts: a hand-written rule file with the same id, or a promoted rule with the identical match
   const live = (0,state_dir.statePath)(root, 'rules', `${id}.yml`);
   let firstLine = null; // null: no file there (or unreadable, which is treated as absent below only when the read fails with ENOENT)
-  try { firstLine = external_node_fs_.readFileSync(live, 'utf8').split('\n')[0]; } catch (e) { if (e.code !== 'ENOENT') firstLine = ''; }
+  try { firstLine = external_node_fs_["default"].readFileSync(live, 'utf8').split('\n')[0]; } catch (e) { if (e.code !== 'ENOENT') firstLine = ''; }
   if (firstLine !== null && !firstLine.startsWith('# Compiled by the rule compiler')) { console.error(`Promotion refused: a rule file that the compiler did not write already exists at ${live}; choose another rule id or remove that file deliberately.`); return 4; }
   for (const other of promotedRuleIds(ledger)) {
     if (other === id) continue;
@@ -822,7 +822,7 @@ async function cmdPromote(args, root) {
   const corpusNow = (0,rule_compiler_corpus/* buildCorpus */.F)(ir, loadCorpus(root, id) ?? {});
   const evidence = {
     reviewer: reviewer.trim(), scope, independent: prov.benchmarkResults?.independent ?? null, ruleHash: (0,rule_compiler_ir/* ruleIRDigest */.GE)(ir),
-    evaluationDigest: (0,reproducer/* sha256 */.sc)(JSON.stringify(readJsonArg(external_node_path_.join((0,state_dir.statePath)(root, 'rule-compiler', id), 'evaluation.json')))),
+    evaluationDigest: (0,reproducer/* sha256 */.sc)(JSON.stringify(readJsonArg(external_node_path_["default"].join((0,state_dir.statePath)(root, 'rule-compiler', id), 'evaluation.json')))),
     provenanceDigest: (0,reproducer/* sha256 */.sc)(JSON.stringify({ ...prov, promotionEvent: undefined })),
     positiveCorpusHash: corpusHash(corpusNow.positives), negativeCorpusHash: corpusHash(corpusNow.negatives),
     sharedFalsePositiveItems: sharedFalsePositiveCorpus(root, ledger, id).length,
@@ -919,7 +919,7 @@ async function cmdCost(args, root) {
   const prov = loadProvenance(root, id);
   if (!prov) { console.error(`No provenance for ${id}. Run rules evaluate first.`); return 4; }
   let detections = null;
-  try { const last = JSON.parse(external_node_fs_.readFileSync((0,state_dir.statePath)(root, 'last-scan.json'), 'utf8')); detections = (last.findings || []).filter((f) => String(f.id || '').startsWith(`custom:rule-compiler/${id}:`)).length; } catch { /* no scan */ }
+  try { const last = JSON.parse(external_node_fs_["default"].readFileSync((0,state_dir.statePath)(root, 'last-scan.json'), 'utf8')); detections = (last.findings || []).filter((f) => String(f.id || '').startsWith(`custom:rule-compiler/${id}:`)).length; } catch { /* no scan */ }
   const first = prov.discoveryCost;
   const out = { ruleId: id, firstDiscovery: first ? { usd: first.usd ?? null, tokens: first.tokens ?? null, model: first.model ?? null } : null, laterDeterministicDetections: detections, laterDeterministicModelUsd: 0, state: prov.promotionEvent ? 'promoted' : 'not promoted' };
   if (args.flags.json) { console.log(JSON.stringify(out, null, 2)); return 0; }
@@ -931,6 +931,6 @@ async function cmdCost(args, root) {
 }
 
 
-/***/ })
+/***/ }
 
 };

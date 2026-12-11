@@ -1,9 +1,9 @@
-export const id = 6944;
-export const ids = [6944];
-export const modules = {
+export const __webpack_esm_id__ = 6944;
+export const __webpack_esm_ids__ = [6944];
+export const __webpack_esm_modules__ = {
 
-/***/ 86944:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 86944
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   HO: () => (/* binding */ isValidHost),
@@ -11,7 +11,7 @@ export const modules = {
 /* harmony export */   Xv: () => (/* binding */ CSP_HEADER_VALUE),
 /* harmony export */   generateSessionToken: () => (/* binding */ generateSessionToken)
 /* harmony export */ });
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // security.js — Milestone 3, sub-project Server, increment 1.
 //
 // Security primitives for the `explore` loopback HTTP server: session-token
@@ -125,6 +125,6 @@ function isValidHost(hostHeader, expectedPort) {
 const CSP_HEADER_VALUE = "default-src 'none'; frame-ancestors 'none'";
 
 
-/***/ })
+/***/ }
 
 };

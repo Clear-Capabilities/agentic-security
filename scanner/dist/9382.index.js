@@ -1,9 +1,9 @@
-export const id = 9382;
-export const ids = [9382];
-export const modules = {
+export const __webpack_esm_id__ = 9382;
+export const __webpack_esm_ids__ = [9382];
+export const __webpack_esm_modules__ = {
 
-/***/ 84050:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 84050
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D: () => (/* binding */ reviewsToCandidates),
@@ -131,30 +131,30 @@ async function adjudicate(candidates, opts = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 89382:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 89382
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   cmdContext: () => (/* binding */ cmdContext)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: ./src/context-intelligence/build.js + 3 modules
 var build = __webpack_require__(70123);
 // EXTERNAL MODULE: ./src/context-intelligence/config.js
 var context_intelligence_config = __webpack_require__(33238);
 // EXTERNAL MODULE: ./src/context-intelligence/store.js
 var store = __webpack_require__(65535);
-;// CONCATENATED MODULE: ./src/context-intelligence/diff.js
+;// ./src/context-intelligence/diff.js
 //
 // Incremental invalidation and route diffs.
 //
@@ -257,7 +257,7 @@ function cacheReport(root, currentManifests, { hasReview = () => false } = {}) {
 var canonical = __webpack_require__(44652);
 // EXTERNAL MODULE: ./src/context-intelligence/dependency-key.js
 var dependency_key = __webpack_require__(8771);
-;// CONCATENATED MODULE: ./src/context-intelligence/persist.js
+;// ./src/context-intelligence/persist.js
 //
 // Persist a build: every bundle (manifest + package texts), the index that maps entry points to their current bundle,
 // and the reverse-dependency map. Nothing else about the repository is written.
@@ -312,7 +312,7 @@ var review = __webpack_require__(37132);
 var queue = __webpack_require__(63457);
 // EXTERNAL MODULE: ./src/context-intelligence/candidates.js
 var context_intelligence_candidates = __webpack_require__(84050);
-;// CONCATENATED MODULE: ./src/context-intelligence/capabilities.js
+;// ./src/context-intelligence/capabilities.js
 //
 // Capability matrix: what DCI supports, per language, entry-point kind and question pack, with the evidence behind each
 // claim and its known limits. The words are used strictly:
@@ -350,7 +350,7 @@ function capabilityMatrix() {
 
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
-;// CONCATENATED MODULE: ./src/context-intelligence/cli.js
+;// ./src/context-intelligence/cli.js
 //
 // `agentic-security context <build|inspect|diff|review|status|eval|verify|export|cleanup>`
 //
@@ -781,10 +781,10 @@ async function cmdContext(args) {
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 63457:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 63457
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   BS: () => (/* binding */ HARD_LIMITS),
@@ -1166,6 +1166,6 @@ function importBatch(root, batchId, resultsText, ctx) {
 
 
 
-/***/ })
+/***/ }
 
 };

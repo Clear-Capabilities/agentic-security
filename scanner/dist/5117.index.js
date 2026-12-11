@@ -1,16 +1,16 @@
-export const id = 5117;
-export const ids = [5117];
-export const modules = {
+export const __webpack_esm_id__ = 5117;
+export const __webpack_esm_ids__ = [5117];
+export const __webpack_esm_modules__ = {
 
-/***/ 35117:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 35117
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   exampleRunner: () => (/* binding */ exampleRunner)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _coordinator_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(90460);
 /* harmony import */ var _recipes_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(60681);
 /* harmony import */ var _intake_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(30356);
@@ -28,7 +28,7 @@ export const modules = {
 async function findingFor(root, entry, family) {
   try {
     const { runFullScan } = await Promise.resolve(/* import() */).then(__webpack_require__.bind(__webpack_require__, 67198));
-    const scan = await runFullScan({ fileContents: { [entry]: node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, entry), 'utf8') }, scanRoot: root, provenance: false }, () => {});
+    const scan = await runFullScan({ fileContents: { [entry]: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, entry), 'utf8') }, scanRoot: root, provenance: false }, () => {});
     const f = (scan.findings || []).find((x) => (0,_intake_js__WEBPACK_IMPORTED_MODULE_5__.familyForFinding)(x) === family);
     if (f) return { findingId: f.id, id: f.id, stableId: f.stableId, file: entry, cwe: f.cwe };
   } catch { /* fall through to a declared finding */ }
@@ -38,10 +38,10 @@ async function findingFor(root, entry, family) {
 /** The `run` dependency `evaluateRecipe` takes, bound to an assurance configuration that enables execution. */
 function exampleRunner({ config, policy = { schema: 'agentic-security/repair-policy', schemaVersion: '1.0.0', budgets: { rounds: 1 } } }) {
   return async ({ recipe, example, dir, planOnly }) => {
-    const root = node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), `recipe-${recipe.recipeId}-${example.id}-`));
+    const root = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), `recipe-${recipe.recipeId}-${example.id}-`));
     try {
-      node_fs__WEBPACK_IMPORTED_MODULE_0__.cpSync(dir, root, { recursive: true });
-      const profile = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, 'profile.json'), 'utf8'));
+      node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].cpSync(dir, root, { recursive: true });
+      const profile = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, 'profile.json'), 'utf8'));
       const finding = await findingFor(root, profile.application.entry, example.family);
       const p = (0,_coordinator_js__WEBPACK_IMPORTED_MODULE_3__/* .planRepair */ .RZ)({ root, finding, family: example.family, profile, profileOrigin: 'repository-file' });
       if (!p.plan) return { disposition: 'plan-failed', reasons: [...p.problems, ...p.blocked], contract: null };
@@ -52,12 +52,12 @@ function exampleRunner({ config, policy = { schema: 'agentic-security/repair-pol
         obligationDigests: Object.fromEntries(p.plan.contract.obligations.map((o) => [o.id, o.inputsDigest ?? null])),
       };
     } finally {
-      try { node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(root, { recursive: true, force: true }); } catch { /* temporary */ }
+      try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(root, { recursive: true, force: true }); } catch { /* temporary */ }
     }
   };
 }
 
 
-/***/ })
+/***/ }
 
 };
