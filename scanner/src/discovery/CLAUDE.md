@@ -125,3 +125,32 @@ candidate with its `history[]` of stage decisions) and `attrition`. Memory remem
 Two defects fixed on the way: `coverage.citationsDiscarded` was always 0 (the per-run entries never carried the hunter's count), and
 `--no-memory` cleared `scanRoot`, which also names the project whose egress policy and redaction apply; `opts.memory === false` now
 turns memory off on its own.
+
+## Coverage-driven hunt (`units.js`, `unit-hunt.js`; `hunt --strategy units`)
+
+The area hunt answers "is there a finding somewhere in this area" and records nothing about which functions the model never saw
+(a file past the prompt budget is cut, areas past `maxAreas` merge into `misc`). `runDiscovery(ctx, { strategy: 'units' })` replaces
+the area and lens loop for that run with one model call per **unit**: a function (from its first line to the line before the next
+function of the file; a file with no function is one unit) shown with its own numbered lines, the first lines of the project
+functions it calls, the lines that call it, and the engine facts inside it. Only the unit's own lines can be cited
+(`shown[file]` carries the unit's range, so `hunter.js` refuses a citation into the context blocks). The model names a lens per
+candidate; an unknown name falls to the wildcard lens and `classification.js` decides the CWE as before. Confirm, the candidate
+cap, the panel and the judge are shared with the area hunt, and the default strategy is unchanged.
+
+- **The ledger is the stopping rule.** `makeLedger` holds one state per unit (`not-examined`, `clean`, `flagged`, `failed`).
+  `coverage.unitLedger` reports the counts, `complete` (no unit without a verdict), what stopped the run and the next units. A call
+  that throws, a reply that is not JSON and a spent budget leave a blind spot, never a clean verdict. Hunting stops at 60% of the
+  call budget (`huntShare`) so the panel has calls left.
+- **A verdict is conditional on the view.** A unit id is a digest of the unit's text and the text of the functions it calls.
+  `memory.js` keeps `units: { id: { state } }`; a later run carries a verdict only for an unchanged id, so an edit to the function or
+  to a callee makes it unexamined again, and a second run continues from the blind spots.
+- **Engine facts are conditions.** `factsFromSuppressions` reads the scan's suppression ledger (`ctx.suppressions`, or
+  `priorScan.suppressions`) and keeps the entries the engine decided by recognising a guard or a sanitizer (never a human's ignore
+  pragma). The prompt states each as "the engine saw X at line N and did not report it because it recognised a guard; that holds only
+  if the guard covers every path and every form of the value", and `rankUnits` examines such units first. Ranking reads the code and
+  the engine's own output only.
+- **Reply parsing.** `extractJsonWithFlag` takes the first balanced object when the whole span does not parse: a small local model
+  often writes one closing brace too many, which had made every such reply a degraded run in both strategies.
+
+Tests: `test/discovery-units.test.js` (in `test:discovery`). Bench: `--discovery --discovery-strategy=units` in
+`bench/independent/runner.mjs`, which also hands the deterministic scan's suppression ledger to discovery.

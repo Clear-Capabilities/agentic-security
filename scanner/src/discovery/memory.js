@@ -45,7 +45,7 @@ const MEMORY_SCHEMA = 'agentic-security/discovery-memory@1';
 export const MEMORY_FILE = path.join('.agentic-security', 'discovery-memory.json');
 
 function emptyMemory() {
-  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {} };
+  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {} };
 }
 
 /** A stable identity for a candidate across runs. */
@@ -101,7 +101,7 @@ export function previouslyRefuted(memory, candidate) {
 }
 
 /** Fold this run's outcome into the memory. Returns a NEW memory object. */
-export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], at }) {
+export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, at }) {
   const next = {
     ...emptyMemory(),
     ...memory,
@@ -109,6 +109,9 @@ export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas 
     areas: { ...(memory?.areas || {}) },
   };
   next.runs = (memory?.runs || 0) + 1;
+  // Unit verdicts (units.js) are keyed by a digest of the view they were made on; this run's record is merged over the earlier
+  // ones, so a verdict on unchanged code is kept and one on changed code is simply never looked up again.
+  if (units && typeof units === 'object') next.units = { ...(memory?.units || {}), ...units };
   const stamp = at || new Date().toISOString();
 
   for (const f of fresh) {

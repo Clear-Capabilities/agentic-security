@@ -52,7 +52,12 @@ export function discoveryOptionsFromArgv(argv, env = process.env, defaultModel =
   const minutes = val('discovery-budget-min') === null ? DEFAULT_DISCOVERY_BUDGET_MIN : Number(val('discovery-budget-min'));
   if (!Number.isFinite(minutes) || minutes <= 0) throw new Error(`--discovery-budget-min must be a positive number of minutes, got ${JSON.stringify(val('discovery-budget-min'))}`);
   const host = env.AGENTIC_SECURITY_BENCH_DISCOVERY_HOST || 'http://127.0.0.1:11434';
-  return { model, budgetMs: Math.round(minutes * 60000), host };
+  // --discovery-strategy=units selects the product's coverage-driven hunt (`hunt --strategy units`); absent, the area hunt.
+  const strategy = val('discovery-strategy');
+  if (strategy !== null && strategy !== 'units' && strategy !== 'areas') throw new Error(`--discovery-strategy must be "units" or "areas", got ${JSON.stringify(strategy)}`);
+  const calls = val('discovery-max-calls') === null ? null : Number(val('discovery-max-calls'));
+  if (calls !== null && (!Number.isInteger(calls) || calls <= 0)) throw new Error('--discovery-max-calls must be a positive integer');
+  return { model, budgetMs: Math.round(minutes * 60000), host, ...(strategy === 'units' ? { strategy } : {}), ...(calls ? { maxLlmCalls: calls } : {}) };
 }
 
 /** The configuration string. A discovery run can never share a name (or a RESULT file) with a deterministic one. */
@@ -112,7 +117,8 @@ export async function preflightDiscovery(opts, { listModels = null, env = proces
     provider: 'ollama', modelEndpointMode: 'loopback', host: opts.host,
     model: m.name, modelDigest: m.digest || null, parameterSize: m.parameterSize || null, quantization: m.quantization || null,
     budgetMs: opts.budgetMs,
-    selection: 'product defaults: selectHuntFiles, runDiscovery focus areas, all lenses, call and candidate ceilings; no label input',
+    strategy: opts.strategy || 'areas', ...(opts.maxLlmCalls ? { maxLlmCalls: opts.maxLlmCalls } : {}),
+    selection: 'product defaults: selectHuntFiles, runDiscovery focus areas or units, all lenses, call and candidate ceilings; no label input',
   };
 }
 
@@ -141,6 +147,7 @@ function summarise(report, extra) {
     llmCalls: c.llmCalls ?? 0,
     maxLlmCalls: c.maxLlmCalls ?? null,
     budgetExhausted: Boolean(c.budgetExhausted),
+    ...(c.unitLedger ? { unitLedger: { units: c.unitLedger.units, examinedClean: c.unitLedger.examinedClean, examinedFlagged: c.unitLedger.examinedFlagged, blindSpots: c.unitLedger.blindSpots, stoppedBy: c.unitLedger.stoppedBy, engineFacts: c.unitLedger.engineFacts } } : {}),
     reasons: (c.reasons || []).slice(0, 20),
   };
 }
@@ -150,7 +157,7 @@ function summarise(report, extra) {
  * rule engine found). Returns `{ findings, summary }`; `summary.complete` is false whenever any part of the product's own
  * pipeline did not run to the end (budget, hard stop, degraded runs, file cap).
  */
-export async function discoverTree(dir, deterministicFindings, opts, { runDiscoveryImpl = null, now = Date.now, graceMs = null } = {}) {
+export async function discoverTree(dir, deterministicFindings, opts, { runDiscoveryImpl = null, now = Date.now, graceMs = null, suppressions = null } = {}) {
   const startedAt = now();
   const discovery = await import(SRC('discovery/index.js'));
   const run = runDiscoveryImpl || discovery.runDiscovery;
@@ -169,8 +176,9 @@ export async function discoverTree(dir, deterministicFindings, opts, { runDiscov
     const hardStop = new Promise((resolve) => { timer = setTimeout(() => { timedOut = true; resolve(null); }, opts.budgetMs + (graceMs ?? hardStopGraceMs(opts.budgetMs))); });
     try {
       report = await Promise.race([
-        run({ perFileIR: perFile, callGraph, fileContents: sel.fileContents, priorScan: { findings: deterministicFindings || [] }, triageFeedback: null },
-          { maxWallMs: opts.budgetMs }),
+        // The deterministic scan's own suppression ledger (what it saw and did not report) is scan output, not a label.
+        run({ perFileIR: perFile, callGraph, fileContents: sel.fileContents, priorScan: { findings: deterministicFindings || [] }, triageFeedback: null, ...(suppressions ? { suppressions } : {}) },
+          { maxWallMs: opts.budgetMs, ...(opts.strategy ? { strategy: opts.strategy } : {}), ...(opts.maxLlmCalls ? { maxLlmCalls: opts.maxLlmCalls } : {}) }),
         hardStop,
       ]);
     } catch (e) { error = e?.message || String(e); } finally { clearTimeout(timer); }
@@ -178,7 +186,7 @@ export async function discoverTree(dir, deterministicFindings, opts, { runDiscov
   assertTreeUnchanged(before, snapshotTree(dir), `discovery over ${path.basename(path.dirname(dir))}/${path.basename(dir)}`);
   const findings = (report?.fresh || []).filter((f) => !String(f.file || '').includes('.agentic-security'));
   const summary = summarise(report, { filesSelected: sel.rels.length, durationMs: now() - startedAt, timedOut, error });
-  summary.complete = !timedOut && !error && !summary.budgetExhausted && summary.degradedRuns === 0 && summary.candidatesCapped === 0;
+  summary.complete = !timedOut && !error && !summary.budgetExhausted && summary.degradedRuns === 0 && summary.candidatesCapped === 0 && (!summary.unitLedger || summary.unitLedger.blindSpots === 0);
   return { findings, summary };
 }
 

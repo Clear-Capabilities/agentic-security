@@ -32,7 +32,7 @@ __webpack_require__.r(__webpack_exports__);
 
 const DIR = 'dnr';
 const MAX_RECORD_BYTES = 1024 * 1024;
-const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix']);
+const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix', 'shadow']);
 
 const digestOf = (record) => { const { recordDigest: _omit, ...rest } = record; return (0,_proof_fabric_reproducer_js__WEBPACK_IMPORTED_MODULE_4__/* .sha256 */ .sc)((0,_proof_fabric_reproducer_js__WEBPACK_IMPORTED_MODULE_4__/* .canonicalize */ .dw)(rest)); };
 
