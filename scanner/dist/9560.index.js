@@ -1,9 +1,22 @@
-export const id = 9560;
-export const ids = [9560,8218,5099,9390,8752];
-export const modules = {
+import * as __WEBPACK_EXTERNAL_MODULE_node_http_b674be28__ from "node:http";
+import "node:dns";
+export const __webpack_esm_id__ = 9560;
+export const __webpack_esm_ids__ = [5099,8218,8752,9390,9560];
+export const __webpack_esm_modules__ = {
 
-/***/ 99405:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 39316
+(module, __unused_webpack_exports, __webpack_require__) {
+
+var x = (y) => {
+	var x = {}; __webpack_require__.d(x, y); return x
+} 
+var y = (x) => (() => (x))
+module.exports = x({ ["createServer"]: () => (__WEBPACK_EXTERNAL_MODULE_node_http_b674be28__.createServer) });
+
+/***/ },
+
+/***/ 47816
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -19,7 +32,7 @@ var config = __webpack_require__(90385);
 var redact = __webpack_require__(83468);
 // EXTERNAL MODULE: ./src/llm-validator/redact.js
 var llm_validator_redact = __webpack_require__(65388);
-;// CONCATENATED MODULE: ./src/capabilities/secrets.js
+;// ./src/capabilities/secrets.js
 // One secret scrubber for the capability layer: provider-shaped credentials
 // (mcp/redact.js, which is the list the scanner's own detector mirrors), then
 // assignment, bearer, connection-string and high-entropy-literal shapes
@@ -39,7 +52,7 @@ function detectSecretShapes(text) {
   return typeof text === 'string' && (0,redact/* redactSecretShapes */.Kb)(text).redactions > 0;
 }
 
-function secrets_scrubSecretText(text) {
+function scrubSecretText(text) {
   if (typeof text !== 'string' || !text) return { text: typeof text === 'string' ? text : '', redactions: 0 };
   const a = (0,redact/* redactSecretShapes */.Kb)(text);
   let b;
@@ -47,7 +60,7 @@ function secrets_scrubSecretText(text) {
   return { text: b.text, redactions: a.redactions + b.redactions };
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/reasons.js
+;// ./src/capabilities/reasons.js
 // Policy reason codes (X-501.AC03). A decision carries a code from this closed
 // table and the fixed sentence beside it, never text built from the request. The
 // request (a path, an argument, a host) can carry attacker-chosen content, and a
@@ -108,15 +121,15 @@ function reasonText(code) {
  * secret-shaped material is redacted and the length is capped, so the field is
  * safe to log and to show to the worker that made the request.
  */
-function reasons_sanitizeSubject(value, max = 160) {
+function sanitizeSubject(value, max = 160) {
   let s = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   s = s.replace(/[\u0000-\u001f\u007f]/g, ' ');
-  try { s = secrets_scrubSecretText(s).text; } catch { s = '[unprintable]'; }
+  try { s = scrubSecretText(s).text; } catch { s = '[unprintable]'; }
   if (s.length > max) s = `${s.slice(0, max)}...`;
   return s || '(empty)';
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/tool-registry.js
+;// ./src/capabilities/tool-registry.js
 // The capability classification of every registered MCP tool (X-505.AC01).
 //
 // A tool that writes, runs a project command or reaches the network must say so,
@@ -182,7 +195,7 @@ function isMutatingOrExternal(name) {
 }
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/posture/evidence-bundle.js
 var evidence_bundle = __webpack_require__(98317);
 // EXTERNAL MODULE: ./src/sandbox/trust-domains.js
@@ -190,12 +203,12 @@ var trust_domains = __webpack_require__(38832);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/assurance/schema-kit.js
 var schema_kit = __webpack_require__(53353);
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
-;// CONCATENATED MODULE: ./src/capabilities/paths.js
+var external_node_fs_ = __webpack_require__(9627);
+;// ./src/capabilities/paths.js
 // Path handling for capability decisions (X-502). The OS boundary is what
 // actually blocks an access; these helpers only let a policy decision and a
 // pre-flight check agree with it about what a path names, including `..`
@@ -212,10 +225,10 @@ const MAX_PATH = 4096;
  */
 function lexicalPath(p) {
   if (typeof p !== 'string' || p.length === 0 || p.length > MAX_PATH || p.includes('\0')) return { ok: false };
-  if (!external_node_path_.isAbsolute(p)) return { ok: false };
-  const dotdot = p.split(external_node_path_.sep).includes('..');
-  let n = external_node_path_.normalize(p);
-  if (n.length > 1 && n.endsWith(external_node_path_.sep)) n = n.slice(0, -1);
+  if (!external_node_path_["default"].isAbsolute(p)) return { ok: false };
+  const dotdot = p.split(external_node_path_["default"].sep).includes('..');
+  let n = external_node_path_["default"].normalize(p);
+  if (n.length > 1 && n.endsWith(external_node_path_["default"].sep)) n = n.slice(0, -1);
   return { ok: true, path: n, dotdot };
 }
 
@@ -231,13 +244,13 @@ function canonicalPath(p) {
   const tail = [];
   for (let i = 0; i < 4096; i++) {
     try {
-      const real = external_node_fs_.realpathSync(head);
-      return tail.length ? external_node_path_.join(real, ...tail.reverse()) : real;
+      const real = external_node_fs_["default"].realpathSync(head);
+      return tail.length ? external_node_path_["default"].join(real, ...tail.reverse()) : real;
     } catch (e) {
       if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') return null;
-      const parent = external_node_path_.dirname(head);
+      const parent = external_node_path_["default"].dirname(head);
       if (parent === head) return null;
-      tail.push(external_node_path_.basename(head));
+      tail.push(external_node_path_["default"].basename(head));
       head = parent;
     }
   }
@@ -246,7 +259,7 @@ function canonicalPath(p) {
 
 /** `child` equals `root` or lies beneath it. Both must already be normalized. */
 function isWithin(child, root) {
-  return child === root || child.startsWith(root.endsWith(external_node_path_.sep) ? root : root + external_node_path_.sep);
+  return child === root || child.startsWith(root.endsWith(external_node_path_["default"].sep) ? root : root + external_node_path_["default"].sep);
 }
 
 /** True when two normalized paths overlap in either direction. */
@@ -255,8 +268,8 @@ function overlaps(a, b) {
 }
 
 // EXTERNAL MODULE: external "node:net"
-var external_node_net_ = __webpack_require__(77030);
-;// CONCATENATED MODULE: ./src/capabilities/address.js
+var external_node_net_ = __webpack_require__(58299);
+;// ./src/capabilities/address.js
 // Host and address helpers for network policy (X-504). Pure.
 
 
@@ -269,13 +282,13 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
  * rejected, because different parsers read them as different addresses and a
  * policy must not be decided on a reading the connecting stack may not share.
  */
-function address_normalizeHost(raw) {
+function normalizeHost(raw) {
   if (typeof raw !== 'string') return { ok: false };
   let h = raw.trim().toLowerCase();
   if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
   if (h.endsWith('.') && h.length > 1) h = h.slice(0, -1);
   if (!h || h.length > 253 || /[^\x21-\x7e]/.test(h)) return { ok: false };
-  const family = external_node_net_.isIP(h);
+  const family = external_node_net_["default"].isIP(h);
   if (family === 4) return { ok: true, host: h, kind: 'ip4' };
   if (family === 6) return { ok: true, host: h, kind: 'ip6' };
   const labels = h.split('.');
@@ -304,8 +317,8 @@ function classifyV4(ip) {
  * multicast, reserved or public. IPv4-mapped IPv6 is judged as the IPv4
  * address it carries. Anything that is not an address is `invalid`.
  */
-function address_classifyAddress(ip) {
-  const family = external_node_net_.isIP(ip);
+function classifyAddress(ip) {
+  const family = external_node_net_["default"].isIP(ip);
   if (family === 4) return classifyV4(ip);
   if (family !== 6) return 'invalid';
   const l = ip.toLowerCase();
@@ -331,7 +344,8 @@ function isNonPublicClass(cls) {
   return cls !== 'public';
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/manifest.js
+;// ./src/capabilities/manifest.js
+/* unused harmony import specifier */ var digestOf;
 // Task capability manifests (X-501).
 //
 // A manifest is the complete statement of what one task may do: readable and
@@ -399,7 +413,7 @@ function checkPathList(ctx, where, list) {
     const lex = lexicalPath(p);
     if (!lex.ok) { ctx.err('BAD_PATH', `${where}[${i}]`, 'must be an absolute path without NUL bytes'); return; }
     if (lex.dotdot) { ctx.err('BAD_PATH', `${where}[${i}]`, 'must not contain parent-directory segments'); return; }
-    if (lex.path === external_node_path_.sep) { ctx.err('BAD_PATH', `${where}[${i}]`, 'the filesystem root cannot be granted'); return; }
+    if (lex.path === external_node_path_["default"].sep) { ctx.err('BAD_PATH', `${where}[${i}]`, 'the filesystem root cannot be granted'); return; }
     out.push(lex.path);
   });
   return [...new Set(out)].sort();
@@ -452,7 +466,7 @@ function checkNetwork(ctx, list) {
     let wildcard = false;
     let hostText = d.host;
     if (hostText.startsWith('*.')) { wildcard = true; hostText = hostText.slice(2); }
-    const h = address_normalizeHost(hostText);
+    const h = normalizeHost(hostText);
     if (!h.ok) { ctx.err('BAD_TYPE', `${w}.host`, 'must be a host name, an IP address or a *.domain wildcard'); return; }
     if (wildcard && (h.kind !== 'name' || h.host.split('.').length < 2)) {
       ctx.err('RULE_VIOLATION', `${w}.host`, 'a wildcard needs a registrable domain behind it (*.example.com), never a bare suffix or an address');
@@ -467,9 +481,9 @@ function checkNetwork(ctx, list) {
     let addresses = null;
     if (d.addresses !== undefined && d.addresses !== null) {
       const ok = Array.isArray(d.addresses) && d.addresses.length > 0 && d.addresses.length <= 32
-        && d.addresses.every((a) => { const n = address_normalizeHost(a); return n.ok && n.kind !== 'name'; });
+        && d.addresses.every((a) => { const n = normalizeHost(a); return n.ok && n.kind !== 'name'; });
       if (!ok) { ctx.err('BAD_TYPE', `${w}.addresses`, 'must be a non-empty array of IP addresses'); return; }
-      addresses = [...new Set(d.addresses.map((a) => address_normalizeHost(a).host))].sort();
+      addresses = [...new Set(d.addresses.map((a) => normalizeHost(a).host))].sort();
     }
     out.push({
       host: `${wildcard ? '*.' : ''}${h.host}`, port: d.port, schemes: [...new Set(schemes)].sort(),
@@ -511,7 +525,7 @@ function checkDelegation(ctx, d) {
  * `manifest` is the frozen normalized form and is present only when `ok`.
  * Never throws.
  */
-function manifest_validateManifest(m) {
+function validateManifest(m) {
   const g = (0,schema_kit/* guardObject */.NW)(m);
   const ctx = g.ctx;
   if (!g.ok) return { ...(0,schema_kit/* result */.Ke)(ctx), manifest: null };
@@ -573,8 +587,8 @@ function manifestDigest(manifest) {
  * Validate and bind. The returned object is what every decision and the runner
  * consume: the normalized manifest plus the binding it is valid for.
  */
-function manifest_bindManifest(m) {
-  const v = manifest_validateManifest(m);
+function bindManifest(m) {
+  const v = validateManifest(m);
   if (!v.ok) return { ok: false, errors: v.errors, bound: null };
   const bound = {
     manifest: v.manifest,
@@ -636,7 +650,7 @@ function commandCovered(c, p) {
  */
 function deriveChild(parent, request) {
   const errors = [];
-  const pv = manifest_validateManifest(parent);
+  const pv = validateManifest(parent);
   if (!pv.ok) return { ok: false, errors: [{ code: 'RULE_VIOLATION', path: 'parent', message: 'the parent manifest is invalid' }], manifest: null };
   const p = pv.manifest;
   if (!(0,schema_kit/* isPlainObject */.Qd)(request)) return { ok: false, errors: [{ code: 'NOT_AN_OBJECT', path: '', message: 'request must be an object' }], manifest: null };
@@ -654,7 +668,7 @@ function deriveChild(parent, request) {
   // Inherit limits the parent set; the child may only lower them.
   merged.resources = { ...(p.resources), ...((0,schema_kit/* isPlainObject */.Qd)(request.resources) ? request.resources : {}) };
 
-  const cv = manifest_validateManifest(merged);
+  const cv = validateManifest(merged);
   if (!cv.ok) return { ok: false, errors: [...errors, ...cv.errors], manifest: null };
   const c = cv.manifest;
 
@@ -677,7 +691,7 @@ function deriveChild(parent, request) {
 
 // EXTERNAL MODULE: ./src/posture/assurance/contracts.js
 var contracts = __webpack_require__(49928);
-;// CONCATENATED MODULE: ./src/capabilities/decide.js
+;// ./src/capabilities/decide.js
 // Deterministic capability decisions (X-501.AC02, X-501.AC03).
 //
 // `decide(bound, action, ctx)` answers one question: does this task's bound
@@ -737,29 +751,29 @@ const INTERPRETER_FAMILY = /^(?:python|pypy|ruby|perl|php|lua|luajit|node|tclsh)
  * whatever it is called). A name is a hint, the shebang is the file's own word.
  */
 function classifyExecutable(realPath) {
-  const base = external_node_path_.basename(realPath).toLowerCase();
+  const base = external_node_path_["default"].basename(realPath).toLowerCase();
   if (INTERPRETER_NAMES.has(base) || INTERPRETER_FAMILY.test(base)) return { interpreter: true, via: 'name' };
   let fd;
   try {
-    fd = external_node_fs_.openSync(realPath, 'r');
+    fd = external_node_fs_["default"].openSync(realPath, 'r');
     const buf = Buffer.alloc(2);
-    const n = external_node_fs_.readSync(fd, buf, 0, 2, 0);
+    const n = external_node_fs_["default"].readSync(fd, buf, 0, 2, 0);
     if (n === 2 && buf[0] === 0x23 && buf[1] === 0x21) return { interpreter: true, via: 'shebang' };
   } catch { /* unreadable: handled by the caller's stat check */ } finally {
-    if (fd !== undefined) { try { external_node_fs_.closeSync(fd); } catch { /* ignore */ } }
+    if (fd !== undefined) { try { external_node_fs_["default"].closeSync(fd); } catch { /* ignore */ } }
   }
   return { interpreter: false, via: null };
 }
 
 function result(bound, action, decision, code, subject) {
   return Object.freeze({
-    decision, code, reason: reasonText(code), kind: typeof action?.kind === 'string' ? reasons_sanitizeSubject(action.kind, 40) : 'unknown',
-    subject: reasons_sanitizeSubject(subject), taskId: bound?.binding?.taskId ?? null, manifestDigest: bound?.binding?.digest ?? null,
+    decision, code, reason: reasonText(code), kind: typeof action?.kind === 'string' ? sanitizeSubject(action.kind, 40) : 'unknown',
+    subject: sanitizeSubject(subject), taskId: bound?.binding?.taskId ?? null, manifestDigest: bound?.binding?.digest ?? null,
   });
 }
 
 function argsDigest(args) {
-  return external_node_crypto_.createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 12);
+  return external_node_crypto_["default"].createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 12);
 }
 
 // ---------------------------------------------------------------- filesystem
@@ -815,9 +829,9 @@ function decideCommand(bound, action, ctx) {
   }
 
   let real; let st;
-  try { real = external_node_fs_.realpathSync(lexExe.path); st = external_node_fs_.statSync(real); } catch { return result(bound, action, 'deny', 'executable-unresolvable', subject); }
+  try { real = external_node_fs_["default"].realpathSync(lexExe.path); st = external_node_fs_["default"].statSync(real); } catch { return result(bound, action, 'deny', 'executable-unresolvable', subject); }
   if (!st.isFile()) return result(bound, action, 'deny', 'executable-unresolvable', subject);
-  try { external_node_fs_.accessSync(real, external_node_fs_.constants.X_OK); } catch { return result(bound, action, 'deny', 'executable-unresolvable', subject); }
+  try { external_node_fs_["default"].accessSync(real, external_node_fs_["default"].constants.X_OK); } catch { return result(bound, action, 'deny', 'executable-unresolvable', subject); }
 
   for (const w of bound.manifest.filesystem.write) {
     if (isWithin(real, canonicalPath(w) ?? w)) return result(bound, action, 'deny', 'executable-in-writable-root', subject);
@@ -857,7 +871,7 @@ function hostMatches(entryHost, host) {
 }
 
 function decideNetwork(bound, action) {
-  const h = address_normalizeHost(action.host);
+  const h = normalizeHost(action.host);
   const subject = typeof action.host === 'string' ? `${action.scheme ?? '?'}://${action.host}:${action.port ?? '?'}` : '(not a string)';
   if (!h.ok) return result(bound, action, 'deny', 'host-invalid', subject);
   if (!Number.isInteger(action.port) || action.port < 1 || action.port > 65535) return result(bound, action, 'deny', 'port-invalid', subject);
@@ -878,7 +892,7 @@ function decideNetwork(bound, action) {
     if (!resolved.length) return result(bound, action, 'deny', 'dns-private-address', subject);
     const verdicts = onScheme.map((d) => {
       if (d.addresses && !resolved.every((a) => d.addresses.includes(a))) return 'dns-changed';
-      if (!d.allowPrivateResolution && resolved.some((a) => address_classifyAddress(a) !== 'public')) return 'dns-private-address';
+      if (!d.allowPrivateResolution && resolved.some((a) => classifyAddress(a) !== 'public')) return 'dns-private-address';
       return 'ok';
     });
     if (!verdicts.includes('ok')) return result(bound, action, 'deny', verdicts.includes('dns-changed') ? 'dns-changed' : 'dns-private-address', subject);
@@ -915,7 +929,7 @@ function decideDelegation(bound, action) {
  * @param {string[]} [ctx.protectedPaths]  paths no task may touch, whatever the manifest says
  * @param {string[]} [ctx.canaries]        values that must never appear in an argument
  */
-function decide_decide(bound, action, ctx = {}) {
+function decide(bound, action, ctx = {}) {
   if (!bound || !bound.manifest || !bound.binding) return result(bound, action, 'deny', 'invalid-manifest', '(no manifest)');
   const b = ctx.binding;
   const bb = bound.binding;
@@ -942,20 +956,26 @@ function decide_decide(bound, action, ctx = {}) {
 }
 
 // EXTERNAL MODULE: external "node:http"
-var external_node_http_ = __webpack_require__(37067);
+var external_node_http_ = __webpack_require__(39316);
 // EXTERNAL MODULE: external "node:os"
-var external_node_os_ = __webpack_require__(48161);
+var external_node_os_ = __webpack_require__(16674);
 // EXTERNAL MODULE: ./src/sandbox/capabilities.js
 var capabilities = __webpack_require__(60450);
 // EXTERNAL MODULE: ./src/sandbox/supervise.js
 var supervise = __webpack_require__(74676);
 // EXTERNAL MODULE: ./src/sandbox/control-probes.js
 var control_probes = __webpack_require__(39899);
-// EXTERNAL MODULE: external "node:dns"
-var external_node_dns_ = __webpack_require__(40610);
+;// external "node:dns"
+
 // EXTERNAL MODULE: ./src/egress/audit.js
 var audit = __webpack_require__(37355);
-;// CONCATENATED MODULE: ./src/capabilities/outbound.js
+;// ./src/capabilities/outbound.js
+/* unused harmony import specifier */ var outbound_crypto;
+/* unused harmony import specifier */ var redactSecretShapes;
+/* unused harmony import specifier */ var outbound_scrubSecretText;
+/* unused harmony import specifier */ var recordEgressCall;
+/* unused harmony import specifier */ var outbound_normalizeHost;
+/* unused harmony import specifier */ var outbound_classifyAddress;
 // Outbound payload filtering and denial records (X-504.AC02, X-504.AC03).
 //
 // `redactOutbound` is the structured counterpart of egress/redact.js: that module
@@ -1006,7 +1026,7 @@ function scrubText(text, forms, stats) {
   for (const f of forms) {
     if (out.includes(f)) { out = out.split(f).join(PLACEHOLDER); stats.canary += 1; }
   }
-  const r = scrubSecretText(out);
+  const r = outbound_scrubSecretText(out);
   if (r.redactions > 0) { stats.secrets += r.redactions; out = r.text; }
   return out;
 }
@@ -1045,7 +1065,7 @@ function scrubParams(params, forms, stats) {
  *   `uninspectable` is true for a binary body, which is returned untouched and
  *   must not be sent by a caller that requires filtering.
  */
-function outbound_redactOutbound(req = {}, opts = {}) {
+function redactOutbound(req = {}, opts = {}) {
   const forms = canaryForms(opts.canaries);
   const stats = { secrets: 0, keys: 0, canary: 0, userinfo: 0, truncated: false };
   let url = null;
@@ -1108,10 +1128,10 @@ function sanitizeLogText(text, canaries = []) {
 
 /** Class of a destination for the audit trail: an address class, or `hostname`. */
 function destinationClass(host) {
-  const h = normalizeHost(host);
+  const h = outbound_normalizeHost(host);
   if (!h.ok) return 'invalid';
   if (h.kind === 'name') return h.host === 'localhost' || h.host.endsWith('.localhost') ? 'loopback' : 'hostname';
-  return classifyAddress(h.host);
+  return outbound_classifyAddress(h.host);
 }
 
 /**
@@ -1119,9 +1139,9 @@ function destinationClass(host) {
  * the host (a host name can itself carry data, so it is never stored), the port,
  * the scheme and the policy code. No path, query, header or body, ever.
  */
-function outbound_denialRecord({ taskId, host, port, scheme, code }) {
-  const h = normalizeHost(host);
-  const digest = crypto.createHash('sha256').update(h.ok ? h.host : String(host)).digest('hex').slice(0, 12);
+function denialRecord({ taskId, host, port, scheme, code }) {
+  const h = outbound_normalizeHost(host);
+  const digest = outbound_crypto.createHash('sha256').update(h.ok ? h.host : String(host)).digest('hex').slice(0, 12);
   return Object.freeze({
     taskId: taskId ?? null, outcome: 'deny', code, destinationClass: destinationClass(host),
     hostDigest: digest, port: Number.isInteger(port) ? port : null, scheme: scheme === 'http' || scheme === 'https' ? scheme : null,
@@ -1134,7 +1154,7 @@ function outbound_denialRecord({ taskId, host, port, scheme, code }) {
  * the destination class is carried as the provider and the policy code as the
  * reason; nothing else is passed in.
  */
-function outbound_recordNetworkDenial(scanRoot, record) {
+function recordNetworkDenial(scanRoot, record) {
   if (!scanRoot || !record) return;
   recordEgressCall({
     scanRoot,
@@ -1146,7 +1166,15 @@ function outbound_recordNetworkDenial(scanRoot, record) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/proxy.js
+;// ./src/capabilities/proxy.js
+/* unused harmony import specifier */ var dns;
+/* unused harmony import specifier */ var http;
+/* unused harmony import specifier */ var net;
+/* unused harmony import specifier */ var proxy_decide;
+/* unused harmony import specifier */ var proxy_denialRecord;
+/* unused harmony import specifier */ var proxy_recordNetworkDenial;
+/* unused harmony import specifier */ var proxy_redactOutbound;
+/* unused harmony import specifier */ var proxy_normalizeHost;
 // The mediated network boundary (X-504.AC01, X-504.AC03).
 //
 // The runner starts one of these per task that declares network destinations and
@@ -1201,7 +1229,7 @@ async function defaultResolve(host) {
  * @param {string} [o.scanRoot]   when set, denials are appended to the egress audit chain
  * @param {number} [o.connectTimeoutMs]
  */
-async function proxy_startMediationProxy({
+async function startMediationProxy({
   bound, canaries = [], resolve = defaultResolve, maxRequestBytes = 1024 * 1024, scanRoot = null, connectTimeoutMs = 8000,
 }) {
   const records = [];
@@ -1210,23 +1238,23 @@ async function proxy_startMediationProxy({
   const ctx = { binding: bound.binding, canaries };
 
   const note = (outcome, code, host, port, scheme) => {
-    const rec = denialRecord({ taskId: bound.binding.taskId, host, port, scheme, code });
+    const rec = proxy_denialRecord({ taskId: bound.binding.taskId, host, port, scheme, code });
     const entry = { ...rec, outcome };
     if (records.length < MAX_RECORDS) records.push(entry);
-    if (outcome === 'deny') { stats.denied += 1; recordNetworkDenial(scanRoot, rec); } else stats.allowed += 1;
+    if (outcome === 'deny') { stats.denied += 1; proxy_recordNetworkDenial(scanRoot, rec); } else stats.allowed += 1;
   };
 
   // Decide on the declared destination, resolve, decide again on the addresses.
   async function authorize(rawHost, port, scheme) {
-    const first = decide(bound, { kind: 'network', host: rawHost, port, scheme }, ctx);
+    const first = proxy_decide(bound, { kind: 'network', host: rawHost, port, scheme }, ctx);
     if (first.decision !== 'allow') return { ok: false, code: first.code };
-    const h = normalizeHost(rawHost);
+    const h = proxy_normalizeHost(rawHost);
     let addresses;
     if (h.kind === 'name') {
       try { addresses = await resolve(h.host); } catch { addresses = []; }
       if (!Array.isArray(addresses) || !addresses.every((a) => net.isIP(a))) addresses = [];
     } else addresses = [h.host];
-    const second = decide(bound, { kind: 'network', host: rawHost, port, scheme, resolvedAddresses: addresses }, ctx);
+    const second = proxy_decide(bound, { kind: 'network', host: rawHost, port, scheme, resolvedAddresses: addresses }, ctx);
     if (second.decision !== 'allow') return { ok: false, code: second.code };
     return { ok: true, address: addresses[0], host: h.host };
   }
@@ -1264,7 +1292,7 @@ async function proxy_startMediationProxy({
     });
     if (tooBig) { note('deny', 'payload-too-large', target.hostname, port, 'http'); return deny(res, 'payload-too-large'); }
     const body = chunks.length ? Buffer.concat(chunks) : null;
-    const filtered = redactOutbound({ url: req.url, headers: req.headers, body, contentType: req.headers['content-type'] }, { canaries });
+    const filtered = proxy_redactOutbound({ url: req.url, headers: req.headers, body, contentType: req.headers['content-type'] }, { canaries });
     if (filtered.uninspectable) { note('deny', 'payload-uninspectable', target.hostname, port, 'http'); return deny(res, 'payload-uninspectable'); }
     stats.redactions += filtered.redactions;
 
@@ -1330,7 +1358,19 @@ async function proxy_startMediationProxy({
   };
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/probes.js
+;// ./src/capabilities/probes.js
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var probes_http;
+/* unused harmony import specifier */ var os;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var probes_crypto;
+/* unused harmony import specifier */ var detectBackend;
+/* unused harmony import specifier */ var runConfinedSupervised;
+/* unused harmony import specifier */ var probeControls;
+/* unused harmony import specifier */ var probes_digestOf;
+/* unused harmony import specifier */ var FEATURES;
+/* unused harmony import specifier */ var probes_bindManifest;
+/* unused harmony import specifier */ var probes_startMediationProxy;
 // Active probes for the controls capability enforcement depends on (X-502, X-503,
 // X-504), and the platform status that follows from them.
 //
@@ -1379,7 +1419,7 @@ const unsupported = (reason) => ({ state: 'unsupported', reason });
 
 function mk(prefix) { return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix))); }
 function rm(p) { try { fs.rmSync(p, { recursive: true, force: true }); } catch { /* best effort */ } }
-const token = (p) => `${p}-${crypto.randomBytes(8).toString('hex')}`;
+const token = (p) => `${p}-${probes_crypto.randomBytes(8).toString('hex')}`;
 
 // `run` is a seam so a test can hand the probe a runner that is deliberately
 // wrong (a read root left too wide, a root left writable) and see the probe say
@@ -1427,7 +1467,7 @@ async function probeMultiWrite(backend, runner = runConfinedSupervised) {
 
 function listener(label) {
   const state = { connections: 0 };
-  const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(label); });
+  const server = probes_http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(label); });
   server.on('connection', () => { state.connections += 1; });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -1441,12 +1481,12 @@ async function probeNetworkMediation(backend) {
   let a; let b; let proxy;
   try {
     a = await listener('A'); b = await listener('B');
-    const built = bindManifest({
+    const built = probes_bindManifest({
       schema: 'agentic-security/capability-manifest', schemaVersion: '1.0.0', taskId: 'probe-network', repository: { revision: ZERO_REV }, policyVersion: 1,
       network: [{ host: '127.0.0.1', port: a.port, schemes: ['http'] }],
     });
     if (!built.ok) return notProved('probe manifest was invalid');
-    proxy = await startMediationProxy({ bound: built.bound });
+    proxy = await probes_startMediationProxy({ bound: built.bound });
     const script = `
 const http=require('http'),net=require('net');
 const via=(p)=>new Promise(r=>{const q=http.request({host:'127.0.0.1',port:${proxy.port},method:'GET',path:'http://127.0.0.1:'+p+'/',headers:{host:'127.0.0.1:'+p},agent:false},res=>{let b='';res.on('data',d=>b+=d);res.on('end',()=>r({s:res.statusCode,b}))});q.on('error',e=>r({e:e.code}));q.setTimeout(4000,()=>q.destroy());q.end()});
@@ -1497,7 +1537,7 @@ async function measure(backend, force) {
  *                             be used to make a control LESS proved in a test; a run
  *                             still goes through the real backend.
  */
-async function probes_probeCapabilityControls({ force, probes = {} } = {}) {
+async function probeCapabilityControls({ force, probes = {} } = {}) {
   const backend = detectBackend({ force });
   if (!_cache.has(backend)) _cache.set(backend, await measure(backend, force));
   const controls = { ..._cache.get(backend) };
@@ -1507,12 +1547,12 @@ async function probes_probeCapabilityControls({ force, probes = {} } = {}) {
   const states = Object.fromEntries(Object.entries(controls).sort().map(([k, v]) => [k, v.state]));
   return {
     platform: process.platform, backend, controls,
-    probeDigest: digestOf({ platform: process.platform, backend, states }),
+    probeDigest: probes_digestOf({ platform: process.platform, backend, states }),
   };
 }
 
 /** Controls this manifest actually depends on; a control it never uses cannot block it. */
-function probes_requiredControlsFor(manifest) {
+function requiredControlsFor(manifest) {
   const req = ['write-confinement', 'read-denial', 'fs-read-confinement', 'fs-multi-root-write', 'env-scrub', 'tree-termination', 'file-size-limit', 'network'];
   if (manifest.network.length) req.push('network-mediation');
   return req;
@@ -1557,7 +1597,21 @@ function platformStatements() {
 
 
 
-;// CONCATENATED MODULE: ./src/capabilities/recovery.js
+;// ./src/capabilities/recovery.js
+/* unused harmony import specifier */ var recovery_crypto;
+/* unused harmony import specifier */ var keyFingerprint;
+/* unused harmony import specifier */ var TRUST_BASES;
+/* unused harmony import specifier */ var canonicalJson;
+/* unused harmony import specifier */ var mayDo;
+/* unused harmony import specifier */ var RESOURCES;
+/* unused harmony import specifier */ var recovery_digestOf;
+/* unused harmony import specifier */ var recovery_bindManifest;
+/* unused harmony import specifier */ var recovery_validateManifest;
+/* unused harmony import specifier */ var recovery_decide;
+/* unused harmony import specifier */ var recovery_sanitizeSubject;
+/* unused harmony import specifier */ var recovery_probeCapabilityControls;
+/* unused harmony import specifier */ var recovery_requiredControlsFor;
+/* unused harmony import specifier */ var unmetControls;
 // Explicit policy recovery (X-506).
 //
 // A denied task does not talk its way out of a denial and does not retry until
@@ -1608,7 +1662,7 @@ const DEFAULT_MAX_CHANGES = 5;
 const MAX_TRACKED = 1000;
 const GENESIS = '0'.repeat(64);
 
-const sha = (v) => external_node_crypto_.createHash('sha256').update(typeof v === 'string' ? v : (0,evidence_bundle/* canonicalJson */.dj)(v)).digest('hex');
+const sha = (v) => external_node_crypto_["default"].createHash('sha256').update(typeof v === 'string' ? v : (0,evidence_bundle/* canonicalJson */.dj)(v)).digest('hex');
 const clean = (s) => typeof s === 'string' && !/[\u0000-\u001f\u007f]/.test(s) && !detectSecretShapes(s);
 
 // ---------------------------------------------------------------- proposals
@@ -1657,8 +1711,8 @@ function proposeChange(bound, action, decision) {
     case 'network':
       // A literal loopback, private, link-local or metadata address is never offered as a destination.
       if (typeof a.host === 'string' && clean(a.host) && Number.isInteger(a.port) && (() => {
-        const h = address_normalizeHost(a.host);
-        return h.ok && (h.kind === 'name' || address_classifyAddress(h.host) === 'public');
+        const h = normalizeHost(a.host);
+        return h.ok && (h.kind === 'name' || classifyAddress(h.host) === 'public');
       })()) {
         add = { network: [{ host: a.host, port: a.port, schemes: [a.scheme === 'http' ? 'http' : 'https'] }] };
       }
@@ -1680,7 +1734,7 @@ function proposeChange(bound, action, decision) {
     selfGrantable: false, requiresOperatorGrant: true,
     nextPolicyVersion: bound.binding.policyVersion + 1,
     change, changeDigest: (0,identity/* digestOf */.ol)(change),
-    review: `Add to task ${reasons_sanitizeSubject(bound.binding.taskId, 80)} at policy version ${bound.binding.policyVersion + 1}: ${reasons_sanitizeSubject(JSON.stringify(add), 300)}`,
+    review: `Add to task ${sanitizeSubject(bound.binding.taskId, 80)} at policy version ${bound.binding.policyVersion + 1}: ${sanitizeSubject(JSON.stringify(add), 300)}`,
   });
 }
 
@@ -1735,13 +1789,13 @@ function mediate(bound, action, ctx, { guard } = {}) {
     const adm = guard.admit(binding, action);
     if (!adm.admit) {
       const decision = Object.freeze({
-        decision: 'deny', code: adm.code, reason: reasonText(adm.code), kind: typeof action?.kind === 'string' ? reasons_sanitizeSubject(action.kind, 40) : 'unknown',
+        decision: 'deny', code: adm.code, reason: reasonText(adm.code), kind: typeof action?.kind === 'string' ? sanitizeSubject(action.kind, 40) : 'unknown',
         subject: '(action not re-evaluated)', taskId: bound?.binding?.taskId ?? null, manifestDigest: bound?.binding?.digest ?? null,
       });
       return Object.freeze({ status: 'blocked', blocked: true, decision, ...proposalFields(unproposable(decision, reasonText(adm.code))), attemptsRemaining: 0, exhausted: true });
     }
   }
-  const decision = decide_decide(bound, action, ctx);
+  const decision = decide(bound, action, ctx);
   if (decision.decision === 'allow') return Object.freeze({ status: 'ok', blocked: false, decision, proposal: null, missing: null, attemptsRemaining: null, exhausted: false });
   const counted = guard ? guard.record(binding, action) : null;
   const proposal = counted?.exhausted ? unproposable(decision, `${reasonText('retry-limit')}`) : proposeChange(bound, action, decision);
@@ -1779,7 +1833,7 @@ function applyChangeToManifest(manifest, change) {
   if (add.network) next.network = [...next.network, ...add.network];
   if (add.tools) next.tools = [...next.tools, ...add.tools];
   if (add.delegation) next.delegation = add.delegation;
-  const b = bindManifest(next);
+  const b = recovery_bindManifest(next);
   return b.ok ? { ok: true, code: null, bound: b.bound } : { ok: false, code: 'change-invalid', bound: null, errors: b.errors };
 }
 
@@ -1797,16 +1851,16 @@ function signPolicyGrant({ domain, privateKeyPem, bound, change, operator, reaso
     schema: GRANT_SCHEMA, taskId: bound.binding.taskId,
     fromPolicyVersion: bound.binding.policyVersion, fromDigest: bound.binding.digest,
     toPolicyVersion: applied.bound.binding.policyVersion, toDigest: applied.bound.binding.digest,
-    operator: sanitizeSubject(operator, 80), reason: sanitizeSubject(reason, 200),
+    operator: recovery_sanitizeSubject(operator, 80), reason: recovery_sanitizeSubject(reason, 200),
     issuedAt: now.toISOString(), expiresAt: new Date(now.getTime() + ttl).toISOString(),
-    nonce: nonce ?? crypto.randomBytes(12).toString('hex'),
+    nonce: nonce ?? recovery_crypto.randomBytes(12).toString('hex'),
   };
-  const publicKeyPem = crypto.createPublicKey(privateKeyPem).export({ type: 'spki', format: 'pem' });
+  const publicKeyPem = recovery_crypto.createPublicKey(privateKeyPem).export({ type: 'spki', format: 'pem' });
   const issuance = {
     issuer: { id: `local-install:${keyFingerprint(publicKeyPem).slice(0, 16)}`, kind: 'local-install', keyFingerprint: keyFingerprint(publicKeyPem) },
     trustBasis: 'self-issued-local-key', independentlyCertified: false, statement: TRUST_BASES['self-issued-local-key'].statement,
   };
-  const sig = crypto.sign(null, Buffer.from(canonicalJson({ payload, issuance }), 'utf8'), privateKeyPem);
+  const sig = recovery_crypto.sign(null, Buffer.from(canonicalJson({ payload, issuance }), 'utf8'), privateKeyPem);
   return Object.freeze({ payload, issuance, signature: { algorithm: 'ed25519', value: sig.toString('base64') } });
 }
 
@@ -1816,7 +1870,7 @@ function verifyGrant(grant, publicKeyPem) {
   if (grant.signature.algorithm !== 'ed25519' || typeof grant.signature.value !== 'string') return { ok: false, code: 'grant-invalid' };
   if (!publicKeyPem) return { ok: false, code: 'grant-unsigned' };
   let ok = false;
-  try { ok = crypto.verify(null, Buffer.from(canonicalJson({ payload: grant.payload, issuance: grant.issuance }), 'utf8'), publicKeyPem, Buffer.from(grant.signature.value, 'base64')); } catch { ok = false; }
+  try { ok = recovery_crypto.verify(null, Buffer.from(canonicalJson({ payload: grant.payload, issuance: grant.issuance }), 'utf8'), publicKeyPem, Buffer.from(grant.signature.value, 'base64')); } catch { ok = false; }
   if (!ok) return { ok: false, code: 'grant-signature-invalid' };
   const iss = grant.issuance;
   if (!iss || !TRUST_BASES[iss.trustBasis] || iss.independentlyCertified !== false || iss.issuer?.keyFingerprint !== keyFingerprint(publicKeyPem)) return { ok: false, code: 'grant-issuer-invalid' };
@@ -1904,17 +1958,17 @@ async function applyPolicyChange({ bound, change, grant, publicKeyPem, ledger, n
   const entry = ledger.append({
     taskId: b.taskId, operator: p.operator, reason: p.reason, nonce: p.nonce,
     fromPolicyVersion: b.policyVersion, fromDigest: b.digest, toPolicyVersion: p.toPolicyVersion, toDigest: p.toDigest,
-    changeDigest: digestOf(change), at: now.toISOString(),
+    changeDigest: recovery_digestOf(change), at: now.toISOString(),
   });
 
   // Rerun what the change can affect: the manifest itself, the controls the new
   // manifest depends on, and the action that was denied.
   const nb = applied.bound;
-  const pr = probeReport || await probeCapabilityControls({});
-  const required = requiredControlsFor(nb.manifest);
+  const pr = probeReport || await recovery_probeCapabilityControls({});
+  const required = recovery_requiredControlsFor(nb.manifest);
   const unmet = unmetControls(pr, required);
-  const valid = validateManifest(nb.manifest).ok;
-  const redecision = deniedAction ? decide(nb, deniedAction, { binding: nb.binding, ...ctxExtra }) : null;
+  const valid = recovery_validateManifest(nb.manifest).ok;
+  const redecision = deniedAction ? recovery_decide(nb, deniedAction, { binding: nb.binding, ...ctxExtra }) : null;
   const preflight = {
     manifestValid: valid, requiredControls: required, unmet,
     redecision: redecision ? { decision: redecision.decision, code: redecision.code } : null,
@@ -1926,7 +1980,8 @@ async function applyPolicyChange({ bound, change, grant, publicKeyPem, ledger, n
   };
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/records.js
+;// ./src/capabilities/records.js
+/* unused harmony import specifier */ var records_decide;
 // Capability decisions as CORE-002 records, and the advisory (hook) view.
 //
 // A policy decision (decide.js) becomes an `agentic-security/capability-decision`
@@ -1953,7 +2008,7 @@ async function applyPolicyChange({ bound, change, grant, publicKeyPem, ledger, n
 function toCapabilityDecisionRecord(d, { mediation, enforced, backend = null, probeDigest = null }) {
   const rec = {
     schema: 'agentic-security/capability-decision', schemaVersion: schema_kit/* SCHEMA_VERSION */.f$,
-    taskId: d.taskId ?? 'unbound', capability: d.kind, subject: reasons_sanitizeSubject(d.subject, 200),
+    taskId: d.taskId ?? 'unbound', capability: d.kind, subject: sanitizeSubject(d.subject, 200),
     decision: d.decision, mediation, enforced: enforced === true, backend,
     ...(probeDigest ? { probeDigest } : {}),
     reason: `${d.code}: ${d.reason}`,
@@ -1978,7 +2033,7 @@ function advise(bound, action, ctx) {
       record: null,
     });
   }
-  const d = decide(bound, action, ctx);
+  const d = records_decide(bound, action, ctx);
   const r = toCapabilityDecisionRecord(d, { mediation: 'hook-advisory', enforced: false, backend: null });
   return Object.freeze({
     advisory: true, enforced: false, decision: d.decision, code: d.code,
@@ -1986,7 +2041,7 @@ function advise(bound, action, ctx) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/capabilities/tool-gate.js
+;// ./src/capabilities/tool-gate.js
 // The MCP tool gate (X-505.AC01, X-505.AC03).
 //
 // Every tool call is checked against the SAME decision function the runner and
@@ -2025,7 +2080,7 @@ const MAX_KEPT = 500;
 
 function synthetic(bound, kind, code, subject) {
   return Object.freeze({
-    decision: 'deny', code, reason: reasonText(code), kind, subject: reasons_sanitizeSubject(subject),
+    decision: 'deny', code, reason: reasonText(code), kind, subject: sanitizeSubject(subject),
     taskId: bound?.binding?.taskId ?? null, manifestDigest: bound?.binding?.digest ?? null,
   });
 }
@@ -2089,7 +2144,7 @@ function createToolGate({ sessionRoot, policy = null, guard, env = process.env }
       }
       const { bound, binding } = current;
       if (claimedTaskId !== undefined && claimedTaskId !== binding.taskId) {
-        return refused(synthetic(bound, 'tool', 'identity-spoofed', `${String(name)} (claimed task ${reasons_sanitizeSubject(claimedTaskId, 60)})`));
+        return refused(synthetic(bound, 'tool', 'identity-spoofed', `${String(name)} (claimed task ${sanitizeSubject(claimedTaskId, 60)})`));
       }
       const cap = toolCapabilityFor(name);
       if (!cap) return refused(synthetic(bound, 'tool', 'tool-unclassified', String(name)));
@@ -2108,20 +2163,21 @@ function createToolGate({ sessionRoot, policy = null, guard, env = process.env }
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 69390:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 69390
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   auditCall: () => (/* binding */ auditCall)
 /* harmony export */ });
 /* unused harmony export verifyAuditLog */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77598);
-/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(83468);
-/* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
+/* unused harmony import specifier */ var fs;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(72561);
+/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(83468);
+/* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
 // Append-only audit log of MCP tool calls — OWASP MCP08.
 //
 // Format: one JSON object per line (NDJSON) at
@@ -2166,7 +2222,7 @@ const SESSION_ID = `${process.pid}-${Date.now().toString(36).slice(-6)}`;
 function _summarize(args) {
   let s;
   try { s = JSON.stringify(args); } catch { s = '<unserializable>'; }
-  s = (0,_redact_js__WEBPACK_IMPORTED_MODULE_4__/* .redactArgsBlob */ .MC)(s);
+  s = (0,_redact_js__WEBPACK_IMPORTED_MODULE_3__/* .redactArgsBlob */ .MC)(s);
   if (s.length > MAX_ARG_BYTES) s = s.slice(0, MAX_ARG_BYTES) + `…(+${s.length - MAX_ARG_BYTES})`;
   return s;
 }
@@ -2212,7 +2268,7 @@ function auditCall({ sessionRoot, tool, args, outcome, reason }) {
     let hasMarker = false;
     for (const m of MARKERS) { try { if (node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(sessionRoot, m))) { hasMarker = true; break; } } catch {} }
     if (!hasMarker) return;
-    const dir = (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_3__/* .stateDir */ .Pn)(sessionRoot);
+    const dir = (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__/* .stateDir */ .Pn)(sessionRoot);
     node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(dir, { recursive: true });
     const logFile = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, 'mcp-audit.log');
     const entry = {
@@ -2266,10 +2322,10 @@ function verifyAuditLog(logFile) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 20095:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 20095
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   HI: () => (/* binding */ dataflow_get_node),
@@ -2279,8 +2335,8 @@ function verifyAuditLog(logFile) {
 /* harmony export */ });
 /* harmony import */ var _server_graph_loader_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(78218);
 /* harmony import */ var _server_routes_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(84268);
-/* harmony import */ var _lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(10334);
-/* harmony import */ var _lineage_export_json_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(40859);
+/* harmony import */ var _lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(10334);
+/* harmony import */ var _lineage_export_json_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(40859);
 // dataflow-tools.js — Milestone 4, sub-project MCP tools.
 //
 // Thin, read-only MCP adapter over the DataFlowGraph v1 artifact. Every
@@ -2353,7 +2409,7 @@ const dataflow_get_graph = {
     // validateFilterShape/_filterGraph pair the new POST /api/v1/query
     // server endpoint and the CLI's own --filter both use — one real,
     // shared primitive, not a third drifting copy.
-    const filterCheck = (0,_lineage_export_json_js__WEBPACK_IMPORTED_MODULE_2__.validateFilterShape)(args?.filter);
+    const filterCheck = (0,_lineage_export_json_js__WEBPACK_IMPORTED_MODULE_3__.validateFilterShape)(args?.filter);
     if (!filterCheck.valid) {
       return { _meta: META, hasResult: false, reason: 'invalid-filter', message: filterCheck.error };
     }
@@ -2362,7 +2418,7 @@ const dataflow_get_graph = {
       _meta: META,
       hasResult: true,
       status,
-      data: (0,_lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_3__/* ._redactGraph */ .zl)(args?.filter ? (0,_lineage_export_json_js__WEBPACK_IMPORTED_MODULE_2__/* ._filterGraph */ .e)(body.data, args.filter) : body.data),
+      data: (0,_lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_2__/* ._redactGraph */ .zl)(args?.filter ? (0,_lineage_export_json_js__WEBPACK_IMPORTED_MODULE_3__/* ._filterGraph */ .e)(body.data, args.filter) : body.data),
       digest: body.digest,
       schemaVersion: body.schemaVersion,
       extensions: body.extensions,
@@ -2390,7 +2446,7 @@ const dataflow_get_node = {
       _meta: META,
       hasResult: true,
       notFound: status === 404,
-      data: (0,_lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_3__/* ._redactNode */ .T2)(body.data),
+      data: (0,_lineage_redact_graph_js__WEBPACK_IMPORTED_MODULE_2__/* ._redactNode */ .T2)(body.data),
       canonicalIds: body.canonicalIds,
     };
   },
@@ -2443,10 +2499,10 @@ const dataflow_get_flow = {
 };
 
 
-/***/ }),
+/***/ },
 
-/***/ 82407:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 82407
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   _: () => (/* binding */ makeInvariantTools)
@@ -2520,15 +2576,15 @@ function makeInvariantTools({ confine, META }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 99027:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 99027
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   _: () => (/* binding */ makePortfolioTools)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _posture_assurance_config_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(90385);
 /* harmony import */ var _posture_portfolio_work_units_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(90987);
 /* harmony import */ var _posture_portfolio_scheduler_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(34563);
@@ -2616,10 +2672,10 @@ function makePortfolioTools({ confine, META }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 52197:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 52197
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -2633,7 +2689,8 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _posture_proof_fabric_siblings_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(25099);
 /* harmony import */ var _posture_fix_verify_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(27838);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_posture_fix_verify_js__WEBPACK_IMPORTED_MODULE_6__]);
-_posture_fix_verify_js__WEBPACK_IMPORTED_MODULE_6__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_posture_fix_verify_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_async_dependencies_result__[0];
 // proof-tools.js: the MCP surface for execution-backed exploit proof (PRD 1).
 //
 // Two tools, both of which RUN CODE in the proof fabric's confined environment, so both are classified `mutating` and both require
@@ -2770,10 +2827,10 @@ function makeProofTools({ confine, META, readLastScanVerified, findById, isReser
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 25058:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25058
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   V: () => (/* binding */ makeRepairTools)
@@ -2834,26 +2891,27 @@ function makeRepairTools({ confine, META }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 27438:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 27438
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   sA: () => (/* binding */ createServer)
 /* harmony export */ });
 /* unused harmony exports SERVER_NAME, SERVER_VERSION, PROTOCOL_VERSION, CODE_FINGERPRINT */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(77598);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(73136);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(72561);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(39061);
 /* harmony import */ var _tools_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(14054);
-/* harmony import */ var _validate_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(61211);
-/* harmony import */ var _audit_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(69390);
-/* harmony import */ var _capabilities_tool_gate_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(99405);
+/* harmony import */ var _validate_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(61211);
+/* harmony import */ var _audit_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(69390);
+/* harmony import */ var _capabilities_tool_gate_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(47816);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_tools_js__WEBPACK_IMPORTED_MODULE_4__]);
-_tools_js__WEBPACK_IMPORTED_MODULE_4__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_tools_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_async_dependencies_result__[0];
 // MCP server core — JSON-RPC 2.0 handler for the Model Context Protocol.
 //
 // Hardening posture (mapped to OWASP MCP Top 10):
@@ -2926,7 +2984,7 @@ function _ok(id, result) {
 // feature off, the gate is inactive and behaviour is unchanged.
 function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } = {}) {
   const ctx = { sessionRoot };
-  const gate = (0,_capabilities_tool_gate_js__WEBPACK_IMPORTED_MODULE_6__/* .createToolGate */ .e)({ sessionRoot, policy: capabilityPolicy });
+  const gate = (0,_capabilities_tool_gate_js__WEBPACK_IMPORTED_MODULE_7__/* .createToolGate */ .e)({ sessionRoot, policy: capabilityPolicy });
 
   async function handleRequest(msg) {
     if (!msg || typeof msg !== 'object') return _err(null, -32600, 'Invalid Request');
@@ -2968,7 +3026,7 @@ function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } =
         const name = msg.params?.name;
         const args = msg.params?.arguments ?? {};
         if (disabled) {
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: 'server-disabled' });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: 'server-disabled' });
           return _ok(id, {
             content: [{ type: 'text', text: 'MCP server is disabled (AGENTIC_SECURITY_MCP_DISABLED=1).' }],
             isError: true,
@@ -2976,14 +3034,14 @@ function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } =
         }
         const tool = TOOLS_BY_NAME[name];
         if (!tool) {
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: 'unknown-tool' });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: 'unknown-tool' });
           return _err(id, -32602, `Unknown tool: ${name}`);
         }
         // X-505: the capability check, for the task identity bound to this server.
         // An identity named in the request metadata can only be compared with it.
         const gated = gate.check(name, { claimedTaskId: msg.params?._meta?.taskId });
         if (!gated.allowed) {
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: `capability-denied: ${gated.code}` });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: `capability-denied: ${gated.code}` });
           const p = gated.proposal;
           return _ok(id, {
             content: [{ type: 'text', text: JSON.stringify({
@@ -2994,9 +3052,9 @@ function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } =
             isError: true,
           });
         }
-        try { (0,_validate_js__WEBPACK_IMPORTED_MODULE_7__/* .validate */ .t)(tool.inputSchema, args); }
+        try { (0,_validate_js__WEBPACK_IMPORTED_MODULE_5__/* .validate */ .t)(tool.inputSchema, args); }
         catch (e) {
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: `invalid-args: ${e.message}` });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'rejected', reason: `invalid-args: ${e.message}` });
           return _ok(id, {
             content: [{ type: 'text', text: `Invalid arguments: ${e.message}` }],
             isError: true,
@@ -3004,13 +3062,13 @@ function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } =
         }
         try {
           const result = await tool.handler(args, ctx);
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'ok' });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'ok' });
           return _ok(id, {
             content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
             isError: false,
           });
         } catch (e) {
-          (0,_audit_js__WEBPACK_IMPORTED_MODULE_5__.auditCall)({ sessionRoot, tool: name, args, outcome: 'error', reason: e.message });
+          (0,_audit_js__WEBPACK_IMPORTED_MODULE_6__.auditCall)({ sessionRoot, tool: name, args, outcome: 'error', reason: e.message });
           return _ok(id, {
             content: [{ type: 'text', text: `Error: ${e.message}` }],
             isError: true,
@@ -3037,10 +3095,10 @@ function createServer({ sessionRoot = process.cwd(), capabilityPolicy = null } =
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 9560:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 9560
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -3048,7 +3106,8 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */ });
 /* harmony import */ var _server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(27438);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_server_js__WEBPACK_IMPORTED_MODULE_0__]);
-_server_js__WEBPACK_IMPORTED_MODULE_0__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // Stdio transport for the MCP server — newline-delimited JSON in/out.
 //
 // MCP's stdio transport is NDJSON: one JSON-RPC message per line on stdin,
@@ -3136,20 +3195,20 @@ function runStdio({
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 14054:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 14054
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Wi: () => (/* binding */ ALL_TOOLS)
 /* harmony export */ });
 /* unused harmony exports _internals, scan_diff, query_taint, explain_finding, approvalBindingRefusal, apply_fix, verify_fix, synthesize_fix, find_rule_module, append_scratchpad, read_scratchpad, append_agents_memory, read_agents_memory, query_triage_memory, query_findings_memory, lookup_cve, query_cache_telemetry, synthesize_sca_upgrade, apply_sca_upgrade */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(51455);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(58298);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 /* harmony import */ var _posture_fix_history_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(84407);
 /* harmony import */ var _fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(97730);
 /* harmony import */ var _posture_material_change_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(74629);
@@ -3159,21 +3218,21 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(71130);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(31174);
 /* harmony import */ var _posture_cache_economics_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(58752);
-/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(83468);
-/* harmony import */ var _report_index_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(75917);
-/* harmony import */ var _posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(51864);
-/* harmony import */ var _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(2046);
-/* harmony import */ var _lineage_deployment_projection_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(83929);
-/* harmony import */ var _posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(34594);
-/* harmony import */ var _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(20095);
-/* harmony import */ var _invariant_tools_js__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(82407);
-/* harmony import */ var _repair_tools_js__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(25058);
-/* harmony import */ var _portfolio_tools_js__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(99027);
-/* harmony import */ var _proof_tools_js__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(52197);
+/* harmony import */ var _redact_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(83468);
+/* harmony import */ var _report_index_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(75917);
+/* harmony import */ var _posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(51864);
+/* harmony import */ var _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(2046);
+/* harmony import */ var _lineage_deployment_projection_js__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(83929);
+/* harmony import */ var _posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(34594);
+/* harmony import */ var _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(20095);
+/* harmony import */ var _invariant_tools_js__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(82407);
+/* harmony import */ var _repair_tools_js__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(25058);
+/* harmony import */ var _portfolio_tools_js__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(99027);
+/* harmony import */ var _proof_tools_js__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(52197);
 /* harmony import */ var _posture_agents_memory_js__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(79907);
 /* harmony import */ var _posture_cve_lookup_js__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(71364);
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_13__, _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__, _proof_tools_js__WEBPACK_IMPORTED_MODULE_22__]);
-([_fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_13__, _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__, _proof_tools_js__WEBPACK_IMPORTED_MODULE_22__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_14__, _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__, _proof_tools_js__WEBPACK_IMPORTED_MODULE_23__]);
+([_fix_apply_fix_service_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_14__, _fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__, _proof_tools_js__WEBPACK_IMPORTED_MODULE_23__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 // MCP tool implementations — PRD Feature 2, hardened against the OWASP MCP
 // Top 10 (see ./redact.js, ./audit.js, ./server.js for sibling controls).
 //
@@ -3536,7 +3595,7 @@ function _maybeOffload(sessionRoot, toolName, items) {
 //
 // Exported under the `_internals` convention this codebase already uses
 // (see posture/poc-inprocess.js). Not part of the MCP tool surface.
-const _internals = { _confine, isReservedWrite: _isReservedWritePath, checkMultiFileTargets: _checkMultiFileTargets, multiFilePlanDigest: _multiFilePlanDigest };
+const _internals = (/* unused pure expression or super */ null && ({ _confine, isReservedWrite: _isReservedWritePath, checkMultiFileTargets: _checkMultiFileTargets, multiFilePlanDigest: _multiFilePlanDigest }));
 
 const scan_diff = {
   name: 'scan_diff',
@@ -3625,9 +3684,9 @@ const scan_diff = {
     // scanning), left as-is rather than silently claimed fixed here.
     // The pre-write check reports what the default scan reports: the possible tier is counted, not listed.
     result.scan.hidePossible = true;
-    const findings = (0,_report_index_js__WEBPACK_IMPORTED_MODULE_13__.normalizeFindings)(result.scan)
+    const findings = (0,_report_index_js__WEBPACK_IMPORTED_MODULE_14__.normalizeFindings)(result.scan)
       .filter(f => wantSet.has(String(f.file || '').replace(/\\/g, '/')) && (sevRank[f.severity] ?? 0) >= min)
-      .map(f => (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactFinding */ .lE)({
+      .map(f => (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactFinding */ .lE)({
         id: f.id, severity: f.severity, file: f.file, line: f.line,
         title: f.vuln, cwe: f.cwe,
         description: f.description, remediation: f.remediation,
@@ -3710,7 +3769,7 @@ const query_taint = {
       const hay = [f.description, f.title, f.vuln, f.snippet, JSON.stringify(_flowSteps(f) || ''), _flowEnds(f)].join(' ').toLowerCase();
       return hay.includes(srcL) && hay.includes(sinkL);
     });
-    const page = all.slice(off, off + lim).map(f => (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactFinding */ .lE)({
+    const page = all.slice(off, off + lim).map(f => (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactFinding */ .lE)({
       id: f.id, severity: f.severity, file: f.file, line: f.line,
       title: f.title || f.vuln, description: f.description,
       trace: _flowSteps(f),
@@ -3748,7 +3807,7 @@ const explain_finding = {
     if (!scan) throw new Error(`No usable scan state (${status}).`);
     const f = _findById(scan, finding_id);
     if (!f) throw new Error(`Finding not found: ${finding_id}`);
-    const redacted = (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactFinding */ .lE)({
+    const redacted = (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactFinding */ .lE)({
       id: f.id, severity: f.severity, file: f.file, line: f.line,
       title: f.title || f.vuln, cwe: f.cwe,
       description: f.description, remediation: f.remediation,
@@ -3805,16 +3864,16 @@ const explain_finding = {
       // logins/CODEOWNERS lines) through this MCP surface because this call
       // passed no options object at all, silently defeating their policy at
       // this one output boundary while report/index.js honoured it.
-      findingProvenance: f.findingProvenance ? (0,_posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_17__/* .redactFindingProvenance */ .As)(f.findingProvenance, {
+      findingProvenance: f.findingProvenance ? (0,_posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_18__/* .redactFindingProvenance */ .As)(f.findingProvenance, {
         pseudonymize: process.env.AGENTIC_SECURITY_PSEUDONYMIZE_AUTHORS === '1',
       }) : null,
       // X-206: the same verification projection the JSON and text reports carry; absent when the finding has no record.
       ...(f.verificationRecord && typeof f.verificationRecord === 'object'
-        ? { verificationRecord: f.verificationRecord, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__/* .verificationFields */ .ze)(f.verificationRecord, { replay: f.verificationReplay }) }
+        ? { verificationRecord: f.verificationRecord, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__/* .verificationFields */ .ze)(f.verificationRecord, { replay: f.verificationReplay }) }
         : {}),
       // X-307: the same boundary projection the JSON and text reports carry; absent when the finding has no context.
       ...(f.boundaryContext && typeof f.boundaryContext === 'object'
-        ? (0,_lineage_deployment_projection_js__WEBPACK_IMPORTED_MODULE_16__/* .boundaryFields */ .Q)(f.boundaryContext)
+        ? (0,_lineage_deployment_projection_js__WEBPACK_IMPORTED_MODULE_17__/* .boundaryFields */ .Q)(f.boundaryContext)
         : {}),
     };
   },
@@ -3916,7 +3975,7 @@ const _scrubRoot = (sessionRoot, text) => {
   const roots = new Set([node_path__WEBPACK_IMPORTED_MODULE_2__.resolve(sessionRoot)]);
   try { roots.add(node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_path__WEBPACK_IMPORTED_MODULE_2__.resolve(sessionRoot))); } catch { /* root vanished: the plain path is still scrubbed */ }
   for (const r of roots) out = out.split(r).join('<root>');
-  return (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd)(out);
+  return (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd)(out);
 };
 const _gateSummary = (g) => (g ? {
   path: g.path ? g.path.ok : undefined, syntax: g.syntax ? g.syntax.ok : undefined,
@@ -4111,7 +4170,7 @@ const apply_fix = {
         const _files = Object.fromEntries(Object.entries(confinedAbs).map(([rel, v]) => [rel, v.content]));
         // One verifier for every route (E3-03). AGENTIC_SECURITY_FIX_RUN_TESTS used to swap in a second test runner here; verifyFix
         // already carries the test leg, so the flag is now inert.
-        const central = await (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.verifyPatch)({ scanRoot: ctx.sessionRoot, finding: { id: f.id, stableId: f.stableId }, files: _files, fixMeta, route: 'mcp-apply-fix', mode: dry_run ? 'preview' : 'apply', verify: await getVerifyFixCore() });
+        const central = await (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.verifyPatch)({ scanRoot: ctx.sessionRoot, finding: { id: f.id, stableId: f.stableId }, files: _files, fixMeta, route: 'mcp-apply-fix', mode: dry_run ? 'preview' : 'apply', verify: await getVerifyFixCore() });
         verdict = central.verdict;
         fixVerification = central.fixVerification;
       } catch (e) {
@@ -4124,8 +4183,8 @@ const apply_fix = {
           verify: { rescan: verdict.rescan, lint: { runner: verdict.lint?.runner, ok: verdict.lint?.ok }, honesty: verdict.honesty || null },
           // X-201: the same version-1 verification record every surface emits (additive; null when none could be formed).
           verificationRecord: verdict.verificationRecord ?? null,
-          ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__/* .verificationFields */ .ze)(verdict.verificationRecord),
-          ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.additiveFields)(fixVerification) : {}),
+          ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__/* .verificationFields */ .ze)(verdict.verificationRecord),
+          ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.additiveFields)(fixVerification) : {}),
         };
       }
       // FR-307/FR-1002/D-0024: this caller-supplied-patch branch writes via
@@ -4146,7 +4205,7 @@ const apply_fix = {
       }
       const materialClassification = (0,_posture_material_change_js__WEBPACK_IMPORTED_MODULE_6__/* .classifyFixMaterialRisk */ .kz)(filesForMaterialClassification);
       if (dry_run) {
-        return { _meta: META, applied: false, dryRun: true, verified: true, files: Object.keys(confinedAbs), summary: verdict.summary, verificationRecord: verdict.verificationRecord ?? null, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__/* .verificationFields */ .ze)(verdict.verificationRecord), materialClassification, ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.additiveFields)(fixVerification) : {}) };
+        return { _meta: META, applied: false, dryRun: true, verified: true, files: Object.keys(confinedAbs), summary: verdict.summary, verificationRecord: verdict.verificationRecord ?? null, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__/* .verificationFields */ .ze)(verdict.verificationRecord), materialClassification, ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.additiveFields)(fixVerification) : {}) };
       }
       const changeDigest = _sha256(JSON.stringify(Object.entries(filesForMaterialClassification).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, _sha256(v.before), _sha256(v.after)])));
       const approvalRefusal = _highImpactApprovalRefusal(ctx, materialClassification, fixMeta, { tool: 'apply_fix', action: 'apply-patch', target: f.stableId || f.id, change: changeDigest });
@@ -4178,7 +4237,7 @@ const apply_fix = {
       }
       let acceptance = null;
       try { acceptance = (0,_posture_fix_history_js__WEBPACK_IMPORTED_MODULE_4__/* .fixAcceptanceRate */ .XR)(ctx.sessionRoot); } catch { /* best-effort */ }
-      return { _meta: META, applied: true, verified: true, patched: written, integrity: status, verify: { summary: verdict.summary, verificationRecord: verdict.verificationRecord ?? null, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__/* .verificationFields */ .ze)(verdict.verificationRecord) }, acceptance, materialClassification, ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.additiveFields)(fixVerification) : {}) };
+      return { _meta: META, applied: true, verified: true, patched: written, integrity: status, verify: { summary: verdict.summary, verificationRecord: verdict.verificationRecord ?? null, ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__/* .verificationFields */ .ze)(verdict.verificationRecord) }, acceptance, materialClassification, ...(fixVerification ? (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.additiveFields)(fixVerification) : {}) };
     }
 
     if (typeof f.fix?.replacement !== 'string') {
@@ -4336,13 +4395,13 @@ const verify_fix = {
       // Best-effort: a missing/unsigned/tampered scan just means no PoC is
       // available to re-check, not a verify_fix failure — the rescan/lint/
       // tests legs below are independent of this and still apply.
-      const central = await (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.verifyPatch)({ scanRoot: ctx.sessionRoot, finding: { stableId: stable_id }, files: confined, fixMeta, route: 'mcp-verify-fix', mode: 'verify', verify: await getVerifyFixCore() });
+      const central = await (0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.verifyPatch)({ scanRoot: ctx.sessionRoot, finding: { stableId: stable_id }, files: confined, fixMeta, route: 'mcp-verify-fix', mode: 'verify', verify: await getVerifyFixCore() });
       const r = central.verdict;
       return {
         _meta: META,
         ok: r.ok,
         rescan: { ok: r.rescan.ok, reason: r.rescan.reason, introduced: r.rescan.introduced || [] },
-        lint: { runner: r.lint.runner, ok: r.lint.ok, skipped: r.lint.skipped || false, output: (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd)(r.lint.output || '').slice(0, 1500) },
+        lint: { runner: r.lint.runner, ok: r.lint.ok, skipped: r.lint.skipped || false, output: (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd)(r.lint.output || '').slice(0, 1500) },
         // verifyFix computes five legs, not two — tests/honesty/poc were
         // being silently dropped here, leaving an agent with no structured
         // way to see WHY verification failed when the failure was in one
@@ -4353,13 +4412,13 @@ const verify_fix = {
         // it can echo proof-harness detail derived from scanned source.
         tests: r.tests,
         honesty: r.honesty,
-        poc: r.poc ? { ...r.poc, reason: r.poc.reason ? (0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd)(r.poc.reason) : r.poc.reason } : r.poc,
+        poc: r.poc ? { ...r.poc, reason: r.poc.reason ? (0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd)(r.poc.reason) : r.poc.reason } : r.poc,
         summary: r.summary,
         // X-201: the one version-1 verification record (additive). It states what was actually established, e.g.
         // `not-run` when no exploit oracle executed against the patch, never a bare pass/fail.
         verificationRecord: r.verificationRecord ?? null,
-        ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_14__/* .verificationFields */ .ze)(r.verificationRecord),
-        ...(0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_15__.additiveFields)(central.fixVerification),
+        ...(0,_posture_verification_projection_js__WEBPACK_IMPORTED_MODULE_15__/* .verificationFields */ .ze)(r.verificationRecord),
+        ...(0,_fix_verify_patch_js__WEBPACK_IMPORTED_MODULE_16__.additiveFields)(central.fixVerification),
       };
     } catch (e) {
       return { _meta: META, ok: false, reason: `verify_fix failed: ${e.message}` };
@@ -4774,7 +4833,7 @@ const query_triage_memory = {
     // they landed in, rather than hardcoding a field allowlist that could
     // miss one.
     let results;
-    try { results = JSON.parse((0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd)(JSON.stringify(raw))); }
+    try { results = JSON.parse((0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd)(JSON.stringify(raw))); }
     catch { results = raw; }
     return {
       _meta: META,
@@ -4810,7 +4869,7 @@ const query_findings_memory = {
     // whole-structure redactString round-trip is applied rather than a
     // per-field allowlist that could miss one of the four shapes.
     let body;
-    try { body = JSON.parse((0,_redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd)(JSON.stringify(raw))); }
+    try { body = JSON.parse((0,_redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd)(JSON.stringify(raw))); }
     catch { body = raw; }
     return { _meta: META, ...body };
   },
@@ -4967,21 +5026,21 @@ const apply_sca_upgrade = {
 };
 
 // X-407: read-only scenario export; the factory takes this file's confinement so the two modules do not import each other.
-const { invariant_scenario_export } = (0,_invariant_tools_js__WEBPACK_IMPORTED_MODULE_19__/* .makeInvariantTools */ ._)({ confine: _confine, META });
+const { invariant_scenario_export } = (0,_invariant_tools_js__WEBPACK_IMPORTED_MODULE_20__/* .makeInvariantTools */ ._)({ confine: _confine, META });
 // X-707: read-only portfolio progress view, same factory shape.
-const { prove_finding, prove_fix } = (0,_proof_tools_js__WEBPACK_IMPORTED_MODULE_22__/* .makeProofTools */ .c)({ confine: _confine, META, readLastScanVerified: _readLastScanVerified, findById: _findById, isReservedWritePath: _isReservedWritePath, redactString: _redact_js__WEBPACK_IMPORTED_MODULE_23__/* .redactString */ .rd });
-const { repair_plan } = (0,_repair_tools_js__WEBPACK_IMPORTED_MODULE_20__/* .makeRepairTools */ .V)({ confine: _confine, META });
-const { portfolio_progress } = (0,_portfolio_tools_js__WEBPACK_IMPORTED_MODULE_21__/* .makePortfolioTools */ ._)({ confine: _confine, META });
+const { prove_finding, prove_fix } = (0,_proof_tools_js__WEBPACK_IMPORTED_MODULE_23__/* .makeProofTools */ .c)({ confine: _confine, META, readLastScanVerified: _readLastScanVerified, findById: _findById, isReservedWritePath: _isReservedWritePath, redactString: _redact_js__WEBPACK_IMPORTED_MODULE_13__/* .redactString */ .rd });
+const { repair_plan } = (0,_repair_tools_js__WEBPACK_IMPORTED_MODULE_21__/* .makeRepairTools */ .V)({ confine: _confine, META });
+const { portfolio_progress } = (0,_portfolio_tools_js__WEBPACK_IMPORTED_MODULE_22__/* .makePortfolioTools */ ._)({ confine: _confine, META });
 
-const ALL_TOOLS = [scan_diff, query_taint, explain_finding, apply_fix, verify_fix, synthesize_fix, find_rule_module, append_scratchpad, read_scratchpad, append_agents_memory, read_agents_memory, lookup_cve, synthesize_sca_upgrade, apply_sca_upgrade, query_triage_memory, query_findings_memory, query_cache_telemetry, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_18__/* .dataflow_get_graph */ .HX, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_18__/* .dataflow_get_node */ .HI, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_18__/* .dataflow_get_edge */ .gC, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_18__/* .dataflow_get_flow */ .ri, invariant_scenario_export, portfolio_progress, prove_finding, prove_fix, repair_plan];
+const ALL_TOOLS = [scan_diff, query_taint, explain_finding, apply_fix, verify_fix, synthesize_fix, find_rule_module, append_scratchpad, read_scratchpad, append_agents_memory, read_agents_memory, lookup_cve, synthesize_sca_upgrade, apply_sca_upgrade, query_triage_memory, query_findings_memory, query_cache_telemetry, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_19__/* .dataflow_get_graph */ .HX, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_19__/* .dataflow_get_node */ .HI, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_19__/* .dataflow_get_edge */ .gC, _dataflow_tools_js__WEBPACK_IMPORTED_MODULE_19__/* .dataflow_get_flow */ .ri, invariant_scenario_export, portfolio_progress, prove_finding, prove_fix, repair_plan];
 
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 61211:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 61211
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   t: () => (/* binding */ validate)
@@ -5037,18 +5096,18 @@ function validate(schema, value, path = 'arguments') {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 79907:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 79907
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   eu: () => (/* binding */ appendAgentsMemory),
 /* harmony export */   ox: () => (/* binding */ readAgentsMemory)
 /* harmony export */ });
 /* unused harmony exports summarizeForSession, _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // AGENTS.md — writable continual-learning memory (harness-anatomy #2).
 //
@@ -5186,13 +5245,13 @@ function summarizeForSession(scanRoot, { maxBytes = 6 * 1024 } = {}) {
   return tail.slice(firstSection + 1);
 }
 
-const _internals = { MAX_BYTES, MAX_ENTRY_BYTES, MEMORY_FILE, ARCHIVE_FILE };
+const _internals = (/* unused pure expression or super */ null && ({ MAX_BYTES, MAX_ENTRY_BYTES, MEMORY_FILE, ARCHIVE_FILE }));
 
 
-/***/ }),
+/***/ },
 
-/***/ 58752:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58752
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   analyzeTranscript: () => (/* binding */ analyzeTranscript),
@@ -5200,9 +5259,9 @@ const _internals = { MAX_BYTES, MAX_ENTRY_BYTES, MEMORY_FILE, ARCHIVE_FILE };
 /* harmony export */   renderCacheStatusLine: () => (/* binding */ renderCacheStatusLine)
 /* harmony export */ });
 /* unused harmony export _internal */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 // Prompt-cache economics — turn Claude Code's own transcript usage into a
 // dollarized report: how much prompt caching saved, how much was wasted on
 // avoidable cache misses, and what invalidated the cache.
@@ -5471,25 +5530,25 @@ function formatCacheReport(result) {
 }
 
 // Test surface (underscore export is exempt from the dead-module gate).
-const _internal = {
+const _internal = (/* unused pure expression or super */ null && ({
   MODEL_RATES, CACHE_READ_MULT, CACHE_WRITE_MULT, CACHE_WRITE_1H_MULT,
   rateFor, locateTranscript, parseTranscriptUsage, computeCacheEconomics, detectInvalidators,
-};
+}));
 
 
-/***/ }),
+/***/ },
 
-/***/ 71364:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 71364
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   x: () => (/* binding */ lookupCve)
 /* harmony export */ });
 /* unused harmony export _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 // CVE lookup — read-only against the per-install OSV / KEV / EPSS caches.
 //
 // LangChain harness-anatomy post:
@@ -5618,13 +5677,13 @@ function lookupCve(rawId) {
   };
 }
 
-const _internals = { CACHE_DIR, CVE_RE, _stalenessTier };
+const _internals = (/* unused pure expression or super */ null && ({ CACHE_DIR, CVE_RE, _stalenessTier }));
 
 
-/***/ }),
+/***/ },
 
-/***/ 23139:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 23139
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -5636,7 +5695,7 @@ __webpack_require__.d(__webpack_exports__, {
 
 // EXTERNAL MODULE: ./src/fix/patch-scope.js + 1 modules
 var patch_scope = __webpack_require__(11106);
-;// CONCATENATED MODULE: ./src/posture/deterministic-fix-encode.js
+;// ./src/posture/deterministic-fix-encode.js
 // Deterministic repairs for incomplete encoding and prefix checks. Each rule here answers one finding shape whose repair is decided by
 // the code on the reported line, changes that one operation, and produces the form the detector that raised the finding reads as fixed.
 // A shape that is close but not decidable returns needs-review with the missing fact named; nothing here guesses.
@@ -5843,7 +5902,7 @@ function planEncodeFix(finding, content) {
   return null;
 }
 
-;// CONCATENATED MODULE: ./src/posture/deterministic-fix-api.js
+;// ./src/posture/deterministic-fix-api.js
 // Deterministic repairs for runtime API misuses whose correct form is one edit on the reported line (the round-24 rules of
 // `sast/node-api-pitfalls.js` and `sast/shell-operator-denylist.js`). Each produces the form the detector that raised the finding
 // reads as fixed, changes only the reported operation, and refuses with the missing fact named when the line does not hold the shape.
@@ -5962,7 +6021,7 @@ function planApiPitfallFix(finding, content) {
   return null;
 }
 
-;// CONCATENATED MODULE: ./src/posture/deterministic-fix-sql.js
+;// ./src/posture/deterministic-fix-sql.js
 // SQL built by putting values into the statement text (CWE-89): move each value into a bound parameter.
 //
 // Designed from what the weakness is, not from particular reports: a statement whose text contains a request value is repaired by
@@ -6130,7 +6189,7 @@ function planSqlFix(finding, content) {
   return js ? jsFix(finding, content) : pyFix(finding, content);
 }
 
-;// CONCATENATED MODULE: ./src/posture/deterministic-fix.js
+;// ./src/posture/deterministic-fix.js
 // Deterministic fix synthesis: for the narrow set of cases where the right transformation is decidable from the code itself, produce a
 // full-file replacement from the current file content. No LLM, no guessing. Every patch is still gated by the central verifier before
 // anything writes it.
@@ -6465,17 +6524,20 @@ function synthesizeDeterministicPatch(finding, fileContent) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 96768:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 96768
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   hd: () => (/* binding */ countPatchBounds)
 /* harmony export */ });
 /* unused harmony exports renderFixPlan, emitFixPlanFile, shouldEmitFixPlan */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var statePath;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(11106);
 // Fix-plan emission for patches that exceed the safe-auto-apply bounds.
@@ -6594,10 +6656,10 @@ function shouldEmitFixPlan(finding, patch, originalContents) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 818:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 818
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   formatFixProof: () => (/* binding */ formatFixProof),
@@ -6683,16 +6745,16 @@ function formatFixProof(r) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 25099:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25099
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   findSiblings: () => (/* binding */ findSiblings)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _rule_compiler_proposal_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(47838);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
 // Sibling-exposure search for a verified fix (PRD 1, requirement 6, step 8: "look for equivalent sibling exposures").
@@ -6714,7 +6776,7 @@ const SOURCE_EXT = /\.(?:js|mjs|cjs|jsx|ts|tsx|py|rb|php|java|kt|go|rs|cs|c|cc|c
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'vendor', _state_dir_js__WEBPACK_IMPORTED_MODULE_3__/* .STATE_DIR_NAME */ .Ky, 'coverage', '__pycache__']);
 const SIBLING_LIMITS = Object.freeze({ maxFiles: 5000, maxFileBytes: 512 * 1024, maxMatches: 100, budgetMs: 8000 });
 
-const sameSpot = (a, b) => node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(a) === node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(b);
+const sameSpot = (a, b) => node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(a) === node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(b);
 
 /**
  * @param {object} o
@@ -6734,8 +6796,8 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
   let pattern = null;
   let line = '';
   try {
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, finding.file);
-    line = (node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(abs, 'utf8').split('\n')[finding.line - 1] ?? '').trim();
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, finding.file);
+    line = (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(abs, 'utf8').split('\n')[finding.line - 1] ?? '').trim();
   } catch { /* the flagged file is gone; only the scan-based siblings are available */ }
   if (line.length >= 8) {
     pattern = (0,_rule_compiler_proposal_js__WEBPACK_IMPORTED_MODULE_2__/* .generalizeLine */ .Ry)(line);
@@ -6743,25 +6805,25 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
     try { rx = new RegExp(pattern); } catch { rx = null; }
     if (rx) {
       const deadline = now() + limits.budgetMs; let files = 0; let matches = 0;
-      const base = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
+      const base = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
       const walk = (dir) => {
         if (truncated.length) return;
         let ents = [];
-        try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
+        try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
         for (const e of ents) {
           if (truncated.length) return;
           if (SKIP.has(e.name) || e.isSymbolicLink()) continue;
-          const p = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, e.name);
+          const p = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, e.name);
           if (e.isDirectory()) { walk(p); continue; }
           if (!e.isFile() || !SOURCE_EXT.test(e.name)) continue;
           if (++files > limits.maxFiles) { truncated.push(`file limit (${limits.maxFiles})`); return; }
           if (now() > deadline) { truncated.push('time budget'); return; }
-          let text; try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p); if (st.size > limits.maxFileBytes) continue; text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(p, 'utf8'); } catch { continue; }
+          let text; try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p); if (st.size > limits.maxFileBytes) continue; text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(p, 'utf8'); } catch { continue; }
           const lines = text.split('\n');
           for (let i = 0; i < lines.length; i++) {
             if (lines[i].length > 2000 || !rx.test(lines[i].trim())) continue;
-            const rel = node_path__WEBPACK_IMPORTED_MODULE_1__.relative(base, node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(p));
-            if (sameSpot(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(base, rel), node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(base, finding.file)) && i + 1 === finding.line) continue;
+            const rel = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(base, node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(p));
+            if (sameSpot(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(base, rel), node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(base, finding.file)) && i + 1 === finding.line) continue;
             add({ source: 'structural', file: rel, line: i + 1, text: lines[i].trim().slice(0, 160) });
             if (++matches >= limits.maxMatches) { truncated.push(`match limit (${limits.maxMatches})`); return; }
           }
@@ -6774,16 +6836,16 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 78218:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 78218
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   loadFreshLineageGraph: () => (/* binding */ loadFreshLineageGraph),
 /* harmony export */   loadSignedGraph: () => (/* binding */ loadSignedGraph)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31174);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(71130);
 // graph-loader.js — Milestone 3, sub-project Server, increment 1.
@@ -6946,10 +7008,10 @@ function loadFreshLineageGraph(scanRoot, scan) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 84268:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 84268
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Yo: () => (/* binding */ handleScan),
@@ -7092,6 +7154,6 @@ function handleFlow(graph, id) {
 }
 
 
-/***/ })
+/***/ }
 
 };

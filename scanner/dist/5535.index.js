@@ -1,9 +1,9 @@
-export const id = 5535;
-export const ids = [5535,5144];
-export const modules = {
+export const __webpack_esm_id__ = 5535;
+export const __webpack_esm_ids__ = [5144,5535];
+export const __webpack_esm_modules__ = {
 
-/***/ 44652:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 44652
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   IW: () => (/* binding */ safeLabel),
@@ -19,9 +19,9 @@ export const modules = {
 /* harmony export */   w9: () => (/* binding */ snapshotHashOf)
 /* harmony export */ });
 /* unused harmony export HASH_ALGORITHM */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 //
 // Canonical serialization, hashing and path/snapshot safety for Deterministic Context Intelligence.
 //
@@ -144,10 +144,10 @@ function sliceLines(text, startLine, endLine) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 17202:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 17202
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   $E: () => (/* binding */ blankComments),
@@ -466,10 +466,10 @@ const TELEMETRY_NAME = /(?:^|[.:_])(?:log(?:ger)?|logging|metrics?|telemetry|sta
 function looksLikeTelemetry(name) { return TELEMETRY_NAME.test(String(name || '')); }
 
 
-/***/ }),
+/***/ },
 
-/***/ 50152:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 50152
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Nk: () => (/* binding */ buildSymbolGraph),
@@ -478,8 +478,8 @@ function looksLikeTelemetry(name) { return TELEMETRY_NAME.test(String(name || ''
 /* harmony export */ });
 /* unused harmony exports GRAPH_SCHEMA_VERSION, CONTINUATIONS, EDGE_KINDS, RESOLVERS, conditionalityOf */
 /* harmony import */ var _canonical_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(44652);
-/* harmony import */ var _spans_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77311);
-/* harmony import */ var _imports_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(86588);
+/* harmony import */ var _spans_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(77311);
+/* harmony import */ var _imports_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(86588);
 //
 // Versioned, typed declaration/reference graph (symbol-graph/1).
 //
@@ -585,7 +585,7 @@ function buildSymbolGraph({ fileContents, functions, edges }) {
     // line produced two symbols with one id and `validateGraph` refused the whole build as `duplicate-symbol-id`.
     const id = k === 0 ? base : `${base}#${k + 1}`;
     idByQid.set(fn.qid, id);
-    const span = (0,_spans_js__WEBPACK_IMPORTED_MODULE_2__/* .spanFor */ .Wc)(fn.file, lines(fn.file), fn.line, cfgMaxLine(fn));
+    const span = (0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .spanFor */ .Wc)(fn.file, lines(fn.file), fn.line, cfgMaxLine(fn));
     const text = (0,_canonical_js__WEBPACK_IMPORTED_MODULE_0__/* .sliceLines */ .iq)(fileContents[fn.file], span.startLine, span.endLine);
     symbols.push({
       id,
@@ -611,7 +611,7 @@ function buildSymbolGraph({ fileContents, functions, edges }) {
     byLastName.get(key).push(s.id);
   }
 
-  const imports = (0,_imports_js__WEBPACK_IMPORTED_MODULE_1__/* .buildImportMap */ .kB)(fileContents);
+  const imports = (0,_imports_js__WEBPACK_IMPORTED_MODULE_2__/* .buildImportMap */ .kB)(fileContents);
   const symbolsByFileName = new Map();
   for (const s of symbols) {
     if (s.kind !== 'function' || s.id.includes('::<anon>@')) continue;
@@ -659,7 +659,7 @@ function buildSymbolGraph({ fileContents, functions, edges }) {
       if (q.length === 1) { graphEdges.push({ ...base, to: q[0], kind: 'call', confidence: 'high', unresolvedReason: null, candidates: [], resolution: 'qualified-name' }); continue; }
     }
 
-    const imp = (0,_imports_js__WEBPACK_IMPORTED_MODULE_1__/* .resolveViaImports */ .xU)(imports, callerFile, name);
+    const imp = (0,_imports_js__WEBPACK_IMPORTED_MODULE_2__/* .resolveViaImports */ .xU)(imports, callerFile, name);
     if (imp && imp.kind === 'exact-import') {
       const ids = (symbolsByFileName.get(`${imp.targetFile}\0${imp.member}`) || []).filter(id => id !== from);
       if (ids.length === 1) { graphEdges.push({ ...base, to: ids[0], kind: 'call', confidence: 'high', unresolvedReason: null, candidates: [], resolution: 'import' }); continue; }
@@ -712,17 +712,17 @@ function validateGraph(graph, fileContents) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 86588:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 86588
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   iC: () => (/* binding */ resolveJsModule),
 /* harmony export */   kB: () => (/* binding */ buildImportMap),
 /* harmony export */   xU: () => (/* binding */ resolveViaImports)
 /* harmony export */ });
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(76760);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(75663);
 //
 // Import maps (JS/TS and Python): which local name in a file refers to which module, and which declaration in it.
 //
@@ -848,10 +848,10 @@ function resolveViaImports(imports, file, calleeName) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 1325:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 1325
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   u1: () => (/* binding */ buildManifest),
@@ -961,10 +961,10 @@ function validateManifest(m, { fileContents = null } = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 77875:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 77875
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   lO: () => (/* binding */ evaluateProtection),
@@ -1172,10 +1172,10 @@ function evaluateProtection({ facts, unknowns, omittedWithControls = false, capp
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 77311:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 77311
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   $X: () => (/* binding */ inlineBlockSpan),
@@ -1332,10 +1332,10 @@ function splitArgs(callText) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 65535:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 65535
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   DU: () => (/* binding */ writeStoreJson),
@@ -1352,9 +1352,9 @@ function splitArgs(callText) {
 /* harmony export */   writeStoreFile: () => (/* binding */ writeStoreFile)
 /* harmony export */ });
 /* unused harmony exports STORE_DIR, ARTIFACT_NAME */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(72561);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
 /* harmony import */ var _posture_legal_hold_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(45144);
 /* harmony import */ var _manifest_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(1325);
@@ -1564,10 +1564,10 @@ function exportBundle(root, contextHash) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 45144:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 45144
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   addLegalHold: () => (/* binding */ addLegalHold),
@@ -1577,7 +1577,7 @@ function exportBundle(root, contextHash) {
 /* harmony export */   removeLegalHold: () => (/* binding */ removeLegalHold)
 /* harmony export */ });
 /* unused harmony export LEGAL_HOLD_FILE */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31174);
 /* harmony import */ var _artifact_registry_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(70471);
 // FR-707 (assurance-hardening PRD): "Support legal hold and policy-
@@ -1722,6 +1722,6 @@ function removeLegalHold(scanRoot, artifact) {
 }
 
 
-/***/ })
+/***/ }
 
 };

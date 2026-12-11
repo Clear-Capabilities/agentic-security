@@ -256,6 +256,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scanner/dist/agentic-security.mjs hunt --root .
 | `--root <dir>` | Scope of the hunt. Capped at 2000 source files; narrow the root rather than raising the cap. |
 | `--lens a,b` | Restrict to named lenses (`injection`, `authz`, `crypto`, `business-logic`, `feature-abuse`, `chained`, `wildcard`). |
 | `--max-areas <n>` | Cap the call-graph partition (default 8). |
+| `--strategy units` | Coverage-driven hunt: one model call per function with a small local view (the function, the heads of what it calls, the lines that call it, and what the rule engine recognised as a protection inside it). The report counts the functions with no verdict; a later run continues from them and skips unchanged functions already examined. |
+| `--max-units <n>` | With `--strategy units`, examine at most this many functions in one run. |
 | `--max-llm-calls <n>` | Hard ceiling on LLM calls for the run (default 200). Exhaustion marks the run INCOMPLETE. |
 | `--max-candidates <n>` | Cap candidates entering confirmation and refutation (default 50). Each costs three more calls. |
 | `--max-wall-ms <n>` | Wall-clock ceiling for the run (default 15 min). |

@@ -358,8 +358,11 @@ export async function scanDirRaw(dir) {
 // it by name and excludes it from every denominator, never as a miss.
 const ENTRY_TIMEOUT_MS = entryTimeoutMs();
 
+const _suppressionsByDir = new Map();
 async function scanDir(dir) {
-  return (await withEntryTimeout(scanDirRaw(dir), dir, ENTRY_TIMEOUT_MS)).findings;
+  const r = await withEntryTimeout(scanDirRaw(dir), dir, ENTRY_TIMEOUT_MS);
+  _suppressionsByDir.set(dir, r.suppressions || []);
+  return r.findings;
 }
 
 /** An entry is scoreable only if its label names a CWE in the CWE-<digits> form. */
@@ -566,8 +569,9 @@ async function main() {
     let discoveryRow = null;
     if (discoveryOpts) {
       try {
-        const dPre = await discoverTree(path.join(dir, 'pre'), preFindings, discoveryOpts);
-        const dPost = await discoverTree(path.join(dir, 'post'), postFindings, discoveryOpts);
+        const dPre = await discoverTree(path.join(dir, 'pre'), preFindings, discoveryOpts, { suppressions: _suppressionsByDir.get(path.join(dir, 'pre')) || null });
+        const dPost = await discoverTree(path.join(dir, 'post'), postFindings, discoveryOpts, { suppressions: _suppressionsByDir.get(path.join(dir, 'post')) || null });
+        _suppressionsByDir.delete(path.join(dir, 'pre')); _suppressionsByDir.delete(path.join(dir, 'post'));
         preFindings = preFindings.concat(dPre.findings);
         postFindings = postFindings.concat(dPost.findings);
         discoveryRow = { pre: dPre.summary, post: dPost.summary };

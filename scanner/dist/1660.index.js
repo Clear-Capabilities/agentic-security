@@ -1,9 +1,9 @@
-export const id = 1660;
-export const ids = [1660];
-export const modules = {
+export const __webpack_esm_id__ = 1660;
+export const __webpack_esm_ids__ = [1660];
+export const __webpack_esm_modules__ = {
 
-/***/ 51660:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 51660
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   diffScans: () => (/* binding */ diffScans),
@@ -126,6 +126,6 @@ function renderDiff(diff, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

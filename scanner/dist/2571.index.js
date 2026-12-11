@@ -1,12 +1,10 @@
-export const id = 2571;
-export const ids = [2571];
-export const modules = {
+export const __webpack_esm_id__ = 2571;
+export const __webpack_esm_ids__ = [2571];
+export const __webpack_esm_modules__ = {
 
-/***/ 62571:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 62571
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
@@ -14,16 +12,18 @@ __webpack_require__.d(__webpack_exports__, {
   draftContract: () => (/* binding */ draftContract),
   loadContractForHunt: () => (/* binding */ loadContractForHunt)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/contracts/schema.js
 var schema = __webpack_require__(42207);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
-;// CONCATENATED MODULE: ./src/contracts/pack.js
+;// ./src/contracts/pack.js
 // The readable companion of a contract: `threat-pack.md`.
 //
 // The JSON contract is the machine representation. The pack is prose for people and, when the operator opts in, for a model: system
@@ -74,10 +74,15 @@ function reconcilePack(contract, packText) {
 }
 
 // EXTERNAL MODULE: external "node:fs/promises"
-var promises_ = __webpack_require__(51455);
+var promises_ = __webpack_require__(58298);
 // EXTERNAL MODULE: ./src/posture/invariants/lifecycle.js
 var lifecycle = __webpack_require__(80891);
-;// CONCATENATED MODULE: ./src/contracts/approval.js
+;// ./src/contracts/approval.js
+/* unused harmony import specifier */ var fsp;
+/* unused harmony import specifier */ var pathMod;
+/* unused harmony import specifier */ var recordTransition;
+/* unused harmony import specifier */ var emptyLedger;
+/* unused harmony import specifier */ var LEDGER_SCHEMA;
 // Approval of a service contract through the existing invariant ledger (Epic A-02).
 //
 // There is one approval authority in this codebase: the hash-chained, HMAC-signed ledger of posture/invariants/lifecycle.js, with
@@ -181,7 +186,7 @@ async function readLedgerFile(file) {
 var store = __webpack_require__(65535);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
-;// CONCATENATED MODULE: ./src/contracts/cli.js
+;// ./src/contracts/cli.js
 // `agentic-security contracts validate|inspect|draft` and the loader `hunt --contract` uses.
 //
 //   contracts validate <contract.json>                       schema, refusals, pack reconciliation; exit 0 valid, 1 invalid
@@ -346,6 +351,6 @@ async function draftContract(root, { id, now }) {
 }
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,16 +1,19 @@
-export const id = 6359;
-export const ids = [6359];
-export const modules = {
+export const __webpack_esm_id__ = 6359;
+export const __webpack_esm_ids__ = [6359];
+export const __webpack_esm_modules__ = {
 
-/***/ 86359:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 86359
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   xU: () => (/* binding */ buildResolvedGraph)
 /* harmony export */ });
 /* unused harmony exports RESOLVED_SCHEMA_VERSION, RESOLVED_BUDGETS, linkModulesToPackages, analyzeResolvedHaskell */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var analyzeHaskellManifestsInDir;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _haskell_manifests_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(16522);
 // Resolved Haskell dependency graph (HS-008).
 //
@@ -428,6 +431,6 @@ function analyzeResolvedHaskell(root, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

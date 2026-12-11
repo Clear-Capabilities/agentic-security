@@ -1,15 +1,15 @@
-export const id = 9845;
-export const ids = [9845];
-export const modules = {
+export const __webpack_esm_id__ = 9845;
+export const __webpack_esm_ids__ = [9845];
+export const __webpack_esm_modules__ = {
 
-/***/ 39845:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 39845
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   draftProfile: () => (/* binding */ draftProfile)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _profile_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(46831);
 // A DRAFT application profile from the code (verified-remediation usability): the facts the code states are filled in with the basis
 // for each, and everything the code cannot state is a placeholder string (see PLACEHOLDER below). `validateProfile` refuses any profile
@@ -34,10 +34,10 @@ const TODO = (what) => `${PLACEHOLDER}${what}`;
 const MAX_FILES = 12;
 
 function readConfined(root, rel) {
-  const real = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
-  const abs = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(real, rel);
-  if (!abs.startsWith(real + node_path__WEBPACK_IMPORTED_MODULE_1__.sep)) return null;
-  try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.lstatSync(abs); if (!st.isFile() || st.isSymbolicLink() || st.size > 500_000) return null; return node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(abs, 'utf8'); } catch { return null; }
+  const real = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
+  const abs = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(real, rel);
+  if (!abs.startsWith(real + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep)) return null;
+  try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].lstatSync(abs); if (!st.isFile() || st.isSymbolicLink() || st.size > 500_000) return null; return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(abs, 'utf8'); } catch { return null; }
 }
 
 /** The finding's file and the files it imports by relative path, breadth first. */
@@ -50,7 +50,7 @@ function localFiles(root, entry) {
     if (text === null) continue;
     out.set(rel, text);
     for (const m of text.matchAll(/(?:from\s+|require\(\s*|import\(\s*)['"](\.\.?\/[^'"]+)['"]/g)) {
-      let target = node_path__WEBPACK_IMPORTED_MODULE_1__.posix.normalize(node_path__WEBPACK_IMPORTED_MODULE_1__.posix.join(node_path__WEBPACK_IMPORTED_MODULE_1__.posix.dirname(rel), m[1]));
+      let target = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].posix.normalize(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].posix.join(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].posix.dirname(rel), m[1]));
       if (!/\.[cm]?[jt]sx?$/.test(target)) for (const ext of ['.mjs', '.js', '.ts', '/index.js']) { if (readConfined(root, target + ext) !== null) { target += ext; break; } }
       if (!target.startsWith('..')) queue.push(target);
     }
@@ -77,7 +77,7 @@ function schemaOf(root, files) {
   for (const t of files.values()) take(t);
   const walk = (dir, depth) => {
     if (depth > 3) return;
-    let ents = []; try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(root, dir), { withFileTypes: true }); } catch { return; }
+    let ents = []; try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, dir), { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
       if (e.name.startsWith('.') || e.name === 'node_modules') continue;
       const rel = dir ? `${dir}/${e.name}` : e.name;
@@ -165,6 +165,6 @@ function draftProfile({ root, finding, family }) {
 }
 
 
-/***/ })
+/***/ }
 
 };

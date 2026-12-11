@@ -1,16 +1,16 @@
-export const id = 5620;
-export const ids = [5620,3736];
-export const modules = {
+export const __webpack_esm_id__ = 5620;
+export const __webpack_esm_ids__ = [3736,5620];
+export const __webpack_esm_modules__ = {
 
-/***/ 53948:
-/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
+/***/ 53948
+(module, __unused_webpack_exports, __webpack_require__) {
 
 module.exports = __webpack_require__.p + "b4289e728659450b5e19.js";
 
-/***/ }),
+/***/ },
 
-/***/ 80313:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 80313
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   JQ: () => (/* binding */ rollupFleet),
@@ -18,8 +18,8 @@ module.exports = __webpack_require__.p + "b4289e728659450b5e19.js";
 /* harmony export */   gI: () => (/* binding */ runFleet)
 /* harmony export */ });
 /* unused harmony exports loadFleetState, ownersFor, renderFleetHtml, _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _policy_bundle_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(23736);
 // PRD Epic 5 — fleet orchestration.
 //
@@ -63,7 +63,7 @@ const SCHEMA = 'agentic-security/fleet-state@1';
 /** Read a checkpoint, or an empty one. Never throws. */
 function loadFleetState(stateFile) {
   try {
-    const j = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(stateFile, 'utf8'));
+    const j = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(stateFile, 'utf8'));
     if (j && j.schema === SCHEMA) return j;
   } catch { /* absent or unreadable -> start clean */ }
   return { schema: SCHEMA, completed: {}, startedAt: null };
@@ -71,8 +71,8 @@ function loadFleetState(stateFile) {
 
 function _saveFleetState(stateFile, state) {
   try {
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(stateFile), { recursive: true });
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(stateFile), { recursive: true });
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(stateFile, JSON.stringify(state, null, 2));
     return true;
   } catch { return false; }
 }
@@ -115,7 +115,7 @@ function _matchesGlob(pattern, file) {
 
 function _readCodeowners(repoRoot) {
   for (const rel of ['CODEOWNERS', '.github/CODEOWNERS', 'docs/CODEOWNERS']) {
-    try { return node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(repoRoot, rel), 'utf8'); } catch { /* next */ }
+    try { return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(repoRoot, rel), 'utf8'); } catch { /* next */ }
   }
   return null;
 }
@@ -554,13 +554,13 @@ ${govSection}
 ${provSection}`;
 }
 
-const _internals = { SCHEMA, SEVERITIES, _matchesGlob, _summarise, _provenanceDebtForRepo };
+const _internals = (/* unused pure expression or super */ null && ({ SCHEMA, SEVERITIES, _matchesGlob, _summarise, _provenanceDebtForRepo }));
 
 
-/***/ }),
+/***/ },
 
-/***/ 25620:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25620
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 __webpack_require__.r(__webpack_exports__);
@@ -568,9 +568,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   cmdFleet: () => (/* binding */ cmdFleet),
 /* harmony export */   parseFleetQuestion: () => (/* binding */ parseFleetQuestion)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(72561);
 /* harmony import */ var _fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(62790);
 /* harmony import */ var _fleet_graph_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(94355);
 /* harmony import */ var _fleet_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(80313);
@@ -581,7 +581,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _discover_edges_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(89632);
 /* harmony import */ var _enterprise_graph_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(81630);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_job_runner_js__WEBPACK_IMPORTED_MODULE_8__]);
-_job_runner_js__WEBPACK_IMPORTED_MODULE_8__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_job_runner_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_async_dependencies_result__[0];
 // `agentic-security fleet init|scan|status|resume|query|explore`.
 //
 // The scanning half is the job fabric: a manifest becomes one idempotent job per repository in a local SQLite store, workers lease
@@ -604,8 +605,8 @@ _job_runner_js__WEBPACK_IMPORTED_MODULE_8__ = (__webpack_async_dependencies__.th
 
 
 const GRAPH_FILE = 'fleet-graph.json';
-const ENTERPRISE_FILE = node_path__WEBPACK_IMPORTED_MODULE_1__.join('fleet', 'enterprise-graph.json');
-const DB_FILE = node_path__WEBPACK_IMPORTED_MODULE_1__.join('fleet', 'fleet.db');
+const ENTERPRISE_FILE = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join('fleet', 'enterprise-graph.json');
+const DB_FILE = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join('fleet', 'fleet.db');
 const ROLLUP_FILE = 'fleet-rollup.json';
 const sha = (s) => (0,node_crypto__WEBPACK_IMPORTED_MODULE_2__.createHash)('sha256').update(s).digest('hex');
 
@@ -629,8 +630,8 @@ async function cmdFleet(args, root) {
 /** `fleet edges [--undeclared] [--json]`: every edge of the last enterprise graph with the evidence it rests on; --undeclared keeps the ones found only in code. */
 async function cmdEdges(args, root) {
   const f = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, ENTERPRISE_FILE);
-  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(f)) { console.error('No enterprise graph yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
-  const g = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(f, 'utf8'));
+  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(f)) { console.error('No enterprise graph yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
+  const g = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(f, 'utf8'));
   const edges = g.edges.filter((e) => e.type !== 'exposes' && (!args.flags.undeclared || e.discovered));
   if (args.flags.json) { console.log(JSON.stringify({ discovery: g.discovery ?? null, edges }, null, 2)); return 0; }
   if (!edges.length) { console.log(args.flags.undeclared ? 'No edge was found in code that the manifest does not declare.' : 'The graph has no edges.'); }
@@ -644,10 +645,10 @@ async function cmdEdges(args, root) {
 }
 
 async function cmdInit(args, root) {
-  const target = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, manifestArg(args) === 'fleet.yaml' ? 'fleet.yaml' : manifestArg(args));
-  if (node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(target) && !args.flags.force) { console.error(`${target} already exists. Pass --force to overwrite.`); return 4; }
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(target, (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .starterManifestYaml */ .yr)(args.flags.organization || 'example'));
-  console.log(`Wrote ${target}. Edit it to list your repositories, then run: agentic-security fleet scan ${node_path__WEBPACK_IMPORTED_MODULE_1__.basename(target)}`);
+  const target = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, manifestArg(args) === 'fleet.yaml' ? 'fleet.yaml' : manifestArg(args));
+  if (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(target) && !args.flags.force) { console.error(`${target} already exists. Pass --force to overwrite.`); return 4; }
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(target, (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .starterManifestYaml */ .yr)(args.flags.organization || 'example'));
+  console.log(`Wrote ${target}. Edit it to list your repositories, then run: agentic-security fleet scan ${node_path__WEBPACK_IMPORTED_MODULE_1__["default"].basename(target)}`);
   return 0;
 }
 
@@ -678,7 +679,7 @@ async function finishRun({ args, root, store, runId, manifest, manifestFile, int
 
   let previous = null;
   const rollupFile = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, ROLLUP_FILE);
-  try { previous = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(rollupFile, 'utf8')); } catch { /* first run */ }
+  try { previous = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(rollupFile, 'utf8')); } catch { /* first run */ }
   const rollup = (0,_fleet_js__WEBPACK_IMPORTED_MODULE_5__/* .rollupFleet */ .JQ)(entriesOf(artifacts, manifest).concat(health.repositories.filter((r) => !artifacts.has(r.id) && r.state !== 'complete' && r.state !== 'partial').map((r) => ({ repo: r.id, ok: false, error: r.error || r.state, total: null, bySeverity: null, ids: [], scannedAt: new Date().toISOString(), scanHealth: null, policyDrift: null, provenanceDebt: null, mttr: null }))), previous);
   (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.safeWriteState)(rollupFile, JSON.stringify(rollup, null, 2));
 
@@ -722,7 +723,7 @@ async function runAll({ args, root, store, runId, manifest, manifestFile }) {
 }
 
 async function cmdScan(args, root) {
-  const manifestFile = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, manifestArg(args));
+  const manifestFile = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, manifestArg(args));
   const loaded = (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .loadFleetManifest */ .Cb)(manifestFile);
   if (!loaded.ok) { console.error(`Invalid fleet manifest: ${loaded.errors.join('; ')}`); return 4; }
   const o = overrides(loaded.manifest, args);
@@ -731,7 +732,7 @@ async function cmdScan(args, root) {
   if (!(0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.ensureStateDir)(root)) { console.error('No safe state directory for this project.'); return 4; }
   const store = await (0,_job_store_js__WEBPACK_IMPORTED_MODULE_7__/* .createSqliteJobStore */ .J6)({ file: dbPath(root) });
   try {
-    const manifestHash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(manifestFile));
+    const manifestHash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(manifestFile));
     console.error(`[fleet] planning ${manifest.repositories.length} repository(ies) for ${manifest.organization} (${manifest.workers} worker(s), ${manifest.retries} retr${manifest.retries === 1 ? 'y' : 'ies'}, ${Math.round(manifest.perRepoTimeoutMs / 1000)}s per repository)...`);
     const plan = (0,_job_runner_js__WEBPACK_IMPORTED_MODULE_8__/* .planRun */ .nY)({ manifest, manifestHash, store, config: args.flags.lineage ? { lineage: true } : {}, meta: { manifestFile, lineage: !!args.flags.lineage } });
     return await runAll({ args, root, store, runId: plan.runId, manifest, manifestFile });
@@ -742,22 +743,22 @@ async function cmdResume(args, root) {
   const target = String(args._[2] ?? '');
   if (!target) return usage();
   const dbFile = dbPath(root);
-  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(dbFile)) { console.error('No fleet run exists in this project. Start one with: agentic-security fleet scan <manifest.yaml>'); return 4; }
+  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(dbFile)) { console.error('No fleet run exists in this project. Start one with: agentic-security fleet scan <manifest.yaml>'); return 4; }
   const store = await (0,_job_store_js__WEBPACK_IMPORTED_MODULE_7__/* .createSqliteJobStore */ .J6)({ file: dbFile });
   try {
     let run;
     if (isManifestArg(target)) {
-      const hash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, target)));
+      const hash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, target)));
       run = store.listRuns().find((r) => r.manifestHash === hash && store.listJobs(r.runId).some((j) => ['queued', 'leased'].includes(j.status)));
       if (!run) { console.error('Nothing to resume for that manifest: no run of it has unfinished work. Use `fleet resume <run-id> --retry-failed` to retry failed repositories.'); return 4; }
     } else run = store.getRun(target) ?? runOfJob(store, target);
     if (!run) { console.error(`No run ${target}. Runs: ${store.listRuns().slice(0, 5).map((r) => r.runId).join(', ') || 'none'}`); return 4; }
     const full = store.getRun(run.runId);
-    const manifestFile = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, args.flags.manifest ?? full.meta?.manifestFile ?? (isManifestArg(target) ? target : 'fleet.yaml'));
+    const manifestFile = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, args.flags.manifest ?? full.meta?.manifestFile ?? (isManifestArg(target) ? target : 'fleet.yaml'));
     const loaded = (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .loadFleetManifest */ .Cb)(manifestFile);
     if (!loaded.ok) { console.error(`Invalid fleet manifest: ${loaded.errors.join('; ')}`); return 4; }
-    const hash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(manifestFile));
-    if (hash !== full.manifestHash) { console.error(`The manifest ${node_path__WEBPACK_IMPORTED_MODULE_1__.basename(manifestFile)} has changed since run ${full.runId} was planned. A resumed run must scan what it planned; start a new scan instead.`); return 4; }
+    const hash = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(manifestFile));
+    if (hash !== full.manifestHash) { console.error(`The manifest ${node_path__WEBPACK_IMPORTED_MODULE_1__["default"].basename(manifestFile)} has changed since run ${full.runId} was planned. A resumed run must scan what it planned; start a new scan instead.`); return 4; }
     const o = overrides(loaded.manifest, args);
     if (o.error) { console.error(o.error); return 4; }
     const freed = (0,_job_runner_js__WEBPACK_IMPORTED_MODULE_8__/* .reclaimDeadWorkers */ .zD)(store, full.runId) + store.reclaimExpired(full.runId, { now: Date.now() });
@@ -772,10 +773,10 @@ async function cmdResume(args, root) {
 
 async function cmdStatus(args, root) {
   const dbFile = dbPath(root);
-  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(dbFile)) {
+  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(dbFile)) {
     const f = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, ROLLUP_FILE);
-    if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(f)) { console.error('No fleet scan has been run yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
-    const rollup = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(f, 'utf8'));
+    if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(f)) { console.error('No fleet scan has been run yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
+    const rollup = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(f, 'utf8'));
     console.log(args.flags.json ? JSON.stringify(rollup, null, 2) : (0,_fleet_js__WEBPACK_IMPORTED_MODULE_5__/* .renderFleetSummary */ .LL)(rollup));
     return 0;
   }
@@ -786,7 +787,7 @@ async function cmdStatus(args, root) {
     if (!run) { console.error(arg && !isManifestArg(arg) ? `No run or job ${arg}.` : 'No fleet run exists yet.'); return 4; }
     if (arg && !isManifestArg(arg) && String(arg) !== run.runId) console.error(`Job ${arg} belongs to run ${run.runId}.`);
     const meta = run.meta ?? {};
-    const manifest = (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .loadFleetManifest */ .Cb)(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, meta.manifestFile ?? 'fleet.yaml'));
+    const manifest = (0,_fleet_manifest_js__WEBPACK_IMPORTED_MODULE_3__/* .loadFleetManifest */ .Cb)(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, meta.manifestFile ?? 'fleet.yaml'));
     const jobs = store.listJobs(run.runId);
     const m = manifest.ok ? manifest.manifest : { repositories: jobs.map((j) => ({ id: j.repoId, required: j.required })) };
     const health = (0,_org_health_js__WEBPACK_IMPORTED_MODULE_9__/* .computeOrgHealth */ .WB)({ manifest: m, jobs });
@@ -795,7 +796,7 @@ async function cmdStatus(args, root) {
     const live = jobs.filter((j) => j.status === 'leased');
     if (live.length) console.log(`\nIn progress: ${live.map((j) => `${j.repoId} (attempt ${j.attempts}, lease until ${new Date(j.leaseExpiresAt).toISOString()})`).join(', ')}`);
     const f = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, ROLLUP_FILE);
-    if (node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(f)) console.log(`\n${(0,_fleet_js__WEBPACK_IMPORTED_MODULE_5__/* .renderFleetSummary */ .LL)(JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(f, 'utf8')))}`);
+    if (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(f)) console.log(`\n${(0,_fleet_js__WEBPACK_IMPORTED_MODULE_5__/* .renderFleetSummary */ .LL)(JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(f, 'utf8')))}`);
     return 0;
   } finally { store.close(); }
 }
@@ -811,8 +812,8 @@ function parseFleetQuestion(text) {
 
 function readEnterprise(root) {
   const f = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, ENTERPRISE_FILE);
-  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(f)) return null;
-  try { return JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(f, 'utf8')); } catch { return null; }
+  if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(f)) return null;
+  try { return JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(f, 'utf8')); } catch { return null; }
 }
 
 async function cmdQuery(args, root) {
@@ -823,8 +824,8 @@ async function cmdQuery(args, root) {
 
   if (flags['depends-on']) {
     const f = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, GRAPH_FILE);
-    if (!node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(f)) { console.error('No fleet dependency graph yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
-    const graph = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(f, 'utf8'));
+    if (!node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(f)) { console.error('No fleet dependency graph yet. Run `agentic-security fleet scan <manifest.yaml>` first.'); return 4; }
+    const graph = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(f, 'utf8'));
     const target = String(flags['depends-on']);
     if (!graph.nodes.some((n) => n.id === target)) { console.error(`${target} is not a repository in the last fleet scan.`); return 4; }
     const radius = (0,_fleet_graph_js__WEBPACK_IMPORTED_MODULE_4__/* .blastRadius */ .X2)(graph, target);
@@ -875,8 +876,8 @@ async function cmdExplore(args, root) {
   const rows = ent.edges.map((e) => `<tr><td>${esc(e.from)}</td><td>${esc(e.type)}${e.reach ? '' : ' (dependency)'}</td><td>${esc(e.to)}</td><td>${e.evidence.map((x) => esc(`${x.source}: ${x.repo ?? ''} ${x.field ?? x.declared ?? ''} ${x.value ?? x.spec ?? ''}`.trim())).join('<br>')}</td></tr>`).join('\n');
   const nodes = ent.nodes.map((n) => `<tr><td>${esc(n.id)}</td><td>${esc(n.type)}</td><td>${n.internetFacing ? 'yes' : ''}</td><td>${esc(n.environment ?? '')}</td><td>${esc(n.dataClasses.join(', '))}</td><td>${esc(n.trustZone ?? '')}</td></tr>`).join('\n');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fleet graph</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;margin:.5rem 0 2rem;width:100%}td,th{border:1px solid #8884;padding:.25rem .6rem;text-align:left;vertical-align:top}</style></head><body><h1>${esc(ent.organization)} fleet graph</h1><p>Run ${esc(ent.runId)}. Reach edges are as declared in the fleet manifest; dependency edges come from package manifests. Every edge lists its evidence.</p><h2>Nodes</h2><table><tr><th>id</th><th>type</th><th>internet-facing</th><th>environment</th><th>data</th><th>trust zone</th></tr>${nodes}</table><h2>Edges</h2><table><tr><th>from</th><th>type</th><th>to</th><th>evidence</th></tr>${rows}</table></body></html>\n`;
-  const out = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, String(args.flags.out ?? 'fleet-graph.html'));
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(out, html);
+  const out = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, String(args.flags.out ?? 'fleet-graph.html'));
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(out, html);
   console.log(`Wrote ${out} (${ent.nodes.length} nodes, ${ent.edges.length} edges). A static page, no server.`);
   return 0;
 }
@@ -884,17 +885,17 @@ async function cmdExplore(args, root) {
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 89632:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 89632
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   U: () => (/* binding */ discoverEdges),
 /* harmony export */   Z: () => (/* binding */ splitDeclared)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 // Edges the code implies but the manifest does not declare (PRD 4: the enterprise graph should not be only what someone wrote down).
 //
@@ -929,20 +930,20 @@ function namesOf(node) { return [node.id, ...(node.aliases ?? [])].map((x) => St
 
 function* sourceFiles(root, limits) {
   let count = 0; let bytes = 0;
-  const stack = ['']; const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
+  const stack = ['']; const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
   while (stack.length) {
     const rel = stack.pop();
-    let ents; try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(root, rel), { withFileTypes: true }); } catch { continue; }
+    let ents; try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, rel), { withFileTypes: true }); } catch { continue; }
     for (const e of ents.sort((a, b) => (a.name < b.name ? -1 : 1))) {
       if (e.isSymbolicLink()) continue;
       const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) stack.push(r); continue; }
       if (!e.isFile() || !TEXT_EXT.test(e.name)) continue;
-      let st; try { st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(root, r)); } catch { continue; }
+      let st; try { st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, r)); } catch { continue; }
       if (st.size > limits.maxFileBytes) continue;
       if (++count > limits.maxFilesPerRepo || (bytes += st.size) > limits.maxTotalBytes) return;
-      let real; try { real = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(root, r)); } catch { continue; }
-      if (!real.startsWith(rootReal + node_path__WEBPACK_IMPORTED_MODULE_1__.sep)) continue;
+      let real; try { real = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, r)); } catch { continue; }
+      if (!real.startsWith(rootReal + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep)) continue;
       yield { rel: r, abs: real };
     }
   }
@@ -974,7 +975,7 @@ function discoverEdges({ manifest, limits = DISCOVERY_LIMITS }) {
       const nx = it.next();
       if (nx.done) break;
       files++;
-      let text; try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(nx.value.abs, 'utf8'); } catch { continue; }
+      let text; try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(nx.value.abs, 'utf8'); } catch { continue; }
       if (text.includes('\0')) continue;
       const lines = text.split('\n');
       for (let i = 0; i < lines.length; i++) {
@@ -1033,10 +1034,10 @@ function splitDeclared(discovered, manifest) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 81630:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 81630
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Nn: () => (/* binding */ attackPaths),
@@ -1049,7 +1050,7 @@ function splitDeclared(discovered, manifest) {
 /* harmony export */   r8: () => (/* binding */ vulnerableSet)
 /* harmony export */ });
 /* unused harmony export MAX_DEPTH */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // The enterprise graph (PRD 4, requirements 6 to 8): the repositories, APIs, queues, databases, external providers and trust zones
 // of an organization, with every edge carrying the evidence it came from.
 //
@@ -1241,18 +1242,18 @@ function renderBlastRadius(r) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 94355:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 94355
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   X2: () => (/* binding */ blastRadius),
 /* harmony export */   u_: () => (/* binding */ buildFleetDependencyGraph)
 /* harmony export */ });
 /* unused harmony export readRepoManifest */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 // The cross-repository dependency graph for the fleet feature (PRD 4).
 //
 // Reads each repo's own manifest to learn (a) the package name it publishes under, if any, and (b) the package
@@ -1273,9 +1274,9 @@ const MANIFESTS = Object.freeze([
 
 function readBounded(p, maxBytes = 1024 * 1024) {
   try {
-    const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p);
+    const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p);
     if (!st.isFile() || st.size > maxBytes) return null;
-    return node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(p, 'utf8');
+    return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(p, 'utf8');
   } catch { return null; }
 }
 
@@ -1345,7 +1346,7 @@ function readRepoManifest(repoPath) {
   const specs = new Map();
   const files = new Map();
   for (const { file, ecosystem } of MANIFESTS) {
-    const text = readBounded(node_path__WEBPACK_IMPORTED_MODULE_1__.join(repoPath, file));
+    const text = readBounded(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(repoPath, file));
     if (text == null) continue;
     const parsed = PARSERS[file](text);
     if (parsed.name && !name) name = parsed.name;
@@ -1402,18 +1403,18 @@ function blastRadius(graph, repoId) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 62790:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 62790
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Cb: () => (/* binding */ loadFleetManifest),
 /* harmony export */   yr: () => (/* binding */ starterManifestYaml)
 /* harmony export */ });
 /* unused harmony exports FLEET_MANIFEST_SCHEMA_KEYS, REPO_KEYS, RESOURCE_KEYS, REPO_KINDS, RESOURCE_KINDS, ENVIRONMENTS, parseDuration, validateFleetManifest */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _util_yaml_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(82340);
 // The fleet manifest (PRD 4 "Fleet Manifest"). `fleet.yaml`:
 //
@@ -1467,9 +1468,9 @@ function validateFleetManifest(doc, { baseDir = '.' } = {}) {
     if (seen.has(r.id)) { errors.push(`duplicate repository id: ${r.id}`); continue; }
     seen.add(r.id);
     if (typeof r.path !== 'string' || !r.path) { errors.push(`repositories[${i}].path is required`); continue; }
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(baseDir, r.path);
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(baseDir, r.path);
     let isDir = false;
-    try { isDir = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(abs).isDirectory(); } catch { /* reported below */ }
+    try { isDir = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(abs).isDirectory(); } catch { /* reported below */ }
     if (!isDir) errors.push(`repositories[${i}].path does not resolve to a directory: ${r.path}`);
     if (r.kind !== undefined && !REPO_KINDS.includes(r.kind)) errors.push(`repositories[${i}].kind must be one of ${REPO_KINDS.join(', ')}`);
     if (r.environment !== undefined && !ENVIRONMENTS.includes(r.environment)) errors.push(`repositories[${i}].environment must be one of ${ENVIRONMENTS.join(', ')}`);
@@ -1525,10 +1526,10 @@ function validateFleetManifest(doc, { baseDir = '.' } = {}) {
 
 function loadFleetManifest(filePath) {
   let text;
-  try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(filePath, 'utf8'); } catch (e) { return { ok: false, errors: [`cannot read ${filePath}: ${e.message}`] }; }
+  try { text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(filePath, 'utf8'); } catch (e) { return { ok: false, errors: [`cannot read ${filePath}: ${e.message}`] }; }
   let doc;
   try { doc = (0,_util_yaml_js__WEBPACK_IMPORTED_MODULE_2__/* .load */ .Hh)(text); } catch (e) { return { ok: false, errors: [`invalid YAML: ${e.message}`] }; }
-  return validateFleetManifest(doc, { baseDir: node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(filePath)) });
+  return validateFleetManifest(doc, { baseDir: node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(filePath)) });
 }
 
 function starterManifestYaml(organization = 'example') {
@@ -1542,10 +1543,10 @@ perRepoTimeout: 20m
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 89072:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 89072
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -1556,17 +1557,18 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */   zD: () => (/* binding */ reclaimDeadWorkers)
 /* harmony export */ });
 /* unused harmony exports DEFAULTS, DEFAULT_CACHE_MAX_AGE_MS, cacheFreshness */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(73136);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(39061);
 /* harmony import */ var _sandbox_supervise_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(74676);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(31174);
 /* harmony import */ var _scan_cache_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(75846);
 /* harmony import */ var _scan_child_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(3398);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_scan_child_js__WEBPACK_IMPORTED_MODULE_8__]);
-_scan_child_js__WEBPACK_IMPORTED_MODULE_8__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_scan_child_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_async_dependencies_result__[0];
 // The fleet scan controller (PRD 4, requirements 2 to 5). It turns a manifest into jobs in the job store and runs them with bounded
 // workers, each scan in its own child process under a hard timeout, so one hung repository costs one worker for one timeout and
 // nothing else. Every state change is in the store, which is what makes `fleet resume` an ordinary continuation.
@@ -1607,7 +1609,7 @@ async function childScan(repoPath, { timeoutMs, signal, lineage = false }) {
   try { return JSON.parse(r.stdout.slice(a + _scan_child_js__WEBPACK_IMPORTED_MODULE_8__/* .BEGIN */ .Q.length, b)); } catch (e) { throw fail('ERROR', `unreadable scan result: ${e.message}`); }
 }
 
-const hostId = () => node_os__WEBPACK_IMPORTED_MODULE_1__.hostname();
+const hostId = () => node_os__WEBPACK_IMPORTED_MODULE_1__["default"].hostname();
 const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 /** Free jobs held by workers on THIS host whose process no longer exists. Other hosts are handled by lease expiry alone. */
@@ -1657,16 +1659,16 @@ async function runJobs({ manifest, store, runId, root, scan = childScan, scanOpt
   const repoById = new Map(manifest.repositories.map((r) => [r.id, r]));
   const cacheD = cacheDir ?? (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, 'fleet', 'cache');
   const artD = artifactDir ?? (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_6__.statePath)(root, 'fleet', 'artifacts', runId);
-  node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(artD, { recursive: true, mode: 0o700 });
+  node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(artD, { recursive: true, mode: 0o700 });
   const deadline = maxWaitMs ?? (manifest.perRepoTimeoutMs * 3 + leaseMs);
   const writeArtifact = (job, payload) => {
     const text = JSON.stringify({ schema: 'agentic-security/fleet-scan-artifact', version: 1, runId, repoId: job.repoId, epoch: job.epoch, commit: job.commit, ...payload });
-    const file = node_path__WEBPACK_IMPORTED_MODULE_2__.join(artD, `${job.repoId}.${job.epoch}.json`);
+    const file = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(artD, `${job.repoId}.${job.epoch}.json`);
     // written whole or not at all (GA-09): a worker killed mid-write leaves no half artifact for the hash check to find, only a
     // stray temp file, and the job stays leased until the lease expires and another worker redoes it
     const tmp = `${file}.${process.pid}.tmp`;
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(tmp, text, { mode: 0o600 });
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.renameSync(tmp, file);
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(tmp, text, { mode: 0o600 });
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].renameSync(tmp, file);
     return { file, sha256: sha(text) };
   };
 
@@ -1697,7 +1699,7 @@ async function runJobs({ manifest, store, runId, root, scan = childScan, scanOpt
       if (cached) {
         const a = writeArtifact(job, { entry: cached.entry, findings: cached.findings, findingsTruncated: !!cached.findingsTruncated, lineage: cached.lineage ?? null, cached: true, cachedAt: cached.cachedAt, cacheAgeMs });
         const status = cached.entry?.scanHealth && cached.entry.scanHealth.status !== 'complete' ? 'partial' : 'succeeded';
-        if (store.complete(job.jobId, job.epoch, { status, artifactSha256: a.sha256, summary: { total: cached.entry?.total ?? null, cached: true, cacheAgeMs, artifact: node_path__WEBPACK_IMPORTED_MODULE_2__.basename(a.file) }, now: now() })) onEvent({ type: 'done', repo: job.repoId, cached: true, status });
+        if (store.complete(job.jobId, job.epoch, { status, artifactSha256: a.sha256, summary: { total: cached.entry?.total ?? null, cached: true, cacheAgeMs, artifact: node_path__WEBPACK_IMPORTED_MODULE_2__["default"].basename(a.file) }, now: now() })) onEvent({ type: 'done', repo: job.repoId, cached: true, status });
         continue;
       }
       const ac = new AbortController();
@@ -1713,7 +1715,7 @@ async function runJobs({ manifest, store, runId, root, scan = childScan, scanOpt
         if (out.entry.ok === false) throw Object.assign(new Error(out.entry.error || 'the scan failed'), { code: 'ERROR' });
         const a = writeArtifact(job, { entry: out.entry, findings: out.findings ?? [], findingsTruncated: !!out.findingsTruncated, lineage: out.lineage ?? null });
         const status = out.entry.scanHealth && out.entry.scanHealth.status !== 'complete' ? 'partial' : 'succeeded';
-        if (store.complete(job.jobId, job.epoch, { status, artifactSha256: a.sha256, summary: { total: out.entry.total ?? null, cached: false, artifact: node_path__WEBPACK_IMPORTED_MODULE_2__.basename(a.file) }, now: now() })) {
+        if (store.complete(job.jobId, job.epoch, { status, artifactSha256: a.sha256, summary: { total: out.entry.total ?? null, cached: false, artifact: node_path__WEBPACK_IMPORTED_MODULE_2__["default"].basename(a.file) }, now: now() })) {
           if (useCache && status === 'succeeded') (0,_scan_cache_js__WEBPACK_IMPORTED_MODULE_7__/* .writeCache */ .aR)(cacheD, job.cacheKey, { entry: out.entry, findings: out.findings ?? [], findingsTruncated: !!out.findingsTruncated, lineage: out.lineage ?? null });
           onEvent({ type: 'done', repo: job.repoId, cached: false, status });
         } else onEvent({ type: 'fenced', repo: job.repoId });
@@ -1735,9 +1737,9 @@ function loadArtifacts({ store, runId, root, artifactDir = null }) {
   const out = new Map(); const problems = [];
   for (const j of store.listJobs(runId)) {
     if (!['succeeded', 'partial'].includes(j.status)) continue;
-    const file = node_path__WEBPACK_IMPORTED_MODULE_2__.join(dir, j.summary?.artifact ?? `${j.repoId}.${j.epoch}.json`);
+    const file = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(dir, j.summary?.artifact ?? `${j.repoId}.${j.epoch}.json`);
     try {
-      const text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8');
+      const text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8');
       if (sha(text) !== j.artifactSha256) { problems.push({ repoId: j.repoId, problem: 'artifact does not match the recorded hash' }); continue; }
       out.set(j.repoId, JSON.parse(text));
     } catch { problems.push({ repoId: j.repoId, problem: 'artifact is missing or unreadable' }); }
@@ -1748,18 +1750,18 @@ function loadArtifacts({ store, runId, root, artifactDir = null }) {
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 20121:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 20121
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Hd: () => (/* binding */ isTerminal),
 /* harmony export */   J6: () => (/* binding */ createSqliteJobStore)
 /* harmony export */ });
 /* unused harmony exports JOB_STATUSES, createMemoryJobStore */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 // The fleet job store (PRD 4, requirements 2 and 3): jobs with a lease, a heartbeat, a retry count, a timeout and a result hash,
 // behind one small interface so the storage can change without the scheduler noticing.
 //
@@ -1848,8 +1850,8 @@ CREATE INDEX IF NOT EXISTS fleet_jobs_run_status ON fleet_jobs (run_id, status);
 `;
 
 async function createSqliteJobStore({ file }) {
-  const { DatabaseSync } = await Promise.resolve(/* import() */).then(__webpack_require__.t.bind(__webpack_require__, 80099, 19));
-  if (file !== ':memory:') node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(file), { recursive: true, mode: 0o700 });
+  const { DatabaseSync } = await Promise.resolve(/* import() */).then(__webpack_require__.bind(__webpack_require__, 35307));
+  if (file !== ':memory:') node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(file), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(file);
   // the busy timeout comes FIRST: the very next statements (switching the journal mode, creating tables) take locks, and another process
   // opening the same file at the same instant must wait for them instead of failing with "database is locked"
@@ -1900,10 +1902,10 @@ async function createSqliteJobStore({ file }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 81010:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 81010
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   h: () => (/* binding */ summarizeLineage)
@@ -1965,10 +1967,10 @@ function summarizeLineage(graph) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 75435:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 75435
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Dh: () => (/* binding */ applyArtifactProblems),
@@ -2058,10 +2060,10 @@ function renderOrgHealth(h) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 75846:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 75846
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   NJ: () => (/* binding */ repoFingerprint),
@@ -2070,11 +2072,11 @@ function renderOrgHealth(h) {
 /* harmony export */   k$: () => (/* binding */ cacheKey),
 /* harmony export */   xe: () => (/* binding */ readCache)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(77598);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31421);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(73136);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(72561);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(86564);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(39061);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(31174);
 // The content-addressed scan cache (PRD 4, requirement 5). A repository's scan result is reused only when EVERYTHING that could
 // change it is unchanged: the commit (and any uncommitted change), the lockfiles, the scan configuration and the scanner itself.
@@ -2108,20 +2110,20 @@ function treeDigest(root) {
   const h = (0,node_crypto__WEBPACK_IMPORTED_MODULE_2__.createHash)('sha256'); let files = 0; let total = 0; let complete = true;
   const walk = (d, rel) => {
     let ents = [];
-    try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { complete = false; return; }
+    try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { complete = false; return; }
     for (const e of ents) {
       if (!complete) return;
       if (SKIP.has(e.name)) continue;
-      const p = node_path__WEBPACK_IMPORTED_MODULE_1__.join(d, e.name); const r = rel ? `${rel}/${e.name}` : e.name;
+      const p = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(d, e.name); const r = rel ? `${rel}/${e.name}` : e.name;
       if (e.isSymbolicLink()) { h.update(`L ${r}\0`); continue; }
       if (e.isDirectory()) { walk(p, r); continue; }
       if (!e.isFile()) continue;
       if (++files > MAX_FILES) { complete = false; return; }
-      let st; try { st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p); } catch { complete = false; return; }
+      let st; try { st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p); } catch { complete = false; return; }
       total += st.size;
       if (total > MAX_TOTAL_BYTES) { complete = false; return; }
       if (st.size > MAX_FILE_BYTES) { h.update(`B ${r} ${st.size}\0`); continue; }
-      try { h.update(`F ${r}\0${sha(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(p))}\0`); } catch { complete = false; return; }
+      try { h.update(`F ${r}\0${sha(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(p))}\0`); } catch { complete = false; return; }
     }
   };
   walk(root, '');
@@ -2140,20 +2142,20 @@ function repoFingerprint(repoPath) {
     else if (dirty === true) { const t = treeDigest(repoPath); content = t ? `git+worktree:${commit}:${t}` : null; }
   } else { const t = treeDigest(repoPath); content = t ? `tree:${t}` : null; }
   const lock = {};
-  for (const f of LOCKFILES) { try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(repoPath, f)); if (st.isFile() && st.size <= 32 * 1024 * 1024) lock[f] = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(repoPath, f))); } catch { /* absent */ } }
+  for (const f of LOCKFILES) { try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(repoPath, f)); if (st.isFile() && st.size <= 32 * 1024 * 1024) lock[f] = sha(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(repoPath, f))); } catch { /* absent */ } }
   return { commit, dirty, content, lockfiles: lock };
 }
 
 /** Package version + the bundle's recorded hash. Null when the scanner cannot be identified (a source checkout), which disables the cache. */
 function scannerIdentity() {
   try {
-    const here = node_path__WEBPACK_IMPORTED_MODULE_1__.dirname((0,node_url__WEBPACK_IMPORTED_MODULE_4__.fileURLToPath)(import.meta.url));
-    for (const base of [node_path__WEBPACK_IMPORTED_MODULE_1__.join(here, '..', '..', '..'), node_path__WEBPACK_IMPORTED_MODULE_1__.join(here, '..', '..', '..', '..')]) {
-      const pkg = node_path__WEBPACK_IMPORTED_MODULE_1__.join(base, 'package.json');
-      const sidecar = node_path__WEBPACK_IMPORTED_MODULE_1__.join(base, 'dist', 'agentic-security.mjs.sha256');
-      if (node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(pkg) && node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(sidecar)) {
-        const version = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(pkg, 'utf8')).version;
-        const digest = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(sidecar, 'utf8').trim().split(/\s+/)[0];
+    const here = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname((0,node_url__WEBPACK_IMPORTED_MODULE_4__.fileURLToPath)(import.meta.url));
+    for (const base of [node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(here, '..', '..', '..'), node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(here, '..', '..', '..', '..')]) {
+      const pkg = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(base, 'package.json');
+      const sidecar = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(base, 'dist', 'agentic-security.mjs.sha256');
+      if (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(pkg) && node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(sidecar)) {
+        const version = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(pkg, 'utf8')).version;
+        const digest = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(sidecar, 'utf8').trim().split(/\s+/)[0];
         if (version && /^[0-9a-f]{64}$/i.test(digest)) return `${version}+${digest}`;
       }
     }
@@ -2169,7 +2171,7 @@ function cacheKey({ fingerprint, config, identity }) {
 function readCache(dir, key) {
   if (!key || !/^[0-9a-f]{64}$/.test(key)) return null;
   try {
-    const doc = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, `${key}.json`), 'utf8'));
+    const doc = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, `${key}.json`), 'utf8'));
     if (doc.key !== key) return null;
     const { digest, ...rest } = doc;
     return digest === sha(JSON.stringify(rest)) ? doc : null;
@@ -2179,21 +2181,21 @@ function readCache(dir, key) {
 function writeCache(dir, key, payload) {
   if (!key || !/^[0-9a-f]{64}$/.test(key)) return false;
   try {
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdirSync(dir, { recursive: true, mode: 0o700 });
     const body = { schema: 'agentic-security/fleet-scan-cache', version: 1, key, cachedAt: new Date().toISOString(), ...payload };
     const doc = { ...body, digest: sha(JSON.stringify(body)) };
-    const tmp = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, `.${key}.${process.pid}.tmp`);
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.writeFileSync(tmp, JSON.stringify(doc), { mode: 0o600 });
-    node_fs__WEBPACK_IMPORTED_MODULE_0__.renameSync(tmp, node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, `${key}.json`));
+    const tmp = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, `.${key}.${process.pid}.tmp`);
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].writeFileSync(tmp, JSON.stringify(doc), { mode: 0o600 });
+    node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].renameSync(tmp, node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, `${key}.json`));
     return true;
   } catch { return false; }
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 3398:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 3398
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -2204,7 +2206,8 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _runScan_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(45950);
 /* harmony import */ var _lineage_summary_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(81010);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_runScan_js__WEBPACK_IMPORTED_MODULE_1__]);
-_runScan_js__WEBPACK_IMPORTED_MODULE_1__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__)[0];
+var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+_runScan_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_async_dependencies_result__[0];
 // Child-process entry for ONE repository's scan inside a fleet run (PRD 4, requirement 4: one hung repository must not stop the
 // fleet). `node scan-child.js <repoPath>`. It exists as its own process so the controller can kill a scan that does not finish,
 // together with everything the scan started; an in-process scan cannot be interrupted.
@@ -2241,10 +2244,10 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ }),
+/***/ },
 
-/***/ 23736:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 23736
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   buildPolicyBundle: () => (/* binding */ buildPolicyBundle),
@@ -2256,10 +2259,10 @@ __webpack_async_result__();
 /* harmony export */   signPolicyBundle: () => (/* binding */ signPolicyBundle)
 /* harmony export */ });
 /* unused harmony exports POLICY_BUNDLE_SCHEMA, SCOPES, canonicalPolicyBytes, verifyPolicyBundle */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 /* harmony import */ var _evidence_bundle_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(98317);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(31174);
 // Signed, portable policy bundles (assurance-hardening PRD FR-1001).
@@ -2538,6 +2541,6 @@ function _deepEqual(a, b) {
 }
 
 
-/***/ })
+/***/ }
 
 };

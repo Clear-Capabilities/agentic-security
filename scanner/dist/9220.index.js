@@ -1,9 +1,9 @@
-export const id = 9220;
-export const ids = [9220];
-export const modules = {
+export const __webpack_esm_id__ = 9220;
+export const __webpack_esm_ids__ = [9220];
+export const __webpack_esm_modules__ = {
 
-/***/ 19220:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 19220
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   computeDelta: () => (/* binding */ computeDelta),
@@ -13,9 +13,11 @@ export const modules = {
 /* harmony export */   watchProject: () => (/* binding */ watchProject)
 /* harmony export */ });
 /* unused harmony exports readStatus, _internals */
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(51455);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
+/* unused harmony import specifier */ var fsSync;
+/* unused harmony import specifier */ var statePath;
+/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(58298);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
 /* harmony import */ var _language_discovery_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(30951);
 /* harmony import */ var _scope_inventory_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(58585);
@@ -242,9 +244,9 @@ async function watchProject(scanRoot, onChange, opts = {}) {
   };
 }
 
-const _internals = { _isScanable, expandChangedBatch, SCAN_EXT_RE, IGNORE_DIR_RE };
+const _internals = (/* unused pure expression or super */ null && ({ _isScanable, expandChangedBatch, SCAN_EXT_RE, IGNORE_DIR_RE }));
 
 
-/***/ })
+/***/ }
 
 };

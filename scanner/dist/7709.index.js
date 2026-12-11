@@ -1,9 +1,9 @@
-export const id = 7709;
-export const ids = [7709];
-export const modules = {
+export const __webpack_esm_id__ = 7709;
+export const __webpack_esm_ids__ = [7709];
+export const __webpack_esm_modules__ = {
 
-/***/ 17709:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 17709
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   exportFlowsCSV: () => (/* binding */ exportFlowsCSV)
@@ -73,6 +73,6 @@ function exportFlowsCSV(graph) {
 }
 
 
-/***/ })
+/***/ }
 
 };

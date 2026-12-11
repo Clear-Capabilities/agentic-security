@@ -12,7 +12,7 @@ import { scrubDeep, findingKey } from '../proof-fabric/store.js';
 
 const DIR = 'dnr';
 const MAX_RECORD_BYTES = 1024 * 1024;
-const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix']);
+const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix', 'shadow']);
 
 const digestOf = (record) => { const { recordDigest: _omit, ...rest } = record; return sha256(canonicalize(rest)); };
 

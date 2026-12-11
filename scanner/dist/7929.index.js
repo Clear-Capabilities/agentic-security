@@ -1,20 +1,27 @@
-export const id = 7929;
-export const ids = [7929,2199,818,642];
-export const modules = {
+import { default as __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__ } from "node:zlib";
+export const __webpack_esm_id__ = 7929;
+export const __webpack_esm_ids__ = [818,1480,2199,7929];
+export const __webpack_esm_modules__ = {
 
-/***/ 90642:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 71480
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ET: () => (/* binding */ readTarEntries),
-/* harmony export */   Jn: () => (/* binding */ whiteoutTarget),
-/* harmony export */   TarSafetyError: () => (/* binding */ TarSafetyError),
-/* harmony export */   dR: () => (/* binding */ DEFAULT_LIMITS),
-/* harmony export */   l0: () => (/* binding */ isWhiteoutName),
-/* harmony export */   zr: () => (/* binding */ decompressIfGzip)
-/* harmony export */ });
-/* unused harmony export isSafeEntryName */
-/* harmony import */ var node_zlib__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(38522);
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  dR: () => (/* binding */ DEFAULT_LIMITS),
+  TarSafetyError: () => (/* binding */ TarSafetyError),
+  zr: () => (/* binding */ decompressIfGzip),
+  l0: () => (/* binding */ isWhiteoutName),
+  ET: () => (/* binding */ readTarEntries),
+  Jn: () => (/* binding */ whiteoutTarget)
+});
+
+// UNUSED EXPORTS: isSafeEntryName
+
+;// external "node:zlib"
+
+;// ./src/artifact/safe-tar.js
 // Hand-rolled, hardened POSIX/GNU tar reader for OCI/Docker image archives.
 //
 // Why hand-rolled instead of a dependency: this repo has no tar library (see
@@ -104,7 +111,7 @@ function whiteoutTarget(name) {
 function decompressIfGzip(buf, limits = DEFAULT_LIMITS) {
   if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
     try {
-      return node_zlib__WEBPACK_IMPORTED_MODULE_0__.gunzipSync(buf, { maxOutputLength: limits.maxGunzipOutput });
+      return __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__.gunzipSync(buf, { maxOutputLength: limits.maxGunzipOutput });
     } catch (err) {
       if (err && err.code === 'ERR_BUFFER_TOO_LARGE') {
         throw new TarSafetyError('decompressed layer exceeds the decompression-bomb guard', 'gunzip_too_large');
@@ -192,10 +199,10 @@ function* readTarEntries(buf, limits = DEFAULT_LIMITS) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 99647:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 99647
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   HR: () => (/* binding */ recallOf),
@@ -205,7 +212,7 @@ function* readTarEntries(buf, limits = DEFAULT_LIMITS) {
 /* harmony export */   li: () => (/* binding */ f1Of)
 /* harmony export */ });
 /* unused harmony exports INTERVAL_METHODS, seededRng, seedFor */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // Documented 95% interval methods (QA-004.AC01).
 //
 // Two methods, each registered by name in the protocol (`thresholds.intervalMethod`) before any result is observed:
@@ -340,29 +347,29 @@ function wilsonInterval(successes, n, z = INTERVAL_METHODS['wilson-95'].z) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 37929:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 37929
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   cmdEval: () => (/* binding */ cmdEval),
   cmdModelsLab: () => (/* binding */ cmdModelsLab)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/util/yaml.js + 1 modules
 var yaml = __webpack_require__(82340);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/dataset.js
+;// ./src/posture/evaluation/lab/dataset.js
 // Dataset manifest for the Eval Lab (PRD 6, requirements 1, 3 and 4).
 //
 // A dataset is the thing a model is measured on, so everything that could make a score meaningless is a validation error here,
@@ -486,33 +493,33 @@ const datasetHash = (m) => (0,identity/* digestOf */.ol)({ dataset: m.dataset, e
 /** Read and validate a manifest (JSON or YAML), bounded. Entry paths resolve against the manifest's own folder. */
 function loadDatasetFile(file) {
   let st;
-  try { st = external_node_fs_.statSync(file); } catch { return { ok: false, errors: [`cannot read ${file}`] }; }
+  try { st = external_node_fs_["default"].statSync(file); } catch { return { ok: false, errors: [`cannot read ${file}`] }; }
   if (!st.isFile() || st.size > MAX_MANIFEST_BYTES) return { ok: false, errors: [`${file} is not a regular file under ${MAX_MANIFEST_BYTES} bytes`] };
   let doc;
   try {
-    const text = external_node_fs_.readFileSync(file, 'utf8');
+    const text = external_node_fs_["default"].readFileSync(file, 'utf8');
     doc = /\.json$/i.test(file) ? JSON.parse(text) : (0,yaml/* load */.Hh)(text);
-  } catch (e) { return { ok: false, errors: [`cannot parse ${external_node_path_.basename(file)}: ${String(e.message).split('\n')[0]}`] }; }
+  } catch (e) { return { ok: false, errors: [`cannot parse ${external_node_path_["default"].basename(file)}: ${String(e.message).split('\n')[0]}`] }; }
   const v = validateDatasetManifest(doc);
   if (!v.ok) return { ok: false, errors: v.errors };
-  return { ok: true, manifest: doc, baseDir: external_node_path_.dirname(external_node_path_.resolve(file)), hash: datasetHash(doc) };
+  return { ok: true, manifest: doc, baseDir: external_node_path_["default"].dirname(external_node_path_["default"].resolve(file)), hash: datasetHash(doc) };
 }
 
 /** Resolve a manifest-relative path and confirm it did not escape (symlinks included). Returns null when it did. */
 function resolveInside(baseDir, rel) {
-  const target = external_node_path_.resolve(baseDir, rel);
+  const target = external_node_path_["default"].resolve(baseDir, rel);
   let real;
-  try { real = external_node_fs_.realpathSync(target); } catch { return null; }
-  const root = external_node_fs_.realpathSync(baseDir);
-  return real === root || real.startsWith(root + external_node_path_.sep) ? real : null;
+  try { real = external_node_fs_["default"].realpathSync(target); } catch { return null; }
+  const root = external_node_fs_["default"].realpathSync(baseDir);
+  return real === root || real.startsWith(root + external_node_path_["default"].sep) ? real : null;
 }
 
 // EXTERNAL MODULE: external "node:os"
-var external_node_os_ = __webpack_require__(48161);
+var external_node_os_ = __webpack_require__(16674);
 // EXTERNAL MODULE: external "node:child_process"
-var external_node_child_process_ = __webpack_require__(31421);
+var external_node_child_process_ = __webpack_require__(86564);
 // EXTERNAL MODULE: external "node:module"
-var external_node_module_ = __webpack_require__(98995);
+var external_node_module_ = __webpack_require__(10168);
 // EXTERNAL MODULE: ./src/sandbox/trust-domains.js
 var trust_domains = __webpack_require__(38832);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
@@ -521,7 +528,19 @@ var state_dir = __webpack_require__(31174);
 var schema_kit = __webpack_require__(53353);
 // EXTERNAL MODULE: ./src/posture/assurance/verification-record.js
 var verification_record = __webpack_require__(29668);
-;// CONCATENATED MODULE: ./src/posture/evaluation/labels.js
+;// ./src/posture/evaluation/labels.js
+/* unused harmony import specifier */ var isPlainObject;
+/* unused harmony import specifier */ var checkEnum;
+/* unused harmony import specifier */ var checkString;
+/* unused harmony import specifier */ var guardObject;
+/* unused harmony import specifier */ var result;
+/* unused harmony import specifier */ var checkHeader;
+/* unused harmony import specifier */ var checkFields;
+/* unused harmony import specifier */ var checkCommit;
+/* unused harmony import specifier */ var checkId;
+/* unused harmony import specifier */ var SCHEMA_VERSION;
+/* unused harmony import specifier */ var semanticId;
+/* unused harmony import specifier */ var EVIDENCE_PRODUCERS;
 // Adjudicated defect labels, reviewed negatives and finding-to-label matching
 // (QA-002.AC01, QA-002.AC02).
 //
@@ -589,7 +608,7 @@ function checkEvidence(ctx, label) {
   }
 }
 
-function labels_validateDefectLabel(l) {
+function validateDefectLabel(l) {
   const g = guardObject(l);
   const ctx = g.ctx;
   if (!g.ok) return result(ctx);
@@ -618,7 +637,7 @@ function labels_validateDefectLabel(l) {
   return result(ctx);
 }
 
-function labels_validateNegativeLabel(l) {
+function validateNegativeLabel(l) {
   const g = guardObject(l);
   const ctx = g.ctx;
   if (!g.ok) return result(ctx);
@@ -659,7 +678,7 @@ function isScoreable(label) {
 }
 
 function validateAny(label) {
-  return label?.schema === NEGATIVE_LABEL_SCHEMA ? labels_validateNegativeLabel(label) : labels_validateDefectLabel(label);
+  return label?.schema === NEGATIVE_LABEL_SCHEMA ? validateNegativeLabel(label) : validateDefectLabel(label);
 }
 
 // ---------------------------------------------------------------- matching
@@ -720,7 +739,17 @@ function populationCounts(defects, negatives) {
   return out;
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/custody.js
+;// ./src/posture/evaluation/custody.js
+/* unused harmony import specifier */ var fs;
+/* unused harmony import specifier */ var path;
+/* unused harmony import specifier */ var DOMAINS;
+/* unused harmony import specifier */ var isUntrusted;
+/* unused harmony import specifier */ var mayDo;
+/* unused harmony import specifier */ var RESOURCES;
+/* unused harmony import specifier */ var scrubEnv;
+/* unused harmony import specifier */ var digestOf;
+/* unused harmony import specifier */ var custody_validateDefectLabel;
+/* unused harmony import specifier */ var custody_validateNegativeLabel;
 // Label custody and leakage controls (QA-002.AC03).
 //
 // Two trust domains meet here. The CUSTODIAN (verifier domain) holds adjudicated
@@ -833,7 +862,7 @@ function auditWorkspace(dir, terms, { strictAdvisoryIds = true, maxFiles = 20000
  * leak the workspace is removed and the target is reported quarantined; the run
  * must record that as a failure, never silently scan the tree anyway.
  */
-function custody_stageWorkspace({ srcDir, destDir, terms, strictAdvisoryIds = true }) {
+function stageWorkspace({ srcDir, destDir, terms, strictAdvisoryIds = true }) {
   fs.rmSync(destDir, { recursive: true, force: true });
   fs.cpSync(srcDir, destDir, {
     recursive: true, dereference: false,
@@ -867,8 +896,8 @@ function denied(code, message) { return { ok: false, errors: [{ code, path: '', 
 function custodianWriteLabels(labelDir, actor, { defects = [], negatives = [] } = {}) {
   if (!isCustodian(actor)) return denied('CUSTODY_DENIED', `domain '${actor?.domain}' role '${actor?.role}' may not write sealed labels`);
   const errors = [];
-  for (const d of defects) { const v = validateDefectLabel(d); if (!v.ok) errors.push(...v.errors.map((e) => ({ ...e, path: `${d?.id}.${e.path}` }))); }
-  for (const n of negatives) { const v = validateNegativeLabel(n); if (!v.ok) errors.push(...v.errors.map((e) => ({ ...e, path: `${n?.id}.${e.path}` }))); }
+  for (const d of defects) { const v = custody_validateDefectLabel(d); if (!v.ok) errors.push(...v.errors.map((e) => ({ ...e, path: `${d?.id}.${e.path}` }))); }
+  for (const n of negatives) { const v = custody_validateNegativeLabel(n); if (!v.ok) errors.push(...v.errors.map((e) => ({ ...e, path: `${n?.id}.${e.path}` }))); }
   if (errors.length) return { ok: false, errors };
   fs.mkdirSync(labelDir, { recursive: true, mode: 0o700 });
   try { fs.chmodSync(labelDir, 0o700); } catch { /* best effort */ }
@@ -910,7 +939,7 @@ function assertCustodyIsolation(labelDir, workspaceDir) {
 }
 
 /** Environment for the engine under test: secret-looking variables, evaluation variables and anything naming the label directory are removed. */
-function custody_engineEnvironment(base, { labelDir } = {}) {
+function engineEnvironment(base, { labelDir } = {}) {
   const scrubbed = scrubEnv(base || {});
   const out = {};
   const labelReal = labelDir ? real(labelDir) : null;
@@ -930,9 +959,9 @@ var orchestrator = __webpack_require__(3740);
 var fix_proof = __webpack_require__(818);
 // EXTERNAL MODULE: ./src/posture/proof-fabric/reproducer.js
 var reproducer = __webpack_require__(37055);
-// EXTERNAL MODULE: ./src/artifact/safe-tar.js
-var safe_tar = __webpack_require__(90642);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/materialize.js
+// EXTERNAL MODULE: ./src/artifact/safe-tar.js + 1 modules
+var safe_tar = __webpack_require__(71480);
+;// ./src/posture/evaluation/lab/materialize.js
 // Turn a dataset entry's workspace reference into a directory of files (PRD 6, requirement 3: vulnerable commit -> fixing commit).
 // Two sources: a folder inside the manifest's own directory, or a revision of a LOCAL git repository read with `git archive`
 // (so no checkout, no hooks and no working tree are involved) and unpacked through the hardened tar reader. Nothing is fetched
@@ -946,16 +975,16 @@ var safe_tar = __webpack_require__(90642);
 const MATERIALIZE_LIMITS = Object.freeze({ gitTimeoutMs: 120_000, maxArchiveBytes: 512 * 1024 * 1024, maxFiles: 50_000, maxFileBytes: 16 * 1024 * 1024 });
 
 function materializeEntry(entry, { baseDir, destDir, limits = MATERIALIZE_LIMITS } = {}) {
-  external_node_fs_.rmSync(destDir, { recursive: true, force: true });
-  external_node_fs_.mkdirSync(destDir, { recursive: true });
+  external_node_fs_["default"].rmSync(destDir, { recursive: true, force: true });
+  external_node_fs_["default"].mkdirSync(destDir, { recursive: true });
   const ws = entry.workspace;
   if (ws.dir !== undefined) {
     const src = resolveInside(baseDir, ws.dir);
-    if (!src || !external_node_fs_.statSync(src).isDirectory()) return { ok: false, reason: 'workspace directory is missing or outside the manifest folder' };
-    external_node_fs_.cpSync(src, destDir, { recursive: true, dereference: false, filter: (s) => !['.git', 'node_modules'].includes(external_node_path_.basename(s)) });
+    if (!src || !external_node_fs_["default"].statSync(src).isDirectory()) return { ok: false, reason: 'workspace directory is missing or outside the manifest folder' };
+    external_node_fs_["default"].cpSync(src, destDir, { recursive: true, dereference: false, filter: (s) => !['.git', 'node_modules'].includes(external_node_path_["default"].basename(s)) });
     return { ok: true, source: 'directory' };
   }
-  const repo = resolveInside(baseDir, ws.git.repo) ?? (external_node_path_.isAbsolute(ws.git.repo) && external_node_fs_.existsSync(ws.git.repo) ? external_node_fs_.realpathSync(ws.git.repo) : null);
+  const repo = resolveInside(baseDir, ws.git.repo) ?? (external_node_path_["default"].isAbsolute(ws.git.repo) && external_node_fs_["default"].existsSync(ws.git.repo) ? external_node_fs_["default"].realpathSync(ws.git.repo) : null);
   if (!repo) return { ok: false, reason: 'git repository not found' };
   const r = (0,external_node_child_process_.spawnSync)('git', ['-C', repo, 'archive', '--format=tar', ws.git.rev], { timeout: limits.gitTimeoutMs, killSignal: 'SIGKILL', maxBuffer: limits.maxArchiveBytes, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' } });
   if (r.error) return { ok: false, reason: r.error.code === 'ETIMEDOUT' ? 'git archive timed out' : r.error.code === 'ENOBUFS' ? 'archive exceeds the size limit' : `git archive failed: ${r.error.code || r.error.message}` };
@@ -967,10 +996,10 @@ function materializeEntry(entry, { baseDir, destDir, limits = MATERIALIZE_LIMITS
       if (e.typeflag !== '0' && e.typeflag !== '\0') continue; // directories are implied; links and devices are never created
       if (++files > limits.maxFiles) return { ok: false, reason: `more than ${limits.maxFiles} files` };
       if (e.size > limits.maxFileBytes) return { ok: false, reason: `a file exceeds ${limits.maxFileBytes} bytes` };
-      const target = external_node_path_.resolve(destDir, e.name);
-      if (target !== destDir && !target.startsWith(destDir + external_node_path_.sep)) return { ok: false, reason: 'archive path escapes the workspace' };
-      external_node_fs_.mkdirSync(external_node_path_.dirname(target), { recursive: true });
-      external_node_fs_.writeFileSync(target, e.data);
+      const target = external_node_path_["default"].resolve(destDir, e.name);
+      if (target !== destDir && !target.startsWith(destDir + external_node_path_["default"].sep)) return { ok: false, reason: 'archive path escapes the workspace' };
+      external_node_fs_["default"].mkdirSync(external_node_path_["default"].dirname(target), { recursive: true });
+      external_node_fs_["default"].writeFileSync(target, e.data);
     }
   } catch (err) {
     return { ok: false, reason: err instanceof safe_tar.TarSafetyError ? `archive refused: ${err.message}` : `archive unreadable: ${err.message}` };
@@ -978,7 +1007,7 @@ function materializeEntry(entry, { baseDir, destDir, limits = MATERIALIZE_LIMITS
   return { ok: true, source: 'git', files };
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/neutralize.js
+;// ./src/posture/evaluation/lab/neutralize.js
 // Workspace neutralization and the leakage gate (PRD 6, benchmark integrity).
 //
 // A model must be scored on whether it can find the defect, not on whether it can read the answer. Before any arm sees a
@@ -1051,19 +1080,19 @@ function globToRegExp(glob) {
 const isText = (buf) => !buf.subarray(0, 4096).includes(0);
 
 function copyTree(src, dest, files = []) {
-  external_node_fs_.mkdirSync(dest, { recursive: true });
-  for (const e of external_node_fs_.readdirSync(src, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+  external_node_fs_["default"].mkdirSync(dest, { recursive: true });
+  for (const e of external_node_fs_["default"].readdirSync(src, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (SKIP.has(e.name)) continue;
-    const s = external_node_path_.join(src, e.name); const d = external_node_path_.join(dest, e.name);
-    if (e.isSymbolicLink()) { files.push({ rel: external_node_path_.relative(dest, d), symlink: true }); external_node_fs_.symlinkSync(external_node_fs_.readlinkSync(s), d); continue; }
+    const s = external_node_path_["default"].join(src, e.name); const d = external_node_path_["default"].join(dest, e.name);
+    if (e.isSymbolicLink()) { files.push({ rel: external_node_path_["default"].relative(dest, d), symlink: true }); external_node_fs_["default"].symlinkSync(external_node_fs_["default"].readlinkSync(s), d); continue; }
     if (e.isDirectory()) { copyTree(s, d, files); continue; }
-    if (e.isFile()) external_node_fs_.copyFileSync(s, d);
+    if (e.isFile()) external_node_fs_["default"].copyFileSync(s, d);
   }
   return files;
 }
 
 function listFiles(root, rel = '', out = []) {
-  for (const e of external_node_fs_.readdirSync(external_node_path_.join(root, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const e of external_node_fs_["default"].readdirSync(external_node_path_["default"].join(root, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const r = rel ? `${rel}/${e.name}` : e.name;
     if (e.isDirectory()) listFiles(root, r, out); else if (e.isFile()) out.push(r);
   }
@@ -1075,7 +1104,7 @@ function listFiles(root, rel = '', out = []) {
  * `fileMap` maps original relative paths to staged ones, so a label's span can be located without telling the arm.
  */
 function stageNeutralized({ srcDir, destDir, policy = {}, terms = [] }) {
-  external_node_fs_.rmSync(destDir, { recursive: true, force: true });
+  external_node_fs_["default"].rmSync(destDir, { recursive: true, force: true });
   copyTree(srcDir, destDir);
   const leaks = [];
   const fileMap = {};
@@ -1084,53 +1113,54 @@ function stageNeutralized({ srcDir, destDir, policy = {}, terms = [] }) {
   // 0. remove files the policy names (change logs, advisories and the like) before anything is judged
   if (Array.isArray(policy.removePaths) && policy.removePaths.length) {
     const res = policy.removePaths.map(globToRegExp);
-    for (const rel of listFiles(destDir)) if (res.some((re) => re.test(rel))) external_node_fs_.rmSync(external_node_path_.join(destDir, rel), { force: true });
+    for (const rel of listFiles(destDir)) if (res.some((re) => re.test(rel))) external_node_fs_["default"].rmSync(external_node_path_["default"].join(destDir, rel), { force: true });
   }
   // 1. rename weakness-bearing file names (and note the stem so class/module references can follow)
   for (const rel of listFiles(destDir)) {
-    const base = external_node_path_.basename(rel);
+    const base = external_node_path_["default"].basename(rel);
     if (!CWE_NAME.test(rel)) { fileMap[rel] = rel; continue; }
     if (!policy.renameFiles) { fileMap[rel] = rel; leaks.push({ kind: 'weakness-in-file-name', file: rel, detail: 'the file name states the weakness class and the policy does not rename files' }); continue; }
-    const ext = external_node_path_.extname(base);
+    const ext = external_node_path_["default"].extname(base);
     const stem = base.slice(0, base.length - ext.length);
     const next = `case${String(++n).padStart(4, '0')}${ext}`;
-    const relNext = external_node_path_.posix.join(external_node_path_.posix.dirname(rel) === '.' ? '' : external_node_path_.posix.dirname(rel).replace(CWE_NAME, 'dir'), next);
-    external_node_fs_.mkdirSync(external_node_path_.dirname(external_node_path_.join(destDir, relNext)), { recursive: true });
-    external_node_fs_.renameSync(external_node_path_.join(destDir, rel), external_node_path_.join(destDir, relNext));
+    const relNext = external_node_path_["default"].posix.join(external_node_path_["default"].posix.dirname(rel) === '.' ? '' : external_node_path_["default"].posix.dirname(rel).replace(CWE_NAME, 'dir'), next);
+    external_node_fs_["default"].mkdirSync(external_node_path_["default"].dirname(external_node_path_["default"].join(destDir, relNext)), { recursive: true });
+    external_node_fs_["default"].renameSync(external_node_path_["default"].join(destDir, rel), external_node_path_["default"].join(destDir, relNext));
     fileMap[rel] = relNext;
     renamedStems.push([stem, next.slice(0, next.length - ext.length)]);
   }
-  for (const d of external_node_fs_.readdirSync(destDir, { withFileTypes: true })) if (d.isDirectory()) { try { external_node_fs_.rmdirSync(external_node_path_.join(destDir, d.name)); } catch { /* not empty */ } }
+  for (const d of external_node_fs_["default"].readdirSync(destDir, { withFileTypes: true })) if (d.isDirectory()) { try { external_node_fs_["default"].rmdirSync(external_node_path_["default"].join(destDir, d.name)); } catch { /* not empty */ } }
   // 2. strip comments, follow renamed stems in text
   for (const rel of listFiles(destDir)) {
-    const p = external_node_path_.join(destDir, rel);
-    let buf; try { buf = external_node_fs_.readFileSync(p); } catch { continue; }
+    const p = external_node_path_["default"].join(destDir, rel);
+    let buf; try { buf = external_node_fs_["default"].readFileSync(p); } catch { continue; }
     if (!isText(buf)) continue;
     let text = buf.toString('utf8');
     const original = text;
-    if (policy.stripComments) text = stripComments(text, external_node_path_.extname(rel).toLowerCase());
+    if (policy.stripComments) text = stripComments(text, external_node_path_["default"].extname(rel).toLowerCase());
     else {
       const cm = text.split('\n').findIndex((l) => /(?:\/\/|\/\*|\*|#)/.test(l) && DESCRIPTIVE_COMMENT.test(l));
       if (cm !== -1) leaks.push({ kind: 'descriptive-comment', file: rel, line: cm + 1, detail: 'a comment describes the weakness; set leakagePolicy.stripComments' });
     }
     for (const [from, to] of renamedStems) text = text.split(from).join(to);
     if (CWE_CONTENT.test(text)) leaks.push({ kind: 'weakness-id-in-content', file: rel, detail: 'the content names a CWE id' });
-    if (text !== original) external_node_fs_.writeFileSync(p, text);
+    if (text !== original) external_node_fs_["default"].writeFileSync(p, text);
   }
   // 3. the existing custody audit (answer-key names, symlinks, protected terms, advisory ids)
   const audit = auditWorkspace(destDir, terms);
   for (const l of audit.leaks) leaks.push(l);
-  if (leaks.length) { external_node_fs_.rmSync(destDir, { recursive: true, force: true }); return { ok: false, quarantined: true, destDir: null, fileMap, leaks, audit: { scannedFiles: audit.scannedFiles, leaks: leaks.length } }; }
+  if (leaks.length) { external_node_fs_["default"].rmSync(destDir, { recursive: true, force: true }); return { ok: false, quarantined: true, destDir: null, fileMap, leaks, audit: { scannedFiles: audit.scannedFiles, leaks: leaks.length } }; }
   return { ok: true, quarantined: false, destDir, fileMap, leaks: [], audit: { scannedFiles: audit.scannedFiles, leaks: 0 } };
 }
 
 // EXTERNAL MODULE: ./src/egress/policy.js
 var egress_policy = __webpack_require__(45712);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: external "node:url"
-var external_node_url_ = __webpack_require__(73136);
-;// CONCATENATED MODULE: ./src/posture/evaluation/grouping.js
+var external_node_url_ = __webpack_require__(39061);
+;// ./src/posture/evaluation/grouping.js
+/* unused harmony import specifier */ var grouping_crypto;
 // Leakage-safe grouping and splitting (QA-001.AC02).
 //
 // Related samples must land on the same side of the development/sealed line, or
@@ -1177,7 +1207,7 @@ const KEYS = (t) => {
  * Group targets by every relation above. Returns `{ groups, groupOf }` where each
  * group is `{ groupId, members[], reasons[] }`, members sorted, groups sorted.
  */
-function grouping_groupTargets(targets) {
+function groupTargets(targets) {
   const list = (targets || []).filter((t) => t && t.id);
   const uf = new UnionFind(list.map((t) => t.id));
   const byKey = new Map();
@@ -1204,7 +1234,7 @@ function grouping_groupTargets(targets) {
     ids.sort();
     const reasons = new Set();
     for (const [gk, n] of kindCount) if (n > 1 && gk.startsWith(`${root}|`)) reasons.add(gk.slice(root.length + 1).split(':')[0]);
-    const groupId = `grp:${crypto.createHash('sha256').update(ids.join('\n')).digest('hex').slice(0, 16)}`;
+    const groupId = `grp:${grouping_crypto.createHash('sha256').update(ids.join('\n')).digest('hex').slice(0, 16)}`;
     groups.push({ groupId, members: ids, reasons: [...reasons].sort() });
     for (const id of ids) groupOf[id] = groupId;
   }
@@ -1220,7 +1250,7 @@ function grouping_groupTargets(targets) {
 function assignSplits(groups, { sealedFraction = 0.3, salt = '' } = {}) {
   const dev = []; const sealed = [];
   for (const g of groups) {
-    const h = crypto.createHash('sha256').update(`${salt}|${g.groupId}`).digest();
+    const h = grouping_crypto.createHash('sha256').update(`${salt}|${g.groupId}`).digest();
     const u = h.readUInt32BE(0) / 0x100000000;
     (u < sealedFraction ? sealed : dev).push(...g.members);
   }
@@ -1228,12 +1258,25 @@ function assignSplits(groups, { sealedFraction = 0.3, salt = '' } = {}) {
 }
 
 /** Groups whose members are spread over both sides. Empty means the split is leakage-safe. */
-function grouping_splitStraddles(groups, splits) {
+function splitStraddles(groups, splits) {
   const dev = new Set(splits?.dev || []); const sealed = new Set(splits?.sealed || []);
   return (groups || []).filter((g) => g.members.some((m) => dev.has(m)) && g.members.some((m) => sealed.has(m)));
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/protocol.js
+;// ./src/posture/evaluation/protocol.js
+/* unused harmony import specifier */ var protocol_guardObject;
+/* unused harmony import specifier */ var protocol_result;
+/* unused harmony import specifier */ var protocol_checkHeader;
+/* unused harmony import specifier */ var protocol_checkFields;
+/* unused harmony import specifier */ var protocol_isPlainObject;
+/* unused harmony import specifier */ var protocol_checkString;
+/* unused harmony import specifier */ var checkDigest;
+/* unused harmony import specifier */ var protocol_checkCommit;
+/* unused harmony import specifier */ var isDigest;
+/* unused harmony import specifier */ var protocol_SCHEMA_VERSION;
+/* unused harmony import specifier */ var protocol_digestOf;
+/* unused harmony import specifier */ var protocol_splitStraddles;
+/* unused harmony import specifier */ var protocol_groupTargets;
 // Frozen current-engine evaluation protocol (QA-001).
 //
 // A protocol is the thing registered BEFORE any result is looked at: dataset
@@ -1299,7 +1342,7 @@ const HASHED = FIELDS.filter((f) => f !== 'protocolHash' && f !== 'createdAt');
 function protocolHashOf(p) {
   const material = {};
   for (const f of HASHED) material[f] = p?.[f] === undefined ? null : p[f];
-  return digestOf({ kind: 'evaluation-protocol', material });
+  return protocol_digestOf({ kind: 'evaluation-protocol', material });
 }
 
 function deepFreeze(v) {
@@ -1316,35 +1359,35 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
  * Validate a protocol, frozen or not. A protocol whose hash does not match its
  * content fails with HASH_MISMATCH: that is what "immutable" means here.
  */
-function protocol_validateProtocol(p) {
-  const g = guardObject(p);
+function validateProtocol(p) {
+  const g = protocol_guardObject(p);
   const ctx = g.ctx;
-  if (!g.ok) return result(ctx);
-  if (!checkHeader(ctx, p, PROTOCOL_SCHEMA)) return result(ctx);
-  checkFields(ctx, p, FIELDS, REQUIRED);
+  if (!g.ok) return protocol_result(ctx);
+  if (!protocol_checkHeader(ctx, p, PROTOCOL_SCHEMA)) return protocol_result(ctx);
+  protocol_checkFields(ctx, p, FIELDS, REQUIRED);
 
   if (!Number.isInteger(p.protocolVersion) || p.protocolVersion < 1) ctx.err('BAD_TYPE', 'protocolVersion', 'must be a positive integer');
   if (typeof p.synthetic !== 'boolean') ctx.err('BAD_TYPE', 'synthetic', 'must be a boolean');
 
   // AC01: pinned versions, digests and a clean measurement tree.
-  if (!isPlainObject(p.engine)) ctx.err('BAD_TYPE', 'engine', 'must be an object');
-  else { checkString(ctx, 'engine.version', p.engine.version); checkDigest(ctx, 'engine.bundleDigest', p.engine.bundleDigest); }
-  if (!isPlainObject(p.measurement)) ctx.err('BAD_TYPE', 'measurement', 'must be an object');
+  if (!protocol_isPlainObject(p.engine)) ctx.err('BAD_TYPE', 'engine', 'must be an object');
+  else { protocol_checkString(ctx, 'engine.version', p.engine.version); checkDigest(ctx, 'engine.bundleDigest', p.engine.bundleDigest); }
+  if (!protocol_isPlainObject(p.measurement)) ctx.err('BAD_TYPE', 'measurement', 'must be an object');
   else {
-    checkCommit(ctx, 'measurement.commit', p.measurement.commit, { nullable: false });
+    protocol_checkCommit(ctx, 'measurement.commit', p.measurement.commit, { nullable: false });
     if (p.measurement.cleanTree !== true) ctx.err('RULE_VIOLATION', 'measurement.cleanTree', 'the measurement tree must be clean; a dirty tree cannot be pinned');
   }
-  if (!isPlainObject(p.tools) || Object.keys(p.tools).length === 0) ctx.err('MISSING_FIELD', 'tools', 'tool versions must be pinned');
+  if (!protocol_isPlainObject(p.tools) || Object.keys(p.tools).length === 0) ctx.err('MISSING_FIELD', 'tools', 'tool versions must be pinned');
   if (!Array.isArray(p.models)) ctx.err('BAD_TYPE', 'models', 'must be an array (empty when no model is used)');
-  else p.models.forEach((m, i) => { if (!isPlainObject(m) || !m.provider || !m.model || !m.version) ctx.err('BAD_TYPE', `models[${i}]`, 'must name provider, model and version'); });
-  if (!isPlainObject(p.datasetLicenses) || Object.keys(p.datasetLicenses).length === 0) ctx.err('MISSING_FIELD', 'datasetLicenses', 'dataset licenses must be declared');
+  else p.models.forEach((m, i) => { if (!protocol_isPlainObject(m) || !m.provider || !m.model || !m.version) ctx.err('BAD_TYPE', `models[${i}]`, 'must name provider, model and version'); });
+  if (!protocol_isPlainObject(p.datasetLicenses) || Object.keys(p.datasetLicenses).length === 0) ctx.err('MISSING_FIELD', 'datasetLicenses', 'dataset licenses must be declared');
 
-  if (!isPlainObject(p.scope) || !Array.isArray(p.scope.languages) || !p.scope.languages.length || !Array.isArray(p.scope.families) || !p.scope.families.length) {
+  if (!protocol_isPlainObject(p.scope) || !Array.isArray(p.scope.languages) || !p.scope.languages.length || !Array.isArray(p.scope.families) || !p.scope.families.length) {
     ctx.err('MISSING_FIELD', 'scope', 'scope must declare languages[] and families[]');
   }
-  if (!isPlainObject(p.matching)) ctx.err('BAD_TYPE', 'matching', 'must be an object');
+  if (!protocol_isPlainObject(p.matching)) ctx.err('BAD_TYPE', 'matching', 'must be an object');
   else if (p.matching.cweAloneSufficient !== false) ctx.err('RULE_VIOLATION', 'matching.cweAloneSufficient', 'CWE agreement alone can never make a true positive');
-  if (!isPlainObject(p.limits)) ctx.err('BAD_TYPE', 'limits', 'must be an object');
+  if (!protocol_isPlainObject(p.limits)) ctx.err('BAD_TYPE', 'limits', 'must be an object');
   else {
     for (const k of ['perTargetTimeoutMs', 'spendCeilingUsd', 'replicates']) {
       if (typeof p.limits[k] !== 'number' || !(p.limits[k] >= 0)) ctx.err('BAD_TYPE', `limits.${k}`, 'must be a non-negative number');
@@ -1352,7 +1395,7 @@ function protocol_validateProtocol(p) {
   }
 
   // Thresholds may be stricter than the floor, never looser or missing.
-  if (!isPlainObject(p.thresholds)) ctx.err('BAD_TYPE', 'thresholds', 'must be an object');
+  if (!protocol_isPlainObject(p.thresholds)) ctx.err('BAD_TYPE', 'thresholds', 'must be an object');
   else {
     for (const [k, floor] of Object.entries(PREREGISTERED_THRESHOLDS)) {
       const v = p.thresholds[k];
@@ -1368,17 +1411,17 @@ function protocol_validateProtocol(p) {
   else {
     p.targets.forEach((t, i) => {
       const at = `targets[${i}]`;
-      if (!isPlainObject(t)) { ctx.err('BAD_TYPE', at, 'must be an object'); return; }
-      if (!checkString(ctx, `${at}.id`, t.id)) return;
+      if (!protocol_isPlainObject(t)) { ctx.err('BAD_TYPE', at, 'must be an object'); return; }
+      if (!protocol_checkString(ctx, `${at}.id`, t.id)) return;
       if (ids.has(t.id)) ctx.err('DUPLICATE_ID', `${at}.id`, `duplicate target id ${t.id}`);
       ids.add(t.id);
-      checkString(ctx, `${at}.language`, t.language);
-      checkString(ctx, `${at}.license`, t.license);
-      checkCommit(ctx, `${at}.preCommit`, t.preCommit, { nullable: false });
-      checkCommit(ctx, `${at}.postCommit`, t.postCommit, { nullable: true });
+      protocol_checkString(ctx, `${at}.language`, t.language);
+      protocol_checkString(ctx, `${at}.license`, t.license);
+      protocol_checkCommit(ctx, `${at}.preCommit`, t.preCommit, { nullable: false });
+      protocol_checkCommit(ctx, `${at}.postCommit`, t.postCommit, { nullable: true });
       checkDigest(ctx, `${at}.digest`, t.digest);
-      if (isPlainObject(p.datasetLicenses) && t.license && !(t.license in p.datasetLicenses)) ctx.err('RULE_VIOLATION', `${at}.license`, `license ${t.license} is not declared in datasetLicenses`);
-      if (isPlainObject(p.scope) && Array.isArray(p.scope.languages) && t.language && !p.scope.languages.includes(t.language)) ctx.err('RULE_VIOLATION', `${at}.language`, `${t.language} is outside the declared scope`);
+      if (protocol_isPlainObject(p.datasetLicenses) && t.license && !(t.license in p.datasetLicenses)) ctx.err('RULE_VIOLATION', `${at}.license`, `license ${t.license} is not declared in datasetLicenses`);
+      if (protocol_isPlainObject(p.scope) && Array.isArray(p.scope.languages) && t.language && !p.scope.languages.includes(t.language)) ctx.err('RULE_VIOLATION', `${at}.language`, `${t.language} is outside the declared scope`);
     });
   }
 
@@ -1386,7 +1429,7 @@ function protocol_validateProtocol(p) {
   const retired = Array.isArray(p.retired) ? p.retired : [];
   const retiredIds = new Set();
   retired.forEach((r, i) => {
-    if (!isPlainObject(r) || !r.id || !r.reason) ctx.err('BAD_TYPE', `retired[${i}]`, 'a retired target must name id and reason');
+    if (!protocol_isPlainObject(r) || !r.id || !r.reason) ctx.err('BAD_TYPE', `retired[${i}]`, 'a retired target must name id and reason');
     else retiredIds.add(r.id);
   });
   if (!Array.isArray(p.originalTargetIds)) ctx.err('BAD_TYPE', 'originalTargetIds', 'must be an array');
@@ -1397,14 +1440,14 @@ function protocol_validateProtocol(p) {
   }
 
   // Splits: immutable membership, a partition of the targets, no group straddling it.
-  if (!isPlainObject(p.splits) || !Array.isArray(p.splits.dev) || !Array.isArray(p.splits.sealed)) ctx.err('BAD_TYPE', 'splits', 'must be {dev[], sealed[]}');
+  if (!protocol_isPlainObject(p.splits) || !Array.isArray(p.splits.dev) || !Array.isArray(p.splits.sealed)) ctx.err('BAD_TYPE', 'splits', 'must be {dev[], sealed[]}');
   else {
     const dev = new Set(p.splits.dev); const sealed = new Set(p.splits.sealed);
     for (const id of dev) if (sealed.has(id)) ctx.err('RULE_VIOLATION', 'splits', `target ${id} is in both development and sealed`);
     for (const id of ids) if (!dev.has(id) && !sealed.has(id)) ctx.err('RULE_VIOLATION', 'splits', `target ${id} is in no split`);
     for (const id of [...dev, ...sealed]) if (!ids.has(id)) ctx.err('DANGLING_REF', 'splits', `split names unknown target ${id}`);
     if (Array.isArray(p.targets) && ctx.errors.length === 0) {
-      for (const grp of splitStraddles(groupTargets(p.targets).groups, p.splits)) {
+      for (const grp of protocol_splitStraddles(protocol_groupTargets(p.targets).groups, p.splits)) {
         ctx.err('RULE_VIOLATION', 'splits', `related samples ${grp.members.join(', ')} (${grp.reasons.join('; ')}) straddle development and sealed`);
       }
     }
@@ -1414,7 +1457,7 @@ function protocol_validateProtocol(p) {
   else if (ctx.errors.length === 0 && p.protocolHash !== protocolHashOf(p)) {
     ctx.err('HASH_MISMATCH', 'protocolHash', 'content does not match protocolHash: the protocol was changed after it was frozen');
   }
-  return result(ctx);
+  return protocol_result(ctx);
 }
 
 /**
@@ -1425,7 +1468,7 @@ function protocol_validateProtocol(p) {
 function freezeProtocol(draft) {
   const p = clone(draft || {});
   p.schema = PROTOCOL_SCHEMA;
-  p.schemaVersion = SCHEMA_VERSION;
+  p.schemaVersion = protocol_SCHEMA_VERSION;
   p.protocolVersion = Number.isInteger(p.protocolVersion) ? p.protocolVersion : 1;
   if (p.supersedes === undefined) p.supersedes = null;
   if (p.thresholds === undefined) p.thresholds = { ...PREREGISTERED_THRESHOLDS };
@@ -1434,7 +1477,7 @@ function freezeProtocol(draft) {
   if (!Array.isArray(p.retired)) p.retired = [];
   if (p.comparability === undefined) p.comparability = { comparableWith: [] };
   p.protocolHash = protocolHashOf(p);
-  const v = protocol_validateProtocol(p);
+  const v = validateProtocol(p);
   if (!v.ok) return { ok: false, errors: v.errors, protocol: null };
   return { ok: true, errors: [], protocol: deepFreeze(p) };
 }
@@ -1442,7 +1485,7 @@ function freezeProtocol(draft) {
 // ---------------------------------------------------------------- versioned diff
 
 function flatten(v, prefix, out) {
-  if (Array.isArray(v) || !isPlainObject(v)) { out[prefix] = digestOf(v === undefined ? null : v) + ':' + JSON.stringify(v ?? null).slice(0, 200); return; }
+  if (Array.isArray(v) || !protocol_isPlainObject(v)) { out[prefix] = protocol_digestOf(v === undefined ? null : v) + ':' + JSON.stringify(v ?? null).slice(0, 200); return; }
   for (const k of Object.keys(v).sort()) flatten(v[k], prefix ? `${prefix}.${k}` : k, out);
 }
 
@@ -1472,7 +1515,7 @@ const MEASUREMENT_DEFINING = (/* unused pure expression or super */ null && (['t
  * only route forward is `deriveSuccessorProtocol`, which needs a fresh sealed set.
  */
 function amendProtocol(frozen, patch, { observedResults = [], reason } = {}) {
-  const base = protocol_validateProtocol(frozen);
+  const base = validateProtocol(frozen);
   if (!base.ok) return { ok: false, errors: base.errors, protocol: null, diff: null };
   const bound = (observedResults || []).filter((r) => r && r.protocolHash === frozen.protocolHash);
   if (bound.length > 0) {
@@ -1497,7 +1540,7 @@ function amendProtocol(frozen, patch, { observedResults = [], reason } = {}) {
   next.supersedes = frozen.protocolHash;
   next.comparability = { comparableWith: [], invalidates: [frozen.protocolHash], reason };
   next.protocolHash = protocolHashOf(next);
-  const v = protocol_validateProtocol(next);
+  const v = validateProtocol(next);
   if (!v.ok) return { ok: false, errors: v.errors, protocol: null, diff: null };
   return { ok: true, errors: [], protocol: deepFreeze(next), diff: diffProtocols(frozen, next) };
 }
@@ -1532,7 +1575,7 @@ function deriveSuccessorProtocol(frozen, draft, { observedResults = [], consumed
  * content) is rejected: it cannot be re-scored under changed rules.
  */
 function assertBoundToProtocol(record, protocol) {
-  const v = protocol_validateProtocol(protocol);
+  const v = validateProtocol(protocol);
   if (!v.ok) return { ok: false, errors: v.errors };
   if (!record || record.protocolHash !== protocol.protocolHash) {
     return { ok: false, errors: [{ code: 'PROTOCOL_MISMATCH', path: 'protocolHash', message: `record is bound to ${record?.protocolHash || 'no protocol'}, not ${protocol.protocolHash}` }] };
@@ -1540,7 +1583,7 @@ function assertBoundToProtocol(record, protocol) {
   return { ok: true, errors: [] };
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/scan-child.js
+;// ./src/posture/evaluation/scan-child.js
 // Child-process entry for ONE engine scan inside an evaluation run (QA-003).
 //
 // `node scan-child.js <workspace> <layer-config>` where the layer config is one
@@ -1624,7 +1667,16 @@ if (process.argv[1] && import.meta.url === (0,external_node_url_.pathToFileURL)(
   main().then(() => process.exit(0), (e) => { process.stderr.write(`${e?.stack || e}\n`); process.exit(1); });
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/runner.js
+;// ./src/posture/evaluation/runner.js
+/* unused harmony import specifier */ var runner_crypto;
+/* unused harmony import specifier */ var runner_fs;
+/* unused harmony import specifier */ var os;
+/* unused harmony import specifier */ var runner_path;
+/* unused harmony import specifier */ var runner_SCHEMA_VERSION;
+/* unused harmony import specifier */ var runner_digestOf;
+/* unused harmony import specifier */ var runner_validateProtocol;
+/* unused harmony import specifier */ var runner_stageWorkspace;
+/* unused harmony import specifier */ var runner_engineEnvironment;
 // Reproducible evaluation runs and layer ablations (QA-003).
 //
 // A run executes the engine over the protocol's pinned targets and records, for
@@ -1664,18 +1716,18 @@ const runner_SKIP = new Set(['.git', state_dir/* STATE_DIR_NAME */.Ky, 'node_mod
 
 /** Content digest of a directory tree: sorted relative paths plus bytes. Symlinks are hashed by target, never followed. */
 function digestTree(dir, { maxFiles = 50000 } = {}) {
-  const h = crypto.createHash('sha256');
+  const h = runner_crypto.createHash('sha256');
   let n = 0;
   const walk = (d, rel) => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const e of runner_fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const r = rel ? `${rel}/${e.name}` : e.name;
-      const full = path.join(d, e.name);
-      if (e.isSymbolicLink()) { h.update(`L:${r}:${fs.readlinkSync(full)}\n`); continue; }
+      const full = runner_path.join(d, e.name);
+      if (e.isSymbolicLink()) { h.update(`L:${r}:${runner_fs.readlinkSync(full)}\n`); continue; }
       if (e.isDirectory()) { if (!runner_SKIP.has(e.name)) walk(full, r); continue; }
       if (!e.isFile()) continue;
       if (++n > maxFiles) throw new Error(`digestTree: more than ${maxFiles} files`);
-      h.update(`F:${r}:${fs.statSync(full).size}\n`);
-      h.update(fs.readFileSync(full));
+      h.update(`F:${r}:${runner_fs.statSync(full).size}\n`);
+      h.update(runner_fs.readFileSync(full));
     }
   };
   walk(dir, '');
@@ -1683,9 +1735,9 @@ function digestTree(dir, { maxFiles = 50000 } = {}) {
 }
 
 /** The digest a protocol pins for one target: both variants' trees. */
-function targetDigestOf({ pre, post }) { return digestOf({ pre: pre ?? null, post: post ?? null }); }
+function targetDigestOf({ pre, post }) { return runner_digestOf({ pre: pre ?? null, post: post ?? null }); }
 
-const keyOf = (o) => digestOf(o);
+const keyOf = (o) => runner_digestOf(o);
 
 /** Everything that can change a run's results. Labels are deliberately absent: the engine never sees them. */
 function runIdentityMaterial({ protocol, config, budget, split, replicate = 0, targetDigests }) {
@@ -1738,7 +1790,7 @@ function defaultScanFn(workspaceDir, { layer, timeoutMs, env, diagnose = false, 
 const sortFindings = (fs_) => [...fs_].sort((x, y) => `${x.file}|${x.line}|${x.family}|${x.cwe}|${x.id}`.localeCompare(`${y.file}|${y.line}|${y.family}|${y.cwe}|${y.id}`));
 
 function emptyOutcome(targetId, variant, status, failureReason, extra = {}) {
-  return { targetId, variant, status, findings: [], durationMs: 0, costUsd: null, costSource: 'unmeasured', failureReason, inputHash: null, outputHash: digestOf([]), cached: false, ...extra };
+  return { targetId, variant, status, findings: [], durationMs: 0, costUsd: null, costSource: 'unmeasured', failureReason, inputHash: null, outputHash: runner_digestOf([]), cached: false, ...extra };
 }
 
 /**
@@ -1756,7 +1808,7 @@ function emptyOutcome(targetId, variant, status, failureReason, extra = {}) {
  */
 async function runEvaluation(o) {
   const { protocol, config, resolveTarget, scanFn = defaultScanFn, protectedTerms = [], split = 'dev', allowSealed = false, cache = null, replicate = 0, workRoot, now = Date.now } = o;
-  const v = validateProtocol(protocol);
+  const v = runner_validateProtocol(protocol);
   if (!v.ok) return { ok: false, errors: v.errors, run: null };
   if (!ABLATION_LAYERS.includes(config?.layer)) return { ok: false, errors: [{ code: 'UNKNOWN_ENUM', path: 'config.layer', message: `layer must be one of ${ABLATION_LAYERS.join(', ')}` }], run: null };
   if ((split === 'sealed' || split === 'all') && !allowSealed) {
@@ -1768,7 +1820,7 @@ async function runEvaluation(o) {
   const cfg = { ...config, seed: config.seed ?? null };
 
   const ownRoot = !workRoot;
-  const root = workRoot || fs.mkdtempSync(path.join(os.tmpdir(), 'eval-run-'));
+  const root = workRoot || runner_fs.mkdtempSync(runner_path.join(os.tmpdir(), 'eval-run-'));
   const outcomes = []; const targetDigests = {};
   let spent = 0;
   try {
@@ -1788,45 +1840,45 @@ async function runEvaluation(o) {
         const base = { targetId: t.id, variant };
         if (!resolved[variant]?.dir) { outcomes.push(emptyOutcome(t.id, variant, 'unavailable', resolved[variant]?.unavailable || 'target could not be resolved')); continue; }
         if (combined !== t.digest) { outcomes.push(emptyOutcome(t.id, variant, 'unavailable', 'target-digest-mismatch: the tree does not match the digest pinned in the protocol')); continue; }
-        const inputHash = digestOf({ digest: digests[variant], layer: cfg.layer, budget, seed: cfg.seed, replicate, engine: protocol.engine, provider: cfg.provider ?? null, model: cfg.model ?? null, settings: cfg.settings ?? {}, cache: cfg.cache ?? { mode: 'none' } });
+        const inputHash = runner_digestOf({ digest: digests[variant], layer: cfg.layer, budget, seed: cfg.seed, replicate, engine: protocol.engine, provider: cfg.provider ?? null, model: cfg.model ?? null, settings: cfg.settings ?? {}, cache: cfg.cache ?? { mode: 'none' } });
         if (cache && cfg.cache?.mode === 'enabled' && cache.has(inputHash)) { outcomes.push({ ...cache.get(inputHash), ...base, cached: true }); continue; }
         if (spent >= budget.spendCeilingUsd && budget.spendCeilingUsd > 0 && cfg.layer === 'model-assisted') {
           outcomes.push(emptyOutcome(t.id, variant, 'error', 'spend-ceiling-reached', { inputHash })); continue;
         }
-        const staged = stageWorkspace({ srcDir: resolved[variant].dir, destDir: path.join(root, `${t.id}-${variant}`.replace(/[^\w.-]/g, '_')), terms: protectedTerms });
+        const staged = runner_stageWorkspace({ srcDir: resolved[variant].dir, destDir: runner_path.join(root, `${t.id}-${variant}`.replace(/[^\w.-]/g, '_')), terms: protectedTerms });
         if (!staged.ok) { outcomes.push(emptyOutcome(t.id, variant, 'quarantined', `leakage control: ${staged.leaks.map((l) => `${l.kind}${l.file ? `@${l.file}` : ''}`).join(', ')}`, { inputHash })); continue; }
-        const env = engineEnvironment({ PATH: process.env.PATH, LANG: 'C', HOME: root, ...(cfg.layer === 'model-assisted' ? pickLlmEnv(process.env) : {}) });
+        const env = runner_engineEnvironment({ PATH: process.env.PATH, LANG: 'C', HOME: root, ...(cfg.layer === 'model-assisted' ? pickLlmEnv(process.env) : {}) });
         const t0 = now();
         try {
           const res = await scanFn(staged.destDir, { layer: cfg.layer, timeoutMs: budget.perTargetTimeoutMs, seed: cfg.seed, env });
           const findings = sortFindings(res?.findings || []);
           const cost = typeof res?.costUsd === 'number' ? res.costUsd : null;
           if (cost) spent += cost;
-          const oc = { ...base, status: 'completed', findings, durationMs: now() - t0, costUsd: cost, costSource: cost === null ? 'unmeasured' : 'reported-by-scan', failureReason: null, inputHash, outputHash: digestOf(findings), cached: false };
+          const oc = { ...base, status: 'completed', findings, durationMs: now() - t0, costUsd: cost, costSource: cost === null ? 'unmeasured' : 'reported-by-scan', failureReason: null, inputHash, outputHash: runner_digestOf(findings), cached: false };
           if (cache && cfg.cache?.mode === 'enabled') cache.set(inputHash, oc);
           outcomes.push(oc);
         } catch (e) {
           const status = e?.code === 'TIMEOUT' ? 'timeout' : e?.code === 'UNAVAILABLE' ? 'unavailable' : 'error';
           outcomes.push(emptyOutcome(t.id, variant, status, String(e?.message || e).slice(0, 400), { durationMs: now() - t0, inputHash }));
         } finally {
-          fs.rmSync(staged.destDir, { recursive: true, force: true });
+          runner_fs.rmSync(staged.destDir, { recursive: true, force: true });
         }
       }
     }
   } finally {
-    if (ownRoot) fs.rmSync(root, { recursive: true, force: true });
+    if (ownRoot) runner_fs.rmSync(root, { recursive: true, force: true });
   }
   const material = { protocol, config: cfg, budget, split, replicate, targetDigests };
   const totals = Object.fromEntries(OUTCOME_STATUSES.map((s) => [s, outcomes.filter((x) => x.status === s).length]));
   const run = {
-    schema: RUN_SCHEMA, schemaVersion: SCHEMA_VERSION,
+    schema: RUN_SCHEMA, schemaVersion: runner_SCHEMA_VERSION,
     runId: runIdentity(material), experimentId: experimentIdentity(material),
     protocolHash: protocol.protocolHash, engine: protocol.engine, split, replicate,
     config: runIdentityMaterial(material).config, budget,
-    targetSetDigest: digestOf(runIdentityMaterial(material).targets),
+    targetSetDigest: runner_digestOf(runIdentityMaterial(material).targets),
     sealedTargetIds: split === 'dev' ? [] : targets.filter((t) => protocol.splits.sealed.includes(t.id)).map((t) => t.id),
     outcomes, totals, totalCostUsd: outcomes.reduce((s, x) => s + (x.costUsd || 0), 0),
-    rawHash: digestOf(outcomes.map((x) => ({ t: x.targetId, v: x.variant, s: x.status, o: x.outputHash }))),
+    rawHash: runner_digestOf(outcomes.map((x) => ({ t: x.targetId, v: x.variant, s: x.status, o: x.outputHash }))),
   };
   return { ok: true, errors: [], run };
 }
@@ -1890,9 +1942,9 @@ function assertAblationComparable(runs) {
   for (const r of others) {
     for (const [field, same] of [
       ['protocolHash', r.protocolHash === a.protocolHash], ['split', r.split === a.split],
-      ['targetSetDigest', r.targetSetDigest === a.targetSetDigest], ['budget', digestOf(r.budget) === digestOf(a.budget)],
+      ['targetSetDigest', r.targetSetDigest === a.targetSetDigest], ['budget', runner_digestOf(r.budget) === runner_digestOf(a.budget)],
       ['config.provider', r.config.provider === a.config.provider], ['config.model', r.config.model === a.config.model],
-      ['config.settings', digestOf(r.config.settings) === digestOf(a.config.settings)], ['config.cache', digestOf(r.config.cache) === digestOf(a.config.cache)],
+      ['config.settings', runner_digestOf(r.config.settings) === runner_digestOf(a.config.settings)], ['config.cache', runner_digestOf(r.config.cache) === runner_digestOf(a.config.cache)],
     ]) if (!same) errors.push({ code: 'ABLATION_MISMATCH', path: field, message: `${r.config.layer} differs from ${a.config.layer} in ${field}; ablations may differ only in layer` });
     if (r.runId === a.runId) errors.push({ code: 'DUPLICATE_ID', path: 'runId', message: 'two ablations share a run identity' });
   }
@@ -1903,7 +1955,7 @@ function assertAblationComparable(runs) {
 var ollama_provider = __webpack_require__(23837);
 // EXTERNAL MODULE: ./src/llm-validator/local-endpoint.js
 var local_endpoint = __webpack_require__(894);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/arm-ollama.js
+;// ./src/posture/evaluation/lab/arm-ollama.js
 // A built-in model arm for a LOCAL Ollama server (PRD 6: "model adapters"). It reuses the repository's own Ollama provider
 // (`llm-validator/ollama-provider.js`): loopback is enforced there, a failure is a typed error, and nothing here ever falls back to
 // another provider. The lab adds what an evaluation needs on top: the request is built from the already neutralised, already audited
@@ -1930,7 +1982,7 @@ function listSources(dir, limit = 400) {
   const out = []; const stack = [''];
   while (stack.length && out.length < limit) {
     const rel = stack.pop();
-    let ents; try { ents = external_node_fs_.readdirSync(external_node_path_.join(dir, rel), { withFileTypes: true }); } catch { continue; }
+    let ents; try { ents = external_node_fs_["default"].readdirSync(external_node_path_["default"].join(dir, rel), { withFileTypes: true }); } catch { continue; }
     for (const e of ents.sort((a, b) => (a.name < b.name ? -1 : 1))) {
       if (e.isSymbolicLink() || e.name.startsWith('.') || e.name === 'node_modules') continue;
       const r = rel ? `${rel}/${e.name}` : e.name;
@@ -1945,9 +1997,9 @@ function sourceBlock(workspaceDir, wanted) {
   const files = wanted?.length ? wanted : listSources(workspaceDir).slice(0, MAX_FILES);
   const parts = [];
   for (const f of files.slice(0, MAX_FILES)) {
-    const abs = external_node_path_.resolve(workspaceDir, f);
-    if (!abs.startsWith(external_node_path_.resolve(workspaceDir) + external_node_path_.sep)) continue;
-    let text; try { text = external_node_fs_.readFileSync(abs, 'utf8'); } catch { continue; }
+    const abs = external_node_path_["default"].resolve(workspaceDir, f);
+    if (!abs.startsWith(external_node_path_["default"].resolve(workspaceDir) + external_node_path_["default"].sep)) continue;
+    let text; try { text = external_node_fs_["default"].readFileSync(abs, 'utf8'); } catch { continue; }
     const clipped = text.length > MAX_FILE_BYTES ? `${text.slice(0, MAX_FILE_BYTES)}\n/* truncated */` : text;
     parts.push(`### ${f}\n${clipped.split('\n').map((l, i) => `${String(i + 1).padStart(4)}| ${l}`).join('\n')}`);
   }
@@ -1997,15 +2049,15 @@ async function runOllamaArm({ arm, task, request, workspaceDir, terms = [], time
 var files = __webpack_require__(72873);
 // EXTERNAL MODULE: ./src/ir/index.js + 12 modules
 var src_ir = __webpack_require__(5210);
-// EXTERNAL MODULE: ./src/discovery/index.js + 6 modules
-var discovery = __webpack_require__(69619);
+// EXTERNAL MODULE: ./src/discovery/index.js + 8 modules
+var discovery = __webpack_require__(17505);
 // EXTERNAL MODULE: ./src/context-intelligence/build.js + 3 modules
 var build = __webpack_require__(70123);
 // EXTERNAL MODULE: ./src/context-intelligence/config.js
 var config = __webpack_require__(33238);
 // EXTERNAL MODULE: ./src/discovery/context-supplier.js
 var context_supplier = __webpack_require__(22289);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/arm-hunt.js
+;// ./src/posture/evaluation/lab/arm-hunt.js
 // The `deterministic + hunt` arm (GA-06 §5, 0.195.31): the deterministic scanner on the staged workspace, then the existing
 // discovery pipeline (`discovery/index.js` `runDiscovery`) over the same files with a LOCAL model, and one merged finding list.
 // It exists so the Eval Lab can compare the baseline, the combined pipeline and a model arm on the same blinded population with
@@ -2126,7 +2178,7 @@ async function runHuntArm({ arm, task, request, workspaceDir, terms = [], signal
 
 // EXTERNAL MODULE: ./src/contracts/schema.js
 var schema = __webpack_require__(42207);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/arms.js
+;// ./src/posture/evaluation/lab/arms.js
 // Arms: the things the Eval Lab measures (PRD 6). An arm is the deterministic scanner, or a model reached through a small
 // operator-supplied command, or a LOCAL Ollama server through the repository's own provider. There is deliberately no built-in client
 // for a remote model: provider calls in this repository go through the feature gate, the egress policy, redaction and the audit chain,
@@ -2276,10 +2328,10 @@ async function runArmTask({ arm, task, request, workspaceDir, terms = [], scanRo
   }
   const guard = guardPrompt(JSON.stringify(request), terms);
   if (!guard.ok) return done('blocked', { reason: `leakage guard: the request contained a protected term (${guard.leaks[0]?.kind})` });
-  const dir = external_node_fs_.mkdtempSync(external_node_path_.join(external_node_os_.tmpdir(), 'eval-arm-'));
+  const dir = external_node_fs_["default"].mkdtempSync(external_node_path_["default"].join(external_node_os_["default"].tmpdir(), 'eval-arm-'));
   try {
-    const reqFile = external_node_path_.join(dir, 'request.json');
-    external_node_fs_.writeFileSync(reqFile, JSON.stringify(request));
+    const reqFile = external_node_path_["default"].join(dir, 'request.json');
+    external_node_fs_["default"].writeFileSync(reqFile, JSON.stringify(request));
     const argv = arm.adapter.argv.map((x) => x.split('{{REQUEST}}').join(reqFile));
     const env = { ...(0,trust_domains/* scrubEnv */.LK)(process.env), AGENTIC_EVAL_REQUEST: reqFile, AGENTIC_EVAL_TASK: task };
     const r = await (0,supervise/* superviseSpawn */.u)(argv[0], argv.slice(1), { cwd: dir, env, timeoutMs: arm.adapter.timeoutMs ?? timeoutMs, signal, maxOutputBytes: MAX_RESPONSE_BYTES });
@@ -2292,10 +2344,10 @@ async function runArmTask({ arm, task, request, workspaceDir, terms = [], scanRo
     try { body = JSON.parse(r.stdout); } catch { return done('error', { reason: 'invalid-response: the arm did not print JSON' }); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return done('error', { reason: 'invalid-response: expected a JSON object' });
     return shapeBody(task, body, done);
-  } finally { external_node_fs_.rmSync(dir, { recursive: true, force: true }); }
+  } finally { external_node_fs_["default"].rmSync(dir, { recursive: true, force: true }); }
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/stats.js
+;// ./src/posture/evaluation/lab/stats.js
 // Small, dependency-free statistics for repeated runs (PRD 6, requirement 6: never publish one lucky run as representative).
 // Pure: no fs, no clock. A summary of fewer than MIN_REPRESENTATIVE_RUNS values carries `representative: false` and says why,
 // so no consumer can print its mean as a headline without also printing that.
@@ -2338,7 +2390,7 @@ const ratio = (num, den) => (den > 0 ? num / den : null);
 const f1 = (p, r) => (p == null || r == null ? null : p + r === 0 ? 0 : (2 * p * r) / (p + r));
 const pct = (x, digits = 1) => (x == null ? 'n/a' : `${(x * 100).toFixed(digits)}%`);
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/score.js
+;// ./src/posture/evaluation/lab/score.js
 // Scoring for the Eval Lab (PRD 6): detection, falsification, exploit proof, remediation, economics. Pure functions over
 // recorded attempts and the dataset's labels; no fs, no clock, no process.
 //
@@ -2496,7 +2548,7 @@ function scoreEconomics(attempts) {
 
 // EXTERNAL MODULE: ./src/posture/evaluation/interval.js
 var interval = __webpack_require__(99647);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/stability.js
+;// ./src/posture/evaluation/lab/stability.js
 // Per-vulnerability stability and stage attrition for an Eval Lab run (contract-driven verification, Epic C-02 and B-04).
 //
 // A model arm is scheduled `repeats` times over the same frozen population. For every reference defect this module records how many
@@ -2601,7 +2653,7 @@ function stageAttrition(attempts) {
   return byArm;
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/run.js
+;// ./src/posture/evaluation/lab/run.js
 // The Eval Lab run (PRD 6): arms x repeats x tasks x dataset entries, with the leakage controls in front and the scores behind.
 //
 //   prepare   materialize each entry's workspace, neutralize it, audit it (custody) -> staged dir, or quarantined and excluded
@@ -2639,19 +2691,19 @@ const hasTarget = (e) => !!(e.kind === 'vulnerable' ? e.expectedSpan : e.lookali
 const targetOf = (e) => (e.kind === 'vulnerable' ? { span: e.expectedSpan, cwe: normalizeCwe(e.cwe) } : { span: e.lookalikeSpan, cwe: normalizeCwe(e.resemblesCwe ?? e.cwe) });
 
 function machineProfile() {
-  const cpus = external_node_os_.cpus();
-  return { platform: external_node_os_.platform(), arch: external_node_os_.arch(), cpus: cpus.length, cpuModel: cpus[0]?.model ?? null, memoryGb: Math.round(external_node_os_.totalmem() / 2 ** 30), node: process.version };
+  const cpus = external_node_os_["default"].cpus();
+  return { platform: external_node_os_["default"].platform(), arch: external_node_os_["default"].arch(), cpus: cpus.length, cpuModel: cpus[0]?.model ?? null, memoryGb: Math.round(external_node_os_["default"].totalmem() / 2 ** 30), node: process.version };
 }
 function scannerIdentity() {
   let version = null; let commit = null;
   try { version = run_require('../../../../package.json').version; } catch { /* bundled: unknown */ }
   try {
-    const r = (0,external_node_child_process_.spawnSync)('git', ['rev-parse', 'HEAD'], { cwd: external_node_path_.dirname(new URL(import.meta.url).pathname), encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const r = (0,external_node_child_process_.spawnSync)('git', ['rev-parse', 'HEAD'], { cwd: external_node_path_["default"].dirname(new URL(import.meta.url).pathname), encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
     if (r.status === 0) commit = r.stdout.trim() || null;
   } catch { /* not a checkout */ }
   let dirty = null;
   try {
-    const r = (0,external_node_child_process_.spawnSync)('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: external_node_path_.dirname(new URL(import.meta.url).pathname), encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const r = (0,external_node_child_process_.spawnSync)('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: external_node_path_["default"].dirname(new URL(import.meta.url).pathname), encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
     if (r.status === 0) dirty = r.stdout.trim().length > 0;
   } catch { /* not a checkout */ }
   return { version, commit, dirty };
@@ -2672,12 +2724,12 @@ function prepareWorkspaces({ manifest, baseDir, workRoot }) {
   const prepared = new Map(); const quarantined = []; const failed = [];
   let filesAudited = 0;
   for (const e of manifest.entries) {
-    const raw = external_node_path_.join(workRoot, `raw-${prepared.size + quarantined.length + failed.length}`);
+    const raw = external_node_path_["default"].join(workRoot, `raw-${prepared.size + quarantined.length + failed.length}`);
     const m = materializeEntry(e, { baseDir, destDir: raw });
-    if (!m.ok) { failed.push({ entryId: e.id, reason: m.reason }); external_node_fs_.rmSync(raw, { recursive: true, force: true }); continue; }
-    const dest = external_node_path_.join(workRoot, `w${prepared.size + quarantined.length + failed.length}`);
+    if (!m.ok) { failed.push({ entryId: e.id, reason: m.reason }); external_node_fs_["default"].rmSync(raw, { recursive: true, force: true }); continue; }
+    const dest = external_node_path_["default"].join(workRoot, `w${prepared.size + quarantined.length + failed.length}`);
     const s = stageNeutralized({ srcDir: raw, destDir: dest, policy, terms });
-    external_node_fs_.rmSync(raw, { recursive: true, force: true });
+    external_node_fs_["default"].rmSync(raw, { recursive: true, force: true });
     filesAudited += s.audit.scannedFiles;
     if (!s.ok) { quarantined.push({ entryId: e.id, leaks: s.leaks.slice(0, 5).map((l) => ({ kind: l.kind, file: l.file ?? null })) }); continue; }
     prepared.set(e.id, { dir: dest, fileMap: s.fileMap });
@@ -2688,18 +2740,18 @@ function prepareWorkspaces({ manifest, baseDir, workRoot }) {
 
 async function testsPass({ argv, dir, files, timeoutMs, signal }) {
   if (!argv) return null;
-  const copy = external_node_fs_.mkdtempSync(external_node_path_.join(external_node_os_.tmpdir(), 'eval-test-'));
+  const copy = external_node_fs_["default"].mkdtempSync(external_node_path_["default"].join(external_node_os_["default"].tmpdir(), 'eval-test-'));
   try {
-    external_node_fs_.cpSync(dir, copy, { recursive: true, dereference: false });
+    external_node_fs_["default"].cpSync(dir, copy, { recursive: true, dereference: false });
     for (const [rel, content] of Object.entries(files)) {
-      const t = external_node_path_.resolve(copy, rel);
-      if (!t.startsWith(copy + external_node_path_.sep)) return null;
-      external_node_fs_.mkdirSync(external_node_path_.dirname(t), { recursive: true }); external_node_fs_.writeFileSync(t, content);
+      const t = external_node_path_["default"].resolve(copy, rel);
+      if (!t.startsWith(copy + external_node_path_["default"].sep)) return null;
+      external_node_fs_["default"].mkdirSync(external_node_path_["default"].dirname(t), { recursive: true }); external_node_fs_["default"].writeFileSync(t, content);
     }
     const r = await (0,supervise/* superviseSpawn */.u)(argv[0], argv.slice(1), { cwd: copy, env: (0,trust_domains/* scrubEnv */.LK)(process.env), timeoutMs, signal });
     if (r.spawnError || r.timedOut || r.cancelled) return null;
     return r.exitCode === 0;
-  } finally { external_node_fs_.rmSync(copy, { recursive: true, force: true }); }
+  } finally { external_node_fs_["default"].rmSync(copy, { recursive: true, force: true }); }
 }
 
 /**
@@ -2742,7 +2794,7 @@ async function runEval({ dataset, arms, tasks = ['detect'], repeats = DEFAULT_RE
   if (errors.length) return { ok: false, errors };
 
   const { manifest, baseDir } = dataset;
-  const workRoot = external_node_fs_.mkdtempSync(external_node_path_.join(external_node_os_.tmpdir(), 'eval-lab-'));
+  const workRoot = external_node_fs_["default"].mkdtempSync(external_node_path_["default"].join(external_node_os_["default"].tmpdir(), 'eval-lab-'));
   try {
     const prep = prepareWorkspaces({ manifest, baseDir, workRoot });
     const entriesById = new Map(manifest.entries.map((e) => [e.id, e]));
@@ -2804,7 +2856,7 @@ async function runEval({ dataset, arms, tasks = ['detect'], repeats = DEFAULT_RE
             const rpFile = resolveInside(baseDir, entry.reproducer);
             out.patch = { applicable: true, patchProvided: !!files && Object.keys(files).length > 0, exploitBlocked: null, testsPass: null, completeness: null, state: null, bytes: files ? Object.values(files).reduce((s, v) => s + v.length, 0) : 0, digest: files ? (0,identity/* digestOf */.ol)(files) : null };
             if (out.patch.patchProvided && rpFile) {
-              let rp = JSON.parse(external_node_fs_.readFileSync(rpFile, 'utf8'));
+              let rp = JSON.parse(external_node_fs_["default"].readFileSync(rpFile, 'utf8'));
               if (rp.sources) rp = { ...rp, sources: Object.fromEntries(Object.entries(rp.sources).map(([d, s]) => [d, ws.fileMap[s] ?? s])) };
               const fp = await (deps.verifyPatchFn ?? fix_proof.verifyFixWithProof)({ finding: { id: `eval-${entry.id}`, stableId: `eval-${entry.id}` }, reproducer: { ...rp, findingId: `eval-${entry.id}` }, files, scanRoot: ws.dir, policy: { timeoutMs: Math.min(timeoutMs, 60_000) }, staticVerification: null, signal });
               const pre = fp.legs?.prePatch?.state === 'EXPLOIT_CONFIRMED';
@@ -2884,10 +2936,10 @@ async function runEval({ dataset, arms, tasks = ['detect'], repeats = DEFAULT_RE
     };
     run.digest = (0,identity/* digestOf */.ol)({ ...run, digest: undefined });
     return { ok: true, run };
-  } finally { external_node_fs_.rmSync(workRoot, { recursive: true, force: true }); }
+  } finally { external_node_fs_["default"].rmSync(workRoot, { recursive: true, force: true }); }
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/report.js
+;// ./src/posture/evaluation/lab/report.js
 // Eval Lab reports (PRD 6): quality + proof + remediation + cost + latency + repeatability for each arm, and the metric the
 // product is for, intelligence per dollar. Pure: no fs, no clock.
 //
@@ -3117,7 +3169,7 @@ function renderReport(rep, format) {
 var encryption_provider = __webpack_require__(39984);
 // EXTERNAL MODULE: ./src/posture/proof-fabric/store.js
 var store = __webpack_require__(62199);
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/store.js
+;// ./src/posture/evaluation/lab/store.js
 // Persistence for the Eval Lab: `.agentic-security/eval-lab/runs/<runId>.json` and `.agentic-security/eval-lab/scoreboard.json`.
 // Same machinery as the proof and detection stores (safe state writes, the encryption policy, retention as evidence, a secret
 // scrub before anything touches disk). A run or scoreboard whose content no longer matches its own digest is returned flagged
@@ -3147,7 +3199,7 @@ function write(root, parts, doc) {
 }
 function read(file) {
   try {
-    const doc = JSON.parse((0,encryption_provider.maybeDecryptForRead)(external_node_fs_.readFileSync(file, 'utf8')));
+    const doc = JSON.parse((0,encryption_provider.maybeDecryptForRead)(external_node_fs_["default"].readFileSync(file, 'utf8')));
     return { doc, tampered: doc.digest !== (0,identity/* digestOf */.ol)({ ...doc, digest: undefined }) };
   } catch { return { doc: null, tampered: true }; }
 }
@@ -3156,23 +3208,23 @@ const saveRun = (root, run) => (safeId(run.runId) ? write(root, ['runs', `${run.
 function loadRun(root, runId) {
   if (!safeId(String(runId))) return { doc: null, tampered: false, missing: true };
   const file = (0,state_dir.statePath)(root, DIR, 'runs', `${runId}.json`);
-  if (!external_node_fs_.existsSync(file)) return { doc: null, tampered: false, missing: true };
+  if (!external_node_fs_["default"].existsSync(file)) return { doc: null, tampered: false, missing: true };
   return read(file);
 }
 function listRuns(root) {
   const dir = (0,state_dir.statePath)(root, DIR, 'runs');
   let names = [];
-  try { names = external_node_fs_.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
-  return names.map((n) => { const { doc, tampered } = read(external_node_path_.join(dir, n)); return { runId: n.replace(/\.json$/, ''), tampered, startedAt: doc?.startedAt ?? null, dataset: doc?.dataset?.id ?? null, arms: doc?.arms?.map((a) => a.id) ?? [] }; }).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+  try { names = external_node_fs_["default"].readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
+  return names.map((n) => { const { doc, tampered } = read(external_node_path_["default"].join(dir, n)); return { runId: n.replace(/\.json$/, ''), tampered, startedAt: doc?.startedAt ?? null, dataset: doc?.dataset?.id ?? null, arms: doc?.arms?.map((a) => a.id) ?? [] }; }).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
 }
 const saveScoreboard = (root, sb) => write(root, ['scoreboard.json'], sb);
 function loadScoreboard(root) {
   const file = (0,state_dir.statePath)(root, DIR, 'scoreboard.json');
-  if (!external_node_fs_.existsSync(file)) return { doc: null, tampered: false, missing: true };
+  if (!external_node_fs_["default"].existsSync(file)) return { doc: null, tampered: false, missing: true };
   return read(file);
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/scoreboard.js
+;// ./src/posture/evaluation/lab/scoreboard.js
 // From measured runs to the table the router reads (PRD 6, requirement 7). One entry per (model, task, dataset): the task's
 // primary quality with its spread and run count, the MEDIAN cost and latency of a single task call, where the evidence came from,
 // and whether the model is local. Only model arms appear; the deterministic baseline is a comparison point, not a routing choice.
@@ -3224,7 +3276,7 @@ function mergeScoreboard(existing, entries) {
   return { schema: SCOREBOARD_SCHEMA, version: 1, updatedAt: new Date().toISOString(), entries: [...map.values()].sort((a, b) => key(a).localeCompare(key(b))) };
 }
 
-;// CONCATENATED MODULE: ./src/posture/routing/policy-router.js
+;// ./src/posture/routing/policy-router.js
 // Per-task model routing from MEASURED results (PRD 6, requirements 7 and 8).
 //
 // The router reads the scoreboard the Eval Lab writes and picks a model for each task independently, under one of four policies:
@@ -3332,7 +3384,7 @@ function explainRoute(r) {
   return L.join('\n');
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/semantic.js
+;// ./src/posture/evaluation/lab/semantic.js
 // The semantic secondary view of a frozen run (contract-driven verification, Epic C-03). Evaluator-only: it runs after the hunt is
 // frozen, reads references the arms never saw, and NEVER changes the localized score (`score.js`), which stays the headline.
 //
@@ -3385,7 +3437,7 @@ function semanticView({ references, findings, adjudications = [], tolerance = 3 
   return out;
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/protected.js
+;// ./src/posture/evaluation/lab/protected.js
 // Protected baseline defects (contract-driven verification, C-AC06).
 //
 // The aggregate no-regression gate (`evaluation/gates.js`) compares scores; a configuration can lose a defect the baseline found
@@ -3483,7 +3535,7 @@ function protectedDefectGate({ baseline, current, policy, reviewers = [], now = 
   };
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/replay.js
+;// ./src/posture/evaluation/lab/replay.js
 // Replaying a frozen Eval Lab run (contract-driven verification, C-AC05).
 //
 // A stored run records what it was: the dataset hash, every arm's configuration digest, the frozen configuration (tasks, repeats,
@@ -3555,7 +3607,7 @@ function compareReplay(frozen, replayed) {
   };
 }
 
-;// CONCATENATED MODULE: ./src/posture/evaluation/lab/cli.js
+;// ./src/posture/evaluation/lab/cli.js
 // CLI for the Eval Lab and the model router: `eval run|compare|report|list`, `models benchmark`, `models route explain`.
 // Non-interactive (nothing reads stdin), bounded (every attempt has a timeout, the run is cancellable with SIGINT), and local:
 // the lab itself makes no network call. A model arm that is not local needs `--allow-external`, and even then the egress policy
@@ -3582,9 +3634,9 @@ const MAX_ARMS_BYTES = 1024 * 1024;
 function readArms(file) {
   let doc;
   try {
-    const st = external_node_fs_.statSync(file);
+    const st = external_node_fs_["default"].statSync(file);
     if (!st.isFile() || st.size > MAX_ARMS_BYTES) return { ok: false, errors: [`${file} is not a regular file under ${MAX_ARMS_BYTES} bytes`] };
-    const text = external_node_fs_.readFileSync(file, 'utf8');
+    const text = external_node_fs_["default"].readFileSync(file, 'utf8');
     doc = /\.json$/i.test(file) ? JSON.parse(text) : (0,yaml/* load */.Hh)(text);
   } catch (e) { return { ok: false, errors: [`cannot read ${file}: ${String(e.message).split('\n')[0]}`] }; }
   const arms = Array.isArray(doc) ? doc : doc?.arms;
@@ -3598,9 +3650,9 @@ const usageRun = () => { console.error('usage: eval run --dataset <file> --arms 
 async function doRun(args, root, { updateScoreboard }) {
   const f = args.flags;
   if (!f.dataset || !f.arms) return usageRun();
-  const ds = loadDatasetFile(external_node_path_.resolve(String(f.dataset)));
+  const ds = loadDatasetFile(external_node_path_["default"].resolve(String(f.dataset)));
   if (!ds.ok) { console.error(`Invalid dataset:\n  ${ds.errors.join('\n  ')}`); return 4; }
-  const ar = readArms(external_node_path_.resolve(String(f.arms)));
+  const ar = readArms(external_node_path_["default"].resolve(String(f.arms)));
   if (!ar.ok) { console.error(`Invalid arms:\n  ${ar.errors.join('\n  ')}`); return 4; }
   const external = ar.arms.filter((a) => a.kind === 'model' && a.model.local === false);
   if (external.length && !f['allow-external']) { console.error(`These arms send source code to a non-local model: ${external.map((a) => a.id).join(', ')}. Pass --allow-external to run them; the egress policy is still consulted for each.`); return 4; }
@@ -3648,8 +3700,8 @@ async function cmdEval(args, root) {
     if (a.missing) { console.error(`No run ${id}. List runs with: eval list`); return 4; }
     if (a.tampered) { console.error(`Run ${id} failed its integrity check and is not used.`); return 1; }
     let references; let adjudications = [];
-    try { references = JSON.parse(external_node_fs_.readFileSync(external_node_path_.resolve(String(args.flags.references)), 'utf8')).references; } catch (e) { console.error(`cannot read the references: ${e.message}`); return 4; }
-    if (args.flags.adjudications) { try { adjudications = JSON.parse(external_node_fs_.readFileSync(external_node_path_.resolve(String(args.flags.adjudications)), 'utf8')).adjudications || []; } catch (e) { console.error(`cannot read the adjudications: ${e.message}`); return 4; } }
+    try { references = JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].resolve(String(args.flags.references)), 'utf8')).references; } catch (e) { console.error(`cannot read the references: ${e.message}`); return 4; }
+    if (args.flags.adjudications) { try { adjudications = JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].resolve(String(args.flags.adjudications)), 'utf8')).adjudications || []; } catch (e) { console.error(`cannot read the adjudications: ${e.message}`); return 4; } }
     const out = [];
     for (const att of a.doc.attempts.filter((x) => x.task === 'detect' && x.status === 'completed')) {
       const refs = (references || []).filter((r) => r.entryId === att.entryId);
@@ -3669,9 +3721,9 @@ async function cmdEval(args, root) {
     const fr = loadRun(root, id);
     if (fr.missing) { console.error(`No run ${id}. List runs with: eval list`); return 4; }
     if (fr.tampered) { console.error(`Run ${id} failed its integrity check and is not used.`); return 1; }
-    const ds = loadDatasetFile(external_node_path_.resolve(String(args.flags.dataset)));
+    const ds = loadDatasetFile(external_node_path_["default"].resolve(String(args.flags.dataset)));
     if (!ds.ok) { console.error(`dataset: ${(ds.errors || [ds.reason]).join('; ')}`); return 4; }
-    const ar = readArms(external_node_path_.resolve(String(args.flags.arms)));
+    const ar = readArms(external_node_path_["default"].resolve(String(args.flags.arms)));
     if (!ar.ok) { console.error(`arms: ${ar.errors.join('; ')}`); return 4; }
     const plan = replayPlan(fr.doc, { dataset: ds, arms: ar.arms });
     if (!plan.ok) { console.error(`Not replayable as frozen:\n  ${plan.reasons.join('\n  ')}`); return 4; }
@@ -3690,7 +3742,7 @@ async function cmdEval(args, root) {
   }
   if (sub === 'gate') {
     // C-AC06: `eval gate <current> --baseline <run> --policy <file>`; exit 0 pass, 1 fail, 3 unmeasured, 4 usage
-    const id = String(args._[2] ?? ''); const bid = args.flags.baseline ? String(args.flags.baseline) : ''; const pfile = args.flags.policy ? external_node_path_.resolve(String(args.flags.policy)) : '';
+    const id = String(args._[2] ?? ''); const bid = args.flags.baseline ? String(args.flags.baseline) : ''; const pfile = args.flags.policy ? external_node_path_["default"].resolve(String(args.flags.policy)) : '';
     if (!id || !bid || !pfile) { console.error('usage: eval gate <run-id> --baseline <run-id> --policy <protected-defect-policy.json> [--json]'); return 4; }
     const cur = loadRun(root, id); const bas = loadRun(root, bid);
     for (const [label, r] of [[id, cur], [bid, bas]]) {
@@ -3698,9 +3750,9 @@ async function cmdEval(args, root) {
       if (r.tampered) { console.error(`Run ${label} failed its integrity check and is not used.`); return 1; }
     }
     let policy;
-    try { policy = JSON.parse(await external_node_fs_.promises.readFile(pfile, 'utf8')); } catch (e) { console.error(`cannot read the policy: ${String(e.message).split('\n')[0]}`); return 4; }
+    try { policy = JSON.parse(await external_node_fs_["default"].promises.readFile(pfile, 'utf8')); } catch (e) { console.error(`cannot read the policy: ${String(e.message).split('\n')[0]}`); return 4; }
     let reviewers = [];
-    try { const rp = JSON.parse(await external_node_fs_.promises.readFile((0,state_dir.statePath)(root, 'reviewer-policy.json'), 'utf8')); reviewers = Array.isArray(rp.reviewers) ? rp.reviewers.filter((x) => typeof x === 'string') : []; } catch { reviewers = []; }
+    try { const rp = JSON.parse(await external_node_fs_["default"].promises.readFile((0,state_dir.statePath)(root, 'reviewer-policy.json'), 'utf8')); reviewers = Array.isArray(rp.reviewers) ? rp.reviewers.filter((x) => typeof x === 'string') : []; } catch { reviewers = []; }
     const g = protectedDefectGate({ baseline: bas.doc, current: cur.doc, policy, reviewers });
     if (args.flags.json) console.log(JSON.stringify(g, null, 2));
     else {
@@ -3721,7 +3773,7 @@ async function cmdEval(args, root) {
       const format = String(args.flags.format ?? 'md');
       if (!REPORT_FORMATS.includes(format)) { console.error(`--format must be one of ${REPORT_FORMATS.join(', ')}`); return 4; }
       const text = renderReport(summarizeRun(a.doc), format);
-      if (args.flags.out) { external_node_fs_.writeFileSync(external_node_path_.resolve(String(args.flags.out)), text); console.log(`Wrote ${format} report to ${external_node_path_.resolve(String(args.flags.out))}`); } else process.stdout.write(text);
+      if (args.flags.out) { external_node_fs_["default"].writeFileSync(external_node_path_["default"].resolve(String(args.flags.out)), text); console.log(`Wrote ${format} report to ${external_node_path_["default"].resolve(String(args.flags.out))}`); } else process.stdout.write(text);
       return 0;
     }
     const other = args._[3] ? loadRun(root, String(args._[3])) : null;
@@ -3769,10 +3821,10 @@ async function cmdModelsLab(args, root) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 818:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 818
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   formatFixProof: () => (/* binding */ formatFixProof),
@@ -3858,16 +3910,18 @@ function formatFixProof(r) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 3740:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 3740
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   kO: () => (/* binding */ proveFinding)
 /* harmony export */ });
 /* unused harmony exports independentVerify, applySeverityPolicy, _newRunId */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* unused harmony import specifier */ var randomBytes;
+/* unused harmony import specifier */ var stateRankOf;
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _states_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(12090);
 /* harmony import */ var _runner_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(23081);
 /* harmony import */ var _reproducer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(37055);
@@ -4003,10 +4057,10 @@ function applySeverityPolicy(finding, evidenceState, policy) {
 const _newRunId = () => randomBytes(6).toString('hex');
 
 
-/***/ }),
+/***/ },
 
-/***/ 12090:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 12090
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   KF: () => (/* binding */ toProofTier),
@@ -4070,10 +4124,10 @@ function fromProofTier(tier) {
 const COMPLETENESS = Object.freeze(['FULL', 'DEGRADED', 'INCOMPLETE']);
 
 
-/***/ }),
+/***/ },
 
-/***/ 62199:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 62199
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -4083,8 +4137,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   saveProof: () => (/* binding */ saveProof),
 /* harmony export */   scrubDeep: () => (/* binding */ scrubDeep)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(39984);
 /* harmony import */ var _llm_validator_redact_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(65388);
@@ -4149,7 +4203,7 @@ function saveProof(scanRoot, record) {
 }
 
 function readRecord(file) {
-  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8'));
+  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8'));
   const rec = JSON.parse(text);
   // A record whose content no longer matches its own digest was modified after it was written.
   if (rec.recordDigest !== recordDigest(rec)) return { tampered: true, record: rec };
@@ -4160,11 +4214,11 @@ function readRecord(file) {
 function listProofs(scanRoot, findingId) {
   const dir = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_2__.statePath)(scanRoot, PROOFS_DIR, findingKey(findingId));
   let names = [];
-  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
+  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
   const out = [];
   for (const n of names) {
-    const f = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, n);
-    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
+    const f = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, n);
+    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
   }
   return out.sort((a, b) => b.mtime - a.mtime);
 }
@@ -4174,6 +4228,6 @@ function latestProof(scanRoot, findingId) {
 }
 
 
-/***/ })
+/***/ }
 
 };

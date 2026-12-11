@@ -1,9 +1,9 @@
-export const id = 1128;
-export const ids = [1128,3196];
-export const modules = {
+export const __webpack_esm_id__ = 1128;
+export const __webpack_esm_ids__ = [1128,3196];
+export const __webpack_esm_modules__ = {
 
-/***/ 33196:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 33196
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   makeIdentityTokenizer: () => (/* binding */ makeIdentityTokenizer)
@@ -22,10 +22,10 @@ function makeIdentityTokenizer() {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 91128:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 91128
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -41,7 +41,7 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: replayWitness, transferModelFingerprints, verifyWitnessSignature
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/lineage/path-store.js
 var path_store = __webpack_require__(22013);
 // EXTERNAL MODULE: ./src/lineage/ids.js
@@ -56,7 +56,7 @@ var identity_token = __webpack_require__(33196);
 var redact = __webpack_require__(83468);
 // EXTERNAL MODULE: ./src/posture/evidence-bundle.js
 var evidence_bundle = __webpack_require__(98317);
-;// CONCATENATED MODULE: ./src/posture/witness-runtime.js
+;// ./src/posture/witness-runtime.js
 // Runtime support, feasibility and exploit-proof evidence for a path witness (DAG-10, R10.3 to R10.7).
 //
 // Pure: no fs, no network, never throws, never mutates its inputs. It READS the per-edge states that
@@ -334,7 +334,7 @@ function buildEvidenceStatuses({ pathComplete, controlEvidence, runtime, exploit
   };
 }
 
-;// CONCATENATED MODULE: ./src/posture/witness-bundle.js
+;// ./src/posture/witness-bundle.js
 // Replayable path witness bundles (DAG-10, R10.1 to R10.7).
 //
 // WHAT THIS ADDS
@@ -907,6 +907,6 @@ function verifyWitness(bundle, publicKeyPem, artifacts, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

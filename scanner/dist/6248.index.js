@@ -1,9 +1,9 @@
-export const id = 6248;
-export const ids = [6248];
-export const modules = {
+export const __webpack_esm_id__ = 6248;
+export const __webpack_esm_ids__ = [6248];
+export const __webpack_esm_modules__ = {
 
-/***/ 70123:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 70123
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -15,7 +15,7 @@ __webpack_require__.d(__webpack_exports__, {
 var ir = __webpack_require__(5210);
 // EXTERNAL MODULE: ./src/context-intelligence/graph-schema.js
 var graph_schema = __webpack_require__(50152);
-;// CONCATENATED MODULE: ./src/context-intelligence/adapters/existing-ir.js
+;// ./src/context-intelligence/adapters/existing-ir.js
 //
 // Adapter: shared IR (`buildProjectIR`) -> symbol-graph/1.
 //
@@ -42,8 +42,8 @@ var context_intelligence_manifest = __webpack_require__(1325);
 // EXTERNAL MODULE: ./src/context-intelligence/files.js
 var files = __webpack_require__(72873);
 // EXTERNAL MODULE: external "node:child_process"
-var external_node_child_process_ = __webpack_require__(31421);
-;// CONCATENATED MODULE: ./src/context-intelligence/repo-info.js
+var external_node_child_process_ = __webpack_require__(86564);
+;// ./src/context-intelligence/repo-info.js
 //
 // Best-effort git identity of the checkout. Absent git is not an error: the fields are null and the snapshot hash
 // (content-based) still identifies the analysed bytes exactly.
@@ -62,12 +62,12 @@ function repositoryInfo(root, snapshotHash) {
 }
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/context-intelligence/canonical.js
 var canonical = __webpack_require__(44652);
-;// CONCATENATED MODULE: ./src/context-intelligence/adapters/haskell-hie.js
+;// ./src/context-intelligence/adapters/haskell-hie.js
 //
 // Optional compiler-semantic metadata: a READ-ONLY importer for a Haskell declaration/reference export (`hie-export/1`).
 //
@@ -234,7 +234,7 @@ function mergeHieIntoGraph(graph, meta, fileContents) {
   };
 }
 
-;// CONCATENATED MODULE: ./src/context-intelligence/build.js
+;// ./src/context-intelligence/build.js
 //
 // Orchestration: source snapshot -> symbol graph -> entry points -> per-entry-point reachability -> bundles + manifests.
 // Pure with respect to the repository (read-only); persistence is store.js's job. No model, no network.
@@ -305,17 +305,17 @@ async function buildContext(root, opts = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 33238:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 33238
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   I6: () => (/* binding */ normalizeConfig),
 /* harmony export */   Z9: () => (/* binding */ loadConfig)
 /* harmony export */ });
 /* unused harmony exports CONFIG_SCHEMA_VERSION, CONFIG_FILE, DEFAULT_CONFIG */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31174);
 /* harmony import */ var _packer_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(22526);
 /* harmony import */ var _entrypoints_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(59381);
@@ -414,10 +414,10 @@ function loadConfig(root) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 59381:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 59381
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Fr: () => (/* binding */ ENTRYPOINT_KINDS),
@@ -426,10 +426,10 @@ function loadConfig(root) {
 /* harmony export */ });
 /* unused harmony export DISPOSITIONS */
 /* harmony import */ var _canonical_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(44652);
-/* harmony import */ var _spans_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(77311);
-/* harmony import */ var _controls_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(17202);
-/* harmony import */ var _posture_entrypoint_inventory_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(11366);
-/* harmony import */ var _imports_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(86588);
+/* harmony import */ var _spans_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(77311);
+/* harmony import */ var _controls_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(17202);
+/* harmony import */ var _posture_entrypoint_inventory_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(11366);
+/* harmony import */ var _imports_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(86588);
 //
 // Entry points -> exact handler symbols.
 //
@@ -514,9 +514,9 @@ function collectUses(fileContents) {
     for (let i = 0; i < lines.length; i++) {
       const m = /^\s*([A-Za-z_$][\w$]*)\.use\s*\(/.exec(lines[i]);
       if (!m) continue;
-      const st = (0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .callStatement */ .yP)(lines, i + 1);
+      const st = (0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .callStatement */ .yP)(lines, i + 1);
       if (!st) continue;
-      const args = (0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .splitArgs */ .sG)(st.text);
+      const args = (0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .splitArgs */ .sG)(st.text);
       let prefix = '/';
       let rest = args;
       const q = args[0] && /^(['"`])(.*)\1$/.exec(args[0]);
@@ -569,7 +569,7 @@ function resolveHandler(route, ctx) {
       else reasons.push(`handler-${r.resolution}`);
     } else if (h.kind === 'inline') {
       out.handlerKind = 'inline';
-      out.rootSpan = { file: route.file, ...(0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .inlineBlockSpan */ .$X)(lines, route.line) };
+      out.rootSpan = { file: route.file, ...(0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .inlineBlockSpan */ .$X)(lines, route.line) };
       const enclosing = fileSyms.filter(s => s.kind === 'function' && s.startLine <= route.line && s.endLine >= route.line).sort((a, b) => (b.startLine - a.startLine))[0];
       out.handlerSymbol = enclosing ? enclosing.id : null;
       out.confidence = enclosing ? 'inline-block' : 'none';
@@ -577,7 +577,7 @@ function resolveHandler(route, ctx) {
     } else {
       reasons.push('handler-not-statically-known');
       // the manifest still shows where the route is registered, so the gap is inspectable rather than absent
-      out.rootSpan = { file: route.file, ...(0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .inlineBlockSpan */ .$X)(lines, route.line) };
+      out.rootSpan = { file: route.file, ...(0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .inlineBlockSpan */ .$X)(lines, route.line) };
     }
     return out;
   }
@@ -589,7 +589,7 @@ function resolveHandler(route, ctx) {
     if (decl) {
       out.handlerSymbol = decl.id; out.handlerKind = 'decorated'; out.confidence = 'exact';
       // dependency-injected guards in the signature (`user=Depends(require_user)`) run before the body
-      for (const d of (0,_controls_js__WEBPACK_IMPORTED_MODULE_1__/* .dependencyParams */ .qr)((0,_controls_js__WEBPACK_IMPORTED_MODULE_1__/* .signatureText */ .gs)(lines, decl.declLine))) {
+      for (const d of (0,_controls_js__WEBPACK_IMPORTED_MODULE_2__/* .dependencyParams */ .qr)((0,_controls_js__WEBPACK_IMPORTED_MODULE_2__/* .signatureText */ .gs)(lines, decl.declLine))) {
         const r = resolveName(d.dependency, route.file, idx);
         out.middleware.push({ name: d.dependency, symbolId: r.symbol ? r.symbol.id : null, resolution: r.resolution, line: decl.declLine, dependency: true, param: d.param });
         if (!r.symbol) reasons.push(`dependency-${r.resolution}:${d.dependency}`);
@@ -600,7 +600,7 @@ function resolveHandler(route, ctx) {
     return out;
   }
 
-  const st = JS_FILE.test(route.file) ? (0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .callStatement */ .yP)(lines, route.line) : null;
+  const st = JS_FILE.test(route.file) ? (0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .callStatement */ .yP)(lines, route.line) : null;
   if (!st) {
     // not a call-style registration we can parse: fall back to the enclosing declaration, flagged
     const enclosing = fileSyms.filter(s => s.kind === 'function' && s.startLine <= route.line && s.endLine >= route.line).sort((a, b) => b.startLine - a.startLine)[0];
@@ -609,10 +609,10 @@ function resolveHandler(route, ctx) {
     return out;
   }
   out.rootSpan = { file: route.file, startLine: route.line, endLine: st.endLine, precision: 'brace' };
-  const args = (0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .splitArgs */ .sG)(st.text).slice(1); // drop the path
+  const args = (0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .splitArgs */ .sG)(st.text).slice(1); // drop the path
   const flat = [];
   for (const a of args) {
-    if (a.startsWith('[') && a.endsWith(']')) flat.push(...(0,_spans_js__WEBPACK_IMPORTED_MODULE_4__/* .splitArgs */ .sG)(`(${a.slice(1, -1)})`));
+    if (a.startsWith('[') && a.endsWith(']')) flat.push(...(0,_spans_js__WEBPACK_IMPORTED_MODULE_1__/* .splitArgs */ .sG)(`(${a.slice(1, -1)})`));
     else flat.push(a);
   }
   if (!flat.length) { reasons.push('registration-has-no-handler-argument'); return out; }
@@ -695,7 +695,7 @@ function joinMountPath(prefix, routePath) {
  */
 function buildMountIndex(fileContents, uses, routes) {
   const files = new Set(Object.keys(fileContents));
-  const imports = (0,_imports_js__WEBPACK_IMPORTED_MODULE_3__/* .buildImportMap */ .kB)(fileContents);
+  const imports = (0,_imports_js__WEBPACK_IMPORTED_MODULE_4__/* .buildImportMap */ .kB)(fileContents);
   const receiversByFile = new Map();
   for (const r of routes) {
     const recv = routeReceiver(fileContents, r);
@@ -716,13 +716,13 @@ function buildMountIndex(fileContents, uses, routes) {
       let target = null;
       const req = /^require\(\s*(['"])([^'"]+)\1\s*\)$/.exec(String(a.text || '').trim());
       if (req) {
-        const res = (0,_imports_js__WEBPACK_IMPORTED_MODULE_3__/* .resolveJsModule */ .iC)(u.file, req[2], files);
+        const res = (0,_imports_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveJsModule */ .iC)(u.file, req[2], files);
         const recv = res && res.target && files.has(res.target) ? exportedReceiver(fileContents[res.target]) : null;
         if (recv && isRouter(res.target, recv)) target = { file: res.target, receiver: recv };
       } else if (a.name && a.name !== u.receiver && isRouter(u.file, a.name)) {
         target = { file: u.file, receiver: a.name };
       } else if (a.name) {
-        const via = (0,_imports_js__WEBPACK_IMPORTED_MODULE_3__/* .resolveViaImports */ .xU)(imports, u.file, a.name);
+        const via = (0,_imports_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveViaImports */ .xU)(imports, u.file, a.name);
         const recv = via && via.kind === 'exact-import' && via.targetFile && files.has(via.targetFile) ? exportedReceiver(fileContents[via.targetFile]) : null;
         if (recv && isRouter(via.targetFile, recv)) target = { file: via.targetFile, receiver: recv };
       }
@@ -847,7 +847,7 @@ async function collectEntrypoints({ fileContents, graph, config = {} }) {
   // non-HTTP surfaces from the existing inventory
   const wantInv = ['queue', 'cron', 'upload', 'cli', 'webhook'].filter(k => kinds.has(k));
   if (wantInv.length) {
-    const inv = (0,_posture_entrypoint_inventory_js__WEBPACK_IMPORTED_MODULE_2__/* .buildEntrypointInventory */ .f6)(fileContents, { routes: [] });
+    const inv = (0,_posture_entrypoint_inventory_js__WEBPACK_IMPORTED_MODULE_3__/* .buildEntrypointInventory */ .f6)(fileContents, { routes: [] });
     for (const e of inv.entrypoints) {
       if (!wantInv.includes(e.type)) continue;
       const fileSyms = idx.byFile.get(e.file) || [];
@@ -900,19 +900,19 @@ function countDispositions(records) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 72873:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 72873
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   RA: () => (/* binding */ readSnapshot),
 /* harmony export */   zK: () => (/* binding */ readGitSnapshot)
 /* harmony export */ });
 /* unused harmony exports SOURCE_EXTS, IGNORE_GLOBS */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31421);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(86564);
 /* harmony import */ var _util_glob_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(30397);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(31174);
 /* harmony import */ var _canonical_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(44652);
@@ -998,6 +998,6 @@ function readGitSnapshot(root, ref, { maxFiles = 3000 } = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

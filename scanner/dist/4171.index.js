@@ -1,9 +1,9 @@
-export const id = 4171;
-export const ids = [4171];
-export const modules = {
+export const __webpack_esm_id__ = 4171;
+export const __webpack_esm_ids__ = [4171];
+export const __webpack_esm_modules__ = {
 
-/***/ 94171:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 94171
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -32,7 +32,7 @@ var nix_parser = __webpack_require__(54352);
 var secrets = __webpack_require__(95108);
 // EXTERNAL MODULE: ./src/language/haskell-manifests.js
 var haskell_manifests = __webpack_require__(16522);
-;// CONCATENATED MODULE: ./src/language/nix-agents.js
+;// ./src/language/nix-agents.js
 // Nix-launched agent and MCP service configuration (X-003).
 //
 // What this reads is DECLARATION: a systemd service or container whose command line starts an MCP server or
@@ -191,7 +191,7 @@ function analyzeNixAgents(files) {
 
 // EXTERNAL MODULE: ./src/language/nixos-hardening.js
 var nixos_hardening = __webpack_require__(37099);
-;// CONCATENATED MODULE: ./src/language/engine-pass.js
+;// ./src/language/engine-pass.js
 // Language supply-chain pass for the scan engine. Nix fetch/build/cache trust findings are
 // supply-chain entries, so they join the ordinary `supplyChain` bucket (and from there SCA
 // policy, scan health and every report) instead of a side channel. Static only: nothing here
@@ -314,6 +314,6 @@ function analyzeLanguageSupplyChain(files = {}, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

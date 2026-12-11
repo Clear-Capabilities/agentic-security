@@ -1,9 +1,9 @@
-export const id = 5756;
-export const ids = [5756];
-export const modules = {
+export const __webpack_esm_id__ = 5756;
+export const __webpack_esm_ids__ = [5756];
+export const __webpack_esm_modules__ = {
 
-/***/ 95756:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 95756
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -20,14 +20,14 @@ var providers = __webpack_require__(38947);
 // EXTERNAL MODULE: ./src/egress/policy.js
 var policy = __webpack_require__(45712);
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/mcp/validate.js
 var validate = __webpack_require__(61211);
 // EXTERNAL MODULE: ./src/egress/redact.js
 var redact = __webpack_require__(11723);
-;// CONCATENATED MODULE: ./src/llm-validator/agent-tools.js
+;// ./src/llm-validator/agent-tools.js
 // PRD §18.2/§18.3 — the bounded local agent loop's tool registry.
 //
 // SCOPE (deliberate, not an oversight). §18.2 lists ten example tool names
@@ -306,7 +306,7 @@ var model_probe = __webpack_require__(27039);
 var state_dir = __webpack_require__(31174);
 // EXTERNAL MODULE: ./src/llm-validator/oom-feedback.js
 var oom_feedback = __webpack_require__(6782);
-;// CONCATENATED MODULE: ./src/llm-validator/agent-loop.js
+;// ./src/llm-validator/agent-loop.js
 // PRD §18.2/§18.4 — the bounded local Ollama tool-calling agent loop.
 //
 // Requires a model whose capability (Layer A/B/C, model-probe.js) reports
@@ -524,10 +524,10 @@ async function _runAgentLoopCore({
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 61211:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 61211
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   t: () => (/* binding */ validate)
@@ -583,6 +583,6 @@ function validate(schema, value, path = 'arguments') {
 }
 
 
-/***/ })
+/***/ }
 
 };

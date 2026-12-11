@@ -1,15 +1,15 @@
-export const id = 5099;
-export const ids = [5099];
-export const modules = {
+export const __webpack_esm_id__ = 5099;
+export const __webpack_esm_ids__ = [5099];
+export const __webpack_esm_modules__ = {
 
-/***/ 25099:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25099
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   findSiblings: () => (/* binding */ findSiblings)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _rule_compiler_proposal_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(47838);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31174);
 // Sibling-exposure search for a verified fix (PRD 1, requirement 6, step 8: "look for equivalent sibling exposures").
@@ -31,7 +31,7 @@ const SOURCE_EXT = /\.(?:js|mjs|cjs|jsx|ts|tsx|py|rb|php|java|kt|go|rs|cs|c|cc|c
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'vendor', _state_dir_js__WEBPACK_IMPORTED_MODULE_3__/* .STATE_DIR_NAME */ .Ky, 'coverage', '__pycache__']);
 const SIBLING_LIMITS = Object.freeze({ maxFiles: 5000, maxFileBytes: 512 * 1024, maxMatches: 100, budgetMs: 8000 });
 
-const sameSpot = (a, b) => node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(a) === node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(b);
+const sameSpot = (a, b) => node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(a) === node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(b);
 
 /**
  * @param {object} o
@@ -51,8 +51,8 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
   let pattern = null;
   let line = '';
   try {
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, finding.file);
-    line = (node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(abs, 'utf8').split('\n')[finding.line - 1] ?? '').trim();
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, finding.file);
+    line = (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(abs, 'utf8').split('\n')[finding.line - 1] ?? '').trim();
   } catch { /* the flagged file is gone; only the scan-based siblings are available */ }
   if (line.length >= 8) {
     pattern = (0,_rule_compiler_proposal_js__WEBPACK_IMPORTED_MODULE_2__/* .generalizeLine */ .Ry)(line);
@@ -60,25 +60,25 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
     try { rx = new RegExp(pattern); } catch { rx = null; }
     if (rx) {
       const deadline = now() + limits.budgetMs; let files = 0; let matches = 0;
-      const base = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
+      const base = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
       const walk = (dir) => {
         if (truncated.length) return;
         let ents = [];
-        try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
+        try { ents = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
         for (const e of ents) {
           if (truncated.length) return;
           if (SKIP.has(e.name) || e.isSymbolicLink()) continue;
-          const p = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, e.name);
+          const p = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, e.name);
           if (e.isDirectory()) { walk(p); continue; }
           if (!e.isFile() || !SOURCE_EXT.test(e.name)) continue;
           if (++files > limits.maxFiles) { truncated.push(`file limit (${limits.maxFiles})`); return; }
           if (now() > deadline) { truncated.push('time budget'); return; }
-          let text; try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p); if (st.size > limits.maxFileBytes) continue; text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(p, 'utf8'); } catch { continue; }
+          let text; try { const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p); if (st.size > limits.maxFileBytes) continue; text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(p, 'utf8'); } catch { continue; }
           const lines = text.split('\n');
           for (let i = 0; i < lines.length; i++) {
             if (lines[i].length > 2000 || !rx.test(lines[i].trim())) continue;
-            const rel = node_path__WEBPACK_IMPORTED_MODULE_1__.relative(base, node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(p));
-            if (sameSpot(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(base, rel), node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(base, finding.file)) && i + 1 === finding.line) continue;
+            const rel = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(base, node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(p));
+            if (sameSpot(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(base, rel), node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(base, finding.file)) && i + 1 === finding.line) continue;
             add({ source: 'structural', file: rel, line: i + 1, text: lines[i].trim().slice(0, 160) });
             if (++matches >= limits.maxMatches) { truncated.push(`match limit (${limits.maxMatches})`); return; }
           }
@@ -91,6 +91,6 @@ function findSiblings({ root, finding, scanFindings = [], limits = SIBLING_LIMIT
 }
 
 
-/***/ })
+/***/ }
 
 };

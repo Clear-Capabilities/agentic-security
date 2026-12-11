@@ -142,6 +142,27 @@ No matching request was found in the searched logs. This does not establish that
 Matched values are redacted before they are printed or stored (credentials, tokens, e-mail addresses, card-like numbers), and a
 fingerprint stands in for the value.
 
+## Decide whether a rule may block
+
+A detection that validates is enough to search logs with. It is not enough to block with: a rule that also fires on what real users
+send refuses them. `dnr shadow` runs the detection in detect-only mode over a recording of legitimate requests, through the same
+evaluator the hunt and the validation use, and answers whether its action may move from alert to block.
+
+```bash
+$ agentic-security dnr shadow F1 --traffic logs/last-week --attack-traffic logs/pentest.jsonl
+```
+
+| Verdict | Meaning | Exit code |
+|---|---|---|
+| `PROMOTABLE` | The detection validated, the recording was read to the end and could be judged, at least 20 legitimate requests reached the route (`--min-requests` changes the bar and the result records it), and none matched. With `--attack-traffic`, at least one recorded attack request matched | 0 |
+| `HELD` | A legitimate request matched (listed, redacted), the detection failed validation, or the attack recording passed the rule untouched | 10 |
+| `UNPROVEN` | Nothing legitimate matched, but too few requests reached the route or the logs could not carry a negative. Zero false blocks over zero requests proves nothing | 11 |
+
+Use an attack recording made with a different tool than the one that found the flaw: a rule that only matches the requests it was
+written from targets one tool's habits, not the weakness. The verdict covers the supplied recording only, and the result says so
+(`coversOnlyTheRecording`). Nothing is enforced and no rendered rule is changed: the stored `shadow` record is the evidence for
+changing a rule's action in whatever sits in front of the application.
+
 ## Scope the exposure window
 
 ```
@@ -204,6 +225,7 @@ An earlier hunt that observed matches is not hidden by a later hunt over differe
 agentic-security dnr generate <finding-id> [--format <name>|all] [--out <dir>] [--allow-unproven] [--json]
 agentic-security dnr validate <finding-id>
 agentic-security dnr hunt <finding-id> --logs <file-or-dir> [--since <iso>] [--until <iso>] [--max-gap <hours>]
+agentic-security dnr shadow <finding-id> --traffic <file-or-dir> [--attack-traffic <file-or-dir>] [--min-requests <n>]
 agentic-security dnr window <finding-id> --deployments <file> [--fix-commit <sha>] [--environment <name>]
 agentic-security dnr show <finding-id>
 agentic-security dnr status <finding-id>
@@ -239,7 +261,7 @@ matches is returned flagged and never trusted) and encrypted per the encryption 
 database effect, confidence, evidence references, a content `digest` and a derived `id` of the form `det-` plus 12 hex characters, plus the
 validation result), `hunt` (`verdict`, `logs` read with parse and byte counts, `window`, `coverage` including which required fields were
 present, `matches` with a count, first and last seen and redacted samples, `caveats`, and a plain-language `statement`), `window` (the
-exposure window with every unknown listed) and `fix` (the remediation closure). `dnr hunt` exit codes: 10 `OBSERVED`, 0 `NOT_OBSERVED`, 11
+exposure window with every unknown listed), `shadow` (`verdict`, `action`, `reasons`, the validation status, the legitimate recording's parse counts, requests that reached the route, false blocks with redacted samples, and the attack recording's match count) and `fix` (the remediation closure). `dnr hunt` exit codes: 10 `OBSERVED`, 0 `NOT_OBSERVED`, 11
 `INCONCLUSIVE`, 12 `TELEMETRY_UNAVAILABLE`.
 
 ## Troubleshooting

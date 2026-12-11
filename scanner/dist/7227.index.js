@@ -1,16 +1,16 @@
-export const id = 7227;
-export const ids = [7227];
-export const modules = {
+export const __webpack_esm_id__ = 7227;
+export const __webpack_esm_ids__ = [7227];
+export const __webpack_esm_modules__ = {
 
-/***/ 67227:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 67227
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   evaluatePolicy: () => (/* binding */ evaluatePolicy)
 /* harmony export */ });
 /* unused harmony export _internals */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(31421);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(86564);
 // Policy-as-code gate (FR-SDLC-9).
 //
 // Today's CI gate is `--fail-on <severity>`. That's coarse. Customers want
@@ -184,9 +184,9 @@ function evaluatePolicy(policyPath, findings, opts = {}) {
   return { ...r, runner: 'embedded' };
 }
 
-const _internals = { _parseEmbedded, _evalBlock, _runEmbedded };
+const _internals = (/* unused pure expression or super */ null && ({ _parseEmbedded, _evalBlock, _runEmbedded }));
 
 
-/***/ })
+/***/ }
 
 };

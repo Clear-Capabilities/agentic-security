@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -67,6 +67,8 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `callsPerFinding` | Calls divided by fresh candidates, or `null` when there are none |
 | `budgetExhausted` | `true` means the run is incomplete |
 | `candidatesCapped` | Candidates not examined because of the candidate cap |
+| `strategy` | `units` on a coverage-driven hunt (`--strategy units`); absent otherwise |
+| `unitLedger` | Coverage-driven hunt only: `units`, `examinedClean`, `examinedFlagged`, `failed`, `notExamined`, `blindSpots` (functions with no verdict), `complete`, `carriedFromEarlierRuns`, `shownTruncated`, `stoppedBy` (`complete`, `unit-cap`, `budget`, `failed-units` or `no-model`), `engineFacts` and `next` (the first functions a later run examines). A run entry then names a function in `focusAreaId` and has `lens: "unit"` |
 | `reasons` | Every coverage gap, in words |
 
 **The `discovery` object on a fresh candidate**

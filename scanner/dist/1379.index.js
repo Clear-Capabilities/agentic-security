@@ -1,9 +1,9 @@
-export const id = 1379;
-export const ids = [1379];
-export const modules = {
+export const __webpack_esm_id__ = 1379;
+export const __webpack_esm_ids__ = [1379];
+export const __webpack_esm_modules__ = {
 
-/***/ 31379:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 31379
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -12,7 +12,7 @@ __webpack_require__.d(__webpack_exports__, {
   emitGraphRopaArtifact: () => (/* binding */ emitGraphRopaArtifact)
 });
 
-;// CONCATENATED MODULE: ../frontend/src/lib/flow-path.js
+;// ../frontend/src/lib/flow-path.js
 // Shared per-flow path/topology helpers, used by every view that needs to
 // know "which nodes does this flow actually touch" — extracted here after
 // Architecture View independently reimplemented the same node-collection
@@ -54,7 +54,7 @@ function isAiRelevantFlow(graph, flow) {
   return graph.nodes.some((n) => pathNodeIds.has(n.id) && AI_SUBTYPES.has(n.subtype));
 }
 
-;// CONCATENATED MODULE: ../frontend/src/lib/protection-visual.js
+;// ../frontend/src/lib/protection-visual.js
 // The single source of truth for how a protection verdict renders — every
 // view/component must call protectionVisual() rather than hardcoding a
 // color or glyph, so AC-20 (verdicts distinguishable without color) holds
@@ -91,7 +91,7 @@ const VISUALS = Object.freeze({
   not_assessed: { verdict: 'not_assessed', label: 'Not assessed', glyph: '–', lineStyle: 'dotted', colorVar: '--status-unknown' },
 });
 
-function protection_visual_protectionVisual(verdict) {
+function protectionVisual(verdict) {
   return VISUALS[verdict] ?? VISUALS.not_assessed;
 }
 
@@ -102,7 +102,7 @@ function worstVerdict(verdicts) {
   return 'not_assessed';
 }
 
-;// CONCATENATED MODULE: ../frontend/src/lib/row-filters.js
+;// ../frontend/src/lib/row-filters.js
 // Shared, deduplicated row-vs-active-filters matcher — was previously two
 // near-identical private copies (privacy-view.js's and inventory-view.js's
 // own rowMatchesFilters). Every check here reads a PRE-ATTACHED row
@@ -147,7 +147,10 @@ function matchesFilters(row, filters) {
   return true;
 }
 
-;// CONCATENATED MODULE: ../frontend/src/views/privacy-view.js
+;// ../frontend/src/views/privacy-view.js
+/* unused harmony import specifier */ var clear;
+/* unused harmony import specifier */ var el;
+/* unused harmony import specifier */ var privacy_view_protectionVisual;
 
 
 
@@ -227,7 +230,7 @@ function computePrivacyViewModel(graph, state, queryPredicate = null) {
   return { stages: LIFECYCLE_STAGES, rows };
 }
 
-const CLASS_BADGE_COLOR_VAR = { PII: '--class-pii', PHI: '--class-phi', PCI: '--class-pci' };
+const CLASS_BADGE_COLOR_VAR = (/* unused pure expression or super */ null && ({ PII: '--class-pii', PHI: '--class-phi', PCI: '--class-pci' }));
 
 /**
  * @param {ReturnType<typeof computePrivacyViewModel>} viewModel
@@ -261,7 +264,7 @@ function renderPrivacyRow(row, onSelectFlow) {
     row.isAiRelevant ? el('span', { class: 'privacy-governance-badge', style: 'border-color: var(--context-ai); color: var(--context-ai)' }, 'AI processing') : null,
   ]);
 
-  const visual = protectionVisual(row.protectionSummary);
+  const visual = privacy_view_protectionVisual(row.protectionSummary);
   const protectionCell = el(
     'td',
     { class: 'privacy-protection-cell' },
@@ -325,7 +328,7 @@ function renderStageCell(cell, row) {
 var privacy_governance = __webpack_require__(63308);
 // EXTERNAL MODULE: ./src/lineage/export-json.js
 var export_json = __webpack_require__(40859);
-;// CONCATENATED MODULE: ./src/lineage/export-privacy.js
+;// ./src/lineage/export-privacy.js
 // export-privacy.js — Milestone 4 deliverable #10 (DFG-020): graph-derived
 // DPIA/RoPA export, migrating off the Layer-2 taint engine's
 // dataflow/privacy-taint.js#emitDpiaArtifact / privacy-governance.js#emitRopaArtifact
@@ -586,6 +589,6 @@ function emitGraphRopaArtifact(graph, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

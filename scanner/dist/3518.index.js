@@ -1,9 +1,9 @@
-export const id = 3518;
-export const ids = [3518];
-export const modules = {
+export const __webpack_esm_id__ = 3518;
+export const __webpack_esm_ids__ = [3518];
+export const __webpack_esm_modules__ = {
 
-/***/ 83518:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 83518
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   computeGraphDiff: () => (/* binding */ computeGraphDiff)
@@ -445,6 +445,6 @@ function computeGraphDiff(snapshotBefore, snapshotAfter, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

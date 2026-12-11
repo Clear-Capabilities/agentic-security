@@ -1,9 +1,9 @@
-export const id = 4547;
-export const ids = [4547];
-export const modules = {
+export const __webpack_esm_id__ = 4547;
+export const __webpack_esm_ids__ = [4547];
+export const __webpack_esm_modules__ = {
 
-/***/ 24547:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 24547
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   applyScenario: () => (/* binding */ applyScenario)
@@ -263,6 +263,6 @@ function applyScenario(baseGraph, scenario, opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

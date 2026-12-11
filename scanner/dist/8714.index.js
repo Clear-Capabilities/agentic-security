@@ -1,9 +1,9 @@
-export const id = 8714;
-export const ids = [8714];
-export const modules = {
+export const __webpack_esm_id__ = 8714;
+export const __webpack_esm_ids__ = [8714];
+export const __webpack_esm_modules__ = {
 
-/***/ 58714:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58714
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   renderRuntimeExplorer: () => (/* binding */ renderRuntimeExplorer),
@@ -93,6 +93,6 @@ function vulnerableFunctionsInProduction(findings) {
 }
 
 
-/***/ })
+/***/ }
 
 };

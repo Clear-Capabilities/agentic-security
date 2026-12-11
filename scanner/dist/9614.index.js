@@ -1,9 +1,9 @@
-export const id = 9614;
-export const ids = [9614];
-export const modules = {
+export const __webpack_esm_id__ = 9614;
+export const __webpack_esm_ids__ = [9614];
+export const __webpack_esm_modules__ = {
 
-/***/ 618:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 618
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D: () => (/* binding */ releaseVerdict),
@@ -105,10 +105,10 @@ function verifyStatedVerdict(pkg, opts) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 29614:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 29614
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   buildViews: () => (/* binding */ buildViews),
@@ -116,7 +116,7 @@ function verifyStatedVerdict(pkg, opts) {
 /* harmony export */   renderText: () => (/* binding */ renderText)
 /* harmony export */ });
 /* unused harmony export buildCanonicalFindings */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _posture_assurance_release_verdict_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(618);
 // Three views of one release (E7-07): what a developer needs, what a CISO needs, what an auditor needs, all built from the SAME canonical list of findings so they
 // cannot disagree.
@@ -270,6 +270,6 @@ ${a.findings.map((f) => row(f, [`<code>${esc(f.id)}</code>`, `<code>${esc(f.evid
 }
 
 
-/***/ })
+/***/ }
 
 };

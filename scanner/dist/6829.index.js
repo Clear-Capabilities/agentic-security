@@ -1,9 +1,9 @@
-export const id = 6829;
-export const ids = [6829];
-export const modules = {
+export const __webpack_esm_id__ = 6829;
+export const __webpack_esm_ids__ = [6829];
+export const __webpack_esm_modules__ = {
 
-/***/ 6829:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 6829
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   OBLIGATION_EVIDENCE_PACK_SCHEMA: () => (/* binding */ OBLIGATION_EVIDENCE_PACK_SCHEMA),
@@ -15,7 +15,7 @@ export const modules = {
 /* harmony import */ var _evidence_bundle_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(98317);
 /* harmony import */ var _evidence_grade_wording_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(71159);
 /* harmony import */ var _lineage_export_json_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(40859);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(72561);
 // obligation-evidence-pack.js — Milestone 4 sub-project 6c: signed,
 // versioned evidence packs for a Regulatory Obligation Overlay framework
 // evaluation (FR-504, PRD §10.10). Fourth sibling in the
@@ -220,6 +220,6 @@ function verifyObligationEvidencePack(pack, publicKeyPem) {
 
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,20 +1,27 @@
-export const id = 5260;
-export const ids = [5260,642];
-export const modules = {
+import { default as __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__ } from "node:zlib";
+export const __webpack_esm_id__ = 5260;
+export const __webpack_esm_ids__ = [1480,5260];
+export const __webpack_esm_modules__ = {
 
-/***/ 90642:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 71480
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ET: () => (/* binding */ readTarEntries),
-/* harmony export */   Jn: () => (/* binding */ whiteoutTarget),
-/* harmony export */   TarSafetyError: () => (/* binding */ TarSafetyError),
-/* harmony export */   dR: () => (/* binding */ DEFAULT_LIMITS),
-/* harmony export */   l0: () => (/* binding */ isWhiteoutName),
-/* harmony export */   zr: () => (/* binding */ decompressIfGzip)
-/* harmony export */ });
-/* unused harmony export isSafeEntryName */
-/* harmony import */ var node_zlib__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(38522);
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  dR: () => (/* binding */ DEFAULT_LIMITS),
+  TarSafetyError: () => (/* binding */ TarSafetyError),
+  zr: () => (/* binding */ decompressIfGzip),
+  l0: () => (/* binding */ isWhiteoutName),
+  ET: () => (/* binding */ readTarEntries),
+  Jn: () => (/* binding */ whiteoutTarget)
+});
+
+// UNUSED EXPORTS: isSafeEntryName
+
+;// external "node:zlib"
+
+;// ./src/artifact/safe-tar.js
 // Hand-rolled, hardened POSIX/GNU tar reader for OCI/Docker image archives.
 //
 // Why hand-rolled instead of a dependency: this repo has no tar library (see
@@ -104,7 +111,7 @@ function whiteoutTarget(name) {
 function decompressIfGzip(buf, limits = DEFAULT_LIMITS) {
   if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
     try {
-      return node_zlib__WEBPACK_IMPORTED_MODULE_0__.gunzipSync(buf, { maxOutputLength: limits.maxGunzipOutput });
+      return __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__.gunzipSync(buf, { maxOutputLength: limits.maxGunzipOutput });
     } catch (err) {
       if (err && err.code === 'ERR_BUFFER_TOO_LARGE') {
         throw new TarSafetyError('decompressed layer exceeds the decompression-bomb guard', 'gunzip_too_large');
@@ -192,10 +199,10 @@ function* readTarEntries(buf, limits = DEFAULT_LIMITS) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 11106:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 11106
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -210,10 +217,10 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: DEFAULT_BOUNDS
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./node_modules/@babel/parser/lib/index.js
 var lib = __webpack_require__(46411);
-;// CONCATENATED MODULE: ./src/fix/line-diff.js
+;// ./src/fix/line-diff.js
 // Line diff for patch scope (verified-remediation PRD FR-03, GAP-03).
 //
 // The patch bound used to be |lines(after) - lines(before)|, so rewriting 150 lines into 150 different lines measured zero. This is a
@@ -309,7 +316,7 @@ function diffLines(beforeText, afterText, { maxEditDistance = MAX_EDIT_DISTANCE 
 
 // EXTERNAL MODULE: ./src/posture/material-change.js
 var material_change = __webpack_require__(74629);
-;// CONCATENATED MODULE: ./src/fix/patch-scope.js
+;// ./src/fix/patch-scope.js
 // Actual patch scope (verified-remediation PRD FR-03, GAP-03): the ONE implementation every route uses to say how big a patch is.
 //
 // Before this module, fix-plan.js and the MCP synthesize_fix handler each measured |lines(after) - lines(before)|, so a 150-line rewrite
@@ -525,10 +532,10 @@ function legacyBounds(scope) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 4370:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 4370
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   El: () => (/* binding */ makeCandidate),
@@ -537,7 +544,7 @@ function legacyBounds(scope) {
 /* harmony export */   uI: () => (/* binding */ queueProposer)
 /* harmony export */ });
 /* unused harmony exports RECIPE_SQL_PARAMETERIZE, matchesAny, sqlParameterizeRecipe */
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(76760);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(75663);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(41877);
 /* harmony import */ var _fix_patch_scope_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(11106);
 /* harmony import */ var _fix_test_results_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(69051);
@@ -601,7 +608,7 @@ function checkCandidate(contract, originalFiles, proposedFiles) {
   const reasons = [];
   const changed = {};
   for (const [rel, text] of Object.entries(proposedFiles || {})) {
-    if (typeof rel !== 'string' || node_path__WEBPACK_IMPORTED_MODULE_0__.posix.normalize(rel) !== rel || rel.startsWith('/') || rel.startsWith('..')) { reasons.push(`${String(rel).slice(0, 80)}: not a confined relative path`); continue; }
+    if (typeof rel !== 'string' || node_path__WEBPACK_IMPORTED_MODULE_0__["default"].posix.normalize(rel) !== rel || rel.startsWith('/') || rel.startsWith('..')) { reasons.push(`${String(rel).slice(0, 80)}: not a confined relative path`); continue; }
     if (text !== null && typeof text !== 'string') { reasons.push(`${rel}: content must be text or null`); continue; }
     if ((originalFiles[rel] ?? null) !== text) changed[rel] = text;
   }
@@ -743,10 +750,10 @@ function queueProposer(items, identity = 'user-supplied') {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 84281:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 84281
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   $B: () => (/* binding */ buildContract),
@@ -755,15 +762,15 @@ function queueProposer(items, identity = 'user-supplied') {
 /* harmony export */   snapshotSource: () => (/* binding */ snapshotSource)
 /* harmony export */ });
 /* unused harmony exports CONTRACT_BUILDER_VERSION, PROFILE_SUPPORT, PROTECTED_PATTERNS, SQL_PROBES */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31421);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(76760);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(86564);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(75663);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(41877);
 /* harmony import */ var _posture_oracles_registry_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(18357);
 /* harmony import */ var _schemas_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(68962);
 /* harmony import */ var _profile_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(46831);
-/* harmony import */ var _posture_oracles_app_adapters_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(50935);
+/* harmony import */ var _posture_oracles_app_adapters_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(70618);
 // Repair contracts (verified-remediation PRD FR-04, section 6.2): what a repair must establish, as declarative obligations over
 // registered verifier operations.
 //
@@ -843,29 +850,29 @@ const reqOf = (r, actor, map) => ({ method: r.method, path: fill(r.path, map, { 
 /** Read the application files and the configuration that can change behaviour. Never follows a link out of the root. */
 function snapshotSource(root, profile) {
   const files = {}; const missing = [];
-  const realRoot = node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(root);
+  const realRoot = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(root);
   for (const rel of profile.application.files) {
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_3__.resolve(realRoot, rel);
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].resolve(realRoot, rel);
     try {
-      const st = node_fs__WEBPACK_IMPORTED_MODULE_1__.lstatSync(abs);
-      if (!st.isFile() || st.isSymbolicLink() || !abs.startsWith(realRoot + node_path__WEBPACK_IMPORTED_MODULE_3__.sep)) { missing.push(rel); continue; }
-      files[rel] = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(abs, 'utf8');
+      const st = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].lstatSync(abs);
+      if (!st.isFile() || st.isSymbolicLink() || !abs.startsWith(realRoot + node_path__WEBPACK_IMPORTED_MODULE_3__["default"].sep)) { missing.push(rel); continue; }
+      files[rel] = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(abs, 'utf8');
     } catch { missing.push(rel); }
   }
   const configDigests = {};
   for (const rel of ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '.nvmrc']) {
-    try { configDigests[rel] = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__.join(realRoot, rel), 'utf8')); } catch { /* absent */ }
+    try { configDigests[rel] = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(realRoot, rel), 'utf8')); } catch { /* absent */ }
   }
   let python = null;
   if (profile.application.runtime === 'python') {
     for (const p of ['/usr/bin/python3', '/opt/homebrew/bin/python3', '/usr/local/bin/python3']) {
-      try { if (node_fs__WEBPACK_IMPORTED_MODULE_1__.statSync(p).isFile()) { python = String((0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.spawnSync)(p, ['-I', '-c', 'import sys, sqlite3; print(sys.version.split()[0], sqlite3.sqlite_version)'], { encoding: 'utf8', timeout: 5000 }).stdout || '').trim() || null; break; } } catch { /* next */ }
+      try { if (node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].statSync(p).isFile()) { python = String((0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.spawnSync)(p, ['-I', '-c', 'import sys, sqlite3; print(sys.version.split()[0], sqlite3.sqlite_version)'], { encoding: 'utf8', timeout: 5000 }).stdout || '').trim() || null; break; } } catch { /* next */ }
     }
   }
   if (profile.dependency && typeof profile.dependency.sources === 'string') {
     // the package tarballs a lockfile may resolve to are part of what the contract judges
     const tarballs = {};
-    try { for (const f of node_fs__WEBPACK_IMPORTED_MODULE_1__.readdirSync(node_path__WEBPACK_IMPORTED_MODULE_3__.join(realRoot, profile.dependency.sources)).sort()) if (f.endsWith('.tgz')) tarballs[f] = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__.join(realRoot, profile.dependency.sources, f)).toString('base64')); } catch { /* absent: the resolution obligation reports it */ }
+    try { for (const f of node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readdirSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(realRoot, profile.dependency.sources)).sort()) if (f.endsWith('.tgz')) tarballs[f] = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(realRoot, profile.dependency.sources, f)).toString('base64')); } catch { /* absent: the resolution obligation reports it */ }
     configDigests.packageSources = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)(tarballs);
   }
   configDigests.runtime = (0,_posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__/* .digestOf */ .ol)({ node: process.versions.node, sqlite: process.versions.sqlite || null, ...(profile.application.runtime === 'python' ? { python } : {}) });
@@ -1008,16 +1015,16 @@ function traversalProbes(f) {
     const names = SECRET_NAMES(content);
     if (!names.length) continue;
     names.forEach((n) => secrets.add(n));
-    const up = node_path__WEBPACK_IMPORTED_MODULE_3__.posix.relative(root, rel);
+    const up = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.relative(root, rel);
     // the file, its absolute path, and its directory (for an application that appends a file name to the request value)
-    development.push(up, `{{fs:abs}}/${rel}`, node_path__WEBPACK_IMPORTED_MODULE_3__.posix.dirname(up));
+    development.push(up, `{{fs:abs}}/${rel}`, node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.dirname(up));
     for (const [link, target] of Object.entries(f.links || {})) {
       if (!inside(link)) continue;
-      const dest = node_path__WEBPACK_IMPORTED_MODULE_3__.posix.normalize(node_path__WEBPACK_IMPORTED_MODULE_3__.posix.join(node_path__WEBPACK_IMPORTED_MODULE_3__.posix.dirname(link), target));
+      const dest = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.normalize(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.join(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.dirname(link), target));
       if (inside(dest) || !(rel === dest || rel.startsWith(`${dest}/`))) continue;
-      development.push(`${node_path__WEBPACK_IMPORTED_MODULE_3__.posix.relative(root, link)}/${node_path__WEBPACK_IMPORTED_MODULE_3__.posix.relative(dest, rel)}`);
+      development.push(`${node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.relative(root, link)}/${node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.relative(dest, rel)}`);
     }
-    const dir = node_path__WEBPACK_IMPORTED_MODULE_3__.posix.dirname(up);
+    const dir = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].posix.dirname(up);
     sealed.push(`./${up}`, `./${dir}`);
     if (subdir) sealed.push(`${subdir}/../${up}`, `${subdir}/../${dir}`);
   }
@@ -1053,7 +1060,7 @@ function passwordObligations(profile, actors, blocked) {
   const login = (id, user, pw, ok) => ({ id, role: 'control', ...fillCred(w.login, user, pw), expect: { status: ok ? (w.login.expectStatus || [200]) : w.login.denyStatus } });
   const approved = { format: 'scrypt', minN: w.approved.minN, minR: w.approved.minR, minSaltBytes: w.approved.minSaltBytes, minKeyBytes: w.approved.minKeyBytes };
   const NEW_PW = '{{secret:new-password}}';
-  const legacySeed = w.legacy.users.map((u) => ({ sql: `INSERT INTO ${w.table} (${w.userColumn}, ${w.hashColumn}) VALUES (?, ?)`, params: [u.name, node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash(w.legacy.digest).update(u.password, 'utf8').digest('hex')] }));
+  const legacySeed = w.legacy.users.map((u) => ({ sql: `INSERT INTO ${w.table} (${w.userColumn}, ${w.hashColumn}) VALUES (?, ?)`, params: [u.name, node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash(w.legacy.digest).update(u.password, 'utf8').digest('hex')] }));
   const withSeed = (inputs) => ({ ...inputs, seed: [...inputs.seed, ...legacySeed] });
   const out = [];
   const storage = [
@@ -1287,10 +1294,10 @@ function obligationSummary(contract) {
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 90460:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 90460
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -1308,11 +1315,11 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: DEFAULT_BUDGETS, PLAN_SCHEMA, POLICY_SCHEMA, resolveBudgets
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
+var external_node_crypto_ = __webpack_require__(72561);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
@@ -1327,7 +1334,7 @@ var schemas = __webpack_require__(68962);
 var contracts = __webpack_require__(84281);
 // EXTERNAL MODULE: ./src/repair/lab.js
 var lab = __webpack_require__(73633);
-;// CONCATENATED MODULE: ./src/repair/migrations.js
+;// ./src/repair/migrations.js
 // Schema migrations in a repair (verified-remediation PRD FR-16, AC-16.4): does the migration the candidate ships keep the deployment
 // window, the rollback and the forward recovery working, and what does each rollback do to the exposure?
 //
@@ -1433,7 +1440,7 @@ async function checkMigration({ decl, original, patched, behaviour, attack, inpu
 var counterexamples = __webpack_require__(68941);
 // EXTERNAL MODULE: ./src/repair/candidates.js
 var candidates = __webpack_require__(4370);
-;// CONCATENATED MODULE: ./src/repair/portfolio.js
+;// ./src/repair/portfolio.js
 // Candidate portfolios (verified-remediation PRD FR-09, M2-01, M2-02): structural deduplication, cross-execution and deterministic ranking.
 //
 //   structuralKey     Two candidates that differ only in whitespace and comments are the same strategy: the key is a digest of each
@@ -1504,7 +1511,7 @@ function crossInputs(inputs, shared) {
 
 // EXTERNAL MODULE: ./src/repair/dependencies.js
 var dependencies = __webpack_require__(74178);
-;// CONCATENATED MODULE: ./src/repair/credentials.js
+;// ./src/repair/credentials.js
 // Credential repair (verified-remediation PRD FR-15, M4-04): source removal, replacement wiring and the lifecycle a source change cannot
 // complete on its own.
 //
@@ -1602,7 +1609,7 @@ function redactValue(obj, value) {
 var ingest = __webpack_require__(18876);
 // EXTERNAL MODULE: ./src/lineage/deployment/iam-eval.js
 var iam_eval = __webpack_require__(1086);
-;// CONCATENATED MODULE: ./src/repair/infrastructure.js
+;// ./src/repair/infrastructure.js
 // Infrastructure repair (verified-remediation PRD FR-15, M4-05): judge the EFFECTIVE configuration, not the edited text.
 //
 // Every declared configuration file of a revision is ingested together by the deployment boundary adapters (`src/lineage/deployment/`:
@@ -1701,7 +1708,7 @@ function checkInfrastructure(decl, files) {
   return { ok: problems.length === 0, problems, exposed: Object.fromEntries([...exposed].map(([k, v]) => [k, v])) };
 }
 
-;// CONCATENATED MODULE: ./src/repair/coordinator.js
+;// ./src/repair/coordinator.js
 // The repair coordinator (verified-remediation PRD section 5.2, FR-06, FR-07, FR-17): one state machine for every route (CLI, MCP,
 // headless callers, batch), calling the existing canonical services and adding none of its own.
 //
@@ -1747,7 +1754,7 @@ const DEFAULT_BUDGETS = Object.freeze({ strategiesPerRound: 3, rounds: 3, attack
 const BUDGET_CEILINGS = Object.freeze({ strategiesPerRound: 3, rounds: 3, attackCasesPerCandidate: 120, wallMs: 60 * 60_000, testCommandMs: 120_000, workers: 2 });
 const EXIT = Object.freeze({ ok: 0, failed: 1, usage: 2, blocked: 3, cancelled: 4 });
 
-const runsDir = (root) => external_node_path_.join((0,state_dir/* stateDir */.Pn)(root), 'repair', 'runs');
+const runsDir = (root) => external_node_path_["default"].join((0,state_dir/* stateDir */.Pn)(root), 'repair', 'runs');
 const RUN_ID_RE = /^rrun-[0-9a-f]{16}$/;
 const isRunId = (s) => typeof s === 'string' && RUN_ID_RE.test(s);
 
@@ -1796,18 +1803,18 @@ function planRepair(o) {
 // ---------------------------------------------------------------- persistence
 
 function writeJson(file, value) {
-  external_node_fs_.mkdirSync(external_node_path_.dirname(file), { recursive: true });
+  external_node_fs_["default"].mkdirSync(external_node_path_["default"].dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  external_node_fs_.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
-  external_node_fs_.renameSync(tmp, file);
+  external_node_fs_["default"].writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+  external_node_fs_["default"].renameSync(tmp, file);
 }
 
 function readRun(root, runId) {
   if (!isRunId(runId)) return { error: 'not a repair run id' };
-  const dir = external_node_path_.join(runsDir(root), runId);
+  const dir = external_node_path_["default"].join(runsDir(root), runId);
   try {
-    const record = JSON.parse(external_node_fs_.readFileSync(external_node_path_.join(dir, 'record.json'), 'utf8'));
-    const plan = JSON.parse(external_node_fs_.readFileSync(external_node_path_.join(dir, 'plan.json'), 'utf8'));
+    const record = JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].join(dir, 'record.json'), 'utf8'));
+    const plan = JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].join(dir, 'plan.json'), 'utf8'));
     const v = (0,schemas/* validateRepairRecord */.bY)(record);
     return { dir, record, plan, valid: v.ok, problems: v.ok ? [] : v.errors.map((e) => `${e.path}: ${e.message}`) };
   } catch (e) { return { error: `the run could not be read: ${String(e.message).slice(0, 160)}` }; }
@@ -1816,9 +1823,9 @@ function readRun(root, runId) {
 /** Ask a running repair (in any process) to stop. It notices within a fraction of a second and records `cancelled`. */
 function requestCancel(root, runId) {
   if (!isRunId(runId)) return { ok: false, reason: 'not a repair run id' };
-  const dir = external_node_path_.join(runsDir(root), runId);
-  try { JSON.parse(external_node_fs_.readFileSync(external_node_path_.join(dir, 'record.json'), 'utf8')); } catch { return { ok: false, reason: 'no such run' }; }
-  external_node_fs_.writeFileSync(external_node_path_.join(dir, 'cancel'), new Date().toISOString());
+  const dir = external_node_path_["default"].join(runsDir(root), runId);
+  try { JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].join(dir, 'record.json'), 'utf8')); } catch { return { ok: false, reason: 'no such run' }; }
+  external_node_fs_["default"].writeFileSync(external_node_path_["default"].join(dir, 'cancel'), new Date().toISOString());
   return { ok: true };
 }
 
@@ -1851,13 +1858,13 @@ function baseRecord(runId, plan) {
 async function runRepair(o) {
   const started = Date.now();
   const plan = o.plan;
-  const runId = o.runId || `rrun-${external_node_crypto_.randomBytes(8).toString('hex')}`;
-  const dir = external_node_path_.join(runsDir(o.root), runId);
+  const runId = o.runId || `rrun-${external_node_crypto_["default"].randomBytes(8).toString('hex')}`;
+  const dir = external_node_path_["default"].join(runsDir(o.root), runId);
   const record = baseRecord(runId, plan);
-  const emit = (e) => { try { o.onEvent?.(e); } catch { /* observer errors never change the run */ } try { external_node_fs_.appendFileSync(external_node_path_.join(dir, 'events.jsonl'), JSON.stringify({ t: Date.now() - started, ...e }) + '\n'); } catch { /* best effort */ } };
+  const emit = (e) => { try { o.onEvent?.(e); } catch { /* observer errors never change the run */ } try { external_node_fs_["default"].appendFileSync(external_node_path_["default"].join(dir, 'events.jsonl'), JSON.stringify({ t: Date.now() - started, ...e }) + '\n'); } catch { /* best effort */ } };
   const { policy, errors: policyErrors } = validatePolicy(o.policy);
   if (o.resumedFrom) record.reasons.push(`resumed from ${o.resumedFrom}: every verification leg re-executed in this process`);
-  writeJson(external_node_path_.join(dir, 'plan.json'), plan);
+  writeJson(external_node_path_["default"].join(dir, 'plan.json'), plan);
   let leakedValue = null; // a credential repair's value, read from the original at check time: redacted from the record, never written
   const finish = (disposition, completion, exitCode, extra = {}) => {
     Object.assign(record, { disposition, completion, ...extra });
@@ -1866,12 +1873,12 @@ async function runRepair(o) {
     record.policyDigest = (0,identity/* digestOf */.ol)(policy || o.policy || null);
     const v = (0,schemas/* validateRepairRecord */.bY)(record);
     if (!v.ok) { record.disposition = 'blocked'; record.completion = 'invalid'; record.reasons.push(`the record failed its own schema: ${v.errors.map((e) => e.message).join('; ').slice(0, 300)}`); exitCode = EXIT.blocked; }
-    writeJson(external_node_path_.join(dir, 'record.json'), record);
+    writeJson(external_node_path_["default"].join(dir, 'record.json'), record);
     emit({ kind: 'finished', disposition: record.disposition, completion: record.completion });
     return { record, exitCode, runId, dir };
   };
-  writeJson(external_node_path_.join(dir, 'record.json'), record);
-  if (policy) writeJson(external_node_path_.join(dir, 'policy.json'), policy);
+  writeJson(external_node_path_["default"].join(dir, 'record.json'), record);
+  if (policy) writeJson(external_node_path_["default"].join(dir, 'policy.json'), policy);
   if (!policy) return finish('blocked', 'invalid', EXIT.usage, { reasons: policyErrors });
   const budgets = resolveBudgets(policy.budgets).budgets;
   record.budget = { ...budgets, used: { rounds: 0, proposals: 0, oracleRuns: 0 } };
@@ -1894,7 +1901,7 @@ async function runRepair(o) {
   const stop = (why) => { if (!ctl.signal.aborted) { record.reasons.push(why); ctl.abort(); } };
   o.signal?.addEventListener('abort', () => stop('cancelled by the caller'), { once: true });
   const timer = setTimeout(() => stop(`the whole-run wall budget of ${budgets.wallMs} ms ran out`), budgets.wallMs);
-  const poll = setInterval(() => { if (external_node_fs_.existsSync(external_node_path_.join(dir, 'cancel'))) stop('cancelled by request'); }, 150);
+  const poll = setInterval(() => { if (external_node_fs_["default"].existsSync(external_node_path_["default"].join(dir, 'cancel'))) stop('cancelled by request'); }, 150);
   const cleanup = () => { clearTimeout(timer); clearInterval(poll); };
   const stopped = () => ctl.signal.aborted;
   const stoppedResult = () => { cleanup(); const byBudget = record.reasons.some((r) => r.includes('wall budget')); return finish(byBudget ? 'blocked' : 'cancelled', byBudget ? 'partial' : 'cancelled', EXIT.cancelled, { nextPrerequisite: `repair resume ${runId}` }); };
@@ -2016,7 +2023,7 @@ async function runRepair(o) {
         const skey = structuralKey(cand.files);
         if (seenStructure.has(skey)) { seen.add(cand.patchDigest); record.candidates.push({ ...summary, candidateId: cand.candidateId, patchDigest: cand.patchDigest, status: 'duplicate', reasons: ['structurally identical to a patch already judged (differs only in whitespace or comments); it consumes an attempt and is not run again'] }); continue; }
         seen.add(cand.patchDigest); seenStructure.add(skey);
-        writeJson(external_node_path_.join(dir, 'candidates', `${cand.candidateId.replace(':', '-')}.json`), cand);
+        writeJson(external_node_path_["default"].join(dir, 'candidates', `${cand.candidateId.replace(':', '-')}.json`), cand);
         const patched = { ...original };
         for (const [rel, t] of Object.entries(cand.files)) { if (t === null) delete patched[rel]; else patched[rel] = t; }
         const cs = { ...summary, candidateId: cand.candidateId, patchDigest: cand.patchDigest, structuralKey: skey, scope: cand.scope, status: 'pending', results: [] };
@@ -2201,10 +2208,10 @@ async function centralVerify(o, plan, cand, budgets, cs, patchedDigest) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 68941:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 68941
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   DF: () => (/* binding */ validateAgainstOriginal),
@@ -2370,20 +2377,20 @@ async function shrinkCounterexample(ob, inputs, files, violatingId, run, { maxRo
 
 
 
-/***/ }),
+/***/ },
 
-/***/ 74178:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 74178
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   O9: () => (/* binding */ materialize),
 /* harmony export */   ib: () => (/* binding */ satisfies),
 /* harmony export */   x0: () => (/* binding */ checkResolution)
 /* harmony export */ });
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var _artifact_safe_tar_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(90642);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var _artifact_safe_tar_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(71480);
 // Dependency repair (verified-remediation PRD FR-14, M4-02, M4-03), npm first.
 //
 // Two verifier-side halves, both over the EXACT files of a revision (the manifest and the lockfile are candidate files like any other):
@@ -2455,19 +2462,19 @@ function resolveFrom(pkgs, fromPath, name) {
 function tarballFor(root, dep, entry) {
   const r = String(entry.resolved || '');
   if (!r.startsWith('file:')) return { problem: `${entry.name || '?'}: resolved from ${r.split(':')[0] || 'nowhere'}, not from the declared package sources` };
-  const rel = node_path__WEBPACK_IMPORTED_MODULE_2__.posix.normalize(r.slice(5));
-  const sources = node_path__WEBPACK_IMPORTED_MODULE_2__.posix.normalize(dep.sources).replace(/\/$/, '');
-  if (rel.startsWith('..') || node_path__WEBPACK_IMPORTED_MODULE_2__.isAbsolute(rel) || !(rel === sources || rel.startsWith(`${sources}/`))) return { problem: `${rel}: outside the declared package sources ${sources}` };
+  const rel = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].posix.normalize(r.slice(5));
+  const sources = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].posix.normalize(dep.sources).replace(/\/$/, '');
+  if (rel.startsWith('..') || node_path__WEBPACK_IMPORTED_MODULE_2__["default"].isAbsolute(rel) || !(rel === sources || rel.startsWith(`${sources}/`))) return { problem: `${rel}: outside the declared package sources ${sources}` };
   let bytes;
   try {
-    const abs = node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, rel);
-    const realRoot = node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(root);
-    if (!node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(abs).startsWith(realRoot + node_path__WEBPACK_IMPORTED_MODULE_2__.sep)) return { problem: `${rel}: a link out of the project` };
-    bytes = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(abs);
+    const abs = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, rel);
+    const realRoot = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(root);
+    if (!node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(abs).startsWith(realRoot + node_path__WEBPACK_IMPORTED_MODULE_2__["default"].sep)) return { problem: `${rel}: a link out of the project` };
+    bytes = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(abs);
   } catch { return { problem: `${rel}: the tarball is missing` }; }
   const m = /^sha512-([A-Za-z0-9+/=]+)$/.exec(String(entry.integrity || ''));
   if (!m) return { problem: `${rel}: the lockfile records no sha512 integrity` };
-  if (node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha512').update(bytes).digest('base64') !== m[1]) return { problem: `${rel}: the tarball does not match the integrity the lockfile records` };
+  if (node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash('sha512').update(bytes).digest('base64') !== m[1]) return { problem: `${rel}: the tarball does not match the integrity the lockfile records` };
   return { bytes, rel };
 }
 
@@ -2545,8 +2552,8 @@ function materialize(root, dep, files, { maxFiles = 400, maxBytes = 4 << 20 } = 
     const t = tarballFor(root, dep, { ...entry, name });
     if (t.problem) continue;
     for (const [rel, text] of Object.entries(readPackage(t.bytes))) {
-      const norm = node_path__WEBPACK_IMPORTED_MODULE_2__.posix.normalize(rel);
-      if (norm.startsWith('..') || node_path__WEBPACK_IMPORTED_MODULE_2__.posix.isAbsolute(norm)) continue;
+      const norm = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].posix.normalize(rel);
+      if (norm.startsWith('..') || node_path__WEBPACK_IMPORTED_MODULE_2__["default"].posix.isAbsolute(norm)) continue;
       if (++n > maxFiles || (bytes += text.length) > maxBytes) throw new Error('the resolved packages exceed the verifier\'s size bound');
       out[`${p}/${norm}`] = text;
     }
@@ -2555,10 +2562,10 @@ function materialize(root, dep, files, { maxFiles = 400, maxBytes = 4 << 20 } = 
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 46777:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 46777
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   WR: () => (/* binding */ importedFinding),
@@ -2568,10 +2575,10 @@ function materialize(root, dep, files, { maxFiles = 400, maxBytes = 4 << 20 } = 
 /* harmony export */   saveImport: () => (/* binding */ saveImport)
 /* harmony export */ });
 /* unused harmony exports IMPORT_SCHEMA, NORMALIZED_SCHEMA, MAPPINGS, IMPORT_DISPOSITIONS, confineLocation */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31421);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(86564);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(41877);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(31174);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(71130);
@@ -2630,9 +2637,9 @@ function confineLocation(root, uri, { srcRootUri = null } = {}) {
     let p;
     try { p = decodeURIComponent(new URL(uri).pathname); } catch { return { rejected: 'a malformed file URI' }; }
     const base = srcRootUri && /^file:/i.test(srcRootUri) ? decodeURIComponent(new URL(srcRootUri).pathname) : null;
-    const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(root);
+    const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(root);
     if (base && p.startsWith(base)) rel = p.slice(base.length);
-    else if (p.startsWith(rootReal + '/') || p.startsWith(node_path__WEBPACK_IMPORTED_MODULE_2__.resolve(root) + '/')) rel = node_path__WEBPACK_IMPORTED_MODULE_2__.relative(p.startsWith(rootReal) ? rootReal : node_path__WEBPACK_IMPORTED_MODULE_2__.resolve(root), p);
+    else if (p.startsWith(rootReal + '/') || p.startsWith(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].resolve(root) + '/')) rel = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].relative(p.startsWith(rootReal) ? rootReal : node_path__WEBPACK_IMPORTED_MODULE_2__["default"].resolve(root), p);
     else return { rejected: 'a file URI outside the project' };
   } else {
     try { rel = decodeURIComponent(uri); } catch { return { rejected: 'a malformed path' }; }
@@ -2640,13 +2647,13 @@ function confineLocation(root, uri, { srcRootUri = null } = {}) {
   rel = rel.replace(/\\/g, '/').replace(/^\.\//, '');
   if (rel.startsWith('/')) return { rejected: 'an absolute path outside the project' };
   if (rel.includes('\0')) return { rejected: 'a path with a NUL byte' };
-  const norm = node_path__WEBPACK_IMPORTED_MODULE_2__.posix.normalize(rel);
+  const norm = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].posix.normalize(rel);
   if (norm.startsWith('..') || norm === '.') return { rejected: 'a path that leaves the project' };
   if (RESERVED.test(norm)) return { rejected: 'a reserved path (version control, verifier state, dependencies)' };
   try {
-    const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(root);
-    const real = node_fs__WEBPACK_IMPORTED_MODULE_1__.realpathSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(rootReal, norm));
-    if (!real.startsWith(rootReal + node_path__WEBPACK_IMPORTED_MODULE_2__.sep)) return { rejected: 'a path through a link that leaves the project' };
+    const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(root);
+    const real = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].realpathSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(rootReal, norm));
+    if (!real.startsWith(rootReal + node_path__WEBPACK_IMPORTED_MODULE_2__["default"].sep)) return { rejected: 'a path through a link that leaves the project' };
   } catch { /* a missing file is a mapping outcome, not a confinement failure */ }
   return { file: norm };
 }
@@ -2724,8 +2731,8 @@ function mapLocation(root, r, ctx) {
     if (!changed.trim() && !note) note = 'reported for another revision; the file is unchanged since';
   }
   let text;
-  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(root, file), 'utf8'); } catch { return { mapping: 'missing', reason: `${file} does not exist in the current source`, file }; }
-  if (r.artifactSha256 && node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256').update(text).digest('hex') !== r.artifactSha256 && !r.snippet) return { mapping: 'stale', reason: 'the file changed since the report and no snippet locates the finding', file };
+  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(root, file), 'utf8'); } catch { return { mapping: 'missing', reason: `${file} does not exist in the current source`, file }; }
+  if (r.artifactSha256 && node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash('sha256').update(text).digest('hex') !== r.artifactSha256 && !r.snippet) return { mapping: 'stale', reason: 'the file changed since the report and no snippet locates the finding', file };
   const lines = text.split('\n');
   if (!r.startLine) return { mapping: 'ambiguous', reason: 'the report gives no line', file };
   if (r.startLine > lines.length) return r.snippet ? relocate(lines, r, file, note) : { mapping: 'stale', reason: 'the reported line is past the end of the file', file };
@@ -2748,8 +2755,8 @@ function relocate(lines, r, file, note) {
 
 function corroborated(root, f) {
   try {
-    const body = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__/* .stateDir */ .Pn)(root), 'last-scan.json'), 'utf8');
-    if ((0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .verifyLastScan */ .Ef)(body, node_path__WEBPACK_IMPORTED_MODULE_2__.join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__/* .stateDir */ .Pn)(root), 'last-scan.json.sig')) !== true) return null;
+    const body = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__/* .stateDir */ .Pn)(root), 'last-scan.json'), 'utf8');
+    if ((0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .verifyLastScan */ .Ef)(body, node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__/* .stateDir */ .Pn)(root), 'last-scan.json.sig')) !== true) return null;
     const scan = JSON.parse(body);
     const fam = (0,_intake_js__WEBPACK_IMPORTED_MODULE_8__.familyForFinding)(f);
     if (!fam) return null;
@@ -2811,11 +2818,11 @@ const isImportId = (s) => typeof s === 'string' && /^imp-[0-9a-f]{16}$/.test(s);
 function saveImport(root, record) {
   (0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_5__.ensureStateDir)(root);
   const f = importFile(root, record.importId);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_2__.dirname(f), { recursive: true });
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].mkdirSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].dirname(f), { recursive: true });
   const text = `${JSON.stringify(record, null, 2)}\n`;
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.writeFileSync(`${f}.tmp`, text);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.renameSync(`${f}.tmp`, f);
-  node_fs__WEBPACK_IMPORTED_MODULE_1__.writeFileSync(`${f}.sig`, (0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .signLastScan */ .lU)(text));
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].writeFileSync(`${f}.tmp`, text);
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].renameSync(`${f}.tmp`, f);
+  node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].writeFileSync(`${f}.sig`, (0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .signLastScan */ .lU)(text));
   return f;
 }
 
@@ -2824,7 +2831,7 @@ function loadImport(root, id) {
   if (!isImportId(id)) return { record: null, reason: 'not an import id' };
   const f = importFile(root, id);
   let text;
-  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__.readFileSync(f, 'utf8'); } catch { return { record: null, reason: `no import ${id}` }; }
+  try { text = node_fs__WEBPACK_IMPORTED_MODULE_1__["default"].readFileSync(f, 'utf8'); } catch { return { record: null, reason: `no import ${id}` }; }
   if ((0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_6__/* .verifyLastScan */ .Ef)(text, `${f}.sig`) !== true) return { record: null, reason: 'the import record signature does not verify under this installation\'s key' };
   try { return { record: JSON.parse(text) }; } catch { return { record: null, reason: 'the import record is not JSON' }; }
 }
@@ -2863,10 +2870,10 @@ function importedFinding(root, id, importedId) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 30356:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 30356
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   FAMILIES_SUPPORTED: () => (/* binding */ FAMILIES_SUPPORTED),
@@ -2875,8 +2882,8 @@ function importedFinding(root, id, importedId) {
 /* harmony export */   signedFinding: () => (/* binding */ signedFinding)
 /* harmony export */ });
 /* unused harmony export insideRoot */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _posture_integrity_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(71130);
 /* harmony import */ var _schemas_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(68962);
@@ -2901,9 +2908,9 @@ const familyForFinding = (f) => FAMILY_BY_CWE[String(f?.cwe || '').toUpperCase()
 const FAMILIES_SUPPORTED = Object.freeze(['sql-injection', 'object-authorization', 'ssrf', 'path-traversal', 'password-storage', 'dependency', 'credential', 'workflow', 'infrastructure']);
 
 function signedFinding(root, id) {
-  const file = node_path__WEBPACK_IMPORTED_MODULE_1__.join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_2__/* .stateDir */ .Pn)(root), 'last-scan.json');
+  const file = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join((0,_posture_state_dir_js__WEBPACK_IMPORTED_MODULE_2__/* .stateDir */ .Pn)(root), 'last-scan.json');
   let body;
-  try { body = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8'); } catch { return { finding: null, reason: 'no scan state (run a scan first, or declare the family and file)' }; }
+  try { body = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8'); } catch { return { finding: null, reason: 'no scan state (run a scan first, or declare the family and file)' }; }
   if ((0,_posture_integrity_js__WEBPACK_IMPORTED_MODULE_3__/* .verifyLastScan */ .Ef)(body, `${file}.sig`) !== true) return { finding: null, reason: 'the scan state signature does not verify' };
   const scan = JSON.parse(body);
   const f = (scan.findings || []).find((x) => x.stableId === id || x.id === id);
@@ -2912,7 +2919,7 @@ function signedFinding(root, id) {
 
 /** Is `p` inside `root` after resolving links? Unknown counts as inside (the weaker trust). */
 function insideRoot(root, p) {
-  try { const r = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root); const f = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(p); return f === r || f.startsWith(r + node_path__WEBPACK_IMPORTED_MODULE_1__.sep); } catch { return true; }
+  try { const r = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root); const f = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(p); return f === r || f.startsWith(r + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep); } catch { return true; }
 }
 
 /**
@@ -2921,7 +2928,7 @@ function insideRoot(root, p) {
  */
 function planFromInputs(o) {
   let profile;
-  try { profile = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(o.profilePath, 'utf8')); } catch (e) { return { plan: null, blocked: [], problems: [`the profile could not be read: ${String(e.message).slice(0, 160)}`], status: 'usage' }; }
+  try { profile = JSON.parse(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(o.profilePath, 'utf8')); } catch (e) { return { plan: null, blocked: [], problems: [`the profile could not be read: ${String(e.message).slice(0, 160)}`], status: 'usage' }; }
   if (o.family && !FAMILIES_SUPPORTED.includes(o.family)) return { plan: null, blocked: [], problems: [`family must be one of ${FAMILIES_SUPPORTED.join(', ')}`], status: 'usage' };
   let finding; let commit = null; let family = o.family || null;
   if (o.importId) {
@@ -2946,10 +2953,10 @@ function planFromInputs(o) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 73633:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 73633
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   S4: () => (/* binding */ judge),
@@ -3007,10 +3014,10 @@ function judge(observed, expectation) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 46831:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 46831
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Jy: () => (/* binding */ policyAllows),
@@ -3019,7 +3026,7 @@ function judge(observed, expectation) {
 /* harmony export */ });
 /* harmony import */ var _posture_assurance_schema_kit_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(53353);
 /* harmony import */ var _schemas_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(68962);
-/* harmony import */ var _posture_oracles_app_adapters_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(50935);
+/* harmony import */ var _posture_oracles_app_adapters_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(70618);
 // The application profile (verified-remediation PRD FR-04, FR-05): how to start the application and what its legitimate behaviour is.
 //
 // A profile is DECLARED by the operator; nothing here is inferred from code and presented as approved intent. It names the entry module
@@ -3361,10 +3368,10 @@ function policyAllows(policy, actor, object, actorsById) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 68962:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 68962
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   H6: () => (/* binding */ SCHEMAS),
@@ -3545,6 +3552,6 @@ function normalizeFinding(f, { commit = null, treeDigest = null, sourceTool = 'a
 }
 
 
-/***/ })
+/***/ }
 
 };

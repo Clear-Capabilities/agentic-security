@@ -1,18 +1,18 @@
-export const id = 9926;
-export const ids = [9926];
-export const modules = {
+export const __webpack_esm_id__ = 9926;
+export const __webpack_esm_ids__ = [9926];
+export const __webpack_esm_modules__ = {
 
-/***/ 29926:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 29926
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Bu: () => (/* binding */ haskellRefusal),
 /* harmony export */   hp: () => (/* binding */ bootModuleSet),
 /* harmony export */   nD: () => (/* binding */ generateHaskellReproducer)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31421);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(86564);
 /* harmony import */ var _language_haskell_parser_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(99864);
 /* harmony import */ var _reproducer_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(37055);
 /* harmony import */ var _runner_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(23081);
@@ -82,12 +82,12 @@ function bootModuleSet(ghc) {
   let set = null;
   try {
     const r = (0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.spawnSync)(ghc, ['--print-libdir'], { encoding: 'utf8', timeout: 10_000 });
-    const dir = r.status === 0 ? node_path__WEBPACK_IMPORTED_MODULE_1__.join(r.stdout.trim(), 'package.conf.d') : null;
-    if (dir && node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync(dir)) {
+    const dir = r.status === 0 ? node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(r.stdout.trim(), 'package.conf.d') : null;
+    if (dir && node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].existsSync(dir)) {
       set = new Set();
-      for (const f of node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir)) {
+      for (const f of node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir)) {
         if (!f.endsWith('.conf')) continue;
-        const text = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, f), 'utf8');
+        const text = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, f), 'utf8');
         if (/^exposed:\s*False/m.test(text)) continue;
         const m = /^exposed-modules:\s*\n?([\s\S]*?)(?=^\S)/m.exec(text);
         if (!m) continue;
@@ -101,11 +101,11 @@ function bootModuleSet(ghc) {
 }
 
 function readInside(root, rel) {
-  let real; try { real = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(node_path__WEBPACK_IMPORTED_MODULE_1__.resolve(root, rel)); } catch { return null; }
-  const base = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
-  if (!(real === base || real.startsWith(base + node_path__WEBPACK_IMPORTED_MODULE_1__.sep))) return null;
-  const st = node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(real);
-  return st.isFile() && st.size <= MAX_SOURCE ? { real, text: node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(real, 'utf8') } : null;
+  let real; try { real = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(root, rel)); } catch { return null; }
+  const base = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
+  if (!(real === base || real.startsWith(base + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep))) return null;
+  const st = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(real);
+  return st.isFile() && st.size <= MAX_SOURCE ? { real, text: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(real, 'utf8') } : null;
 }
 
 /** Split a type on its top-level arrows (arrows inside parentheses or brackets belong to a function-typed argument). */
@@ -327,11 +327,11 @@ function generateInner({ finding, root, cls, bootModules }) {
   // the entry module is placed at its module path so that other modules can import it; Main goes to Main.hs
   const modName = info.module?.name ?? 'Main';
   const entry = `${modName.replaceAll('.', '/')}.hs`;
-  const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(root);
-  const entryDir = node_path__WEBPACK_IMPORTED_MODULE_1__.dirname(src.real);
-  const modRel = modName.replaceAll('.', node_path__WEBPACK_IMPORTED_MODULE_1__.sep);
-  const srcRoot = src.real.endsWith(`${modRel}.hs`) ? src.real.slice(0, src.real.length - modRel.length - 3) : `${entryDir}${node_path__WEBPACK_IMPORTED_MODULE_1__.sep}`;
-  const searchRoots = [...new Set([srcRoot.replace(/[\\/]$/, ''), ...['src', 'app', 'lib', ''].map((d) => node_path__WEBPACK_IMPORTED_MODULE_1__.join(rootReal, d))])];
+  const rootReal = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(root);
+  const entryDir = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(src.real);
+  const modRel = modName.replaceAll('.', node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep);
+  const srcRoot = src.real.endsWith(`${modRel}.hs`) ? src.real.slice(0, src.real.length - modRel.length - 3) : `${entryDir}${node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep}`;
+  const searchRoots = [...new Set([srcRoot.replace(/[\\/]$/, ''), ...['src', 'app', 'lib', ''].map((d) => node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(rootReal, d))])];
   const sources = {}; const external = []; const seen = new Set([modName]);
   let count = 0;
   const visit = (imports) => {
@@ -340,14 +340,14 @@ function generateInner({ finding, root, cls, bootModules }) {
       if (seen.has(mod)) continue;
       seen.add(mod);
       let local = null;
-      for (const base of searchRoots) { const cand = node_path__WEBPACK_IMPORTED_MODULE_1__.join(base, `${mod.replaceAll('.', '/')}.hs`); const r = readInside(root, node_path__WEBPACK_IMPORTED_MODULE_1__.relative(rootReal, cand)); if (r) { local = r; break; } }
+      for (const base of searchRoots) { const cand = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(base, `${mod.replaceAll('.', '/')}.hs`); const r = readInside(root, node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(rootReal, cand)); if (r) { local = r; break; } }
       if (local && !imp.package) {
         if (++count > MAX_FILES) return fail(`the file pulls in more than ${MAX_FILES} repository modules`);
         const dep = (0,_language_haskell_parser_js__WEBPACK_IMPORTED_MODULE_3__/* .parseHaskell */ .cX)(local.text);
         if (!dep || dep.status !== 'parsed') return fail(`the module ${mod} could not be parsed as Haskell`);
         const h = loadTimeHazard(local.text); if (h) return fail(`the module ${mod} is refused: ${h}`);
         if (/\{\{[A-Z_]+(?::[a-z0-9_-]{1,32})?\}\}/.test(local.text)) return fail(`the module ${mod} contains text shaped like a proof placeholder ({{NAME}})`);
-        sources[`${mod.replaceAll('.', '/')}.hs`] = node_path__WEBPACK_IMPORTED_MODULE_1__.relative(rootReal, local.real);
+        sources[`${mod.replaceAll('.', '/')}.hs`] = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(rootReal, local.real);
         const r = visit(dep.imports ?? []); if (r) return r;
         continue;
       }
@@ -472,6 +472,6 @@ function standIn(exe) {
 const standInAssumptions = (exe) => [`the program \`${exe}\` is replaced by a harness stand-in that acts on one planted option when it is the FIRST argument; a confirmation shows attacker data reaches the first argument unseparated and unvalidated, not that the real ${exe} has a dangerous option`];
 
 
-/***/ })
+/***/ }
 
 };

@@ -9,6 +9,33 @@
 > make the history less accurate, not more.
 
 
+## 0.228.13 - A per-function hunt that records what it never examined, and a shadow check before a rule may block; no detection gain measured with a local model
+
+**What was built.** Both parts are off by default. The deterministic scan, its findings and its scores are unchanged.
+
+- `hunt --strategy units` (and `runDiscovery(ctx, { strategy: 'units' })`) asks the model about one function at a time and keeps a ledger with one state per function: not examined, clean, flagged or failed. The run reports how many functions have no verdict, what stopped it (`complete`, `unit-cap`, `budget`, `failed-units`, `no-model`) and which functions a later run takes next. A failed call, a reply that is not JSON and a spent budget leave a blind spot, never a clean verdict. `--max-units` bounds one run.
+- A verdict is tied to what the model was shown. A function's id is a digest of its text and of the text of the project functions it calls; the hunt memory carries a verdict to a later run only for an unchanged id, so an edit to the function or to a callee makes it unexamined again and a second run continues from the blind spots.
+- Each prompt is a small local view: the function with its own line numbers, the first lines of the functions it calls, the lines that call it. Only the function's own lines can be cited.
+- What the engine decided is passed on as a condition, not a conclusion. Where the scan withheld a finding because it recognised a guard or a sanitizer, the prompt says so and says it holds only if the guard covers every path and every form the value can take. Functions holding such a decision are examined first. A human's ignore pragma is never passed on this way.
+- `dnr shadow <finding-id> --traffic <file-or-dir> [--attack-traffic <file-or-dir>] [--min-requests N]` decides whether a detection rule may be used to block. It replays recorded legitimate traffic and, when given, recorded attack traffic through the one existing evaluator: `PROMOTABLE` (exit 0) when enough legitimate requests reached the route and none matched, `HELD` (exit 10) when a legitimate request would have been blocked, `UNPROVEN` (exit 11) when the recording does not show enough. It never enforces anything, the result says it covers only the recording, and it is stored as a `shadow` record.
+
+**Fix.** A model reply with one closing brace too many, or one too few, was counted as unparseable and the whole call was lost. The parser now takes the first balanced object, closes brackets a reply dropped at its end, and still refuses a reply cut inside a string. This affected the existing area hunt as well; small local models write such replies often.
+
+**What it bought, measured.** Ten advisories from the two unseen samples (five Python, five TypeScript), chosen only because their trees are small enough to cover with a model running on this machine (27 to 156 functions per tree). Deep configuration, localized scoring, vulnerable and fixed tree each.
+
+| | Deterministic scan | With the per-function hunt (9 GB local model) |
+|---|---|---|
+| Advisories detected | 1 of 10 | 1 of 10 |
+| False alarms on the fixed trees (localized) | 0 | 0 |
+| Functions with a verdict | not recorded | 1,411 of 1,421 (20 trees) |
+| Model calls, wall clock | 0 | 1,658 calls, 5.7 hours |
+
+No gain. The model proposed 46 candidates on the vulnerable trees and 36 on the fixed trees, and the refutation panel (the same model) removed 38 and 36; the 8 survivors were all in the one advisory the deterministic scan already detects, 6 of them only because the wall-clock budget ended before the panel voted. A model of this size barely tells a vulnerable tree from its fix. What the change does deliver on these runs is the accounting: 99.3% of functions got a verdict, the ten that did not are named, and four of the twenty trees are marked incomplete instead of reading as clean. On the studied Python sample, handed the exact function an advisory changed, the same model flagged the changed lines in 4 of 14 cases, so a miss here is mostly the model, not the selection.
+
+**Limits.** Ten advisories is too few for a rate, and they are the small trees: the median unseen tree has 2,554 functions (Python) and 1,003 (TypeScript), hours each on a local model. No hosted model was used for any of this, so whether the strategy raises detection with a stronger model is not measured. The oracle figure predates the reply-parsing fix and may understate that model. `dnr shadow` is tested on synthetic recordings only.
+
+**Tests.** `test/discovery-units.test.js` (10), `test/dnr/shadow.test.js` (6).
+
 ## 0.228.12 - Nine decidable rules, an optional-chaining source fix and one-edit repairs; real on the code they were designed from, no gain on fresh advisories
 
 **What was built.** The misses of the second unseen Python and TypeScript samples (60 advisories each, only counted in 0.228.11) and of the Haskell set were read for this round, so those sets are development data from here on. Each rule below was kept only after it fired on the real advisory's vulnerable code and stayed silent on its fix.

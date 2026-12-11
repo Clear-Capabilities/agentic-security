@@ -13,6 +13,7 @@ import { listFiles } from '../util/glob.js';
 import { partitionCallGraph, partitionNixFiles } from './partition.js';
 import { LENSES, lensByKey, invariantProposalFor } from './lenses.js';
 import { runHunter } from './hunter.js';
+import { runUnitHunt } from './unit-hunt.js';
 import { confirmAll, taintCorroborates } from './confirm.js';
 import { disprovePanel } from './disprove.js';
 import { refutationBasis } from './disprove.js';
@@ -235,7 +236,23 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   // failed) cannot be read as fully covered from a single number.
   const fullyHunted = new Set();
 
-  for (const area of areas) {
+  // The coverage-driven strategy (units.js, unit-hunt.js): one verdict per function, worked from the set that has none. It
+  // replaces the area × lens loop for this run; everything after it (cap, confirm, panel, judge) is shared.
+  const unitMode = opts.strategy === 'units';
+  let unitRun = null;
+  if (unitMode) {
+    unitRun = await runUnitHunt({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, suppressions: ctx.suppressions || ctx.priorScan?.suppressions || [] },
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars,
+        // Leave room for the panel: stop examining new units once the share of the budget set aside for hunting is used.
+        budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
+    for (const r of unitRun.runs) runs.push({ focusAreaId: r.unit, lens: 'unit', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
+    citationsDiscardedTotal += unitRun.citationsDiscarded;
+    for (const c of unitRun.candidates) note(c, 'hunted', 'proposed', `unit ${c.unitId}`);
+    for (const r of unitRun.reasons) reasons.push(r);
+    candidates = unitRun.candidates;
+  }
+
+  for (const area of unitMode ? [] : areas) {
     let areaDegradedCount = 0;
     for (const lens of lenses) {
       const verifiedContext = supplier ? { ...supplier.forArea(area.files, opts.contextChars || 24_000), contract: contractView } : null;
@@ -369,7 +386,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     // blocker no deterministic mechanism supports) is not remembered as refuted, so the next run examines the candidate again.
     const remembered = contractMode ? refuted.filter((c) => c?.refutation?.grounded === true) : refuted;
     saveMemory(opts.scanRoot, rememberRun(memory, {
-      fresh, refutedCandidates: remembered,
+      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}),
       areas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, hunted: hunted.has(a.id) })),
     }));
   }
@@ -476,6 +493,8 @@ export async function runDiscovery(ctx = {}, opts = {}) {
       // "there is nothing to divide".
       callsPerFinding: fresh.length > 0 ? Number((budget.calls / fresh.length).toFixed(1)) : null,
       budgetExhausted: Boolean(budget.exhaustedReason),
+      // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
+      ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       candidatesCapped,
       reasons,
     },

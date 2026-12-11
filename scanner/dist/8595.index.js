@@ -1,17 +1,17 @@
-export const id = 8595;
-export const ids = [8595];
-export const modules = {
+export const __webpack_esm_id__ = 8595;
+export const __webpack_esm_ids__ = [8595];
+export const __webpack_esm_modules__ = {
 
-/***/ 58595:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58595
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   observe: () => (/* binding */ observe),
 /* harmony export */   stagingVerdict: () => (/* binding */ stagingVerdict)
 /* harmony export */ });
 /* unused harmony exports RECEIPT_SCHEMA, validateReceipt, patchPresence, readObservations */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _posture_assurance_identity_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(41877);
 /* harmony import */ var _posture_assurance_schema_kit_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(53353);
 // Staging and operational completion of a repair (verified-remediation PRD FR-16, AC-16.3, AC-16.6).
@@ -112,22 +112,22 @@ function patchPresence(record, readFile) {
 /** Append one observation to the run's operational log (never the record). */
 function observe({ runDir, root, record, report = null, note = null, now = new Date() }) {
   const entries = [];
-  const presence = patchPresence(record, (rel) => node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(root, rel), 'utf8'));
+  const presence = patchPresence(record, (rel) => node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, rel), 'utf8'));
   entries.push({ kind: 'patch-presence', at: now.toISOString(), state: presence.state, files: presence.files });
   if (report) {
     if (!OBS_KINDS.has(report)) return { ok: false, reason: `report must be one of ${[...OBS_KINDS].join(', ')}` };
     entries.push({ kind: report, at: now.toISOString(), note: String(note || '').slice(0, 500), source: 'operator-report' });
   }
-  const file = node_path__WEBPACK_IMPORTED_MODULE_1__.join(runDir, 'observations.jsonl');
-  for (const e of entries) node_fs__WEBPACK_IMPORTED_MODULE_0__.appendFileSync(file, `${JSON.stringify(e)}\n`);
+  const file = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(runDir, 'observations.jsonl');
+  for (const e of entries) node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].appendFileSync(file, `${JSON.stringify(e)}\n`);
   return { ok: true, entries, history: readObservations(runDir) };
 }
 
 function readObservations(runDir) {
-  try { return node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__.join(runDir, 'observations.jsonl'), 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); } catch { return []; }
+  try { return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(runDir, 'observations.jsonl'), 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); } catch { return []; }
 }
 
 
-/***/ })
+/***/ }
 
 };

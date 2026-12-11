@@ -1,16 +1,16 @@
-export const id = 9207;
-export const ids = [9207];
-export const modules = {
+export const __webpack_esm_id__ = 9207;
+export const __webpack_esm_ids__ = [9207];
+export const __webpack_esm_modules__ = {
 
-/***/ 9207:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 9207
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   computeRunAttestation: () => (/* binding */ computeRunAttestation),
 /* harmony export */   verifyRunAttestation: () => (/* binding */ verifyRunAttestation)
 /* harmony export */ });
 /* unused harmony export ATTESTATION_CANONICALISATION */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _integrity_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(71130);
 // R4 — determinism as a contract.
 //
@@ -221,6 +221,6 @@ function verifyRunAttestation(attestation, inputs = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

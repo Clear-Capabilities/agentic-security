@@ -1,19 +1,19 @@
-export const id = 8633;
-export const ids = [8633];
-export const modules = {
+export const __webpack_esm_id__ = 8633;
+export const __webpack_esm_ids__ = [8633];
+export const __webpack_esm_modules__ = {
 
-/***/ 98633:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 98633
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   EngineError: () => (/* binding */ EngineError),
 /* harmony export */   saveFromEngine: () => (/* binding */ saveFromEngine)
 /* harmony export */ });
 /* unused harmony export ENGINE_LIMITS */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(48161);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76760);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(31421);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(16674);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(86564);
 // Read an image from a LOCAL container engine (`docker save` / `podman save`), for `image scan --engine <name>` (PRD 5, requirement 1:
 // "local image"). The engine produces a docker-archive tar, which then goes through the same hardened parser as any other archive.
 //
@@ -36,10 +36,10 @@ const RUNTIMES = Object.freeze(['docker', 'podman']);
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._\/:@+-]{0,254}$/;
 
 function findTool(name, pathEnv = process.env.PATH || '') {
-  for (const dir of pathEnv.split(node_path__WEBPACK_IMPORTED_MODULE_2__.delimiter)) {
+  for (const dir of pathEnv.split(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].delimiter)) {
     if (!dir) continue;
-    const p = node_path__WEBPACK_IMPORTED_MODULE_2__.join(dir, name);
-    try { node_fs__WEBPACK_IMPORTED_MODULE_0__.accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__.constants.X_OK); if (node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(p).isFile()) return node_fs__WEBPACK_IMPORTED_MODULE_0__.realpathSync(p); } catch { /* next */ }
+    const p = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(dir, name);
+    try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].accessSync(p, node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].constants.X_OK); if (node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(p).isFile()) return node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].realpathSync(p); } catch { /* next */ }
   }
   return null;
 }
@@ -50,11 +50,11 @@ function saveFromEngine(ref, { runtime = 'docker', limits = ENGINE_LIMITS, signa
   if (!REF_RE.test(String(ref ?? '')) || String(ref).includes('..')) return Promise.reject(new EngineError('not a valid image reference', 'bad_reference'));
   const bin = findTool(runtime, pathEnv);
   if (!bin) return Promise.reject(new EngineError(`${runtime} is not installed or not on PATH; nothing was read`, 'engine_unavailable'));
-  const dir = node_fs__WEBPACK_IMPORTED_MODULE_0__.mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__.join(node_os__WEBPACK_IMPORTED_MODULE_1__.tmpdir(), 'engine-save-'));
-  const file = node_path__WEBPACK_IMPORTED_MODULE_2__.join(dir, 'image.tar');
-  const cleanup = () => { try { node_fs__WEBPACK_IMPORTED_MODULE_0__.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ } };
+  const dir = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtempSync(node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].tmpdir(), 'engine-save-'));
+  const file = node_path__WEBPACK_IMPORTED_MODULE_2__["default"].join(dir, 'image.tar');
+  const cleanup = () => { try { node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ } };
   return new Promise((resolve, reject) => {
-    const out = node_fs__WEBPACK_IMPORTED_MODULE_0__.createWriteStream(file, { mode: 0o600 });
+    const out = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].createWriteStream(file, { mode: 0o600 });
     out.on('error', (e) => fail(new EngineError(`could not write the export: ${e.code ?? e.message}`, 'engine_error')));
     const child = (0,node_child_process__WEBPACK_IMPORTED_MODULE_3__.spawn)(bin, ['save', ref], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let bytes = 0; let stderr = ''; let settled = false; let reason = null;
@@ -77,7 +77,7 @@ function saveFromEngine(ref, { runtime = 'docker', limits = ENGINE_LIMITS, signa
         if (settled) return;
         if (code !== 0) return fail(new EngineError(`${runtime} save failed: ${stderr.trim().split('\n').pop()?.slice(0, 200) || `exit ${code}`}`, /no such image|not found|unable to find/i.test(stderr) ? 'not_found' : 'engine_error'));
         try {
-          const buf = node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file);
+          const buf = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file);
           settled = true; clearTimeout(timer); signal?.removeEventListener('abort', onAbort); cleanup();
           resolve({ tar: buf, source: { kind: 'engine', runtime, reference: ref, bytes: buf.length } });
         } catch (e) { fail(new EngineError(`could not read the exported image: ${e.code ?? e.message}`, 'engine_error')); }
@@ -88,6 +88,6 @@ function saveFromEngine(ref, { runtime = 'docker', limits = ENGINE_LIMITS, signa
 }
 
 
-/***/ })
+/***/ }
 
 };

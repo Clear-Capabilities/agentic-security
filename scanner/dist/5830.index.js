@@ -1,9 +1,9 @@
-export const id = 5830;
-export const ids = [5830];
-export const modules = {
+export const __webpack_esm_id__ = 5830;
+export const __webpack_esm_ids__ = [5830];
+export const __webpack_esm_modules__ = {
 
-/***/ 95830:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 95830
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   buildBaselineMap: () => (/* binding */ buildBaselineMap),
@@ -13,7 +13,7 @@ export const modules = {
 /* harmony export */   stampFindingTimestamps: () => (/* binding */ stampFindingTimestamps)
 /* harmony export */ });
 /* unused harmony export findingsExceedingSLA */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 /* harmony import */ var _provenance_schema_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(34594);
 // 0.8.0 Feat-11: MTTR / finding-age tracking — per-finding firstSeenAt/lastSeenAt with SLA breach detection.
 //
@@ -201,6 +201,6 @@ function computeMTTR(removedFindings) {
 }
 
 
-/***/ })
+/***/ }
 
 };

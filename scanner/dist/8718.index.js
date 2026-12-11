@@ -1,9 +1,9 @@
-export const id = 8718;
-export const ids = [8718];
-export const modules = {
+export const __webpack_esm_id__ = 8718;
+export const __webpack_esm_ids__ = [8718];
+export const __webpack_esm_modules__ = {
 
-/***/ 8718:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 8718
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   detectVendoredLibraries: () => (/* binding */ detectVendoredLibraries)
@@ -154,6 +154,6 @@ function detectVendoredLibraries(fileContents) {
 }
 
 
-/***/ })
+/***/ }
 
 };

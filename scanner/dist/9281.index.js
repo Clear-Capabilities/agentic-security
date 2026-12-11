@@ -1,9 +1,9 @@
-export const id = 9281;
-export const ids = [9281];
-export const modules = {
+export const __webpack_esm_id__ = 9281;
+export const __webpack_esm_ids__ = [9281];
+export const __webpack_esm_modules__ = {
 
-/***/ 8771:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 8771
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   gc: () => (/* binding */ dependencyKeyOf),
@@ -72,10 +72,10 @@ function dependencyChanges(before, after) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 22526:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 22526
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   JH: () => (/* binding */ packContext),
@@ -311,10 +311,10 @@ function packContext({ entrypoint, reach, graph, fileContents, config = {} }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 55944:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 55944
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   NO: () => (/* binding */ packRef),
@@ -406,10 +406,10 @@ function packById(id) {
 function packRef(pack) { return `${pack.id}/${pack.version}`; }
 
 
-/***/ }),
+/***/ },
 
-/***/ 37132:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 37132
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   DW: () => (/* binding */ redactPackageText),
@@ -871,10 +871,10 @@ async function runReviewOnce({ pack, entrypoints, manifests, packageIndexes, pac
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 64547:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 64547
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   YF: () => (/* binding */ taintCorroborates),
@@ -956,10 +956,10 @@ async function confirmAll(candidates, opts = {}) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 93953:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 93953
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Jx: () => (/* binding */ disprovePanel),
@@ -1170,10 +1170,10 @@ function refutationBasis(candidate) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 79704:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 79704
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   m: () => (/* binding */ judgeCandidates)
@@ -1287,10 +1287,10 @@ function judgeCandidates(candidates, priorScan, triageFeedback) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 56789:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 56789
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   st: () => (/* binding */ resolveLlmInvokeWithDecision)
@@ -1586,6 +1586,6 @@ function resolveLlmInvoke(opts = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

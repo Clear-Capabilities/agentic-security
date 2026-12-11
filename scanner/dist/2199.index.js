@@ -1,9 +1,9 @@
-export const id = 2199;
-export const ids = [2199];
-export const modules = {
+export const __webpack_esm_id__ = 2199;
+export const __webpack_esm_ids__ = [2199];
+export const __webpack_esm_modules__ = {
 
-/***/ 62199:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 62199
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -13,8 +13,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   saveProof: () => (/* binding */ saveProof),
 /* harmony export */   scrubDeep: () => (/* binding */ scrubDeep)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(39984);
 /* harmony import */ var _llm_validator_redact_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(65388);
@@ -79,7 +79,7 @@ function saveProof(scanRoot, record) {
 }
 
 function readRecord(file) {
-  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8'));
+  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8'));
   const rec = JSON.parse(text);
   // A record whose content no longer matches its own digest was modified after it was written.
   if (rec.recordDigest !== recordDigest(rec)) return { tampered: true, record: rec };
@@ -90,11 +90,11 @@ function readRecord(file) {
 function listProofs(scanRoot, findingId) {
   const dir = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_2__.statePath)(scanRoot, PROOFS_DIR, findingKey(findingId));
   let names = [];
-  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
+  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
   const out = [];
   for (const n of names) {
-    const f = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, n);
-    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
+    const f = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, n);
+    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
   }
   return out.sort((a, b) => b.mtime - a.mtime);
 }
@@ -104,6 +104,6 @@ function latestProof(scanRoot, findingId) {
 }
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,23 +1,23 @@
-export const id = 5616;
-export const ids = [5616,2199,932,8551];
-export const modules = {
+export const __webpack_esm_id__ = 2485;
+export const __webpack_esm_ids__ = [932,2199,2485,8551];
+export const __webpack_esm_modules__ = {
 
-/***/ 45616:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 52485
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
-__webpack_require__.r(__webpack_exports__);
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   HUNT_EXIT: () => (/* binding */ HUNT_EXIT),
   cmdDnr: () => (/* binding */ cmdDnr)
 });
+// ESM COMPAT FLAG
+__webpack_require__.r(__webpack_exports__);
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/proof-fabric/store.js
 var store = __webpack_require__(62199);
 // EXTERNAL MODULE: ./src/posture/proof-fabric/reproducer.js
@@ -28,7 +28,7 @@ var states = __webpack_require__(12090);
 var payload_classes = __webpack_require__(62561);
 // EXTERNAL MODULE: ./src/posture/dnr/attack-facts.js
 var attack_facts = __webpack_require__(79134);
-;// CONCATENATED MODULE: ./src/posture/dnr/detection-ir.js
+;// ./src/posture/dnr/detection-ir.js
 // Detection intermediate representation (PRD 7, requirement 1). One IR per confirmed finding; every rendered rule, every
 // hunt and every validation is derived from it, so there is exactly one place where the claim "what the exploit looks like"
 // is made.
@@ -153,7 +153,7 @@ function validateDetectionIR(ir) {
   return errs;
 }
 
-;// CONCATENATED MODULE: ./src/posture/dnr/outputs.js
+;// ./src/posture/dnr/outputs.js
 // Renderers for a detection IR (PRD 7, requirement 2): Sigma-compatible logic, a generic HTTP detection, generic WAF
 // suggestions, a structured log query and YARA where it is appropriate. The P1 renderers (Splunk SPL, Microsoft Sentinel KQL,
 // CloudWatch Logs Insights) are text only; nothing here connects to a SIEM.
@@ -475,7 +475,7 @@ function datadog(ir) {
 }
 RENDERERS.elastic = elastic; RENDERERS.yaral = yaral; RENDERERS.datadog = datadog;
 
-;// CONCATENATED MODULE: ./src/posture/dnr/matchers.js
+;// ./src/posture/dnr/matchers.js
 // The one evaluator behind every detection output. Validation (synthetic events), hunting (historical logs) and the
 // rendered rules' described behavior all call `evaluateEvent`, so a rule that passes validation is the same rule that
 // searches the logs. An event is the NORMALIZED request record produced by log-reader.js or by the validator.
@@ -607,7 +607,7 @@ function evaluateEvent(ir, event) {
   return res;
 }
 
-;// CONCATENATED MODULE: ./src/posture/dnr/validate.js
+;// ./src/posture/dnr/validate.js
 // Detection validation (PRD 7, requirement 6): before a detection is allowed to be "enabled", prove it behaves.
 //   positive exploit event  -> the detection fires
 //   negative lookalike      -> the detection does not fire
@@ -687,8 +687,8 @@ function validateDetection(ir) {
 }
 
 // EXTERNAL MODULE: external "node:readline"
-var external_node_readline_ = __webpack_require__(80481);
-;// CONCATENATED MODULE: ./src/posture/dnr/log-reader.js
+var external_node_readline_ = __webpack_require__(79182);
+;// ./src/posture/dnr/log-reader.js
 // Bounded, streaming reader for historical HTTP logs (PRD 7, requirement 4). Logs are hostile input: a file may be huge,
 // binary, symlinked, line-less or crafted to blow up a parser. Everything here has a cap and a clock, and every cap that is
 // reached is REPORTED (`truncated`, `budgetExhausted`, skipped-file reasons) so the hunt can answer INCONCLUSIVE rather than
@@ -871,19 +871,19 @@ function collectFiles(root, limits, skipped) {
   const out = [];
   const walk = (p, depth) => {
     let st;
-    try { st = external_node_fs_.lstatSync(p); } catch { skipped.push({ file: external_node_path_.basename(p), reason: 'unreadable' }); return; }
-    if (st.isSymbolicLink()) { skipped.push({ file: external_node_path_.basename(p), reason: 'symlink' }); return; }
+    try { st = external_node_fs_["default"].lstatSync(p); } catch { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'unreadable' }); return; }
+    if (st.isSymbolicLink()) { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'symlink' }); return; }
     if (st.isDirectory()) {
-      if (depth > limits.maxDepth) { skipped.push({ file: external_node_path_.basename(p), reason: 'too-deep' }); return; }
+      if (depth > limits.maxDepth) { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'too-deep' }); return; }
       let names = [];
-      try { names = external_node_fs_.readdirSync(p).sort(); } catch { skipped.push({ file: external_node_path_.basename(p), reason: 'unreadable' }); return; }
-      for (const n of names) walk(external_node_path_.join(p, n), depth + 1);
+      try { names = external_node_fs_["default"].readdirSync(p).sort(); } catch { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'unreadable' }); return; }
+      for (const n of names) walk(external_node_path_["default"].join(p, n), depth + 1);
       return;
     }
     if (!st.isFile()) return;
-    if (/\.(?:gz|zip|bz2|xz|zst|tgz)$/i.test(p)) { skipped.push({ file: external_node_path_.basename(p), reason: 'compressed-unsupported' }); return; }
-    if (!TEXT_EXT.test(external_node_path_.basename(p))) { skipped.push({ file: external_node_path_.basename(p), reason: 'not-a-log-extension' }); return; }
-    if (out.length >= limits.maxFiles) { skipped.push({ file: external_node_path_.basename(p), reason: 'file-count-limit' }); return; }
+    if (/\.(?:gz|zip|bz2|xz|zst|tgz)$/i.test(p)) { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'compressed-unsupported' }); return; }
+    if (!TEXT_EXT.test(external_node_path_["default"].basename(p))) { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'not-a-log-extension' }); return; }
+    if (out.length >= limits.maxFiles) { skipped.push({ file: external_node_path_["default"].basename(p), reason: 'file-count-limit' }); return; }
     out.push({ file: p, size: st.size });
   };
   walk(root, 0);
@@ -898,22 +898,22 @@ async function readLogs(target, { onEvent, signal, limits: over = {} } = {}) {
   const limits = { ...LIMITS, ...over };
   const stats = { files: [], filesSkipped: [], lines: 0, parsed: 0, failed: 0, oversizeLines: 0, eventsTruncated: 0, ambiguousTime: 0, windowStart: null, windowEnd: null, eventsWithTime: 0, fieldCounts: { method: 0, path: 0, query: 0, body: 0, headers: 0, status: 0, auth: 0, authOutcome: 0, tenant: 0 }, truncated: [], budgetExhausted: false, aborted: false, unreadable: false };
   let st;
-  try { st = external_node_fs_.lstatSync(target); } catch { stats.unreadable = true; return stats; }
-  if (st.isSymbolicLink()) { stats.unreadable = true; stats.filesSkipped.push({ file: external_node_path_.basename(target), reason: 'symlink' }); return stats; }
-  const base = st.isDirectory() ? target : external_node_path_.dirname(target);
+  try { st = external_node_fs_["default"].lstatSync(target); } catch { stats.unreadable = true; return stats; }
+  if (st.isSymbolicLink()) { stats.unreadable = true; stats.filesSkipped.push({ file: external_node_path_["default"].basename(target), reason: 'symlink' }); return stats; }
+  const base = st.isDirectory() ? target : external_node_path_["default"].dirname(target);
   const files = st.isDirectory() ? collectFiles(target, limits, stats.filesSkipped) : collectFiles(target, limits, stats.filesSkipped);
   const deadline = Date.now() + limits.budgetMs;
   let totalBytes = 0;
   for (const { file, size } of files) {
     if (signal?.aborted) { stats.aborted = true; break; }
     if (Date.now() > deadline) { stats.budgetExhausted = true; stats.truncated.push('time-budget'); break; }
-    if (size > limits.maxFileBytes) { stats.filesSkipped.push({ file: external_node_path_.relative(base, file), reason: 'file-too-large' }); stats.truncated.push('file-too-large'); continue; }
-    if (totalBytes + size > limits.maxTotalBytes) { stats.filesSkipped.push({ file: external_node_path_.relative(base, file), reason: 'total-size-limit' }); stats.truncated.push('total-size-limit'); continue; }
+    if (size > limits.maxFileBytes) { stats.filesSkipped.push({ file: external_node_path_["default"].relative(base, file), reason: 'file-too-large' }); stats.truncated.push('file-too-large'); continue; }
+    if (totalBytes + size > limits.maxTotalBytes) { stats.filesSkipped.push({ file: external_node_path_["default"].relative(base, file), reason: 'total-size-limit' }); stats.truncated.push('total-size-limit'); continue; }
     totalBytes += size;
-    const fstat = { name: external_node_path_.relative(base, file) || external_node_path_.basename(file), bytes: size, lines: 0, parsed: 0, failed: 0 };
+    const fstat = { name: external_node_path_["default"].relative(base, file) || external_node_path_["default"].basename(file), bytes: size, lines: 0, parsed: 0, failed: 0 };
     stats.files.push(fstat);
-    const stream = external_node_fs_.createReadStream(file, { encoding: 'utf8', highWaterMark: 1 << 20 });
-    const rl = external_node_readline_.createInterface({ input: stream, crlfDelay: Infinity });
+    const stream = external_node_fs_["default"].createReadStream(file, { encoding: 'utf8', highWaterMark: 1 << 20 });
+    const rl = external_node_readline_["default"].createInterface({ input: stream, crlfDelay: Infinity });
     try {
       for await (const line of rl) {
         if (signal?.aborted) { stats.aborted = true; break; }
@@ -947,8 +947,8 @@ async function readLogs(target, { onEvent, signal, limits: over = {} } = {}) {
 }
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
-;// CONCATENATED MODULE: ./src/posture/dnr/redact.js
+var external_node_crypto_ = __webpack_require__(72561);
+;// ./src/posture/dnr/redact.js
 // Redaction for anything the loop persists or prints from production logs (PRD 7, privacy requirements). A matched log value
 // is evidence that an exploit-shaped request existed; it must never also be a copy of a password, a token or regulated data.
 // Layered on the proof fabric's secret scrubber (credentials), with the data classes a request log is likely to carry.
@@ -975,7 +975,7 @@ function redactValue(value, max = 120) {
 /** Stable short fingerprint of the ORIGINAL value, so two sightings of the same payload can be recognised without storing it. */
 const fingerprint = (value) => (0,external_node_crypto_.createHash)('sha256').update(String(value ?? '')).digest('hex').slice(0, 16);
 
-;// CONCATENATED MODULE: ./src/posture/dnr/hunt.js
+;// ./src/posture/dnr/hunt.js
 // Historical hunting (PRD 7, requirement 4): search local logs for requests that have the shape of the proven exploit.
 //
 // Four outcomes, and the rules for reaching each are deliberately asymmetric:
@@ -1063,7 +1063,7 @@ async function huntLogs({ ir, logsPath, since = null, until = null, signal, limi
     gapCount++;
     if (gaps.length < MAX_GAPS_REPORTED) gaps.push({ from: new Date(sortedMinutes[i - 1] * 60000).toISOString(), to: new Date(sortedMinutes[i] * 60000).toISOString(), ms });
   }
-  const logs = { source: external_node_path_.basename(String(logsPath)), files: stats.files.length, filesSkipped: stats.filesSkipped, lines: stats.lines, parsed: stats.parsed, failed: stats.failed, truncated: stats.truncated };
+  const logs = { source: external_node_path_["default"].basename(String(logsPath)), files: stats.files.length, filesSkipped: stats.filesSkipped, lines: stats.lines, parsed: stats.parsed, failed: stats.failed, truncated: stats.truncated };
   const window = { start: stats.windowStart, end: stats.windowEnd, datedEvents: stats.eventsWithTime };
   const caveats = [];
   // A requested window the logs do not reach: the time before the first event or after the last cannot be searched, so it is a gap.
@@ -1101,9 +1101,67 @@ async function huntLogs({ ir, logsPath, since = null, until = null, signal, limi
   return result(blocking ? 'INCONCLUSIVE' : 'NOT_OBSERVED');
 }
 
+;// ./src/posture/dnr/shadow.js
+// Shadow mode for a blocking rule: may this detection be turned from "alert" into "block"?
+//
+// A detection that validates (validate.js) fires on the exploit's shape and not on a lookalike. That is enough to search logs
+// with. It is not enough to block with: a rule that also fires on what real users send takes the product down for them. So
+// before a rule is called promotable it runs detect-only over RECORDED LEGITIMATE traffic, through the same evaluator the hunt
+// and the validation use (`huntLogs`, so matchers.js stays the one matcher), and a match there is a would-be false block.
+//
+//   PROMOTABLE  the detection validated, the traffic was read to the end and could be judged, at least `minRequests` legitimate
+//               requests reached this route, and none matched. When attack traffic recorded from an independent tool was
+//               supplied, the rule matched in it.
+//   HELD        a legitimate request matched (listed, redacted), or the detection failed validation, or supplied attack
+//               traffic passed the rule untouched.
+//   UNPROVEN    nothing matched but the answer is not supportable: too few legitimate requests reached the route, or the logs
+//               could not carry a negative (see the hunt's own caveats). Zero false blocks over zero requests proves nothing.
+//
+// A verdict is about the supplied recording only. Traffic that is not in it (another season, another client) is not covered,
+// and the result says so. Nothing here enforces anything or changes a rendered rule: the record is the evidence an operator
+// needs before changing a rule's action in whatever sits in front of the application.
+
+
+
+const SHADOW_VERDICTS = Object.freeze(['PROMOTABLE', 'HELD', 'UNPROVEN']);
+const DEFAULT_MIN_REQUESTS = 20;
+const MAX_MIN_REQUESTS = 1_000_000;
+
+const shadow_STATEMENTS = {
+  PROMOTABLE: (n) => `No legitimate request in the supplied recording would have been blocked (${n} reached this route). This covers the recording only: traffic it does not contain was not tested.`,
+  HELD: () => 'This rule must stay detect-only. See the reasons; blocking with it would refuse legitimate requests or miss recorded attacks.',
+  UNPROVEN: () => 'Nothing legitimate matched, but the recording cannot support promotion. This is not a pass: see the reasons.',
+};
+
+async function shadowDetection({ ir, trafficPath, attackPath = null, minRequests = DEFAULT_MIN_REQUESTS, signal, limits } = {}) {
+  const min = Number.isInteger(minRequests) && minRequests >= 1 && minRequests <= MAX_MIN_REQUESTS ? minRequests : DEFAULT_MIN_REQUESTS;
+  const validation = validateDetection(ir);
+  const legit = await huntLogs({ ir, logsPath: trafficPath, signal, limits });
+  const attack = attackPath ? await huntLogs({ ir, logsPath: attackPath, signal, limits }) : null;
+  const reached = legit.coverage?.target?.adjudicable ?? 0;
+  const falseBlocks = legit.matches?.count ?? 0;
+  const held = []; const unproven = [];
+  if (validation.status !== 'VALIDATED') held.push(`the detection did not validate (${validation.status}${validation.reason ? `: ${validation.reason}` : ''})`);
+  if (legit.verdict === 'OBSERVED') held.push(`${falseBlocks} legitimate request(s) would have been blocked`);
+  if (attack && attack.verdict !== 'OBSERVED') held.push(attack.verdict === 'TELEMETRY_UNAVAILABLE' ? 'the attack recording held no readable request' : 'no request in the attack recording matched the rule');
+  if (legit.verdict === 'TELEMETRY_UNAVAILABLE') unproven.push('the traffic recording held no readable request');
+  if (legit.verdict === 'INCONCLUSIVE') unproven.push(...(legit.caveats || ['the recording could not support a negative answer']));
+  if (legit.verdict !== 'TELEMETRY_UNAVAILABLE' && reached < min) unproven.push(`${reached} legitimate request(s) reached this route and could be judged; ${min} are required`);
+  const verdict = held.length ? 'HELD' : unproven.length ? 'UNPROVEN' : 'PROMOTABLE';
+  return {
+    schema: 'agentic-security/shadow-result', version: 1, findingId: ir.findingId, detectionId: ir.id, detectionDigest: ir.digest, egress: 'none',
+    verdict, action: verdict === 'PROMOTABLE' ? 'block' : 'detect', reasons: [...held, ...(held.length ? [] : unproven)],
+    validation: { status: validation.status, cases: validation.cases.length, passed: validation.counts?.passed ?? 0 },
+    legitimate: { source: legit.logs?.source ?? null, verdict: legit.verdict, lines: legit.logs?.lines ?? 0, parsed: legit.logs?.parsed ?? 0, reachedRoute: reached, required: min, falseBlocks, samples: legit.matches?.samples ?? [], window: legit.window ?? null },
+    ...(attack ? { attack: { source: attack.logs?.source ?? null, verdict: attack.verdict, reachedRoute: attack.coverage?.target?.adjudicable ?? 0, matched: attack.matches?.count ?? 0 } } : { attack: null }),
+    coversOnlyTheRecording: true, enforced: false,
+    statement: shadow_STATEMENTS[verdict](reached),
+  };
+}
+
 // EXTERNAL MODULE: external "node:child_process"
-var external_node_child_process_ = __webpack_require__(31421);
-;// CONCATENATED MODULE: ./src/posture/dnr/exposure-window.js
+var external_node_child_process_ = __webpack_require__(86564);
+;// ./src/posture/dnr/exposure-window.js
 // Vulnerability exposure window (PRD 7, requirement 5): combine WHEN the flaw entered the code, WHEN a build containing it
 // first ran, WHEN the fix was committed and deployed, and WHAT telemetry exists, into the span that can actually be hunted.
 //
@@ -1149,7 +1207,7 @@ function artifactCommitMap(graphs) {
 function loadDeployments(file, { environment = null, artifactCommits = null } = {}) {
   const problems = [];
   let raw;
-  try { raw = JSON.parse(external_node_fs_.readFileSync(file, 'utf8')); } catch (e) { return { deployments: [], problems: [`could not read deployment history: ${e.code || e.message}`] }; }
+  try { raw = JSON.parse(external_node_fs_["default"].readFileSync(file, 'utf8')); } catch (e) { return { deployments: [], problems: [`could not read deployment history: ${e.code || e.message}`] }; }
   const list = Array.isArray(raw) ? raw : Array.isArray(raw?.deployments) ? raw.deployments : null;
   if (!list) return { deployments: [], problems: ['deployment history must be a list, or an object with a "deployments" list'] };
   if (list.length > MAX_DEPLOYMENTS) problems.push(`only the first ${MAX_DEPLOYMENTS} of ${list.length} deployments were read`);
@@ -1325,7 +1383,7 @@ function formatExposureWindow(w) {
 var dnr_store = __webpack_require__(58551);
 // EXTERNAL MODULE: ./src/posture/state-dir.js
 var state_dir = __webpack_require__(31174);
-;// CONCATENATED MODULE: ./src/posture/dnr/view.js
+;// ./src/posture/dnr/view.js
 // The unified finding view (PRD 7, requirement 8): FIND, PROVE, HUNT, FIX, VERIFY, DETECT in one place, assembled only from
 // records that exist. A step with no record is shown as missing, not inferred from its neighbours; a tampered record is
 // shown as such and not used.
@@ -1337,7 +1395,7 @@ var state_dir = __webpack_require__(31174);
 
 function loadFindingFromLastScan(root, id) {
   try {
-    const last = JSON.parse(external_node_fs_.readFileSync((0,state_dir.statePath)(root, 'last-scan.json'), 'utf8'));
+    const last = JSON.parse(external_node_fs_["default"].readFileSync((0,state_dir.statePath)(root, 'last-scan.json'), 'utf8'));
     return (last.findings || []).find((f) => f.id === id || f.stableId === id) ?? null;
   } catch { return null; }
 }
@@ -1378,7 +1436,7 @@ function formatLifecycleView(v) {
   return lines.join('\n');
 }
 
-;// CONCATENATED MODULE: ./src/posture/dnr/cli.js
+;// ./src/posture/dnr/cli.js
 // CLI surface for the detection-and-response loop: `dnr generate|validate|hunt|window|show|status`.
 // Non-interactive by construction (no command reads stdin), bounded (log reads have size, line and time budgets), and local:
 // nothing here contacts a network or a model, so production logs never leave the machine.
@@ -1397,10 +1455,12 @@ function formatLifecycleView(v) {
 
 
 
+
+const SHADOW_EXIT = Object.freeze({ PROMOTABLE: 0, HELD: 10, UNPROVEN: 11 });
 const HUNT_EXIT = Object.freeze({ NOT_OBSERVED: 0, OBSERVED: 10, INCONCLUSIVE: 11, TELEMETRY_UNAVAILABLE: 12 });
 const EXT = { sigma: 'yml', http: 'json', waf: 'conf', 'log-query': 'json', yara: 'yar', spl: 'spl', kql: 'kql', cloudwatch: 'txt', elastic: 'json', yaral: 'yaral', datadog: 'json' };
 
-const usage = () => { console.error('usage: dnr generate <finding-id> [--format sigma|http|waf|log-query|yara|spl|kql|cloudwatch|elastic|yaral|datadog|all] [--out dir] [--allow-unproven]\n       dnr validate <finding-id>\n       dnr hunt <finding-id> --logs <file-or-dir> [--since ISO] [--until ISO] [--max-gap hours]\n       dnr window <finding-id> --deployments <file> [--fix-commit sha] [--environment name]\n       dnr show <finding-id>\n       dnr status <finding-id>'); return 4; };
+const usage = () => { console.error('usage: dnr generate <finding-id> [--format sigma|http|waf|log-query|yara|spl|kql|cloudwatch|elastic|yaral|datadog|all] [--out dir] [--allow-unproven]\n       dnr validate <finding-id>\n       dnr hunt <finding-id> --logs <file-or-dir> [--since ISO] [--until ISO] [--max-gap hours]\n       dnr shadow <finding-id> --traffic <file-or-dir> [--attack-traffic <file-or-dir>] [--min-requests N]\n       dnr window <finding-id> --deployments <file> [--fix-commit sha] [--environment name]\n       dnr show <finding-id>\n       dnr status <finding-id>'); return 4; };
 
 function ensureDetection(root, id, flags) {
   const existing = (0,dnr_store.latestRecord)(root, id, 'detection');
@@ -1420,14 +1480,14 @@ function ensureDetection(root, id, flags) {
 function writeOut(dir, id, ir, formats) {
   // the id names a file: it must be the digest-derived form, never text that arrived from a record on disk
   if (!/^det-[0-9a-f]{12}$/.test(String(ir.id))) { console.error('refusing to write: the detection id is not in its derived form'); return []; }
-  external_node_fs_.mkdirSync(dir, { recursive: true });
+  external_node_fs_["default"].mkdirSync(dir, { recursive: true });
   const written = [];
   for (const f of formats) {
     const r = renderDetection(ir, f);
     if (!r.applicable) continue;
-    const file = external_node_path_.join(dir, `${ir.id}.${f === 'log-query' ? 'query' : f}.${EXT[f]}`);
-    try { if (external_node_fs_.lstatSync(file).isSymbolicLink()) { console.error(`refusing to write through a symlink: ${file}`); continue; } } catch { /* does not exist */ }
-    external_node_fs_.writeFileSync(file, r.content);
+    const file = external_node_path_["default"].join(dir, `${ir.id}.${f === 'log-query' ? 'query' : f}.${EXT[f]}`);
+    try { if (external_node_fs_["default"].lstatSync(file).isSymbolicLink()) { console.error(`refusing to write through a symlink: ${file}`); continue; } } catch { /* does not exist */ }
+    external_node_fs_["default"].writeFileSync(file, r.content);
     written.push(file);
   }
   return written;
@@ -1449,7 +1509,7 @@ async function cmdDnr(args, root) {
     console.log(`Detection ${ir.id} for ${ir.findingId}: ${ir.payloadClass} (${ir.grounding}, confidence ${ir.confidence})`);
     console.log(`Validation: ${validation.status} (${validation.counts.passed}/${validation.counts.positives + validation.counts.negatives} synthetic cases)${validation.status === 'VALIDATED' ? '; recurrence rule enabled' : '; NOT enabled'}`);
     for (const l of ir.limitations) console.log(`  limitation: ${l}`);
-    if (flags.out) { const w = writeOut(external_node_path_.resolve(String(flags.out)), id, ir, want && want !== 'all' ? [want] : FORMATS); console.log(`Wrote ${w.length} file(s) to ${external_node_path_.resolve(String(flags.out))}`); }
+    if (flags.out) { const w = writeOut(external_node_path_["default"].resolve(String(flags.out)), id, ir, want && want !== 'all' ? [want] : FORMATS); console.log(`Wrote ${w.length} file(s) to ${external_node_path_["default"].resolve(String(flags.out))}`); }
     else if (want && want !== 'all') { const o = renderDetection(ir, want); console.log(''); console.log(o.applicable ? o.content : `(${want} not applicable: ${o.reason})`); }
     else console.log(`Formats: ${FORMATS.filter((f) => renderDetection(ir, f).applicable).join(', ')} (use --format <name> to print one, --out <dir> to write them)`);
     return validation.status === 'VALIDATED' ? 0 : 1;
@@ -1474,7 +1534,7 @@ async function cmdDnr(args, root) {
     const onSig = () => ac.abort();
     process.once('SIGINT', onSig);
     let result;
-    try { result = await huntLogs({ ir: det.saved.ir, logsPath: external_node_path_.resolve(String(flags.logs)), since: flags.since ?? null, until: flags.until ?? null, signal: ac.signal, limits: Number(flags['max-gap']) > 0 ? { maxGapMs: Number(flags['max-gap']) * 3600000 } : undefined }); } finally { process.off('SIGINT', onSig); }
+    try { result = await huntLogs({ ir: det.saved.ir, logsPath: external_node_path_["default"].resolve(String(flags.logs)), since: flags.since ?? null, until: flags.until ?? null, signal: ac.signal, limits: Number(flags['max-gap']) > 0 ? { maxGapMs: Number(flags['max-gap']) * 3600000 } : undefined }); } finally { process.off('SIGINT', onSig); }
     const saved = (0,dnr_store.saveRecord)(root, id, 'hunt', result);
     if (flags.json) console.log(JSON.stringify({ ...result, stored: saved.ok ? saved.file : null }, null, 2));
     else {
@@ -1489,6 +1549,29 @@ async function cmdDnr(args, root) {
     return HUNT_EXIT[result.verdict] ?? 11;
   }
 
+  if (sub === 'shadow') {
+    if (!flags.traffic) { console.error('dnr shadow needs --traffic <file-or-directory> of recorded legitimate requests. Nothing was replayed.'); return 4; }
+    const det = ensureDetection(root, id, flags);
+    if (!det.ok) { console.error(det.reason); return 4; }
+    const ac = new AbortController();
+    const onSig = () => ac.abort();
+    process.once('SIGINT', onSig);
+    let result;
+    try { result = await shadowDetection({ ir: det.saved.ir, trafficPath: external_node_path_["default"].resolve(String(flags.traffic)), attackPath: flags['attack-traffic'] ? external_node_path_["default"].resolve(String(flags['attack-traffic'])) : null, minRequests: flags['min-requests'] ? parseInt(flags['min-requests'], 10) : undefined, signal: ac.signal }); } finally { process.off('SIGINT', onSig); }
+    const saved = (0,dnr_store.saveRecord)(root, id, 'shadow', result);
+    if (flags.json) console.log(JSON.stringify({ ...result, stored: saved.ok ? saved.file : null }, null, 2));
+    else {
+      console.log(`Shadow: ${result.verdict} (rule action: ${result.action})`);
+      console.log(`Legitimate traffic: ${result.legitimate.parsed}/${result.legitimate.lines} lines parsed, ${result.legitimate.reachedRoute} reached this route (${result.legitimate.required} required), ${result.legitimate.falseBlocks} would have been blocked`);
+      for (const s of result.legitimate.samples.slice(0, 5)) console.log(`  ${s.time ?? 'undated'} ${s.method} ${s.path} [${s.matchedOn}] ${s.valuePreview}`);
+      if (result.attack) console.log(`Attack recording: ${result.attack.matched} matched of ${result.attack.reachedRoute} that reached this route`);
+      for (const r of result.reasons) console.log(`Reason: ${r}`);
+      console.log(result.statement);
+      if (!saved.ok) console.log(`(result not stored: ${saved.reason})`);
+    }
+    return SHADOW_EXIT[result.verdict] ?? 11;
+  }
+
   if (sub === 'window') {
     if (!flags.deployments) { console.error('dnr window needs --deployments <file> (a JSON list of {commit, deployedAt, environment?}; with --artifact-graph, {artifactDigest, deployedAt} is enough). Nothing was computed.'); return 4; }
     const finding = loadFindingFromLastScan(root, id);
@@ -1497,11 +1580,11 @@ async function cmdDnr(args, root) {
     if (flags['artifact-graph']) {
       const docs = [];
       for (const f of String(flags['artifact-graph']).split(',').filter(Boolean)) {
-        try { docs.push(JSON.parse(external_node_fs_.readFileSync(external_node_path_.resolve(f), 'utf8'))); } catch (e) { graphProblems.push(`artifact graph ${f}: could not be read (${e.code || 'not JSON'})`); }
+        try { docs.push(JSON.parse(external_node_fs_["default"].readFileSync(external_node_path_["default"].resolve(f), 'utf8'))); } catch (e) { graphProblems.push(`artifact graph ${f}: could not be read (${e.code || 'not JSON'})`); }
       }
       const map = artifactCommitMap(docs); artifactCommits = map.commits; graphProblems.push(...map.problems);
     }
-    const loaded = loadDeployments(external_node_path_.resolve(String(flags.deployments)), { environment: flags.environment ?? null, artifactCommits });
+    const loaded = loadDeployments(external_node_path_["default"].resolve(String(flags.deployments)), { environment: flags.environment ?? null, artifactCommits });
     const deployments = loaded.deployments; const problems = [...loaded.problems, ...graphProblems];
     const hunt = (0,dnr_store.latestRecord)(root, id, 'hunt')?.record ?? null;
     const telemetry = flags['telemetry-start'] && flags['telemetry-end'] ? { start: flags['telemetry-start'], end: flags['telemetry-end'] } : hunt?.window ?? null;
@@ -1528,10 +1611,10 @@ async function cmdDnr(args, root) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 58551:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 58551
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -1540,8 +1623,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   listRecords: () => (/* binding */ listRecords),
 /* harmony export */   saveRecord: () => (/* binding */ saveRecord)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(39984);
 /* harmony import */ var _proof_fabric_reproducer_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(37055);
@@ -1560,7 +1643,7 @@ __webpack_require__.r(__webpack_exports__);
 
 const DIR = 'dnr';
 const MAX_RECORD_BYTES = 1024 * 1024;
-const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix']);
+const RECORD_KINDS = Object.freeze(['detection', 'hunt', 'window', 'fix', 'shadow']);
 
 const digestOf = (record) => { const { recordDigest: _omit, ...rest } = record; return (0,_proof_fabric_reproducer_js__WEBPACK_IMPORTED_MODULE_4__/* .sha256 */ .sc)((0,_proof_fabric_reproducer_js__WEBPACK_IMPORTED_MODULE_4__/* .canonicalize */ .dw)(rest)); };
 
@@ -1586,13 +1669,13 @@ function saveRecord(root, findingId, kind, record) {
 function listRecords(root, findingId, kind) {
   const dir = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_2__.statePath)(root, DIR, (0,_proof_fabric_store_js__WEBPACK_IMPORTED_MODULE_5__.findingKey)(findingId));
   let names = [];
-  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir).filter((n) => n.startsWith(`${kind}-`) && n.endsWith('.json')); } catch { return []; }
+  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir).filter((n) => n.startsWith(`${kind}-`) && n.endsWith('.json')); } catch { return []; }
   const out = [];
   for (const n of names) {
-    const file = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, n);
+    const file = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, n);
     try {
-      const rec = JSON.parse((0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8')));
-      out.push({ file, record: rec, tampered: rec.recordDigest !== digestOf(rec), mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(file).mtimeMs });
+      const rec = JSON.parse((0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8')));
+      out.push({ file, record: rec, tampered: rec.recordDigest !== digestOf(rec), mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(file).mtimeMs });
     } catch { out.push({ file, record: null, tampered: true, mtime: 0 }); }
   }
   return out.sort((a, b) => b.mtime - a.mtime);
@@ -1605,10 +1688,10 @@ function latestRecord(root, findingId, kind) {
 const hasTamperedRecords = (root, findingId, kind) => listRecords(root, findingId, kind).some((r) => r.tampered);
 
 
-/***/ }),
+/***/ },
 
-/***/ 12090:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 12090
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   KF: () => (/* binding */ toProofTier),
@@ -1672,10 +1755,10 @@ function fromProofTier(tier) {
 const COMPLETENESS = Object.freeze(['FULL', 'DEGRADED', 'INCOMPLETE']);
 
 
-/***/ }),
+/***/ },
 
-/***/ 62199:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 62199
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -1685,8 +1768,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   saveProof: () => (/* binding */ saveProof),
 /* harmony export */   scrubDeep: () => (/* binding */ scrubDeep)
 /* harmony export */ });
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(76760);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(75663);
 /* harmony import */ var _state_dir_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(31174);
 /* harmony import */ var _encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(39984);
 /* harmony import */ var _llm_validator_redact_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(65388);
@@ -1751,7 +1834,7 @@ function saveProof(scanRoot, record) {
 }
 
 function readRecord(file) {
-  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__.readFileSync(file, 'utf8'));
+  const text = (0,_encryption_provider_js__WEBPACK_IMPORTED_MODULE_3__.maybeDecryptForRead)(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(file, 'utf8'));
   const rec = JSON.parse(text);
   // A record whose content no longer matches its own digest was modified after it was written.
   if (rec.recordDigest !== recordDigest(rec)) return { tampered: true, record: rec };
@@ -1762,11 +1845,11 @@ function readRecord(file) {
 function listProofs(scanRoot, findingId) {
   const dir = (0,_state_dir_js__WEBPACK_IMPORTED_MODULE_2__.statePath)(scanRoot, PROOFS_DIR, findingKey(findingId));
   let names = [];
-  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__.readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
+  try { names = node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readdirSync(dir).filter((n) => n.endsWith('.json')); } catch { return []; }
   const out = [];
   for (const n of names) {
-    const f = node_path__WEBPACK_IMPORTED_MODULE_1__.join(dir, n);
-    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__.statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
+    const f = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(dir, n);
+    try { const { tampered, record } = readRecord(f); out.push({ file: f, tampered, record, mtime: node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].statSync(f).mtimeMs }); } catch { out.push({ file: f, tampered: true, record: null, mtime: 0 }); }
   }
   return out.sort((a, b) => b.mtime - a.mtime);
 }
@@ -1776,6 +1859,6 @@ function latestProof(scanRoot, findingId) {
 }
 
 
-/***/ })
+/***/ }
 
 };

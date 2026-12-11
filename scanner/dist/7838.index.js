@@ -1,9 +1,9 @@
-export const id = 7838;
-export const ids = [7838];
-export const modules = {
+export const __webpack_esm_id__ = 7838;
+export const __webpack_esm_ids__ = [7838];
+export const __webpack_esm_modules__ = {
 
-/***/ 43556:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 43556
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   F: () => (/* binding */ buildCorpus),
@@ -87,10 +87,10 @@ function scoreRule(ir, corpus) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 87539:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 87539
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   GE: () => (/* binding */ ruleIRDigest),
@@ -242,10 +242,10 @@ function compileToCustomRule(ir) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 85127:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 85127
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   G4: () => (/* binding */ generateVariants),
@@ -385,10 +385,10 @@ function mutatorCoverage(code) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 57711:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 57711
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   V2: () => (/* binding */ PROMOTION_DEFAULTS),
@@ -494,10 +494,10 @@ function dependentExamples(corpus) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 47838:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 47838
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Ry: () => (/* binding */ generalizeLine),
@@ -646,6 +646,6 @@ function synthesizeCandidate({ base, corpusSpec, proposed = null, maxAttempts = 
 }
 
 
-/***/ })
+/***/ }
 
 };

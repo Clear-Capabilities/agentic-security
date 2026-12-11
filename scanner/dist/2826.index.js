@@ -1,9 +1,9 @@
-export const id = 2826;
-export const ids = [2826];
-export const modules = {
+export const __webpack_esm_id__ = 2826;
+export const __webpack_esm_ids__ = [2826];
+export const __webpack_esm_modules__ = {
 
-/***/ 32826:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 32826
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   renderPrComment: () => (/* binding */ renderPrComment)
@@ -183,9 +183,9 @@ function renderPrComment(delta, { repoName, prNumber, prTitle } = {}) {
   return lines.join('\n');
 }
 
-const _internal = { CWE_NARRATIVE, SEVERITY_GLYPH, _topCwes };
+const _internal = (/* unused pure expression or super */ null && ({ CWE_NARRATIVE, SEVERITY_GLYPH, _topCwes }));
 
 
-/***/ })
+/***/ }
 
 };

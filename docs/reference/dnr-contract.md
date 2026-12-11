@@ -12,6 +12,7 @@ This page freezes the records the detection and response loop writes: the detect
 agentic-security dnr generate <finding-id> [--format <name>|all] [--out <dir>] [--allow-unproven] [--json]
 agentic-security dnr validate <finding-id>
 agentic-security dnr hunt <finding-id> --logs <file-or-dir> [--since <iso>] [--until <iso>]
+agentic-security dnr shadow <finding-id> --traffic <file-or-dir> [--attack-traffic <file-or-dir>] [--min-requests <n>]
 agentic-security dnr window <finding-id> --deployments <file> [--artifact-graph <file>[,<file>]] [--fix-commit <sha>] [--environment <name>]
 agentic-security dnr show <finding-id>
 agentic-security dnr status <finding-id>
@@ -21,11 +22,11 @@ agentic-security dnr status <finding-id>
 
 | Code | Meaning |
 |---|---|
-| `0` | `NOT_OBSERVED` for `hunt`; completed for every other command |
+| `0` | `NOT_OBSERVED` for `hunt`; `PROMOTABLE` for `shadow`; completed for every other command |
 | `1` | A stored or produced result failed its own check (validation), or a window is not `complete` |
 | `4` | A usage problem or a precondition that is not met (for example no confirmed exploit and no `--allow-unproven`) |
-| `10` | `OBSERVED` |
-| `11` | `INCONCLUSIVE` |
+| `10` | `OBSERVED` for `hunt`; `HELD` for `shadow` |
+| `11` | `INCONCLUSIVE` for `hunt`; `UNPROVEN` for `shadow` |
 | `12` | `TELEMETRY_UNAVAILABLE` |
 
 **Output formats:** `sigma`, `http`, `waf`, `log-query`, `yara`, `spl`, `kql`, `cloudwatch`, `elastic`, `yaral`, `datadog`. A format that cannot express a finding exactly prints `not applicable` with the reason. It does not approximate.

@@ -1,9 +1,9 @@
-export const id = 8876;
-export const ids = [8876];
-export const modules = {
+export const __webpack_esm_id__ = 8876;
+export const __webpack_esm_ids__ = [8876];
+export const __webpack_esm_modules__ = {
 
-/***/ 18876:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 18876
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -17,9 +17,9 @@ __webpack_require__.d(__webpack_exports__, {
 // UNUSED EXPORTS: ADAPTER_NAMES, detectFormat, invalidateChangedSources, resolveUnderRoot
 
 // EXTERNAL MODULE: external "node:fs"
-var external_node_fs_ = __webpack_require__(73024);
+var external_node_fs_ = __webpack_require__(9627);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
+var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: ./src/posture/assurance/identity.js
 var identity = __webpack_require__(41877);
 // EXTERNAL MODULE: ./src/posture/assurance/config.js
@@ -30,7 +30,7 @@ var bounded_io = __webpack_require__(49447);
 var boundary_graph = __webpack_require__(8283);
 // EXTERNAL MODULE: ./src/util/yaml.js + 1 modules
 var yaml = __webpack_require__(82340);
-;// CONCATENATED MODULE: ./src/lineage/deployment/adapter-kit.js
+;// ./src/lineage/deployment/adapter-kit.js
 // adapter-kit.js: shared plumbing for the deployment configuration adapters
 // (X-302). Every adapter is a pure function from text to `{ nodes, edges, gaps }`
 // built through one context, so that three things hold for every adapter
@@ -174,7 +174,7 @@ function idOf(node) {
   return (0,boundary_graph/* nodeIdOf */.$z)({ kind: node.kind, name: node.name, environment: node.kind === 'environment' ? node.name : (node.environment ?? null), tenant: node.kind === 'tenant' ? node.name : (node.tenant ?? null) });
 }
 
-;// CONCATENATED MODULE: ./src/lineage/deployment/adapter-kubernetes.js
+;// ./src/lineage/deployment/adapter-kubernetes.js
 // adapter-kubernetes.js: Kubernetes manifests, Ingress, Gateway API HTTPRoute,
 // RBAC and NetworkPolicy into deployment boundary nodes and edges (X-302).
 //
@@ -423,7 +423,7 @@ function parseKubernetes(text, fileCtx) {
   return kit.result();
 }
 
-;// CONCATENATED MODULE: ./src/lineage/deployment/adapter-compose.js
+;// ./src/lineage/deployment/adapter-compose.js
 // adapter-compose.js: container composition files into deployment boundary
 // nodes and edges (X-302).
 //
@@ -517,7 +517,7 @@ function parseCompose(text, fileCtx) {
 
 // EXTERNAL MODULE: ./src/lineage/deployment/iam-eval.js
 var iam_eval = __webpack_require__(1086);
-;// CONCATENATED MODULE: ./src/lineage/deployment/adapter-cloud.js
+;// ./src/lineage/deployment/adapter-cloud.js
 // adapter-cloud.js: Terraform plan JSON and IAM policy documents into
 // deployment boundary nodes and edges (X-302).
 //
@@ -724,7 +724,8 @@ function parseTerraformPlan(text, fileCtx) {
   return kit.result();
 }
 
-;// CONCATENATED MODULE: ./src/lineage/deployment/ingest.js
+;// ./src/lineage/deployment/ingest.js
+/* unused harmony import specifier */ var buildBoundaryGraph;
 // ingest.js: turn customer-supplied deployment files into a boundary graph
 // (X-302), and invalidate it when a source file changes.
 //
@@ -948,16 +949,24 @@ function invalidateChangedSources(graph, currentDigests) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 49447:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 49447
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   Y1: () => (/* binding */ readFileBounded)
 /* harmony export */ });
 /* unused harmony exports capOutput, withDeadline, retryBounded, guardedModelCall */
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(73024);
+/* unused harmony import specifier */ var evaluateEgress;
+/* unused harmony import specifier */ var redactPayload;
+/* unused harmony import specifier */ var recordEgressCall;
+/* unused harmony import specifier */ var payloadMetrics;
+/* unused harmony import specifier */ var typed;
+/* unused harmony import specifier */ var featureStatus;
+/* unused harmony import specifier */ var limitValues;
+/* unused harmony import specifier */ var evaluateRequirements;
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var _egress_policy_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(45712);
 /* harmony import */ var _egress_redact_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(11723);
 /* harmony import */ var _egress_audit_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(37355);
@@ -1109,6 +1118,6 @@ async function guardedModelCall({ config, featureId, scanRoot, endpoint, purpose
 }
 
 
-/***/ })
+/***/ }
 
 };

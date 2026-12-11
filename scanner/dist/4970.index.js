@@ -1,9 +1,9 @@
-export const id = 4970;
-export const ids = [4970];
-export const modules = {
+export const __webpack_esm_id__ = 4970;
+export const __webpack_esm_ids__ = [4970];
+export const __webpack_esm_modules__ = {
 
-/***/ 94970:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 94970
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ASSURANCE_MODES: () => (/* binding */ ASSURANCE_MODES),
@@ -297,9 +297,9 @@ function evaluateAssuranceMode(mode, scanHealth, findings = []) {
   return { ok: true, mode: 'strict', reason: null, conditions };
 }
 
-const _internals = { _isValidMode, _provenanceFailureReason };
+const _internals = (/* unused pure expression or super */ null && ({ _isValidMode, _provenanceFailureReason }));
 
 
-/***/ })
+/***/ }
 
 };

@@ -1,22 +1,23 @@
-export const id = 8158;
-export const ids = [8158];
-export const modules = {
+export const __webpack_esm_id__ = 8158;
+export const __webpack_esm_ids__ = [8158];
+export const __webpack_esm_modules__ = {
 
-/***/ 88158:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 88158
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
-  GraphViewError: () => (/* reexport */ refs_GraphViewError),
+  GraphViewError: () => (/* reexport */ GraphViewError),
   dataflowView: () => (/* reexport */ dataflowView)
 });
 
 // UNUSED EXPORTS: ARTIFACT_ADAPTER_VERSION, CROSSREPO_ADAPTER_VERSION, CROSSWALK_VERSION, DATAFLOW_ADAPTER_VERSION, DEFAULT_TRUSTED_ORIGINS, EDGE_ORIGINS, FINDINGS_ADAPTER_VERSION, GRAPH_KINDS, IndexedGraphView, MAPPING_TYPES, PROVENANCE_ADAPTER_VERSION, REF_VERSION, RELATION_KINDS, SEMANTIC_ADAPTER_VERSION, SUPPORTED_ADAPTER_MAJORS, adjacencyCacheStats, artifactView, attributeObservation, canonicalJson, clearAdjacencyCache, createCrosswalk, createGraphRegistry, crossRepoLinkView, digestOf, edgeMatches, findingsView, foreign, graphIdentityKey, local, makeRef, mapCallSitesToWitnesses, mapFindingsToCallSites, mapProjectedNodesToSites, mapWitnessesToFlows, normalizeFilter, parseRef, provenanceView, refKey, sameRef, semanticView, validateRef
 
 // EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(77598);
-;// CONCATENATED MODULE: ./src/graph/refs.js
+var external_node_crypto_ = __webpack_require__(72561);
+;// ./src/graph/refs.js
+/* unused harmony import specifier */ var createHash;
 //
 // refs.js: the graph reference format (DAG-06 R06.2).
 //
@@ -33,7 +34,7 @@ var external_node_crypto_ = __webpack_require__(77598);
 
 
 
-const refs_REF_VERSION = 1;
+const REF_VERSION = 1;
 
 /** The graph layers that have an adapter. Every one keeps its own native schema. */
 const GRAPH_KINDS = Object.freeze([
@@ -45,7 +46,7 @@ const GRAPH_KINDS = Object.freeze([
   'findings',          // scanner findings, as referenceable entities
 ]);
 
-class refs_GraphViewError extends Error {
+class GraphViewError extends Error {
   constructor(code, message, detail = {}) {
     super(`${code}: ${message}`);
     this.name = 'GraphViewError';
@@ -57,7 +58,7 @@ class refs_GraphViewError extends Error {
 const isNonEmpty = (v) => typeof v === 'string' && v.length > 0;
 
 /** Deterministic key-sorted JSON, the canonical form every digest here hashes. */
-function refs_canonicalJson(value) {
+function canonicalJson(value) {
   const canon = (v) => {
     if (Array.isArray(v)) return v.map(canon);
     if (v && typeof v === 'object') {
@@ -70,25 +71,25 @@ function refs_canonicalJson(value) {
   return JSON.stringify(canon(value));
 }
 
-function refs_digestOf(value) {
-  return createHash('sha256').update(refs_canonicalJson(value)).digest('hex');
+function digestOf(value) {
+  return createHash('sha256').update(canonicalJson(value)).digest('hex');
 }
 
 /**
  * Build a reference object. Throws GraphViewError('BAD_REF') on a missing
  * component: a reference with a blank part is never constructed.
  */
-function refs_makeRef({ graphKind, repository, graphDigest, entityKind, localId }) {
-  const ref = { v: refs_REF_VERSION, graphKind, repository, graphDigest, entityKind, localId };
-  const bad = refs_validateRef(ref);
-  if (bad) throw new refs_GraphViewError('BAD_REF', bad, { ref });
+function makeRef({ graphKind, repository, graphDigest, entityKind, localId }) {
+  const ref = { v: REF_VERSION, graphKind, repository, graphDigest, entityKind, localId };
+  const bad = validateRef(ref);
+  if (bad) throw new GraphViewError('BAD_REF', bad, { ref });
   return Object.freeze(ref);
 }
 
 /** @returns {string|null} a problem description, or null when the reference is well formed */
-function refs_validateRef(ref) {
+function validateRef(ref) {
   if (!ref || typeof ref !== 'object' || Array.isArray(ref)) return 'a reference is an object';
-  if (ref.v !== refs_REF_VERSION) return `unsupported reference version ${JSON.stringify(ref.v)} (supported: ${refs_REF_VERSION})`;
+  if (ref.v !== REF_VERSION) return `unsupported reference version ${JSON.stringify(ref.v)} (supported: ${REF_VERSION})`;
   if (!GRAPH_KINDS.includes(ref.graphKind)) return `unknown graph kind ${JSON.stringify(ref.graphKind)}`;
   for (const f of ['repository', 'graphDigest', 'entityKind', 'localId']) {
     if (!isNonEmpty(ref[f])) return `${f} is required`;
@@ -97,33 +98,33 @@ function refs_validateRef(ref) {
 }
 
 /** The identity of the graph a reference points into (no entity part). */
-function refs_graphIdentityKey(ref) {
+function graphIdentityKey(ref) {
   return [ref.graphKind, ref.repository, ref.graphDigest].map(encodeURIComponent).join('|');
 }
 
 /** Stable string form; also the map key used by every index. */
-function refs_refKey(ref) {
-  const bad = refs_validateRef(ref);
-  if (bad) throw new refs_GraphViewError('BAD_REF', bad, { ref });
+function refKey(ref) {
+  const bad = validateRef(ref);
+  if (bad) throw new GraphViewError('BAD_REF', bad, { ref });
   return `gref${ref.v}|${[ref.graphKind, ref.repository, ref.graphDigest, ref.entityKind, ref.localId].map(encodeURIComponent).join('|')}`;
 }
 
 function parseRef(text) {
-  if (typeof text !== 'string') throw new refs_GraphViewError('BAD_REF', 'a reference string is required');
+  if (typeof text !== 'string') throw new GraphViewError('BAD_REF', 'a reference string is required');
   const parts = text.split('|');
   const m = /^gref(\d+)$/.exec(parts[0] || '');
-  if (!m || parts.length !== 6) throw new refs_GraphViewError('BAD_REF', 'malformed reference string');
+  if (!m || parts.length !== 6) throw new GraphViewError('BAD_REF', 'malformed reference string');
   let decoded;
-  try { decoded = parts.slice(1).map(decodeURIComponent); } catch { throw new refs_GraphViewError('BAD_REF', 'malformed escape in reference string'); }
+  try { decoded = parts.slice(1).map(decodeURIComponent); } catch { throw new GraphViewError('BAD_REF', 'malformed escape in reference string'); }
   const [graphKind, repository, graphDigest, entityKind, localId] = decoded;
-  return refs_makeRef({ graphKind, repository, graphDigest, entityKind, localId, v: Number(m[1]) });
+  return makeRef({ graphKind, repository, graphDigest, entityKind, localId, v: Number(m[1]) });
 }
 
 function sameRef(a, b) {
-  return refs_refKey(a) === refs_refKey(b);
+  return refKey(a) === refKey(b);
 }
 
-;// CONCATENATED MODULE: ./src/graph/relations.js
+;// ./src/graph/relations.js
 //
 // relations.js: relation kinds and the traversal filter (DAG-06 R06.3, R06.4).
 //
@@ -186,17 +187,17 @@ function normalizeFilter(filter) {
       origins = typeof filter.origins === 'string' ? [filter.origins] : filter.origins;
     }
   } else {
-    throw new refs_GraphViewError('BAD_FILTER', 'a relation filter is a name, a list of names or { relations, origins }');
+    throw new GraphViewError('BAD_FILTER', 'a relation filter is a name, a list of names or { relations, origins }');
   }
   if (relations !== null) {
-    if (!Array.isArray(relations)) throw new refs_GraphViewError('BAD_FILTER', 'relations must be a list');
+    if (!Array.isArray(relations)) throw new GraphViewError('BAD_FILTER', 'relations must be a list');
     for (const r of relations) {
-      if (!RELATION_KINDS.includes(r)) throw new refs_GraphViewError('BAD_FILTER', `unknown relation kind ${JSON.stringify(r)}`);
+      if (!RELATION_KINDS.includes(r)) throw new GraphViewError('BAD_FILTER', `unknown relation kind ${JSON.stringify(r)}`);
     }
   }
-  if (!Array.isArray(origins)) throw new refs_GraphViewError('BAD_FILTER', 'origins must be a list');
+  if (!Array.isArray(origins)) throw new GraphViewError('BAD_FILTER', 'origins must be a list');
   for (const o of origins) {
-    if (!EDGE_ORIGINS.includes(o)) throw new refs_GraphViewError('BAD_FILTER', `unknown edge origin ${JSON.stringify(o)}`);
+    if (!EDGE_ORIGINS.includes(o)) throw new GraphViewError('BAD_FILTER', `unknown edge origin ${JSON.stringify(o)}`);
   }
   return { relations: relations ? new Set(relations) : null, origins: new Set(origins) };
 }
@@ -206,7 +207,9 @@ function edgeMatches(edge, nf) {
   return nf.origins.has(edge.origin);
 }
 
-;// CONCATENATED MODULE: ./src/graph/view.js
+;// ./src/graph/view.js
+/* unused harmony import specifier */ var view_validateRef;
+/* unused harmony import specifier */ var view_GraphViewError;
 //
 // view.js: the read-only typed graph view contract (DAG-06 R06.1) and the
 // shared adjacency-index cache (R06.6).
@@ -250,7 +253,7 @@ function buildIndex(templates) {
   const out = new Map();
   const inn = new Map();
   const push = (m, k, e) => { const a = m.get(k); if (a) a.push(e); else m.set(k, [e]); };
-  const endKey = (end) => (end.local ? localKey(end.entityKind, end.localId) : refs_refKey(end.ref));
+  const endKey = (end) => (end.local ? localKey(end.entityKind, end.localId) : refKey(end.ref));
   for (const t of templates) {
     push(out, endKey(t.from), t);
     push(inn, endKey(t.to), t);
@@ -266,7 +269,7 @@ function sharedIndex({ graphKind, graphDigest, adapterVersion }, templates, fing
       // The digest is the cache key because a graph with that digest is immutable.
       // Different content under the same digest means the digest was not computed
       // from the content, and serving the cached index would be a silent wrong answer.
-      throw new refs_GraphViewError('DIGEST_CONFLICT', `graph digest ${graphDigest} was seen with different content`, { key });
+      throw new GraphViewError('DIGEST_CONFLICT', `graph digest ${graphDigest} was seen with different content`, { key });
     }
     _stats.hits += 1;
     _cache.delete(key); _cache.set(key, hit); // LRU touch
@@ -289,23 +292,23 @@ function sharedIndex({ graphKind, graphDigest, adapterVersion }, templates, fing
  * entities of their own graph, or `foreign(ref)` for an endpoint that lives in
  * another graph (cross-repository declarations).
  */
-const view_local = (entityKind, localId) => ({ local: true, entityKind, localId });
-const view_foreign = (ref) => {
-  const bad = validateRef(ref);
-  if (bad) throw new GraphViewError('BAD_REF', bad);
+const local = (entityKind, localId) => ({ local: true, entityKind, localId });
+const foreign = (ref) => {
+  const bad = view_validateRef(ref);
+  if (bad) throw new view_GraphViewError('BAD_REF', bad);
   return { local: false, ref };
 };
 
 function checkTemplate(t) {
-  if (!t || typeof t.id !== 'string' || !t.id) throw new refs_GraphViewError('BAD_EDGE', 'an edge needs an id');
-  if (!RELATION_KINDS.includes(t.relation)) throw new refs_GraphViewError('BAD_EDGE', `edge ${t.id}: unknown relation ${JSON.stringify(t.relation)}`);
-  if (!EDGE_ORIGINS.includes(t.origin)) throw new refs_GraphViewError('BAD_EDGE', `edge ${t.id}: unknown origin ${JSON.stringify(t.origin)}`);
-  if (!t.from || !t.to) throw new refs_GraphViewError('BAD_EDGE', `edge ${t.id}: both endpoints are required`);
+  if (!t || typeof t.id !== 'string' || !t.id) throw new GraphViewError('BAD_EDGE', 'an edge needs an id');
+  if (!RELATION_KINDS.includes(t.relation)) throw new GraphViewError('BAD_EDGE', `edge ${t.id}: unknown relation ${JSON.stringify(t.relation)}`);
+  if (!EDGE_ORIGINS.includes(t.origin)) throw new GraphViewError('BAD_EDGE', `edge ${t.id}: unknown origin ${JSON.stringify(t.origin)}`);
+  if (!t.from || !t.to) throw new GraphViewError('BAD_EDGE', `edge ${t.id}: both endpoints are required`);
 }
 
 // ---- the view --------------------------------------------------------------------------------------------------------------
 
-class view_IndexedGraphView {
+class IndexedGraphView {
   /**
    * @param {object} spec
    * @param {string} spec.graphKind
@@ -320,10 +323,10 @@ class view_IndexedGraphView {
    * @param {boolean} [spec.allowForeign] endpoints may live in other graphs
    */
   constructor(spec) {
-    if (!GRAPH_KINDS.includes(spec.graphKind)) throw new refs_GraphViewError('BAD_REF', `unknown graph kind ${spec.graphKind}`);
-    if (!/^\d+\.\d+\.\d+$/.test(spec.adapterVersion || '')) throw new refs_GraphViewError('BAD_VERSION', 'adapterVersion must be a semantic version');
+    if (!GRAPH_KINDS.includes(spec.graphKind)) throw new GraphViewError('BAD_REF', `unknown graph kind ${spec.graphKind}`);
+    if (!/^\d+\.\d+\.\d+$/.test(spec.adapterVersion || '')) throw new GraphViewError('BAD_VERSION', 'adapterVersion must be a semantic version');
     for (const f of ['repository', 'graphDigest']) {
-      if (typeof spec[f] !== 'string' || !spec[f]) throw new refs_GraphViewError('BAD_REF', `${f} is required`);
+      if (typeof spec[f] !== 'string' || !spec[f]) throw new GraphViewError('BAD_REF', `${f} is required`);
     }
     this.graphKind = spec.graphKind;
     this.adapterVersion = spec.adapterVersion;
@@ -337,20 +340,20 @@ class view_IndexedGraphView {
     this._nodes = new Map();
     for (const n of spec.nodes) {
       const k = localKey(n.entityKind, n.localId);
-      if (this._nodes.has(k)) throw new refs_GraphViewError('DUPLICATE_ID', `${this.graphKind} graph has two ${n.entityKind} entities with id ${n.localId}`, { entityKind: n.entityKind, localId: n.localId });
+      if (this._nodes.has(k)) throw new GraphViewError('DUPLICATE_ID', `${this.graphKind} graph has two ${n.entityKind} entities with id ${n.localId}`, { entityKind: n.entityKind, localId: n.localId });
       this._nodes.set(k, n);
     }
     this._templates = [];
     const seen = new Set();
     for (const t of spec.edges) {
       checkTemplate(t);
-      if (seen.has(t.id)) throw new refs_GraphViewError('DUPLICATE_ID', `${this.graphKind} graph has two edges with id ${t.id}`, { edgeId: t.id });
+      if (seen.has(t.id)) throw new GraphViewError('DUPLICATE_ID', `${this.graphKind} graph has two edges with id ${t.id}`, { edgeId: t.id });
       seen.add(t.id);
       for (const end of [t.from, t.to]) {
         if (end.local && !this._nodes.has(localKey(end.entityKind, end.localId))) {
-          throw new refs_GraphViewError('DANGLING_REF', `edge ${t.id} points at ${end.entityKind} ${end.localId}, which is not in the graph`, { edgeId: t.id });
+          throw new GraphViewError('DANGLING_REF', `edge ${t.id} points at ${end.entityKind} ${end.localId}, which is not in the graph`, { edgeId: t.id });
         }
-        if (!end.local && !this._allowForeign) throw new refs_GraphViewError('BAD_EDGE', `edge ${t.id}: foreign endpoints are only allowed in declaration views`);
+        if (!end.local && !this._allowForeign) throw new GraphViewError('BAD_EDGE', `edge ${t.id}: foreign endpoints are only allowed in declaration views`);
       }
       this._templates.push(t);
     }
@@ -372,9 +375,9 @@ class view_IndexedGraphView {
   /** Reference to one of this graph's own entities. Throws DANGLING_REF if it is not there. */
   ref(entityKind, localId) {
     if (!this._nodes.has(localKey(entityKind, localId))) {
-      throw new refs_GraphViewError('DANGLING_REF', `no ${entityKind} ${localId} in this ${this.graphKind} graph`, { entityKind, localId });
+      throw new GraphViewError('DANGLING_REF', `no ${entityKind} ${localId} in this ${this.graphKind} graph`, { entityKind, localId });
     }
-    return refs_makeRef({ graphKind: this.graphKind, repository: this.repository, graphDigest: this.graphDigest, entityKind, localId });
+    return makeRef({ graphKind: this.graphKind, repository: this.repository, graphDigest: this.graphDigest, entityKind, localId });
   }
 
   owns(ref) {
@@ -382,9 +385,9 @@ class view_IndexedGraphView {
   }
 
   _checkRef(ref) {
-    const bad = refs_validateRef(ref);
+    const bad = validateRef(ref);
     if (bad) {
-      throw new refs_GraphViewError(ref && ref.v !== undefined && ref.v !== refs_REF_VERSION ? 'VERSION_INCOMPATIBLE' : 'BAD_REF', bad, { ref });
+      throw new GraphViewError(ref && ref.v !== undefined && ref.v !== REF_VERSION ? 'VERSION_INCOMPATIBLE' : 'BAD_REF', bad, { ref });
     }
   }
 
@@ -396,10 +399,10 @@ class view_IndexedGraphView {
   node(ref) {
     this._checkRef(ref);
     if (!this.owns(ref)) {
-      throw new refs_GraphViewError('WRONG_GRAPH', `reference points into ${ref.graphKind}/${ref.repository}/${ref.graphDigest.slice(0, 12)}, not this view`, { ref });
+      throw new GraphViewError('WRONG_GRAPH', `reference points into ${ref.graphKind}/${ref.repository}/${ref.graphDigest.slice(0, 12)}, not this view`, { ref });
     }
     const n = this._nodes.get(localKey(ref.entityKind, ref.localId));
-    if (!n) throw new refs_GraphViewError('DANGLING_REF', `no ${ref.entityKind} ${ref.localId} in this ${this.graphKind} graph`, { ref });
+    if (!n) throw new GraphViewError('DANGLING_REF', `no ${ref.entityKind} ${ref.localId} in this ${this.graphKind} graph`, { ref });
     return { ref, entityKind: n.entityKind, localId: n.localId, summary: n.summary ?? null, native: n.native };
   }
 
@@ -408,11 +411,11 @@ class view_IndexedGraphView {
     let key;
     if (this.owns(ref)) {
       key = localKey(ref.entityKind, ref.localId);
-      if (!this._nodes.has(key)) throw new refs_GraphViewError('DANGLING_REF', `no ${ref.entityKind} ${ref.localId} in this ${this.graphKind} graph`, { ref });
+      if (!this._nodes.has(key)) throw new GraphViewError('DANGLING_REF', `no ${ref.entityKind} ${ref.localId} in this ${this.graphKind} graph`, { ref });
     } else if (this._allowForeign) {
-      key = refs_refKey(ref);
+      key = refKey(ref);
     } else {
-      throw new refs_GraphViewError('WRONG_GRAPH', 'reference points into a different graph', { ref });
+      throw new GraphViewError('WRONG_GRAPH', 'reference points into a different graph', { ref });
     }
     return map.get(key) ?? [];
   }
@@ -460,7 +463,10 @@ class view_IndexedGraphView {
   reconstruct() { return this._reconstruct(); }
 }
 
-;// CONCATENATED MODULE: ./src/graph/adapters/provenance.js
+;// ./src/graph/adapters/provenance.js
+/* unused harmony import specifier */ var provenance_digestOf;
+/* unused harmony import specifier */ var provenance_local;
+/* unused harmony import specifier */ var provenance_IndexedGraphView;
 //
 // adapters/provenance.js: read-only view over a PathStore provenance DAG
 // (pnode / pedge). Duck-typed on the store's read API (`nodes()`, `edges()`,
@@ -514,7 +520,7 @@ function provenanceView(store, opts) {
   const pnodes = store.nodes();
   const pedges = store.edges();
   const byId = new Map(pnodes.map((n) => [n.id, n]));
-  const graphDigest = digestOf({ nodes: pnodes, edges: pedges });
+  const graphDigest = provenance_digestOf({ nodes: pnodes, edges: pedges });
 
   const nodes = [
     ...pnodes.map((n) => ({ entityKind: 'pnode', localId: n.id, native: n, summary: { kind: n.kind, scope: n.scope, path: n.path, truncated: !!n.truncated } })),
@@ -528,7 +534,7 @@ function provenanceView(store, opts) {
     if (e.truncated) unknowns.push({ kind: 'truncated', reason: 'analysis-incomplete' });
     return {
       id: e.id, relation: relationOf(e, byId.get(e.toNodeId)), origin: 'code',
-      from: local('pnode', e.fromNodeId), to: local('pnode', e.toNodeId),
+      from: provenance_local('pnode', e.fromNodeId), to: provenance_local('pnode', e.toNodeId),
       evidence: { grade: gradeOf(e), source: 'path-store' },
       unknowns, attrs: { line: e.line ?? null, scope: e.scope, dataElementId: e.dataElementId }, native: e,
     };
@@ -545,7 +551,7 @@ function provenanceView(store, opts) {
   if (ac && ac.status && ac.status !== 'complete') reasons.push(`analysis-${ac.status}`);
   const status = reasons.length ? 'partial' : (lim || ac) ? 'complete' : 'unknown';
 
-  return new IndexedGraphView({
+  return new provenance_IndexedGraphView({
     graphKind: 'provenance', adapterVersion: PROVENANCE_ADAPTER_VERSION, repository, graphDigest,
     metadata: { source: 'PathStore', pnodes: pnodes.length, pedges: pedges.length, relationEdges: edges.length },
     completion: { status, reasons, coverage: { limits: lim, analysis: ac } },
@@ -556,7 +562,7 @@ function provenanceView(store, opts) {
 
 // EXTERNAL MODULE: ./src/lineage/export-json.js
 var export_json = __webpack_require__(40859);
-;// CONCATENATED MODULE: ./src/graph/adapters/dataflow.js
+;// ./src/graph/adapters/dataflow.js
 //
 // adapters/dataflow.js: read-only view over a DataFlowGraph v1 document (the
 // graph-builder output / signed export body).
@@ -611,7 +617,7 @@ function dataflowView(graph, opts = {}) {
     if (e.coverageStatus && e.coverageStatus !== 'modeled') unknowns.push({ kind: 'coverage', reason: e.coverageStatus });
     return {
       id: e.id, relation: 'data_flow', origin: ORIGIN_OF_PROVENANCE[e.provenance] ?? 'schema',
-      from: view_local('node', e.from), to: view_local('node', e.to),
+      from: local('node', e.from), to: local('node', e.to),
       evidence: { grade: e.evidenceGrade ?? e.coverageStatus ?? 'none', source: 'dataflow-graph', evidenceRefs: e.evidenceRefs ?? [] },
       unknowns, attrs: { provenance: e.provenance, relationship: e.relationship }, native: e,
     };
@@ -625,7 +631,7 @@ function dataflowView(graph, opts = {}) {
   if (health.analysisCompletion && health.analysisCompletion.status && health.analysisCompletion.status !== 'complete') reasons.push(`analysis-${health.analysisCompletion.status}`);
   if ((graph.limitations || []).length) reasons.push(`limitations:${graph.limitations.length}`);
 
-  return new view_IndexedGraphView({
+  return new IndexedGraphView({
     graphKind: 'dataflow', adapterVersion: DATAFLOW_ADAPTER_VERSION, repository, graphDigest,
     metadata: { schemaVersion: graph.schemaVersion ?? null, graphId: graph.graphId ?? null, scope: graph.scope ?? null, counts: Object.fromEntries(ENTITY_SECTIONS.map(([k, s]) => [k, (graph[s] || []).length])) },
     completion: { status: reasons.length && status === 'complete' ? 'partial' : status, reasons, coverage: graph.coverage ?? null },
@@ -634,7 +640,7 @@ function dataflowView(graph, opts = {}) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/dataflow/analysis-limits.js
+;// ./src/dataflow/analysis-limits.js
 // Dynamic features the static analysis cannot resolve, reported instead of silently approximated (E2-03).
 //
 // Where the engine meets one of these it takes the sound direction (a write through an unknown key taints the whole container, a read through
@@ -692,7 +698,7 @@ function inspect(x, line, add) {
  * @param {{perFile:Record<string,{functions:object[]}>}} projectIR
  * @returns {{file:string, qid:string, function:string, kind:string, line:number, detail:string, effect:string}[]} sorted, stable
  */
-function analysis_limits_analysisLimits(projectIR) {
+function analysisLimits(projectIR) {
   const out = [];
   for (const file of Object.keys(projectIR?.perFile || {}).sort()) {
     for (const fn of projectIR.perFile[file].functions || []) {
@@ -702,7 +708,9 @@ function analysis_limits_analysisLimits(projectIR) {
   return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || (a.kind < b.kind ? -1 : 1)));
 }
 
-;// CONCATENATED MODULE: ./src/ir/semantic-graph.js
+;// ./src/ir/semantic-graph.js
+/* unused harmony import specifier */ var semantic_graph_createHash;
+/* unused harmony import specifier */ var semantic_graph_analysisLimits;
 // SemanticGraph v1: a typed, versioned, additive view over the Layer-1 IR (E2-01).
 //
 // WHY. The IR (`buildProjectIR`) is a bag of per-function records consumed by the taint engine. It has no stable identifiers, no shared
@@ -723,18 +731,18 @@ function analysis_limits_analysisLimits(projectIR) {
 
 
 
-const semantic_graph_SEMANTIC_GRAPH_SCHEMA = 'agentic-security/semantic-graph';
+const SEMANTIC_GRAPH_SCHEMA = 'agentic-security/semantic-graph';
 const SEMANTIC_GRAPH_VERSION = '1.0.0';
-const semantic_graph_SUPPORTED_MAJOR = 1;
+const SUPPORTED_MAJOR = 1;
 
-const semantic_graph_ENTITY_LISTS = Object.freeze(['symbols', 'callSites', 'allocations', 'fieldAccesses', 'valueOrigins', 'serviceBoundaries', 'storageEdges', 'sanitizers', 'guards']);
+const ENTITY_LISTS = Object.freeze(['symbols', 'callSites', 'allocations', 'fieldAccesses', 'valueOrigins', 'serviceBoundaries', 'storageEdges', 'sanitizers', 'guards']);
 const CONFIDENCE_TIERS = Object.freeze(['observed', 'inferred', 'unresolved']);
 const SYMBOL_KINDS = Object.freeze(['module', 'function', 'class', 'variable', 'parameter']);
 const ORIGIN_KINDS = Object.freeze(['parameter', 'call-result', 'literal', 'member', 'concat', 'object', 'array', 'function', 'identifier', 'unknown']);
 
 const ID_PREFIX = Object.freeze({ symbols: 'sym', callSites: 'call', allocations: 'alloc', fieldAccesses: 'field', valueOrigins: 'orig', serviceBoundaries: 'svc', storageEdges: 'store', sanitizers: 'san', guards: 'guard' });
 
-const h16 = (parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
+const h16 = (parts) => semantic_graph_createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
 const stripLine = (qid) => String(qid).replace(/@\d+$/, '');
 
 // ---- canonical serialization ------------------------------------------------------------------------------------------------
@@ -746,23 +754,23 @@ function canon(v) {
 }
 function serializeGraph(graph) {
   const g = { ...graph };
-  for (const k of semantic_graph_ENTITY_LISTS) g[k] = [...(graph[k] || [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const k of ENTITY_LISTS) g[k] = [...(graph[k] || [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return JSON.stringify(canon(g));
 }
 
 // ---- validation -------------------------------------------------------------------------------------------------------------
 
 /** @returns {{ok:boolean, errors:{code:string,path:string,message:string}[]}} Never throws on hostile input. */
-function semantic_graph_validateGraph(g) {
+function validateGraph(g) {
   const errors = [];
   const err = (code, path, message) => errors.push({ code, path, message });
   if (!g || typeof g !== 'object' || Array.isArray(g)) return { ok: false, errors: [{ code: 'NOT_AN_OBJECT', path: '', message: 'a graph is an object' }] };
-  if (g.schema !== semantic_graph_SEMANTIC_GRAPH_SCHEMA) { err('SCHEMA_MISMATCH', 'schema', `expected ${semantic_graph_SEMANTIC_GRAPH_SCHEMA}`); return { ok: false, errors }; }
+  if (g.schema !== SEMANTIC_GRAPH_SCHEMA) { err('SCHEMA_MISMATCH', 'schema', `expected ${SEMANTIC_GRAPH_SCHEMA}`); return { ok: false, errors }; }
   const m = typeof g.schemaVersion === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(g.schemaVersion) : null;
   if (!m) { err('BAD_VERSION', 'schemaVersion', 'must be a semantic version'); return { ok: false, errors }; }
-  if (Number(m[1]) !== semantic_graph_SUPPORTED_MAJOR) { err('UNSUPPORTED_MAJOR', 'schemaVersion', `major ${m[1]} is not supported (supported: ${semantic_graph_SUPPORTED_MAJOR}); migrate it first`); return { ok: false, errors }; }
+  if (Number(m[1]) !== SUPPORTED_MAJOR) { err('UNSUPPORTED_MAJOR', 'schemaVersion', `major ${m[1]} is not supported (supported: ${SUPPORTED_MAJOR}); migrate it first`); return { ok: false, errors }; }
   const ids = new Map();
-  for (const list of semantic_graph_ENTITY_LISTS) {
+  for (const list of ENTITY_LISTS) {
     if (!Array.isArray(g[list])) { err('MISSING_FIELD', list, 'must be a list (empty when none)'); continue; }
     g[list].forEach((e, i) => {
       const p = `${list}[${i}]`;
@@ -785,22 +793,22 @@ function semantic_graph_validateGraph(g) {
   g.fieldAccesses.forEach((e, i) => { need(e, `fieldAccesses[${i}]`, 'symbol', 'symbols'); if (!['read', 'write'].includes(e.mode)) err('UNKNOWN_ENUM', `fieldAccesses[${i}].mode`, 'mode must be read or write'); });
   g.allocations.forEach((e, i) => need(e, `allocations[${i}]`, 'symbol', 'symbols'));
   if (!g.coverage || typeof g.coverage !== 'object') err('MISSING_FIELD', 'coverage', 'coverage is required');
-  else for (const list of semantic_graph_ENTITY_LISTS) { const c = g.coverage[list]; if (!c || !['populated', 'schema-only'].includes(c.state) || !c.reason) err('BAD_TYPE', `coverage.${list}`, 'needs { state, reason }'); else if (c.state === 'schema-only' && g[list].length) err('RULE_VIOLATION', `coverage.${list}`, 'schema-only but not empty'); else if (c.state === 'populated' && !g[list].length) err('RULE_VIOLATION', `coverage.${list}`, 'populated but empty'); }
+  else for (const list of ENTITY_LISTS) { const c = g.coverage[list]; if (!c || !['populated', 'schema-only'].includes(c.state) || !c.reason) err('BAD_TYPE', `coverage.${list}`, 'needs { state, reason }'); else if (c.state === 'schema-only' && g[list].length) err('RULE_VIOLATION', `coverage.${list}`, 'schema-only but not empty'); else if (c.state === 'populated' && !g[list].length) err('RULE_VIOLATION', `coverage.${list}`, 'populated but empty'); }
   return { ok: errors.length === 0, errors };
 }
 
 /** Parse and validate a serialized graph. Returns { ok, graph?, errors }. */
 function parseGraph(text) {
   let g; try { g = JSON.parse(text); } catch (e) { return { ok: false, errors: [{ code: 'BAD_JSON', path: '', message: e.message }] }; }
-  const v = semantic_graph_validateGraph(g);
+  const v = validateGraph(g);
   return v.ok ? { ok: true, graph: g, errors: [] } : { ok: false, errors: v.errors };
 }
 
 /** Bring an older-minor graph to this version. A different major is refused: there is no silent best-effort. */
 function migrateGraph(g) {
   const m = typeof g?.schemaVersion === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(g.schemaVersion) : null;
-  if (!m || g.schema !== semantic_graph_SEMANTIC_GRAPH_SCHEMA) return { ok: false, reason: 'not a semantic graph' };
-  if (Number(m[1]) !== semantic_graph_SUPPORTED_MAJOR) return { ok: false, reason: `major ${m[1]} has no migration path to ${SEMANTIC_GRAPH_VERSION}` };
+  if (!m || g.schema !== SEMANTIC_GRAPH_SCHEMA) return { ok: false, reason: 'not a semantic graph' };
+  if (Number(m[1]) !== SUPPORTED_MAJOR) return { ok: false, reason: `major ${m[1]} has no migration path to ${SEMANTIC_GRAPH_VERSION}` };
   return { ok: true, graph: { ...g, schemaVersion: SEMANTIC_GRAPH_VERSION }, migrated: g.schemaVersion !== SEMANTIC_GRAPH_VERSION };
 }
 
@@ -829,8 +837,8 @@ const originKindOf = (e, params) => {
   return 'unknown';
 };
 const loc = (file, line) => ({ file, line: Number.isInteger(line) ? line : 0, column: null, locationPrecision: 'line' });
-const OBSERVED = { tier: 'observed', basis: 'read directly from the Layer-1 IR' };
-const UNRESOLVED = { tier: 'unresolved', basis: 'the IR holds no resolved target for this call' };
+const OBSERVED = (/* unused pure expression or super */ null && ({ tier: 'observed', basis: 'read directly from the Layer-1 IR' }));
+const UNRESOLVED = (/* unused pure expression or super */ null && ({ tier: 'unresolved', basis: 'the IR holds no resolved target for this call' }));
 
 function memberChain(e) {
   const path = [];
@@ -851,7 +859,7 @@ function walkExprs(e, visit) {
  * @param {{engineVersion?:string}} [meta]
  */
 function buildSemanticGraph(projectIR, meta = {}) {
-  const g = Object.fromEntries(semantic_graph_ENTITY_LISTS.map((k) => [k, []]));
+  const g = Object.fromEntries(ENTITY_LISTS.map((k) => [k, []]));
   const ordinal = new Map();
   const next = (key) => { const n = ordinal.get(key) ?? 0; ordinal.set(key, n + 1); return n; };
   const symByQid = new Map();
@@ -943,18 +951,26 @@ function buildSemanticGraph(projectIR, meta = {}) {
   };
   const REASON_POP = { serviceBoundaries: 'HTTP and messaging relationships between declared services, and the ones with no counterpart', storageEdges: 'tables one declared service writes and another reads', symbols: 'one per IR function and per file top level', callSites: 'every call recorded in an IR function, plus calls nested inside assignment sources', allocations: 'object, array and function-valued expressions in call arguments and assignments', fieldAccesses: 'member reads in arguments and assignments, and dotted writes', valueOrigins: 'every call argument and every assignment node in the CFG of a function' };
   const coverage = {};
-  for (const k of semantic_graph_ENTITY_LISTS) coverage[k] = SCHEMA_ONLY[k] ? { state: 'schema-only', reason: SCHEMA_ONLY[k] } : g[k].length ? { state: 'populated', reason: REASON_POP[k] } : { state: 'schema-only', reason: `no ${k} in this input` };
+  for (const k of ENTITY_LISTS) coverage[k] = SCHEMA_ONLY[k] ? { state: 'schema-only', reason: SCHEMA_ONLY[k] } : g[k].length ? { state: 'populated', reason: REASON_POP[k] } : { state: 'schema-only', reason: `no ${k} in this input` };
   const limits = [
     'columns are null: the IR carries line numbers only',
     'a call resolves only to a same-file function of the same name; imports, re-exports and methods are unresolved until E2-02',
     'heap, alias and closure facts are not in the IR, so field accesses are syntactic, not points-to results',
   ];
   // Dynamic constructs the analysis cannot resolve, per function (E2-03): the graph says where precision was given up, instead of leaving it implicit.
-  const dynamicFeatures = analysisLimits(projectIR).map((l) => ({ symbol: symByQid.get(`${l.qid}@${(projectIR.perFile[l.file].functions.find((f) => stripLine(f.qid) === l.qid) || {}).line}`) ?? null, file: l.file, line: l.line, kind: l.kind, detail: l.detail, effect: l.effect }));
-  return { schema: semantic_graph_SEMANTIC_GRAPH_SCHEMA, schemaVersion: SEMANTIC_GRAPH_VERSION, producer: { layer: 'ir-v1', engineVersion: meta.engineVersion ?? null }, ...g, coverage, limits, dynamicFeatures };
+  const dynamicFeatures = semantic_graph_analysisLimits(projectIR).map((l) => ({ symbol: symByQid.get(`${l.qid}@${(projectIR.perFile[l.file].functions.find((f) => stripLine(f.qid) === l.qid) || {}).line}`) ?? null, file: l.file, line: l.line, kind: l.kind, detail: l.detail, effect: l.effect }));
+  return { schema: SEMANTIC_GRAPH_SCHEMA, schemaVersion: SEMANTIC_GRAPH_VERSION, producer: { layer: 'ir-v1', engineVersion: meta.engineVersion ?? null }, ...g, coverage, limits, dynamicFeatures };
 }
 
-;// CONCATENATED MODULE: ./src/graph/adapters/semantic.js
+;// ./src/graph/adapters/semantic.js
+/* unused harmony import specifier */ var semantic_SEMANTIC_GRAPH_SCHEMA;
+/* unused harmony import specifier */ var semantic_SUPPORTED_MAJOR;
+/* unused harmony import specifier */ var semantic_validateGraph;
+/* unused harmony import specifier */ var semantic_ENTITY_LISTS;
+/* unused harmony import specifier */ var semantic_GraphViewError;
+/* unused harmony import specifier */ var semantic_digestOf;
+/* unused harmony import specifier */ var semantic_local;
+/* unused harmony import specifier */ var semantic_IndexedGraphView;
 //
 // adapters/semantic.js: read-only view over a SemanticGraph v1
 // (ir/semantic-graph.js). Imports only the schema constants and validator; it
@@ -983,11 +999,11 @@ function buildSemanticGraph(projectIR, meta = {}) {
 
 const SEMANTIC_ADAPTER_VERSION = '1.0.0';
 
-const SINGULAR = {
+const SINGULAR = (/* unused pure expression or super */ null && ({
   symbols: 'symbol', callSites: 'callSite', allocations: 'allocation', fieldAccesses: 'fieldAccess',
   valueOrigins: 'valueOrigin', serviceBoundaries: 'serviceBoundary', storageEdges: 'storageEdge',
   sanitizers: 'sanitizer', guards: 'guard',
-};
+}));
 
 /**
  * @param {object} graph  SemanticGraph v1 (buildSemanticGraph output)
@@ -995,15 +1011,15 @@ const SINGULAR = {
  */
 function semanticView(graph, opts) {
   const m = typeof graph?.schemaVersion === 'string' ? /^(\d+)\./.exec(graph.schemaVersion) : null;
-  if (graph?.schema === SEMANTIC_GRAPH_SCHEMA && m && Number(m[1]) !== SUPPORTED_MAJOR) {
-    throw new GraphViewError('INCOMPATIBLE_VERSION', `semantic graph major ${m[1]} is not supported (supported: ${SUPPORTED_MAJOR})`, { schemaVersion: graph.schemaVersion });
+  if (graph?.schema === semantic_SEMANTIC_GRAPH_SCHEMA && m && Number(m[1]) !== semantic_SUPPORTED_MAJOR) {
+    throw new semantic_GraphViewError('INCOMPATIBLE_VERSION', `semantic graph major ${m[1]} is not supported (supported: ${semantic_SUPPORTED_MAJOR})`, { schemaVersion: graph.schemaVersion });
   }
-  const v = validateGraph(graph);
-  if (!v.ok) throw new GraphViewError('INVALID_GRAPH', `semantic graph failed validation: ${v.errors[0].code} at ${v.errors[0].path}`, { errors: v.errors.slice(0, 5) });
+  const v = semantic_validateGraph(graph);
+  if (!v.ok) throw new semantic_GraphViewError('INVALID_GRAPH', `semantic graph failed validation: ${v.errors[0].code} at ${v.errors[0].path}`, { errors: v.errors.slice(0, 5) });
 
-  const graphDigest = digestOf(graph);
+  const graphDigest = semantic_digestOf(graph);
   const nodes = [];
-  for (const list of ENTITY_LISTS) {
+  for (const list of semantic_ENTITY_LISTS) {
     for (const e of graph[list]) {
       nodes.push({ entityKind: SINGULAR[list], localId: e.id, native: e, summary: { file: e.file, line: e.line, tier: e.confidence?.tier ?? null } });
     }
@@ -1016,25 +1032,25 @@ function semanticView(graph, opts) {
     });
   };
   for (const c of graph.callSites) {
-    edge('declaration', local('symbol', c.caller), local('callSite', c.id), c.confidence.tier);
-    if (c.callee) edge('calls', local('callSite', c.id), local('symbol', c.callee), c.confidence.tier, { attrs: { resolution: c.resolution } });
+    edge('declaration', semantic_local('symbol', c.caller), semantic_local('callSite', c.id), c.confidence.tier);
+    if (c.callee) edge('calls', semantic_local('callSite', c.id), semantic_local('symbol', c.callee), c.confidence.tier, { attrs: { resolution: c.resolution } });
     for (const a of c.args || []) {
-      if (a.origin) edge('data_flow', local('valueOrigin', a.origin), local('callSite', c.id), c.confidence.tier, { attrs: { argIndex: a.index } });
+      if (a.origin) edge('data_flow', semantic_local('valueOrigin', a.origin), semantic_local('callSite', c.id), c.confidence.tier, { attrs: { argIndex: a.index } });
     }
   }
-  for (const o of graph.valueOrigins) if (o.symbol) edge('declaration', local('symbol', o.symbol), local('valueOrigin', o.id), o.confidence.tier);
-  for (const f of graph.fieldAccesses) if (f.symbol) edge('declaration', local('symbol', f.symbol), local('fieldAccess', f.id), f.confidence.tier);
-  for (const a of graph.allocations) if (a.symbol) edge('declaration', local('symbol', a.symbol), local('allocation', a.id), a.confidence.tier);
+  for (const o of graph.valueOrigins) if (o.symbol) edge('declaration', semantic_local('symbol', o.symbol), semantic_local('valueOrigin', o.id), o.confidence.tier);
+  for (const f of graph.fieldAccesses) if (f.symbol) edge('declaration', semantic_local('symbol', f.symbol), semantic_local('fieldAccess', f.id), f.confidence.tier);
+  for (const a of graph.allocations) if (a.symbol) edge('declaration', semantic_local('symbol', a.symbol), semantic_local('allocation', a.id), a.confidence.tier);
 
   // Unresolved calls are unknowns on the view, not edges.
   const unresolvedCalls = graph.callSites.filter((c) => !c.callee).length;
   const reasons = [];
-  const schemaOnly = ENTITY_LISTS.filter((k) => graph.coverage[k].state === 'schema-only');
+  const schemaOnly = semantic_ENTITY_LISTS.filter((k) => graph.coverage[k].state === 'schema-only');
   if (schemaOnly.length) reasons.push(`schema-only:${schemaOnly.join(',')}`);
   if (unresolvedCalls) reasons.push(`unresolved-calls:${unresolvedCalls}`);
   if ((graph.dynamicFeatures || []).length) reasons.push(`dynamic-features:${graph.dynamicFeatures.length}`);
 
-  return new IndexedGraphView({
+  return new semantic_IndexedGraphView({
     graphKind: 'semantic', adapterVersion: SEMANTIC_ADAPTER_VERSION, repository: opts?.repository, graphDigest,
     metadata: { schema: graph.schema, schemaVersion: graph.schemaVersion, producer: graph.producer ?? null, limits: graph.limits ?? [], unresolvedCalls },
     completion: { status: reasons.length ? 'partial' : 'complete', reasons, coverage: graph.coverage },
@@ -1043,7 +1059,12 @@ function semanticView(graph, opts) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/graph/adapters/artifact.js
+;// ./src/graph/adapters/artifact.js
+/* unused harmony import specifier */ var artifact_digestOf;
+/* unused harmony import specifier */ var artifact_canonicalJson;
+/* unused harmony import specifier */ var artifact_GraphViewError;
+/* unused harmony import specifier */ var artifact_local;
+/* unused harmony import specifier */ var artifact_IndexedGraphView;
 //
 // adapters/artifact.js: read-only view over the artifact provenance graph
 // (artifact/provenance-graph.js: commit -> build -> OCI digest -> SBOM
@@ -1079,13 +1100,13 @@ function artifactView(graph, opts) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
     throw new TypeError('artifactView requires a graph with nodes[] and edges[]');
   }
-  const graphDigest = digestOf(graph);
+  const graphDigest = artifact_digestOf(graph);
   const byId = new Map();
   let duplicateNodes = 0;
   for (const n of graph.nodes) {
     const prev = byId.get(n.id);
     if (prev) {
-      if (canonicalJson(prev) !== canonicalJson(n)) throw new GraphViewError('DUPLICATE_ID', `artifact graph has two different nodes with id ${n.id}`, { id: n.id });
+      if (artifact_canonicalJson(prev) !== artifact_canonicalJson(n)) throw new artifact_GraphViewError('DUPLICATE_ID', `artifact graph has two different nodes with id ${n.id}`, { id: n.id });
       duplicateNodes += 1;
     } else byId.set(n.id, n);
   }
@@ -1097,19 +1118,19 @@ function artifactView(graph, opts) {
     const id = `agedge:${e.from}->${e.to}`;
     const prev = seenEdges.get(id);
     if (prev) {
-      if (canonicalJson(prev) !== canonicalJson(e)) throw new GraphViewError('DUPLICATE_ID', `artifact graph has two different edges ${e.from} -> ${e.to}`, { id });
+      if (artifact_canonicalJson(prev) !== artifact_canonicalJson(e)) throw new artifact_GraphViewError('DUPLICATE_ID', `artifact graph has two different edges ${e.from} -> ${e.to}`, { id });
       duplicateEdges += 1;
       continue;
     }
     seenEdges.set(id, e);
     const from = byId.get(e.from);
     const to = byId.get(e.to);
-    if (!from || !to) throw new GraphViewError('DANGLING_REF', `artifact edge ${e.from} -> ${e.to} points at a node that is not in the graph`, { id });
+    if (!from || !to) throw new artifact_GraphViewError('DANGLING_REF', `artifact edge ${e.from} -> ${e.to} points at a node that is not in the graph`, { id });
     const declared = e.evidence === 'operator-declared' || to.kind === 'deployment';
     const none = e.evidence === 'none';
     edges.push({
       id, relation: relationFor(from.kind, to.kind), origin: declared ? 'declared' : 'derived',
-      from: local(from.kind, from.id), to: local(to.kind, to.id),
+      from: artifact_local(from.kind, from.id), to: artifact_local(to.kind, to.id),
       evidence: { grade: e.evidence ?? 'none', source: 'artifact-provenance-graph' },
       unknowns: none ? [{ kind: 'unlinked', reason: 'no evidence links these two nodes' }] : (e.digestMatches === false ? [{ kind: 'digest-mismatch', reason: 'declared digest differs from the scanned artifact' }] : []),
       attrs: e.digestMatches === undefined ? {} : { digestMatches: e.digestMatches }, native: e,
@@ -1117,7 +1138,7 @@ function artifactView(graph, opts) {
   }
   const unlinked = edges.filter((e) => e.unknowns.some((u) => u.kind === 'unlinked')).length;
   const reasons = unlinked ? [`unlinked-edges:${unlinked}`] : [];
-  return new IndexedGraphView({
+  return new artifact_IndexedGraphView({
     graphKind: 'artifact', adapterVersion: ARTIFACT_ADAPTER_VERSION, repository: opts?.repository, graphDigest,
     metadata: { nodes: graph.nodes.length, edges: graph.edges.length, duplicateNodes, duplicateEdges },
     completion: { status: reasons.length ? 'partial' : 'complete', reasons, coverage: null },
@@ -1128,7 +1149,13 @@ function artifactView(graph, opts) {
 
 // EXTERNAL MODULE: ./src/lineage/cross-repo-link.js
 var cross_repo_link = __webpack_require__(24974);
-;// CONCATENATED MODULE: ./src/graph/adapters/crossrepo.js
+;// ./src/graph/adapters/crossrepo.js
+/* unused harmony import specifier */ var validateCrossRepoLink;
+/* unused harmony import specifier */ var crossrepo_GraphViewError;
+/* unused harmony import specifier */ var crossrepo_makeRef;
+/* unused harmony import specifier */ var crossrepo_digestOf;
+/* unused harmony import specifier */ var crossrepo_foreign;
+/* unused harmony import specifier */ var crossrepo_IndexedGraphView;
 //
 // adapters/crossrepo.js: read-only view over CrossRepoLink records
 // (lineage/cross-repo-link.js), plus a small findings view.
@@ -1163,20 +1190,20 @@ function crossRepoLinkView(links, opts) {
   const edges = [];
   for (const l of links) {
     const v = validateCrossRepoLink(l);
-    if (!v.valid) throw new GraphViewError('INVALID_LINK', `cross-repo link ${l?.id ?? '?'} is invalid: ${v.errors[0].path} ${v.errors[0].message}`, { errors: v.errors });
+    if (!v.valid) throw new crossrepo_GraphViewError('INVALID_LINK', `cross-repo link ${l?.id ?? '?'} is invalid: ${v.errors[0].path} ${v.errors[0].message}`, { errors: v.errors });
     nodes.push({ entityKind: 'link', localId: l.id, native: l, summary: { declaredBy: l.declaredBy, declaredAt: l.declaredAt } });
-    const from = makeRef({ graphKind: 'dataflow', repository: localRepository, graphDigest: l.local.graphDigest, entityKind: 'node', localId: l.local.nodeId });
-    const to = makeRef({ graphKind: 'dataflow', repository: l.remote.repository, graphDigest: l.remote.graphDigest, entityKind: 'node', localId: l.remote.nodeId });
+    const from = crossrepo_makeRef({ graphKind: 'dataflow', repository: localRepository, graphDigest: l.local.graphDigest, entityKind: 'node', localId: l.local.nodeId });
+    const to = crossrepo_makeRef({ graphKind: 'dataflow', repository: l.remote.repository, graphDigest: l.remote.graphDigest, entityKind: 'node', localId: l.remote.nodeId });
     edges.push({
       id: l.id, relation: 'data_flow', origin: 'declared',
-      from: foreign(from), to: foreign(to),
+      from: crossrepo_foreign(from), to: crossrepo_foreign(to),
       evidence: { grade: 'declared', source: 'operator', declaredBy: l.declaredBy },
       unknowns: [{ kind: 'not-observed', reason: 'a declared link is an assertion, not an observed data flow' }],
       attrs: { rationale: l.rationale ?? null, provenance: l.provenance }, native: l,
     });
   }
-  return new IndexedGraphView({
-    graphKind: 'cross-repo-links', adapterVersion: CROSSREPO_ADAPTER_VERSION, repository: localRepository, graphDigest: digestOf(links),
+  return new crossrepo_IndexedGraphView({
+    graphKind: 'cross-repo-links', adapterVersion: CROSSREPO_ADAPTER_VERSION, repository: localRepository, graphDigest: crossrepo_digestOf(links),
     metadata: { links: links.length },
     completion: { status: 'complete', reasons: [], coverage: null },
     nodes, edges, allowForeign: true,
@@ -1193,11 +1220,11 @@ function findingsView(findings, opts) {
   if (!Array.isArray(findings)) throw new TypeError('findingsView requires an array of findings');
   const nodes = findings.map((f) => {
     const id = f.stableId ?? f.id;
-    if (typeof id !== 'string' || !id) throw new GraphViewError('BAD_REF', 'every finding needs a stableId or id');
+    if (typeof id !== 'string' || !id) throw new crossrepo_GraphViewError('BAD_REF', 'every finding needs a stableId or id');
     return { entityKind: 'finding', localId: id, native: f, summary: { file: f.file ?? null, line: Number.isInteger(f.line) ? f.line : null, severity: f.severity ?? null } };
   });
-  return new IndexedGraphView({
-    graphKind: 'findings', adapterVersion: FINDINGS_ADAPTER_VERSION, repository: opts?.repository, graphDigest: digestOf(findings),
+  return new crossrepo_IndexedGraphView({
+    graphKind: 'findings', adapterVersion: FINDINGS_ADAPTER_VERSION, repository: opts?.repository, graphDigest: crossrepo_digestOf(findings),
     metadata: { findings: findings.length },
     completion: { status: 'unknown', reasons: ['a finding list says nothing about what was not scanned'], coverage: null },
     nodes, edges: [],
@@ -1205,7 +1232,11 @@ function findingsView(findings, opts) {
   });
 }
 
-;// CONCATENATED MODULE: ./src/graph/registry.js
+;// ./src/graph/registry.js
+/* unused harmony import specifier */ var registry_validateRef;
+/* unused harmony import specifier */ var registry_GraphViewError;
+/* unused harmony import specifier */ var registry_REF_VERSION;
+/* unused harmony import specifier */ var registry_graphIdentityKey;
 //
 // registry.js: the set of graph views a query may span (DAG-06 R06.6).
 //
@@ -1250,12 +1281,12 @@ function createGraphRegistry() {
   const views = new Map(); // identity key -> view
 
   function viewFor(ref) {
-    const bad = validateRef(ref);
+    const bad = registry_validateRef(ref);
     if (bad) {
-      throw new GraphViewError(ref && ref.v !== undefined && ref.v !== REF_VERSION ? 'VERSION_INCOMPATIBLE' : 'BAD_REF', bad, { ref });
+      throw new registry_GraphViewError(ref && ref.v !== undefined && ref.v !== registry_REF_VERSION ? 'VERSION_INCOMPATIBLE' : 'BAD_REF', bad, { ref });
     }
-    const v = views.get(graphIdentityKey(ref));
-    if (!v) throw new GraphViewError('DANGLING_REF', `no registered ${ref.graphKind} graph for repository ${ref.repository} with digest ${ref.graphDigest.slice(0, 12)}`, { ref });
+    const v = views.get(registry_graphIdentityKey(ref));
+    if (!v) throw new registry_GraphViewError('DANGLING_REF', `no registered ${ref.graphKind} graph for repository ${ref.repository} with digest ${ref.graphDigest.slice(0, 12)}`, { ref });
     return v;
   }
 
@@ -1264,15 +1295,15 @@ function createGraphRegistry() {
   return {
     register(view) {
       const kinds = SUPPORTED_ADAPTER_MAJORS[view?.graphKind];
-      if (!kinds) throw new GraphViewError('BAD_REF', `unknown graph kind ${view?.graphKind}`);
+      if (!kinds) throw new registry_GraphViewError('BAD_REF', `unknown graph kind ${view?.graphKind}`);
       if (!kinds.includes(major(view.adapterVersion))) {
-        throw new GraphViewError('INCOMPATIBLE_VERSION', `${view.graphKind} adapter ${view.adapterVersion} is not readable by this build (supported majors: ${kinds.join(',')})`);
+        throw new registry_GraphViewError('INCOMPATIBLE_VERSION', `${view.graphKind} adapter ${view.adapterVersion} is not readable by this build (supported majors: ${kinds.join(',')})`);
       }
-      const key = graphIdentityKey(view);
+      const key = registry_graphIdentityKey(view);
       const prev = views.get(key);
       if (prev) {
         if (prev.fingerprint !== view.fingerprint) {
-          throw new GraphViewError('ID_COLLISION', `${view.graphKind}/${view.repository} digest ${view.graphDigest.slice(0, 12)} is already registered with different content`, { key });
+          throw new registry_GraphViewError('ID_COLLISION', `${view.graphKind}/${view.repository} digest ${view.graphDigest.slice(0, 12)} is already registered with different content`, { key });
         }
         return prev;
       }
@@ -1284,7 +1315,7 @@ function createGraphRegistry() {
     viewFor,
 
     has(ref) {
-      const v = views.get(graphIdentityKey(ref));
+      const v = views.get(registry_graphIdentityKey(ref));
       return !!v && v.has(ref);
     },
 
@@ -1309,8 +1340,8 @@ function createGraphRegistry() {
         if (graphKind && v.graphKind !== graphKind) continue;
         try { hits.push(v.ref(entityKind, localId)); } catch { /* not in this graph */ }
       }
-      if (hits.length === 0) throw new GraphViewError('DANGLING_REF', `no ${entityKind} ${localId} in any registered graph`);
-      if (hits.length > 1) throw new GraphViewError('AMBIGUOUS_LOCAL_ID', `${entityKind} ${localId} exists in ${hits.length} registered graphs; use a full reference`, { candidates: hits });
+      if (hits.length === 0) throw new registry_GraphViewError('DANGLING_REF', `no ${entityKind} ${localId} in any registered graph`);
+      if (hits.length > 1) throw new registry_GraphViewError('AMBIGUOUS_LOCAL_ID', `${entityKind} ${localId} exists in ${hits.length} registered graphs; use a full reference`, { candidates: hits });
       return hits[0];
     },
 
@@ -1324,9 +1355,9 @@ function createGraphRegistry() {
      *                        different repository than the reference claims
      */
     classify(ref) {
-      const bad = validateRef(ref);
-      if (bad) throw new GraphViewError('BAD_REF', bad, { ref });
-      const v = views.get(graphIdentityKey(ref));
+      const bad = registry_validateRef(ref);
+      if (bad) throw new registry_GraphViewError('BAD_REF', bad, { ref });
+      const v = views.get(registry_graphIdentityKey(ref));
       if (v) return v.has(ref) ? 'resolved' : 'dangling';
       for (const o of views.values()) {
         if (o.graphKind === ref.graphKind && o.graphDigest === ref.graphDigest && o.repository !== ref.repository) return 'repository-mismatch';
@@ -1336,7 +1367,12 @@ function createGraphRegistry() {
   };
 }
 
-;// CONCATENATED MODULE: ./src/graph/crosswalk.js
+;// ./src/graph/crosswalk.js
+/* unused harmony import specifier */ var crosswalk_createHash;
+/* unused harmony import specifier */ var crosswalk_validateRef;
+/* unused harmony import specifier */ var crosswalk_GraphViewError;
+/* unused harmony import specifier */ var crosswalk_refKey;
+/* unused harmony import specifier */ var crosswalk_canonicalJson;
 //
 // crosswalk.js: evidence-bearing identity mappings between graph layers
 // (DAG-06 R06.2, R06.5).
@@ -1380,10 +1416,10 @@ const MAPPING_TYPES = Object.freeze({
 const CARDINALITY = (n) => (n === 0 ? 'none' : n === 1 ? 'one-to-one' : 'one-to-many');
 
 function checkEnd(ref, want, label, type) {
-  const bad = validateRef(ref);
-  if (bad) throw new GraphViewError('BAD_REF', `${type} ${label}: ${bad}`, { ref });
+  const bad = crosswalk_validateRef(ref);
+  if (bad) throw new crosswalk_GraphViewError('BAD_REF', `${type} ${label}: ${bad}`, { ref });
   if (want && (ref.graphKind !== want.graphKind || ref.entityKind !== want.entityKind)) {
-    throw new GraphViewError('BAD_MAPPING', `${type} ${label} must be a ${want.graphKind} ${want.entityKind}, got ${ref.graphKind} ${ref.entityKind}`, { ref });
+    throw new crosswalk_GraphViewError('BAD_MAPPING', `${type} ${label} must be a ${want.graphKind} ${want.entityKind}, got ${ref.graphKind} ${ref.entityKind}`, { ref });
   }
 }
 
@@ -1396,36 +1432,36 @@ function createCrosswalk({ registry = null } = {}) {
   function add(spec) {
     const type = spec?.type;
     const desc = MAPPING_TYPES[type];
-    if (!desc) throw new GraphViewError('BAD_MAPPING', `unknown mapping type ${JSON.stringify(type)}`);
+    if (!desc) throw new crosswalk_GraphViewError('BAD_MAPPING', `unknown mapping type ${JSON.stringify(type)}`);
     checkEnd(spec.from, desc.from, 'from', type);
-    if (!Array.isArray(spec.to)) throw new GraphViewError('BAD_MAPPING', `${type}: "to" is a list (empty with an unmapped reason when nothing matched)`);
+    if (!Array.isArray(spec.to)) throw new crosswalk_GraphViewError('BAD_MAPPING', `${type}: "to" is a list (empty with an unmapped reason when nothing matched)`);
     for (const t of spec.to) checkEnd(t, desc.to, 'to', type);
 
     const ev = spec.evidence;
     if (!ev || typeof ev.method !== 'string' || !ev.method || typeof ev.grade !== 'string' || !ev.grade || typeof ev.basis !== 'string' || !ev.basis) {
-      throw new GraphViewError('BAD_MAPPING', `${type}: evidence needs { method, grade, basis }`);
+      throw new crosswalk_GraphViewError('BAD_MAPPING', `${type}: evidence needs { method, grade, basis }`);
     }
-    const keys = spec.to.map(refKey);
-    if (new Set(keys).size !== keys.length) throw new GraphViewError('BAD_MAPPING', `${type}: duplicate targets in one mapping`);
-    if (spec.to.length === 0 && !spec.unmapped) throw new GraphViewError('BAD_MAPPING', `${type}: an empty mapping must say why in "unmapped"`);
+    const keys = spec.to.map(crosswalk_refKey);
+    if (new Set(keys).size !== keys.length) throw new crosswalk_GraphViewError('BAD_MAPPING', `${type}: duplicate targets in one mapping`);
+    if (spec.to.length === 0 && !spec.unmapped) throw new crosswalk_GraphViewError('BAD_MAPPING', `${type}: an empty mapping must say why in "unmapped"`);
 
     if (type === 'identity') {
       for (const t of spec.to) {
         if (t.repository !== spec.from.repository) {
-          throw new GraphViewError('CROSS_REPO_ID_COLLISION', `identity mapping between repositories ${spec.from.repository} and ${t.repository} refused: matching local ids do not make two entities the same`, { from: spec.from, to: t });
+          throw new crosswalk_GraphViewError('CROSS_REPO_ID_COLLISION', `identity mapping between repositories ${spec.from.repository} and ${t.repository} refused: matching local ids do not make two entities the same`, { from: spec.from, to: t });
         }
         if (t.entityKind !== spec.from.entityKind || t.graphKind !== spec.from.graphKind) {
-          throw new GraphViewError('BAD_MAPPING', 'identity maps an entity to the same kind of entity');
+          throw new crosswalk_GraphViewError('BAD_MAPPING', 'identity maps an entity to the same kind of entity');
         }
       }
     }
     if (registry) {
       for (const r of [spec.from, ...spec.to]) {
-        if (!registry.has(r)) throw new GraphViewError('DANGLING_REF', `${type}: ${r.graphKind} ${r.entityKind} ${r.localId} (repository ${r.repository}) is not in a registered graph`, { ref: r });
+        if (!registry.has(r)) throw new crosswalk_GraphViewError('DANGLING_REF', `${type}: ${r.graphKind} ${r.entityKind} ${r.localId} (repository ${r.repository}) is not in a registered graph`, { ref: r });
       }
     }
 
-    const id = `xwalk:${createHash('sha256').update(canonicalJson([type, refKey(spec.from), [...keys].sort(), ev.method])).digest('hex').slice(0, 16)}`;
+    const id = `xwalk:${crosswalk_createHash('sha256').update(crosswalk_canonicalJson([type, crosswalk_refKey(spec.from), [...keys].sort(), ev.method])).digest('hex').slice(0, 16)}`;
     if (mappings.has(id)) return mappings.get(id);
     const record = Object.freeze({
       id, version: CROSSWALK_VERSION, type, from: spec.from, to: Object.freeze([...spec.to]),
@@ -1436,7 +1472,7 @@ function createCrosswalk({ registry = null } = {}) {
       unmapped: spec.unmapped ?? null,
     });
     mappings.set(id, record);
-    push(forward, refKey(record.from), record);
+    push(forward, crosswalk_refKey(record.from), record);
     for (const k of keys) push(reverse, k, record);
     return record;
   }
@@ -1448,9 +1484,9 @@ function createCrosswalk({ registry = null } = {}) {
     add,
     all: () => [...mappings.values()],
     /** Mappings that start at `ref`. */
-    from: (ref, type) => ofType(forward.get(refKey(ref)) ?? [], type),
+    from: (ref, type) => ofType(forward.get(crosswalk_refKey(ref)) ?? [], type),
     /** Mappings that end at `ref` (the reverse direction; many sources may share a target). */
-    to: (ref, type) => ofType(reverse.get(refKey(ref)) ?? [], type),
+    to: (ref, type) => ofType(reverse.get(crosswalk_refKey(ref)) ?? [], type),
 
     /**
      * Follow a chain of mapping types from `start`. Returns every chain found
@@ -1484,7 +1520,8 @@ function createCrosswalk({ registry = null } = {}) {
   };
 }
 
-;// CONCATENATED MODULE: ./src/graph/crosswalk-builders.js
+;// ./src/graph/crosswalk-builders.js
+/* unused harmony import specifier */ var crosswalk_builders_canonicalJson;
 //
 // crosswalk-builders.js: build the standard crosswalk mappings from registered
 // views. Every builder joins on facts the two graphs both carry and records
@@ -1615,7 +1652,7 @@ function mapProjectedNodesToSites(crosswalk, dataflow, semantic, sites) {
       && (s.decision.category ?? null) === (node.subtype ?? null)
       && s.decision.coverageStatus === node.coverageStatus
       && s.decision.externality === node.externality?.value
-      && canonicalJson(s.destination ?? null) === canonicalJson(node.destination ?? null));
+      && crosswalk_builders_canonicalJson(s.destination ?? null) === crosswalk_builders_canonicalJson(node.destination ?? null));
     if (matching.length === 0) continue;
     const targets = new Map();
     const unmapped = [];
@@ -1638,7 +1675,8 @@ function mapProjectedNodesToSites(crosswalk, dataflow, semantic, sites) {
   return added;
 }
 
-;// CONCATENATED MODULE: ./src/graph/observation.js
+;// ./src/graph/observation.js
+/* unused harmony import specifier */ var observation_refKey;
 //
 // observation.js: attributing a runtime observation to the underlying sites of
 // a projected node (DAG-06 acceptance: "a projected node with several
@@ -1672,7 +1710,7 @@ function attributeObservation(crosswalk, registry, nodeRef, observation = {}) {
   const mappings = crosswalk.from(nodeRef, 'node-to-sites');
   const candidates = [];
   const seen = new Set();
-  for (const m of mappings) for (const t of m.to) if (!seen.has(refKey(t))) { seen.add(refKey(t)); candidates.push(t); }
+  for (const m of mappings) for (const t of m.to) if (!seen.has(observation_refKey(t))) { seen.add(observation_refKey(t)); candidates.push(t); }
   const base = { node: nodeRef, candidates, mappings: mappings.map((m) => m.id) };
 
   if (candidates.length === 0) {
@@ -1697,7 +1735,7 @@ function attributeObservation(crosswalk, registry, nodeRef, observation = {}) {
   };
 }
 
-;// CONCATENATED MODULE: ./src/graph/index.js
+;// ./src/graph/index.js
 // Typed graph views and identity crosswalks (DAG-06). See CLAUDE.md in this directory.
 
 
@@ -1713,6 +1751,6 @@ function attributeObservation(crosswalk, registry, nodeRef, observation = {}) {
 
 
 
-/***/ })
+/***/ }
 
 };

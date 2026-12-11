@@ -1,9 +1,9 @@
-export const id = 1919;
-export const ids = [1919];
-export const modules = {
+export const __webpack_esm_id__ = 1919;
+export const __webpack_esm_ids__ = [1919];
+export const __webpack_esm_modules__ = {
 
-/***/ 21919:
-/***/ ((__webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 21919
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -12,16 +12,16 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* unused harmony export _internals */
 /* harmony import */ var _language_discovery_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(30951);
 /* harmony import */ var _language_context_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(52603);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(73024);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(76760);
-/* harmony import */ var node_readline__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(80481);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(75663);
+/* harmony import */ var node_readline__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(79182);
 /* harmony import */ var _runScan_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(45950);
 /* harmony import */ var _posture_custom_rules_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(69400);
 /* harmony import */ var _posture_state_dir_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(31174);
-/* harmony import */ var _mcp_redact_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(83468);
-/* harmony import */ var _report_index_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(75917);
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_runScan_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_8__]);
-([_runScan_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_8__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var _mcp_redact_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(83468);
+/* harmony import */ var _report_index_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(75917);
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_runScan_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_9__]);
+([_runScan_js__WEBPACK_IMPORTED_MODULE_5__, _report_index_js__WEBPACK_IMPORTED_MODULE_9__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 // Minimal LSP server for agentic-security.
 //
 // Speaks the Language Server Protocol over stdio. On every textDocument/
@@ -102,7 +102,7 @@ function findingToDiagnostic(f) {
   // set `remediation`, while ~127 of engine.js's own detectors set a `fix`
   // STRING field instead. _remediationOf carries the same precedence
   // report/index.js already established for this exact split (CMP-3).
-  const remediation = (0,_report_index_js__WEBPACK_IMPORTED_MODULE_8__/* ._remediationOf */ .uV)(f);
+  const remediation = (0,_report_index_js__WEBPACK_IMPORTED_MODULE_9__/* ._remediationOf */ .uV)(f);
   return {
     range: _rangeOf(f),
     severity: sevToLsp(f.severity),
@@ -244,7 +244,7 @@ async function scanFile(uri) {
     // doesn't open the other.
     const findings = [...(scan.findings || []), ...(scan.secrets || []), ...(scan.logicVulns || [])]
       .filter(f => f.file === rel)
-      .map(f => (0,_mcp_redact_js__WEBPACK_IMPORTED_MODULE_9__/* .redactFinding */ .lE)(f));
+      .map(f => (0,_mcp_redact_js__WEBPACK_IMPORTED_MODULE_8__/* .redactFinding */ .lE)(f));
     await publishDiagnostics(uri, findings);
   } catch (e) {
     process.stderr.write(`agentic-security-lsp: scan failed: ${e.message}\n`);
@@ -438,11 +438,11 @@ if (import.meta.main ?? (import.meta.url === `file://${process.argv[1]}`)) {
 
 function _setRootDir(dir) { _rootDir = dir; _depCache = { rootDir: null, depFileContents: {} }; }
 
-const _internals = { findingToDiagnostic, scanFile, uriToPath, pathToUri, _diagnosticsByUri, _setRootDir };
+const _internals = (/* unused pure expression or super */ null && ({ findingToDiagnostic, scanFile, uriToPath, pathToUri, _diagnosticsByUri, _setRootDir }));
 
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
 
-/***/ })
+/***/ }
 
 };

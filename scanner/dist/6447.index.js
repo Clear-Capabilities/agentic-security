@@ -1,9 +1,9 @@
-export const id = 6447;
-export const ids = [6447];
-export const modules = {
+export const __webpack_esm_id__ = 6447;
+export const __webpack_esm_ids__ = [6447];
+export const __webpack_esm_modules__ = {
 
-/***/ 46447:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 46447
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   buildArtifactProvenanceGraph: () => (/* binding */ buildArtifactProvenanceGraph),
@@ -126,6 +126,6 @@ function traceArtifactProvenanceGraph(graph, fromId) {
 }
 
 
-/***/ })
+/***/ }
 
 };

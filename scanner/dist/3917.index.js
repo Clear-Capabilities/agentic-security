@@ -1,15 +1,15 @@
-export const id = 3917;
-export const ids = [3917];
-export const modules = {
+export const __webpack_esm_id__ = 3917;
+export const __webpack_esm_ids__ = [3917];
+export const __webpack_esm_modules__ = {
 
-/***/ 93917:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 93917
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   verifyReleasePackage: () => (/* binding */ verifyReleasePackage)
 /* harmony export */ });
 /* unused harmony export MINIMUM_KINDS */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // The verifier for a signed release assurance package (E7-03). Used by `scripts/verify-release-package.mjs` (a command-line wrapper) and by `release-view`.
 //
 // This file imports nothing but Node built-ins. It does not use the producer's code, so a defect in the producer cannot make it agree with itself. What it
@@ -147,6 +147,6 @@ function verifyReleasePackage(pkg, publicKeyPem, { require: extraRequired = [] }
 
 
 
-/***/ })
+/***/ }
 
 };

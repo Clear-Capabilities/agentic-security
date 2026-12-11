@@ -12,14 +12,16 @@ import { buildDetectionIR, validateDetectionIR } from './detection-ir.js';
 import { renderDetection, renderAll, FORMATS } from './outputs.js';
 import { validateDetection } from './validate.js';
 import { huntLogs } from './hunt.js';
+import { shadowDetection } from './shadow.js';
 import { computeExposureWindow, loadDeployments, formatExposureWindow, artifactCommitMap } from './exposure-window.js';
 import { saveRecord, latestRecord, listRecords } from './store.js';
 import { buildLifecycleView, formatLifecycleView, loadFindingFromLastScan } from './view.js';
 
+const SHADOW_EXIT = Object.freeze({ PROMOTABLE: 0, HELD: 10, UNPROVEN: 11 });
 export const HUNT_EXIT = Object.freeze({ NOT_OBSERVED: 0, OBSERVED: 10, INCONCLUSIVE: 11, TELEMETRY_UNAVAILABLE: 12 });
 const EXT = { sigma: 'yml', http: 'json', waf: 'conf', 'log-query': 'json', yara: 'yar', spl: 'spl', kql: 'kql', cloudwatch: 'txt', elastic: 'json', yaral: 'yaral', datadog: 'json' };
 
-const usage = () => { console.error('usage: dnr generate <finding-id> [--format sigma|http|waf|log-query|yara|spl|kql|cloudwatch|elastic|yaral|datadog|all] [--out dir] [--allow-unproven]\n       dnr validate <finding-id>\n       dnr hunt <finding-id> --logs <file-or-dir> [--since ISO] [--until ISO] [--max-gap hours]\n       dnr window <finding-id> --deployments <file> [--fix-commit sha] [--environment name]\n       dnr show <finding-id>\n       dnr status <finding-id>'); return 4; };
+const usage = () => { console.error('usage: dnr generate <finding-id> [--format sigma|http|waf|log-query|yara|spl|kql|cloudwatch|elastic|yaral|datadog|all] [--out dir] [--allow-unproven]\n       dnr validate <finding-id>\n       dnr hunt <finding-id> --logs <file-or-dir> [--since ISO] [--until ISO] [--max-gap hours]\n       dnr shadow <finding-id> --traffic <file-or-dir> [--attack-traffic <file-or-dir>] [--min-requests N]\n       dnr window <finding-id> --deployments <file> [--fix-commit sha] [--environment name]\n       dnr show <finding-id>\n       dnr status <finding-id>'); return 4; };
 
 function ensureDetection(root, id, flags) {
   const existing = latestRecord(root, id, 'detection');
@@ -106,6 +108,29 @@ export async function cmdDnr(args, root) {
       if (!saved.ok) console.log(`(result not stored: ${saved.reason})`);
     }
     return HUNT_EXIT[result.verdict] ?? 11;
+  }
+
+  if (sub === 'shadow') {
+    if (!flags.traffic) { console.error('dnr shadow needs --traffic <file-or-directory> of recorded legitimate requests. Nothing was replayed.'); return 4; }
+    const det = ensureDetection(root, id, flags);
+    if (!det.ok) { console.error(det.reason); return 4; }
+    const ac = new AbortController();
+    const onSig = () => ac.abort();
+    process.once('SIGINT', onSig);
+    let result;
+    try { result = await shadowDetection({ ir: det.saved.ir, trafficPath: path.resolve(String(flags.traffic)), attackPath: flags['attack-traffic'] ? path.resolve(String(flags['attack-traffic'])) : null, minRequests: flags['min-requests'] ? parseInt(flags['min-requests'], 10) : undefined, signal: ac.signal }); } finally { process.off('SIGINT', onSig); }
+    const saved = saveRecord(root, id, 'shadow', result);
+    if (flags.json) console.log(JSON.stringify({ ...result, stored: saved.ok ? saved.file : null }, null, 2));
+    else {
+      console.log(`Shadow: ${result.verdict} (rule action: ${result.action})`);
+      console.log(`Legitimate traffic: ${result.legitimate.parsed}/${result.legitimate.lines} lines parsed, ${result.legitimate.reachedRoute} reached this route (${result.legitimate.required} required), ${result.legitimate.falseBlocks} would have been blocked`);
+      for (const s of result.legitimate.samples.slice(0, 5)) console.log(`  ${s.time ?? 'undated'} ${s.method} ${s.path} [${s.matchedOn}] ${s.valuePreview}`);
+      if (result.attack) console.log(`Attack recording: ${result.attack.matched} matched of ${result.attack.reachedRoute} that reached this route`);
+      for (const r of result.reasons) console.log(`Reason: ${r}`);
+      console.log(result.statement);
+      if (!saved.ok) console.log(`(result not stored: ${saved.reason})`);
+    }
+    return SHADOW_EXIT[result.verdict] ?? 11;
   }
 
   if (sub === 'window') {

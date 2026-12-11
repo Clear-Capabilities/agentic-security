@@ -1,9 +1,9 @@
-export const id = 4399;
-export const ids = [4399];
-export const modules = {
+export const __webpack_esm_id__ = 4399;
+export const __webpack_esm_ids__ = [4399];
+export const __webpack_esm_modules__ = {
 
-/***/ 54399:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 54399
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MEMORY_PROFILES: () => (/* binding */ MEMORY_PROFILES),
@@ -14,7 +14,7 @@ export const modules = {
 /* harmony export */   recommendAdmission: () => (/* binding */ recommendAdmission)
 /* harmony export */ });
 /* unused harmony exports KNOWN_MODEL_SIZE_GB, evaluateMemoryAdmission */
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(48161);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(16674);
 /* harmony import */ var _oom_feedback_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6782);
 // Model family hints, RAM-aware memory profiles, and the memory-admission
 // check for the Ollama provider (agentic-security-ollama-offline-prd.md
@@ -287,6 +287,6 @@ function _recommendAdmissionCore({ profile, freeBytes, requestedContextTokens, r
 }
 
 
-/***/ })
+/***/ }
 
 };

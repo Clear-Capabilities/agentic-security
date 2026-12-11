@@ -1,16 +1,16 @@
-export const id = 4410;
-export const ids = [4410,3415];
-export const modules = {
+export const __webpack_esm_id__ = 4410;
+export const __webpack_esm_ids__ = [3415,4410];
+export const __webpack_esm_modules__ = {
 
-/***/ 57055:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 57055
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ImageArchiveError: () => (/* binding */ ImageArchiveError),
 /* harmony export */   t: () => (/* binding */ parseImageArchive)
 /* harmony export */ });
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
-/* harmony import */ var _safe_tar_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(90642);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var _safe_tar_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(71480);
 // Parses a Docker-save ("docker-archive") or OCI-layout ("oci-archive") tar
 // into one normalized shape, without executing or daemon-mounting the image
 // (PRD 5 Safety Requirements: "OCI inspection should not require executing
@@ -80,7 +80,7 @@ function parseDockerArchive(byName, outerUnsafe, limits) {
   const configEntry = byName.get(m.Config);
   if (!configEntry) throw new ImageArchiveError(`manifest.json references missing config "${m.Config}"`, 'missing_blob');
   const configObj = safeJsonParse(configEntry.data, m.Config);
-  const configDigest = `sha256:${node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256').update(configEntry.data).digest('hex')}`;
+  const configDigest = `sha256:${node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createHash('sha256').update(configEntry.data).digest('hex')}`;
 
   const layers = [];
   for (let i = 0; i < m.Layers.length; i++) {
@@ -172,10 +172,10 @@ function parseImageArchive(buf, limits = _safe_tar_js__WEBPACK_IMPORTED_MODULE_1
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 55086:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 55086
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -185,9 +185,9 @@ __webpack_require__.d(__webpack_exports__, {
 
 // EXTERNAL MODULE: ./src/artifact/image-archive.js
 var image_archive = __webpack_require__(57055);
-// EXTERNAL MODULE: ./src/artifact/safe-tar.js
-var safe_tar = __webpack_require__(90642);
-;// CONCATENATED MODULE: ./src/artifact/filesystem.js
+// EXTERNAL MODULE: ./src/artifact/safe-tar.js + 1 modules
+var safe_tar = __webpack_require__(71480);
+;// ./src/artifact/filesystem.js
 // Merges an image's layers (in order) into one virtual filesystem view,
 // applying AUFS/overlay whiteout semantics (`.wh.<name>` deletes a file,
 // `.wh..wh..opq` makes a directory opaque to everything below it in earlier
@@ -291,7 +291,7 @@ function mergeLayers(readLayersResult, fsLimits = DEFAULT_FS_LIMITS) {
 
 // EXTERNAL MODULE: ./src/sca/image-packages.js
 var image_packages = __webpack_require__(13415);
-;// CONCATENATED MODULE: ./src/artifact/inventory.js
+;// ./src/artifact/inventory.js
 // PRD 5 P0 §1-2 — OCI image scanning + inventory. Ties image-archive.js
 // (manifest/config/layer parsing) and filesystem.js (whiteout-aware layer
 // merge) into the single inventory shape the PRD names: digest, OS, OS
@@ -363,10 +363,10 @@ function buildImageInventory(buf, { manifestParser, tarLimits = safe_tar/* DEFAU
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 24410:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 24410
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   artifactVerdict: () => (/* binding */ artifactVerdict),
@@ -481,10 +481,10 @@ function artifactVerdict({ image, appDir, comparison, checks }) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ 13415:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 13415
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   extractImagePackages: () => (/* binding */ extractImagePackages)
@@ -566,6 +566,6 @@ function extractImagePackages(fileContents) {
 }
 
 
-/***/ })
+/***/ }
 
 };

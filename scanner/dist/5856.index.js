@@ -1,9 +1,9 @@
-export const id = 5856;
-export const ids = [5856];
-export const modules = {
+export const __webpack_esm_id__ = 5856;
+export const __webpack_esm_ids__ = [5856];
+export const __webpack_esm_modules__ = {
 
-/***/ 25856:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 25856
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
 // EXPORTS
@@ -19,7 +19,7 @@ var contracts = __webpack_require__(43790);
 var haskell_parser = __webpack_require__(99864);
 // EXTERNAL MODULE: ./src/language/haskell-grammar.js
 var haskell_grammar = __webpack_require__(50029);
-;// CONCATENATED MODULE: ./src/language/haskell-adapter.js
+;// ./src/language/haskell-adapter.js
 // Adapter that plugs the Haskell parser into the language pipeline contracts
 // (CORE-003), so parse outcomes reach scan health instead of staying inside the
 // parser. A missing or corrupt grammar becomes `missing_grammar`, a budget bound
@@ -79,7 +79,7 @@ var haskell_cpp = __webpack_require__(92777);
 var nix_ir = __webpack_require__(67772);
 // EXTERNAL MODULE: ./src/language/nix-grammar.js
 var nix_grammar = __webpack_require__(46910);
-;// CONCATENATED MODULE: ./src/language/nix-adapter.js
+;// ./src/language/nix-adapter.js
 // Adapter that plugs the Nix parser and config IR into the language pipeline
 // contracts (CORE-003), so parse outcomes reach scan health instead of staying
 // inside the parser. A missing or corrupt grammar becomes `missing_grammar`, a
@@ -128,8 +128,8 @@ var haskell_manifests = __webpack_require__(16522);
 // EXTERNAL MODULE: ./src/language/haskell-models.js
 var haskell_models = __webpack_require__(54084);
 // EXTERNAL MODULE: external "node:path"
-var external_node_path_ = __webpack_require__(76760);
-;// CONCATENATED MODULE: ./src/language/haskell-coverage.js
+var external_node_path_ = __webpack_require__(75663);
+;// ./src/language/haskell-coverage.js
 // Haskell coverage accounting (PRD FR 02).
 //
 // Answers "what actually ran" for Haskell, counted in separate stages so a
@@ -365,7 +365,7 @@ function buildHaskellCoverage(i) {
 var haskell_budget_state = __webpack_require__(80291);
 // EXTERNAL MODULE: ./src/language/haskell-ir.js
 var haskell_ir = __webpack_require__(4521);
-;// CONCATENATED MODULE: ./src/language/assurance.js
+;// ./src/language/assurance.js
 // Scan health and assurance for Haskell and Nix analysis (X-007).
 //
 // Collects every way language analysis can be incomplete into ONE `languageCoverage` input for computeScanHealth,
@@ -629,6 +629,6 @@ async function assessLanguageAssurance(input = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };

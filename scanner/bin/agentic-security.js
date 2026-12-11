@@ -2818,6 +2818,8 @@ async function cmdHunt(args) {
     { perFileIR: perFile, callGraph, fileContents, priorScan, triageFeedback },
     {
       lenses,
+      // `--strategy units`: the coverage-driven hunt, one verdict per function, resumed from the functions that have none.
+      ...(args.flags.strategy === 'units' ? { strategy: 'units', maxUnits: intFlag('max-units') } : {}),
       maxAreas: intFlag('max-areas'),
       // PRD Phase 0 / C3. Defaults live in discovery/index.js so the library is
       // bounded even when driven by something other than this CLI.
@@ -2839,6 +2841,11 @@ async function cmdHunt(args) {
 
   const c = report.coverage;
   console.log('');
+  if (c.unitLedger) {
+    const u = c.unitLedger;
+    console.log(`Discovery (coverage-driven) — ${rels.length} file(s), ${u.units} function(s): ${u.examinedClean} examined clean, ${u.examinedFlagged} flagged, ${u.blindSpots} with no verdict${u.carriedFromEarlierRuns ? ` (${u.carriedFromEarlierRuns} verdict(s) carried from earlier runs on unchanged code)` : ''}`);
+    console.log(u.complete ? '  every function has a verdict' : `  INCOMPLETE (stopped by ${u.stoppedBy}); run again to continue with: ${u.next.slice(0, 5).map((x) => `${x.file}:${x.line} ${x.name}`).join(', ')}`);
+  } else
   console.log(`Discovery — ${rels.length} file(s), ${c.areasPlanned} focus area(s), ${c.lensesPerArea} lens(es) each`);
   if (report.contract) {
     const q = report.contract.qualification || {};

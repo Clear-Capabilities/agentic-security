@@ -1,16 +1,16 @@
-export const id = 2675;
-export const ids = [2675];
-export const modules = {
+export const __webpack_esm_id__ = 2675;
+export const __webpack_esm_ids__ = [2675];
+export const __webpack_esm_modules__ = {
 
-/***/ 82675:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 82675
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   verifyImageSignature: () => (/* binding */ verifyImageSignature),
 /* harmony export */   verifyProvenanceAttestation: () => (/* binding */ verifyProvenanceAttestation)
 /* harmony export */ });
 /* unused harmony export SIGNATURE_STATES */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(77598);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
 // PRD 5 P0 §5 — Signature Verification. States are exactly the PRD's own
 // four, deliberately different from `sca/sigstore-verify.js`'s own vocabulary
 // (`verified/unverified/tampered/unknown`) so the two are never confused by
@@ -48,14 +48,14 @@ const SIGNATURE_STATES = Object.freeze(['verified', 'invalid', 'missing', 'unava
 function verifyRaw(payload, signature, publicKeyPem) {
   let publicKey;
   try {
-    publicKey = node_crypto__WEBPACK_IMPORTED_MODULE_0__.createPublicKey(publicKeyPem);
+    publicKey = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createPublicKey(publicKeyPem);
   } catch (err) {
     return { ok: false, error: `public key is not parseable: ${err.message}` };
   }
   const keyType = publicKey.asymmetricKeyType;
   const algorithm = (keyType === 'ed25519' || keyType === 'ed448') ? null : 'sha256';
   try {
-    const ok = node_crypto__WEBPACK_IMPORTED_MODULE_0__.verify(algorithm, payload, publicKey, signature);
+    const ok = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].verify(algorithm, payload, publicKey, signature);
     return { ok, keyType };
   } catch (err) {
     return { ok: false, error: `signature verification failed to run: ${err.message}` };
@@ -169,6 +169,6 @@ function verifyProvenanceAttestation({ digest, envelope, publicKeyPem }) {
 }
 
 
-/***/ })
+/***/ }
 
 };

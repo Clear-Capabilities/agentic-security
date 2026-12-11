@@ -1,9 +1,9 @@
-export const id = 1898;
-export const ids = [1898];
-export const modules = {
+export const __webpack_esm_id__ = 1898;
+export const __webpack_esm_ids__ = [1898];
+export const __webpack_esm_modules__ = {
 
-/***/ 51898:
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+/***/ 51898
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   assessFrameworkTruth: () => (/* binding */ assessFrameworkTruth)
@@ -111,6 +111,6 @@ function assessFrameworkTruth(framework, rows, ctx = {}) {
 }
 
 
-/***/ })
+/***/ }
 
 };
