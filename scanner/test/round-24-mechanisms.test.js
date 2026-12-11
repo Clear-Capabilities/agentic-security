@@ -133,3 +133,10 @@ test('a size is attributed to the decorated function it is in, never to an earli
   assert.deepEqual(linesOf(scanResourceExhaustion('window.py', read('size-from-other-function', 'vulnerable', 'window.py'))), [6]);
   assert.deepEqual(scanResourceExhaustion('window.py', read('size-from-other-function', 'clean', 'window.py')), []);
 });
+
+test('a URL built on the operator-set base is not a redirect or a request the caller steers; a request value as the whole path, or written into the host, still is', async () => {
+  const good = (await scanTree('operator-base-url', 'clean')).filter((f) => f.cwe === 'CWE-601' || f.cwe === 'CWE-918');
+  assert.deepEqual(good.map((f) => `${f.file}:${f.line}`), []);
+  const bad = (await scanTree('operator-base-url', 'vulnerable')).filter((f) => f.cwe === 'CWE-601' || f.cwe === 'CWE-918');
+  assert.deepEqual(bad.map((f) => `${f.cwe}:${f.line}`).sort(), ['CWE-601:6', 'CWE-601:8', 'CWE-918:13']);
+});

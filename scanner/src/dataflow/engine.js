@@ -620,7 +620,7 @@ function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argT
       };
       try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
       return {
-        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
+        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
         mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -1755,6 +1755,23 @@ function _hostFixedIdent(expr, callContext) {
 // itself still reads as tainted (a call with a tainted argument always does), so this is the one place that result is used: the value
 // counts as host-fixed for a redirect. Without the guard evidence (a helper that only returns constants) nothing changes.
 function _returnChecked(ctx) { return !!ctx && ctx._returnTainted !== true && ctx._retSeen === true && ctx._narrowed === true; }
+/** The name `x` when `expr` is an operator-set base (or nothing) followed by exactly the identifier `x`; else null. */
+function _operatorPrefixThenIdent(expr, state, callContext) {
+  if (!expr || (expr.kind !== 'binary' && expr.kind !== 'tpl')) return null;
+  const pieces = []; _flattenConcat(expr, pieces);
+  if (pieces.length < 2) return null;
+  const last = pieces[pieces.length - 1];
+  if (!last || last.kind !== 'ident') return null;
+  let base = false;
+  for (const p of pieces.slice(0, -1)) {
+    if (!p) return null;
+    if (p.kind === 'literal') { if (String(p.value ?? '') !== '') return null; continue; }
+    let t; try { t = exprTaint(p, state, callContext); } catch { return null; }
+    if (!t || !_operatorOnlyValue(p, state, callContext)) return null;
+    base = true;
+  }
+  return base ? last.name : null;
+}
 function _callReturnsHostFixed(expr, state, callContext) {
   if (!expr || expr.kind !== 'call' || !callContext || !callContext._summaryCache) return false;
   const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
@@ -1767,12 +1784,37 @@ function _callReturnsHostFixed(expr, state, callContext) {
       : new Set(), target.fn, state, callContext);
   } catch { return false; }
   const sum = callContext._summaryCache.get(target.qid, entry);
-  return !!(sum && ((sum.returnTainted && sum.returnHostFixed) || sum.returnChecked === true));
+  if (sum && ((sum.returnTainted && sum.returnHostFixed) || sum.returnChecked === true)) return true;
+  // The helper returns an operator-set base followed by one of its parameters: host-fixed exactly when that argument is a rooted,
+  // host-fixed path here (`formatPath('/o/' + org + '/signin')`). A bare request value as the argument (`formatPath(next)`) is not.
+  if (sum && sum.returnTainted && sum.returnOpPrefixIdent) {
+    const i = paramNames.indexOf(sum.returnOpPrefixIdent);
+    const arg = i >= 0 && Array.isArray(expr.args) ? expr.args[i] : null;
+    if (arg && _hostFixedUrl(arg, state, callContext)) return true;
+  }
+  return false;
 }
 // Every tainted part of the value was set by the operator (the environment, configuration), none by a request or a parameter: read in
 // place from the origin kinds, or from the summary of a helper that returns nothing else (`const base = () => process.env.APP_URL ?? d`).
-function _operatorOnlyValue(expr, state, callContext) {
+function _operatorOnlyValue(expr, state, callContext, depth = 0) {
   if (!expr) return false;
+  if (expr.kind === 'ident' && callContext && callContext._opOnlyVars && callContext._opOnlyVars.has(expr.name)) return true;
+  // A fallback or a concatenation (`env('APP_URL') ?? 'http://localhost'`, `${base()}${suffix}`): operator-only when every
+  // tainted part is, and at least one part is tainted. A helper call inside such an expression is judged by its summary below;
+  // read flat, its origin was invisible and a base URL helper written with a default stopped being a base the operator set.
+  if ((expr.kind === 'binary' || expr.kind === 'logical' || expr.kind === 'tpl') && depth < 12) {
+    const parts = expr.kind === 'tpl' ? (expr.parts || []) : [expr.left, expr.right];
+    let any = false;
+    for (const p of parts) {
+      if (!p || p.kind === 'literal') continue;
+      let tainted;
+      try { tainted = exprTaint(p, state, callContext); } catch { return false; }
+      if (!tainted) continue;
+      if (!_operatorOnlyValue(p, state, callContext, depth + 1)) return false;
+      any = true;
+    }
+    return any;
+  }
   if (expr.kind === 'call' && callContext && callContext._summaryCache) {
     const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
     if (target) {
@@ -1786,6 +1828,26 @@ function _operatorOnlyValue(expr, state, callContext) {
       const sum = callContext._summaryCache.get(target.qid, entry);
       return !!(sum && sum.returnTainted && sum.returnOperatorOnly);
     }
+  }
+  // A value derived from an operator-set one by a property read, a method call or a URL constructor
+  // (`base.replace(/\/$/, '')`, `new URL(appUrl()).pathname`): still the operator's, provided every tainted input is.
+  if (depth < 12 && (expr.kind === 'member' || expr.kind === 'call')) {
+    const inputs = [];
+    if (expr.kind === 'member') inputs.push(expr.object);
+    else {
+      if (expr.callee && typeof expr.callee === 'object' && expr.callee.kind === 'member') inputs.push(expr.callee.object);
+      else if (!(expr.isNew && expr.callee && expr.callee.kind === 'ident' && expr.callee.name === 'URL')) inputs.length = 0;
+      if (expr.callee && typeof expr.callee === 'object' && (expr.callee.kind === 'member' || expr.isNew)) for (const a of expr.args || []) inputs.push(a);
+    }
+    let any = false; let ok = inputs.length > 0;
+    for (const p of inputs) {
+      if (!p || p.kind === 'literal') continue;
+      let tainted; try { tainted = exprTaint(p, state, callContext); } catch { ok = false; break; }
+      if (!tainted) continue;
+      if (!_operatorOnlyValue(p, state, callContext, depth + 1)) { ok = false; break; }
+      any = true;
+    }
+    if (ok && any) return true;
   }
   const k = _originKinds(expr, callContext);
   return k.op === true && k.req !== true && k.param !== true;
@@ -1806,13 +1868,22 @@ function _hostFixedEither(expr, state, callContext) {
   }
   return fixed > 0;
 }
-// A URL object wrapped around a host-fixed string, and its text read back: `new URL(loginUrl(org))`, `u.toString()`, `u.href`. One
-// argument only: `new URL(x, base)` lets an absolute `x` replace the base. A later write to the object's host, scheme or whole address
+// A URL object wrapped around a host-fixed string, and its text read back: `new URL(loginUrl(org))`, `u.toString()`, `u.href`. With
+// two arguments, `new URL(x, base)` lets an absolute `x` replace the base, so `x` must be settled too. A later write to the object's host, scheme or whole address
 // clears the variable (see the assignment case); setting its query, fragment or path does not move the host.
 function _hostFixedUrlObject(expr, state, callContext) {
   if (!expr) return false;
   if (expr.kind === 'call' && expr.isNew && expr.callee && expr.callee.kind === 'ident' && expr.callee.name === 'URL') {
-    return Array.isArray(expr.args) && expr.args.length === 1 && _hostFixedValue(expr.args[0], state, callContext);
+    if (!Array.isArray(expr.args)) return false;
+    if (expr.args.length === 1) return _hostFixedValue(expr.args[0], state, callContext);
+    // `new URL(path, base)`: the base fixes the host when the request cannot choose it (untainted, or set by the operator), and
+    // the first argument cannot replace it: untainted, operator-set, or a host-fixed path the code built.
+    if (expr.args.length === 2) {
+      const [rel, base] = expr.args;
+      const settled = (e) => { let t; try { t = exprTaint(e, state, callContext); } catch { return false; } return !t || _operatorOnlyValue(e, state, callContext); };
+      return settled(base) && (settled(rel) || _hostFixedValue(rel, state, callContext));
+    }
+    return false;
   }
   if (expr.kind === 'call' && expr.callee && expr.callee.kind === 'member' && expr.callee.prop === 'toString' && !(expr.args || []).length) return _hostFixedIdent(expr.callee.object, callContext);
   if (expr.kind === 'member' && expr.prop === 'href') return _hostFixedIdent(expr.object, callContext);
@@ -2112,6 +2183,8 @@ function _sinkFindingsForCall(calleeExpr, argExprs, cat, argTaints, state, callC
         if (e.match && e.match.operatorOriginNotReported) {
           const k = _originKinds(taintedArgExpr, callContext);
           if (k.op && !k.req && !k.param) continue;
+          // The same conclusion from the value's construction, where the origin record did not survive a helper's return.
+          if (!k.req && !k.param && _operatorOnlyValue(taintedArgExpr, state, callContext)) continue;
         }
         // A response whose content type this function set to something other than markup or script (`res.setHeader('Content-Type',
         // 'application/json')`, `res.type('json')`, Django `response['Content-Type'] = 'text/csv'`) is not an HTML document, so a value
@@ -2735,6 +2808,20 @@ function step(node, stateIn, callContext) {
           if (dot > 0 && !_URL_HOST_KEEPING_PROPS.has(node.target.slice(dot + 1))) callContext._hostFixedVars.delete(node.target.slice(0, dot));
         }
       }
+      // a variable bound to a value only the operator set (`const url = new URL(appUrl() + '/api/x')`), for the sinks that do not
+      // report operator-origin flows: the origin record does not survive a helper's return, the binding does. Any other tainted
+      // binding of the name, or a tainted write into one of its properties that is not the operator's, clears it.
+      if (typeof node.target === 'string' && node.source && callContext) {
+        let opOnly = false;
+        try { opOnly = !node.weakUpdate && !!exprTaint(node.source, state, callContext) && _operatorOnlyValue(node.source, state, callContext); } catch { opOnly = false; }
+        if (opOnly && !node.target.includes('.')) (callContext._opOnlyVars ||= new Set()).add(node.target);
+        else if (callContext._opOnlyVars && !opOnly) {
+          callContext._opOnlyVars.delete(node.target);
+          const dot = node.target.indexOf('.');
+          let srcTainted = true; try { srcTainted = !!exprTaint(node.source, state, callContext); } catch { srcTainted = true; }
+          if (dot > 0 && srcTainted) callContext._opOnlyVars.delete(node.target.slice(0, dot));
+        }
+      }
       // the literal items of a local mapping (`opts = {}`, `opts['shell'] = False`), read by the requireKeyword gate on a splatted call
       if (callContext) _dictItemsOnAssign(node, callContext);
       // a variable bound to a CLOSED expression (`const id = 7`, `const col = ok ? c : 'id'` lowered to a union of literals), for the
@@ -2849,7 +2936,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3071,7 +3158,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3349,6 +3436,12 @@ function step(node, stateIn, callContext) {
         // Every tainted value this function returns is a URL whose host the code fixed: one return that is not makes it false for good.
         callContext._retHostFixed = callContext._retHostFixed !== false && _hostFixedValue(node.value, state, callContext);
         callContext._retOpOnly = callContext._retOpOnly !== false && _operatorOnlyValue(node.value, state, callContext);
+        // `return base() + path`: an operator-set base followed by one name and nothing else. Whether the result is host-fixed is
+        // then the caller's argument's question (see _callReturnsHostFixed). Every tainted return must have this shape with the same name.
+        if (callContext._retOpPrefixIdent !== false) {
+          const nm = _operatorPrefixThenIdent(node.value, state, callContext);
+          callContext._retOpPrefixIdent = nm && (callContext._retOpPrefixIdent === undefined || callContext._retOpPrefixIdent === nm) ? nm : false;
+        }
         // Where the returned taint began, for the caller that will name this function's return as a source (`from`, below).
         const rs = _originsOfExpr(node.value, state, callContext);
         if (rs.length) {
@@ -3841,7 +3934,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       _collectFindings(fn, ctx._findings);
       exitStateByQid.set(fn.qid, ctx._exitState || new Set());
       const next = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4048,7 +4141,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       // case where a real caller ALSO consults this exact qid+entry pair via
       // _mergeSummaryFindings — dedup in _collectFindings makes this safe.
       const fieldSummary = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4156,7 +4249,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
         try { analyzeFunction(fn, _unionAnnotationTaint(fn, qualifiedSeeds), ctx); } catch {}
         _collectFindings(fn, ctx._findings);
         summaryCache.set(fn.qid, qualifiedSeeds, {
-          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
+          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
           mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4203,7 +4296,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // now-cached (finding-less) summary and never call `compute()` (the
     // only place that used to merge findings) at all.
     summaryCache.set(fn.qid, taintedEntry, {
-      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnChecked: _returnChecked(ctx),
+      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
       mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4281,7 +4374,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
           };
           try { analyzeFunction(cbFn, _unionAnnotationTaint(cbFn, cbEntry), inner); } catch {}
           return {
-            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnChecked: _returnChecked(inner),
+            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
             mutatedParams: inner._mutatedParamsOut || new Set(),

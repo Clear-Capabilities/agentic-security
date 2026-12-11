@@ -165,5 +165,12 @@ browser's `window.name`/`document.*` sources apply only to files a browser or te
 and `echo(`/`print(` are response sinks only in PHP; `resource-exhaustion.js` attributes a size to the decorated function it is in,
 never to an earlier one.
 
+The optional-chaining fix made `process?.env` an environment read, and the real-code precision gate then showed the application's own
+base URL being treated as a value the caller steers. `dataflow/engine.js` now keeps a value operator-only through fallbacks,
+concatenation, property reads, method calls and `new URL(...)` (`_operatorOnlyValue`), remembers locals bound to one (`_opOnlyVars`),
+carries "operator base followed by a parameter" in the function summary (`returnOpPrefixIdent`, read by `_callReturnsHostFixed` when the
+argument is a rooted path), treats `new URL(path, base)` as host-fixed when neither argument is the request's, and the redirect sink
+is `operatorOriginNotReported`. Fixture `test/fixtures/round-24/operator-base-url/` pins both directions.
+
 Tests: `test/round-24-mechanisms.test.js`, fixtures `test/fixtures/round-24/`. One-edit repairs for four of these findings are in
 `posture/deterministic-fix-api.js` (`test/deterministic-fix-api.test.js`).
