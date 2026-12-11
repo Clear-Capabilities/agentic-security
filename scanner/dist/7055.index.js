@@ -228,14 +228,14 @@ function parseSizeField(buf) {
     for (let i = 1; i < buf.length; i++) n = (n << 8n) | BigInt(buf[i]);
     return Number(n);
   }
-  const s = buf.toString('ascii').replace(/\0.*$/, '').trim();
+  const s = buf.toString('ascii').replace(/\0.*$/s, '').trim();
   if (!s) return 0;
   const n = parseInt(s, 8);
   return Number.isFinite(n) ? n : 0;
 }
 
 function cstr(buf) {
-  return buf.toString('utf8').replace(/\0.*$/, '');
+  return buf.toString('utf8').replace(/\0.*$/s, '');
 }
 
 // A tar entry name is unsafe when it would escape a virtual extraction root:

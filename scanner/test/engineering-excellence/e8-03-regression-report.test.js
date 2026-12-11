@@ -28,5 +28,5 @@ test('NO MISLEADING COMPARISON: the older engine\'s result is its own table with
 test('REGRESSIONS ARE LISTED AS REGRESSIONS, with numbers where there are numbers', () => {
   const section = md.slice(md.indexOf('## 9.'));
   for (const w of ['Bundle size', 'Published package files', 'Scan health', 'Large trees', 'Warm incremental', 'false positives', 'Miss forensics']) assert.ok(section.includes(w), w);
-  assert.match(section, /2869 to 3095/); assert.match(section, /partial/);
+  assert.match(section, /2869 to 3246/); assert.match(section, /partial/);
 });

@@ -122,6 +122,16 @@ function _isHandlerParam(name, code, idx) {
   while ((m = re.exec(code)) && m.index < idx) last = m;
   if (!last) return false;
   if (NON_HANDLER_DECORATOR_RE.test('@' + last[1])) return false;
+  // The decorated function must be the one the size expression is IN. The last decorated `def` above a line can be any
+  // earlier function of the file: a later `def` at the same or a shallower indentation has closed it, and that later
+  // function's parameters are a different function's parameters.
+  const defAt = last.index + last[0].search(/(?:async\s{1,4})?def\s/);
+  const indentOf = (at) => at - (code.lastIndexOf('\n', at - 1) + 1);
+  const handlerIndent = indentOf(defAt);
+  const later = /^([ \t]*)(?:async[ \t]+)?def[ \t]+\w/gm;
+  later.lastIndex = defAt + 4;
+  let d;
+  while ((d = later.exec(code)) && d.index < idx) if (d[1].length <= handlerIndent) return false;
   const params = String(last[2]).split(',').map(p => p.trim().split(/[:=]/)[0].replace(/^\*{1,2}/, '').trim());
   return params.includes(name);
 }
@@ -135,6 +145,8 @@ function _externallyInfluenced(sizeExpr, win, code, matchIdx) {
   const idents = String(sizeExpr).match(/[A-Za-z_$][\w$.]{0,60}/g) || [];
   for (const id of idents) {
     if (/^\d+$/.test(id)) continue;
+    // Keywords and constants of the expression are not values anybody chose (`end if end is not None else len(x)`).
+    if (/^(?:None|True|False|if|else|is|not|and|or|in|len|min|max|int|null|undefined|true|false|typeof|Math|Number)$/.test(id)) continue;
     // A BARE (unqualified) 'headers' is as likely to be a local variable —
     // a table's column headers, a config section name — as an HTTP request's
     // headers; scripts/nist-compliance/scan.py's ASCII-table renderer has

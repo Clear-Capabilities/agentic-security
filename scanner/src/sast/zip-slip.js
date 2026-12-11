@@ -264,12 +264,50 @@ export function scanZipSlip(fp, raw) {
           parser: 'ZIP-SLIP',
         });
       }
+      // Member by member: `for m in tf.getmembers(): tf.extract(m, dest)`. The loop is where a name check would sit, so its
+      // absence is visible: no read of the member's name or link target, and no call that is handed the member, between the
+      // loop header and the extract. The first extract of each loop is reported.
+      const reC = /^([ \t]*)for[ \t]+([A-Za-z_]\w*)[ \t]+in[ \t]+([A-Za-z_][\w.]*?)(?:\.getmembers\(\s*\))?[ \t]*:/gm;
+      while ((m = reC.exec(code))) {
+        const [, indent, member, archive] = m;
+        const bodyStart = m.index + m[0].length;
+        // The loop body: following lines indented deeper than the `for`.
+        let bodyEnd = bodyStart;
+        for (const lm of code.slice(bodyStart).matchAll(/\n([ \t]*)(\S)/g)) {
+          if (lm[1].length <= indent.length) { bodyEnd = bodyStart + lm.index; break; }
+          bodyEnd = code.length;
+        }
+        const body = code.slice(bodyStart, bodyEnd);
+        const ex = new RegExp(`\\b${archive.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\.\\s*extract\\(\\s*${member}\\b`).exec(body);
+        if (!ex) continue;
+        const openParen = bodyStart + ex.index + ex[0].indexOf('(');
+        if (_isFilteredExtract(openParen) || _isContainmentGuardedExtract()) continue;
+        const before = body.slice(0, ex.index);
+        if (new RegExp(`\\b${member}\\s*\\.\\s*(?:name|path|linkname|linkpath|issym|islnk|isdev|isfile|isdir)\\b|\\b[A-Za-z_][\\w.]*\\(\\s*${member}\\b`).test(before)) continue;
+        const line = _lineOf(raw, bodyStart + ex.index);
+        push({
+          id: `zip-slip:${fp}:${line}:py-tarfile-member`,
+          file: fp, line,
+          vuln: 'Zip Slip: tar members extracted one by one with no name check and no filter',
+          severity: 'high',
+          cwe: 'CWE-22',
+          stride: 'Tampering',
+          snippet: (raw.split('\n')[line - 1] || '').trim().slice(0, 200),
+          remediation: 'Python 3.12+: pass `filter="data"` to extract. For older Python: resolve each member name under the destination and refuse one that leaves it, and refuse link members whose target does.',
+          confidence: 0.85,
+          parser: 'ZIP-SLIP',
+        });
+      }
     }
     if (importsTarfile) {
       const reC = new RegExp(PY_TARFILE_NAME_JOIN_RE.source, PY_TARFILE_NAME_JOIN_RE.flags);
       let m;
       while ((m = reC.exec(code))) {
         const line = _lineOf(raw, m.index);
+        // Joining the name is how the containment check itself begins: resolve the joined path, compare it with the
+        // destination, refuse. A relation test and a refusal in the ten lines that follow are that check, not its absence.
+        const after = code.slice(m.index, m.index + 900).split('\n').slice(0, 11).join('\n');
+        if (/\b(?:commonpath|commonprefix|startswith|is_relative_to|relative_to)\s*\(/.test(after) && /\b(?:raise|continue|return|abort|sys\.exit)\b/.test(after)) continue;
         push({
           id: `zip-slip:${fp}:${line}:py-tarfile-join`,
           file: fp, line,

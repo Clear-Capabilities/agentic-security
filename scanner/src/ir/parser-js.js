@@ -205,6 +205,9 @@ function exprOf(n) {
       }
       return { kind: 'tpl', parts };
     }
+    // `a?.b` reads the same property as `a.b` whenever it reads one. It had no case here and lowered to `unknown`, so
+    // `req.body?.returnTo`, the ordinary way a typed handler reads an optional field, was not a request value at all.
+    case 'OptionalMemberExpression':
     case 'MemberExpression':  return {
       kind: 'member',
       object: exprOf(n.object),

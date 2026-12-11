@@ -1,12 +1,12 @@
 {
   "schema": "agentic-security/accuracy-scorecard@1",
   "provenance": {
-    "engineVersion": "0.228.11",
-    "bundleSha256": "090e30502f78f2ecf73dedae4923915b7e391c8ccf4f654ff1ca30d0b5580fe5",
-    "commit": "e99cce0e034beef176b408b873d394c011e66e46",
+    "engineVersion": "0.228.12",
+    "bundleSha256": "497d73e84de12196465876b577c6145300c7c21d52d486488d1212d3cee90b3f",
+    "commit": "42fe5c6ec4ac1686f3982978264d8a6a3183d092",
     "worktreeClean": true,
     "nodeVersion": "v24.20.0",
-    "generatedAt": "2026-12-10T09:10:43.573Z",
+    "generatedAt": "2026-12-11T06:51:15.597Z",
     "corpusVersion": "8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0",
     "scope": "bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run)"
   },
@@ -623,7 +623,7 @@
         }
       },
       "scanner/src": {
-        "total": 698,
+        "total": 697,
         "byFile": {
           "(deep-engine)": 1,
           "artifact/cosign.js": 1,
@@ -651,7 +651,6 @@
           "context-intelligence/files.js": 1,
           "context-intelligence/findings.js": 1,
           "context-intelligence/store.js": 1,
-          "dataflow/CLAUDE.md": 1,
           "dataflow/cross-service-taint.js": 7,
           "dataflow/dep-fingerprint.js": 1,
           "dataflow/exploit-prover.js": 1,
@@ -1011,8 +1010,8 @@
   },
   "provenanceCoverage": {
     "measuredThisRun": true,
-    "n": 342,
-    "d": 572
+    "n": 271,
+    "d": 573
   },
   "taintRecall": {
     "measuredThisRun": true,
@@ -2213,8 +2212,8 @@
           "timedOut": 0
         },
         "analyzers": {
-          "numerator": 156,
-          "denominator": 156,
+          "numerator": 163,
+          "denominator": 163,
           "percent": 100,
           "failed": 0,
           "timedOut": 0,
@@ -2265,9 +2264,9 @@
     "reason": "no frozen real-code evaluation protocol and no sealed adjudicated population exist yet; no real-code gate has been evaluated"
   },
   "measurement": {
-    "engineVersion": "0.228.11",
-    "commit": "e99cce0e034beef176b408b873d394c011e66e46",
-    "bundleSha256": "090e30502f78f2ecf73dedae4923915b7e391c8ccf4f654ff1ca30d0b5580fe5",
+    "engineVersion": "0.228.12",
+    "commit": "42fe5c6ec4ac1686f3982978264d8a6a3183d092",
+    "bundleSha256": "497d73e84de12196465876b577c6145300c7c21d52d486488d1212d3cee90b3f",
     "cleanMeasurement": true,
     "currentEngineRealcodeVerdict": "unmeasured",
     "currentEngineRealcodeReason": "no release-tier real-code verdict for this engine",
@@ -2672,7 +2671,7 @@
   },
   "effectiveness": {
     "schema": "agentic-security/effectiveness-metrics@1",
-    "engineVersion": "0.228.11",
+    "engineVersion": "0.228.12",
     "metrics": [
       {
         "id": "real-code-recall",
@@ -2771,8 +2770,8 @@
               "value": 0
             },
             "n": 2,
-            "d": 15,
-            "value": 0.13333333333333333,
+            "d": 14,
+            "value": 0.14285714285714285,
             "status": "committed",
             "reason": null,
             "source": "bench/realcode-precision/baseline.json",
@@ -2791,7 +2790,7 @@
               "value": 0
             },
             "n": 0,
-            "d": 17,
+            "d": 16,
             "value": 0,
             "status": "committed",
             "reason": null,
@@ -2826,8 +2825,8 @@
             "reason": null,
             "source": "bench/mutation/runner.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": null,
@@ -2860,8 +2859,8 @@
             "reason": null,
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": null,
@@ -2883,8 +2882,8 @@
             "reason": null,
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": null,
@@ -2906,8 +2905,8 @@
             "reason": null,
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": null,
@@ -2940,8 +2939,8 @@
             "reason": null,
             "source": "bench/layer-recall/runner.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": null,
@@ -3003,8 +3002,8 @@
             "reason": null,
             "source": "scorecard strategic metrics",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": "the three patches the committed end-to-end demo verified",
@@ -3078,8 +3077,8 @@
             "reason": null,
             "source": "scorecard strategic metrics",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3094,15 +3093,15 @@
               "kind": "abs",
               "value": 0
             },
-            "n": 342,
-            "d": 572,
-            "value": 0.5979020979020979,
+            "n": 271,
+            "d": 573,
+            "value": 0.47294938917975565,
             "status": "measured",
             "reason": null,
             "source": "bench/self-scan/measure.mjs --json",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": "reported, not gated: resolution runs under a time budget, so the count moves with machine load",
@@ -3210,8 +3209,8 @@
             "reason": null,
             "source": "scorecard reference scan",
             "measuredOn": {
-              "engineVersion": "0.228.11",
-              "at": "2026-12-10T09:10:43.573Z"
+              "engineVersion": "0.228.12",
+              "at": "2026-12-11T06:51:15.597Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3221,7 +3220,7 @@
       }
     ],
     "previous": {
-      "engineVersion": "0.228.10",
+      "engineVersion": "0.228.11",
       "components": {
         "real-code-recall/recall": {
           "status": "committed",
@@ -3331,9 +3330,9 @@
         "evidence-rate/provenance": {
           "status": "measured",
           "unit": "rate",
-          "n": 344,
+          "n": 342,
           "d": 572,
-          "value": 0.6013986013986014
+          "value": 0.5979020979020979
         },
         "finding-resolution/resolved": {
           "status": "unmeasured",
@@ -3364,14 +3363,35 @@
           "value": 1
         }
       },
-      "tag": "v0.228.10"
+      "tag": "v0.228.11"
     },
     "previousNote": null,
     "comparison": {
       "compared": 18,
       "regressions": [],
       "lost": [],
-      "improvements": [],
+      "improvements": [
+        {
+          "metric": "real-code-precision",
+          "name": "Real-code precision",
+          "key": "python",
+          "label": "Python real projects (flagged findings adjudicated)",
+          "previous": {
+            "status": "committed",
+            "unit": "rate",
+            "n": 2,
+            "d": 15,
+            "value": 0.13333333333333333
+          },
+          "current": {
+            "status": "committed",
+            "unit": "rate",
+            "n": 2,
+            "d": 14,
+            "value": 0.14285714285714285
+          }
+        }
+      ],
       "moved": [
         {
           "metric": "evidence-rate",
@@ -3381,16 +3401,16 @@
           "previous": {
             "status": "measured",
             "unit": "rate",
-            "n": 344,
+            "n": 342,
             "d": 572,
-            "value": 0.6013986013986014
+            "value": 0.5979020979020979
           },
           "current": {
             "status": "measured",
             "unit": "rate",
-            "n": 342,
-            "d": 572,
-            "value": 0.5979020979020979
+            "n": 271,
+            "d": 573,
+            "value": 0.47294938917975565
           }
         }
       ],

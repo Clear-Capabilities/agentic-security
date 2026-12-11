@@ -267,6 +267,7 @@ Two manifests sit beside the population and never enter it, so its digest and sp
 - `manifest-haskell.json` (`mine-haskell.mjs`): the public Haskell advisory database, admitted by the same rule as the population (a weakness class assigned by the database, exactly one fix commit, a modified Haskell implementation file). 10 of 45 published advisories qualify; the file records why each other one was left out.
 - `manifest-python.json` (`mine-supplement.mjs`): 60 further Python advisories, none of them in `manifest.json`, admitted by the population's own rule.
 
+- `manifest-python-3.json` and `manifest-typescript-3.json` (`mine-supplement.mjs`): 60 more each, mined for round 24 and unread.
 - `manifest-python-2.json` and `manifest-typescript-2.json` (`mine-supplement.mjs`): 60 more advisories each, mined after round 22. The miner skips every advisory already in any manifest beside it, so no set overlaps another. Nobody has read their entries; they are scored for counts only.
 
 Fetch and score either with `--manifest=<file name>` on `materialise-cli.mjs` and `runner.mjs`. A supplementary run has no split assignment.
@@ -297,3 +298,18 @@ The round did not move either unseen set. Most of the studied misses are defects
 
 Problems in the advisory data found while reading the studied entries, recorded here and not corrected in the frozen manifests: the `files` list keeps the first five changed files in alphabetical order and so omits the file that carries the fix in at least four entries (localized scoring cannot credit a detection there); four pairs of entries are one fix listed under two advisory ids; one fix is in C code of a Ruby package; one is a version bump of a hosted script URL.
 
+
+
+### Round 24 (engine 0.228.12): a third unseen sample, and the second samples after being studied
+
+`manifest-python-3.json` and `manifest-typescript-3.json` (`mine-supplement.mjs`, 60 advisories each, mined 2026-12-10) are new and nobody has read their entries. The second samples and the Haskell set were read to design this round's rules and are development data from here on. Scored on 2026-12-10 with the released 0.228.11 engine and with the round's engine on the same fetched trees:
+
+| Set | 0.228.11 | 0.228.12 | Status of the set |
+|---|---|---|---|
+| Third extra Python set | 0 of 60 | 0 of 60 | unseen |
+| Third extra TypeScript set (2 unscored) | 2 of 58 | 2 of 58 | unseen |
+| Second extra Python set (1 unscored) | 3 of 59 | 8 of 59 | studied for this round |
+| Second extra TypeScript set | 7 of 60 | 12 of 60 | studied for this round |
+| Haskell advisories | 0 of 10 | 1 of 10 | studied for this round |
+
+No entry of either unseen set changed verdict. Total finding counts per tree are not comparable between these runs: three scans ran at a time and the same project swung both ways between the two engines, which is the scan's time budget and not the change.

@@ -122,7 +122,10 @@ export const CATALOG = [
     vuln: { name: 'Arbitrary File Write (fs.writeFile)', severity: 'critical', cwe: 'CWE-73',
             remediation: 'Never write to a path derived from untrusted input. Generate filenames server-side from content hashes.' } },
   // Redirects.
-  { kind: 'sink', id: 'js-res-redirect', language: 'js', framework: 'express', match: { type: 'call', callee: 'redirect' }, argIndex: 0,
+  // `operatorOriginNotReported`: a redirect whose every recorded origin is the operator's (an environment variable holding the
+  // application's own base URL, read through `process.env` or `process?.env`) goes where the deployment says, not where a
+  // request says. A flow with any request origin is still reported.
+  { kind: 'sink', id: 'js-res-redirect', language: 'js', framework: 'express', match: { type: 'call', callee: 'redirect', operatorOriginNotReported: true }, argIndex: 0,
     vuln: { name: 'Open Redirect', severity: 'medium', cwe: 'CWE-601',
             remediation: 'Whitelist destination URLs; never pass req-derived strings straight into res.redirect.' } },
 

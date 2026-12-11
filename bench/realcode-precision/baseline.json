@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-08",
+  "recordedAt": "2026-12-11",
   "sets": {
     "python": {
       "digests": {
@@ -22,25 +22,25 @@
         "verification": {
           "labelled": 31,
           "tpLabelled": 1,
-          "flagged": 8,
+          "flagged": 7,
           "tp": 1,
-          "fp": 7,
-          "precision": 0.125,
+          "fp": 6,
+          "precision": 0.1429,
           "wilson95": [
-            0.0224,
-            0.4709
+            0.0257,
+            0.5131
           ]
         },
         "all": {
           "labelled": 64,
           "tpLabelled": 2,
-          "flagged": 15,
+          "flagged": 14,
           "tp": 2,
-          "fp": 13,
-          "precision": 0.1333,
+          "fp": 12,
+          "precision": 0.1429,
           "wilson95": [
-            0.0374,
-            0.3788
+            0.0401,
+            0.3994
           ]
         }
       }
@@ -66,25 +66,25 @@
         "verification": {
           "labelled": 25,
           "tpLabelled": 0,
-          "flagged": 10,
+          "flagged": 9,
           "tp": 0,
-          "fp": 10,
+          "fp": 9,
           "precision": 0,
           "wilson95": [
             0,
-            0.2775
+            0.2991
           ]
         },
         "all": {
           "labelled": 52,
           "tpLabelled": 0,
-          "flagged": 17,
+          "flagged": 16,
           "tp": 0,
-          "fp": 17,
+          "fp": 16,
           "precision": 0,
           "wilson95": [
             0,
-            0.1843
+            0.1936
           ]
         }
       }

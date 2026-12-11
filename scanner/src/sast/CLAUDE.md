@@ -122,3 +122,55 @@ pattern and a minified bundle (by name or by a line over 1000 characters) are no
 of the studied advisory trees (vulnerable and fixed) and 4,825 files of this repository, its dependencies and the replay corpus: one
 finding in project code, the studied advisory's vulnerable line, absent from its fix. Tests are in
 `test/round-23-taint-mechanisms.test.js`, fixtures `test/fixtures/round-23/incomplete-tag-strip/`.
+
+## Round 24 (0.228.12): rules designed from the second unseen Python and TypeScript samples
+
+The misses of the two samples round 23 only counted were read for this round (they are development data from here on). A third of the
+Python sample is denial of service inside library code, and most of the rest needs to know what the project intends; what follows is
+the part that is decidable from the code. Every rule was checked on the real advisory before it was kept (reported on the vulnerable
+tree, silent on the fix) and then run over the fixed trees of every cached advisory; the counts are in the 0.228.12 changelog entry.
+
+- `regex-fragments.js` (used by `redos-nfa.js` `scanRegexReDoS`): a pattern assembled from named fragments is resolved to the text the
+  regex engine receives and judged for exponential backtracking. Python: `NAME = <string literals, f-strings with {NAME} fields, +,
+  implicit concatenation, triple-quoted verbose text>` in a file importing `re` or `regex`. JS/TS: constants joined by template literals,
+  `+` and `.source`, reaching `new RegExp(...)`; routed from `engine.js` with `{ assembledOnly: true }`, since JavaScript literals stay
+  with the engine's own `scanReDoS`. An unresolvable field, a call, or a name assigned twice makes the constant unknown, and an unknown
+  constant is never analysed. Reported once, at the innermost unsafe constant. Two analyser fixes came with it: the block-comment idiom
+  `(?:[^*]|\*(?!/))*\*/` is one way to match, and an item after an optional one is a second way to start an iteration only when
+  everything before it can match nothing (`(<p>\s*</p>)+` was reported).
+- `unbounded-recursion.js` (`scanUnboundedRecursion`, CWE-674, Python and JS/TS): a recursive cycle of one to three functions that tests
+  a character of its text for an opening bracket and, within the sixteen lines after that test, calls a function of the cycle, with no
+  depth counter or limit anywhere on the cycle. A generic-container form (isinstance of list, `Array.isArray`) was built and removed:
+  764 findings on an installed Python distribution, nearly all walking the program's own data. `ir/parser-rust.js` `_lowerExpr` was a
+  true finding of this rule in this repository and now carries a depth limit.
+- `node-api-pitfalls.js`: `scanDeadStreamEvent` (CWE-772: cleanup registered for `'finished'`, `'closed'` or `'ended'` on a stream, events
+  Node streams never emit; silent when the file emits that event itself), `scanBlockListFamily` (`net.BlockList#check(ip)` with one
+  argument: the family defaults to IPv4, so an IPv6 address never matches; CWE-918 when the file makes outbound requests, else CWE-284)
+  and `scanNulTruncation` (CWE-158: `.replace(/\0.*/, '')` or `re.sub(r'\x00.*', '', s)` without the flag that lets the dot cross a line
+  break).
+- `mcp-http-exposure.js` (`scanMcpHttpExposure`): an MCP SDK HTTP transport in a file whose `listen` call names no host. CWE-306 when the
+  file authenticates nothing, CWE-346 when it does but validates neither Host nor Origin. A host argument, the SDK's rebinding protection
+  or a Host/Origin read is silent.
+- `shell-operator-denylist.js` (`scanShellOperatorDenylist`, CWE-78, Python and JS/TS): a list of shell operators that the file searches
+  for inside a string and that has no line break.
+- `django-mark-safe-composed.js` (`scanDjangoMarkSafeComposed`, CWE-79): `mark_safe` over a literal holding a tag joined with a value
+  (`+`, an f-string field, `%`, `.format`) that is not visibly escaped or inert.
+- `zip-slip.js`: tar members extracted one by one in a loop with no read of the member's name and no filter (`py-tarfile-member`); and the
+  older name-join finding is silent when a path relation test and a refusal follow the join (the join is how the check begins).
+
+Engine-side changes of the same round (`ir/parser-js.js`, `engine.js`): `a?.b` lowers to a member read like `a.b` (it lowered to
+`unknown`, so `req.body?.field` was not a request value); a redirect is not reported when the project's own redirect validator, named
+for what it decides, was called on the value earlier in the function and dominates the sink (`redirect-validated-earlier`); the
+browser's `window.name`/`document.*` sources apply only to files a browser or template engine runs (`self.name` in Python matched),
+and `echo(`/`print(` are response sinks only in PHP; `resource-exhaustion.js` attributes a size to the decorated function it is in,
+never to an earlier one.
+
+The optional-chaining fix made `process?.env` an environment read, and the real-code precision gate then showed the application's own
+base URL being treated as a value the caller steers. `dataflow/engine.js` now keeps a value operator-only through fallbacks,
+concatenation, property reads, method calls and `new URL(...)` (`_operatorOnlyValue`), remembers locals bound to one (`_opOnlyVars`),
+carries "operator base followed by a parameter" in the function summary (`returnOpPrefixIdent`, read by `_callReturnsHostFixed` when the
+argument is a rooted path), treats `new URL(path, base)` as host-fixed when neither argument is the request's, and the redirect sink
+is `operatorOriginNotReported`. Fixture `test/fixtures/round-24/operator-base-url/` pins both directions.
+
+Tests: `test/round-24-mechanisms.test.js`, fixtures `test/fixtures/round-24/`. One-edit repairs for four of these findings are in
+`posture/deterministic-fix-api.js` (`test/deterministic-fix-api.test.js`).

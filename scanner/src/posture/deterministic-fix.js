@@ -24,6 +24,7 @@
 // the legacy entry point and returns { patch, ruleId, ... } or null, so a needs-review case is never mistaken for a fix.
 import { jsSymbols, pySymbols, heuristicSymbols } from '../fix/patch-scope.js';
 import { planEncodeFix } from './deterministic-fix-encode.js';
+import { planApiPitfallFix } from './deterministic-fix-api.js';
 import { planSqlFix } from './deterministic-fix-sql.js';
 
 const JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
@@ -312,6 +313,9 @@ export function planDeterministicFix(finding, fileContent) {
   // against the reported line.
   const enc = planEncodeFix(finding, fileContent);
   if (enc) return enc;
+  // Runtime API misuses with a one-edit correct form (deterministic-fix-api.js).
+  const api = planApiPitfallFix(finding, fileContent);
+  if (api) return api;
   // SQL text built from values (deterministic-fix-sql.js): bind them, where the driver and the positions are decidable.
   const sql = planSqlFix(finding, fileContent);
   if (sql) return sql;

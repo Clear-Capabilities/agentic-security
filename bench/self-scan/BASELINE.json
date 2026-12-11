@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-22T02:59:49.945Z",
-  "commit": "6a8b76281222c30a7ae9b1ea4c6f92bfb47cd10d",
+  "generatedAt": "2026-12-10T14:29:04.254Z",
+  "commit": "0e53c0e25b2589cfcd5f27d536b143f26384aec0",
   "targets": {
     "hooks": {
       "total": 20,
@@ -60,7 +60,7 @@
       }
     },
     "scanner/src": {
-      "total": 698,
+      "total": 697,
       "byFile": {
         "(deep-engine)": 1,
         "artifact/cosign.js": 1,
@@ -88,7 +88,6 @@
         "context-intelligence/files.js": 1,
         "context-intelligence/findings.js": 1,
         "context-intelligence/store.js": 1,
-        "dataflow/CLAUDE.md": 1,
         "dataflow/cross-service-taint.js": 7,
         "dataflow/dep-fingerprint.js": 1,
         "dataflow/exploit-prover.js": 1,

@@ -258,3 +258,31 @@ record (`array`, `hs.con`), so a constructor the models name as a sink, postgres
 A library constructor that `isKnownApi` knows is now applied as a call to its qualified name (`hs.con` kept); every other library constructor
 and every project constructor are lowered as before. Tests: `test/haskell/haskell-round12-taint.test.js` (positives, the parameterised
 twin, and the IR facts). The language-support registry was re-promoted because the package list is part of it.
+
+## Round 24: two syntax-shape rules in `haskell-security-rules.js`
+
+`hs-dotdot-filter-split-path` (CWE-22, medium) and `hs-narrow-product-allocation` (CWE-190, medium) are the first rules that read
+the expression tree of `haskell-syntax.js` instead of the lowered IR (the block headed "syntax-shape rules" above
+`analyzeHaskellRules`; `shapeRuleHits` is the entry, called once per file). The IR was not usable for them: it drops a comprehension's
+guard, lowers a section to an array and splits a `where` predicate into its own function, so "which operand is the literal compared
+with" and "is the widening outside the multiplication" are no longer readable there. A file is parsed a second time only when a text
+test says the shape can be present (the split's name and the two-dot literal; a narrow type name, the widening and an allocator name),
+so the cost falls on few files. Both rules judge one top-level binding with its `where` and `let` bindings (`units`), and both resolve
+a name through the module's imports (`modulesOf`): a project function that only shares the split's name, or a `new` of another module,
+is not matched.
+
+- Dot-dot rule: the list must come from the FilePath split that keeps separators (a name bound from it counts, `pieceNames`), and the
+  test must be on the piece itself: a section, a one-parameter lambda or a named one-parameter predicate handed to a per-element
+  combinator, a membership test with the two-dot literal, or a comprehension guard. The whole binding is skipped when it mentions
+  anything separator-aware (`SEPARATOR_AWARE`) or the literal with a separator after the dots.
+- Narrow-product rule: a factor is narrow when it is a variable bound by a record pattern (a pun and a wildcard included) or an
+  accessor read of a field declared with one of `NARROW_INT`, a name bound to such an accessor read, or a variable or parameter whose
+  signature gives the type (the token range of a `sig` node is the type alone). Field types are read from the token stream because the
+  parser keeps field names only. The multiplication operator keeps its operands' type, so one narrow factor makes the product narrow.
+  The widened product must be the first argument of an allocator in `SIZED_ALLOCATORS` (also through `$`, through a composition that
+  ends in the allocator and the widening, inside further arithmetic or a bounds tuple).
+
+Not seen, on purpose: a type that only inference gives, a positional constructor pattern, a field name declared with different types
+in two records (not narrow), a product bound to a name before it is widened. Tests: `test/haskell/haskell-round24-rules.test.js`
+(every form that fires, and a refusing twin for each way the code can be right). The engine's clustering merges two findings whose
+source lines are identical, so a file can report fewer rows than the rule emits (`clusterSize`, `exampleFlows` name the others).

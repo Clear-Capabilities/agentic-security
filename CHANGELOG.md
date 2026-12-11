@@ -9,6 +9,47 @@
 > make the history less accurate, not more.
 
 
+## 0.228.12 - Nine decidable rules, an optional-chaining source fix and one-edit repairs; real on the code they were designed from, no gain on fresh advisories
+
+**What was built.** The misses of the second unseen Python and TypeScript samples (60 advisories each, only counted in 0.228.11) and of the Haskell set were read for this round, so those sets are development data from here on. Each rule below was kept only after it fired on the real advisory's vulnerable code and stayed silent on its fix.
+
+- A regular expression assembled from named fragments (Python f-strings and concatenation, JS/TS template literals, `+` and `.source`) is resolved to the text the regex engine receives and judged for exponential backtracking. The ambiguity in such patterns sits between the pieces, and a reader of single literals never saw it. Reported once, at the innermost unsafe fragment.
+- Recursion in a text parser with no depth limit (CWE-674, Python and JS/TS): a cycle of up to three functions that tests a character for an opening bracket and then calls into the cycle, with nothing counting levels. The scanner's own Rust expression lowering was a true finding and now has a limit.
+- Cleanup registered for a stream event Node never emits (`'finished'`, `'closed'`, `'ended'`), so the resource is never released (CWE-772).
+- `net.BlockList#check(ip)` without the address family: an IPv6 address never matches the list (CWE-918 or CWE-284).
+- Truncation at a NUL byte whose dot stops at a line break (CWE-158, JS/TS and Python).
+- An MCP server on an HTTP transport whose `listen` names no host: CWE-306 with no authentication in the file, CWE-346 with authentication but no Host or Origin check.
+- A searched list of shell operators with no line break (CWE-78, Python and JS/TS).
+- Django `mark_safe` over a tag joined with a value that is not escaped (CWE-79).
+- Tar members extracted one by one with no name check and no filter (CWE-22, Python).
+- Haskell: a `..` test applied to `splitPath` pieces, which keep their trailing separator and never equal `..` (CWE-22); and an allocation size multiplied in a 32-bit or narrower type before it is widened (CWE-190). The first also reports two functions in a real project outside the advisory sets, both read and both correct.
+
+**Engine fixes.**
+
+- `req.body?.field` is a request value. Optional member access had no lowering and became unknown, so the ordinary way a typed handler reads an optional field cut every flow at the source.
+- A redirect is not reported when the project's own validator, named for redirect safety, was called on the value earlier in the function and dominates the sink.
+- A URL built on the base the operator configured is not a redirect or an outbound request the caller steers. Seeing `process?.env` made the application's own base URL a tainted value, and on a real project that produced 19 new open-redirect findings, all to the application's own pages. Fixed at the cause, not by re-recording: a redirect whose every origin is the environment is not reported; a value stays the operator's through a fallback, a concatenation, a property read, a method call and a URL constructor; a path helper that prepends the operator's base keeps the host fixed when its argument is a rooted path; `new URL(path, base)` is host-fixed when neither argument is the request's; and a local bound to such a value is remembered, because the origin record does not survive a helper's return. A request value passed as the whole path, or written into the URL's host, is still reported.
+
+**False alarms removed**, each found on real library code during the round: `self.name` in Python read as the browser's `window.name`; Python `print()` treated as an HTTP response (`echo`/`print` are response sinks in PHP only); a size attributed to an earlier decorated function instead of the one it is in, with `None` named as the caller's value; a tar member name join reported although the containment check followed it (27 to 10 findings on the fixed advisory trees); and two regex verdicts (the block-comment idiom, and an item after an optional one inside a repetition).
+
+**Automatic repairs.** One-edit fixes for four of the new findings (the dot-all flag, the `close` event, the block-list family, the line break in the operator list). Each test applies the patch and re-runs the detector on the result. The MCP and tar findings have no automatic repair: binding to loopback changes who can reach a server, and the tar filter needs a Python version the project may not have.
+
+**What it bought, measured against 0.228.11 on the same fetched trees** (deep configuration, localized scoring):
+
+| Set | 0.228.11 | 0.228.12 | Status of the set |
+|---|---|---|---|
+| Third extra Python set (new, `manifest-python-3.json`) | 0 of 60 | 0 of 60 | unseen: nobody has read its entries |
+| Third extra TypeScript set (new, `manifest-typescript-3.json`, 2 unscored) | 2 of 58 | 2 of 58 | unseen |
+| Second extra Python set (1 unscored) | 3 of 59 | 8 of 59 | studied for this round |
+| Second extra TypeScript set | 7 of 60 | 12 of 60 | studied for this round |
+| Haskell advisories | 0 of 10 | 1 of 10 | studied for this round |
+
+Nothing moved on advisories the round had not read, for the eighth round running. The rules are correct where they fire and they fire on almost nothing else: over 225,772 files of the fixed trees of every cached advisory they report older snapshots of the same defects and little more (the MCP rule 1 file, the operator list 1 project, the stream event 1, the block list 1, the NUL truncation one project's snapshots, `mark_safe` one project's snapshots, the recursion rule 17 distinct parsers, assembled patterns 7 distinct patterns, the tar loop 0). That is the shape of the problem: each published defect of this kind is its own shape, and a rule written from one advisory finds that advisory.
+
+**Real code.** On the pinned real projects of the precision gate, two labelled false positives are no longer reported (a Python SQL finding whose source was `self.name` read as the browser's window name, and a TypeScript multi-sink chain through the configured identity-provider URL) and no labelled site is newly reported; the gate's baseline was re-recorded for those two. On the one TypeScript project where the difference was studied file by file, the new engine reports one finding the released one did not (a redirect to a stored, user-configured URL) and drops three.
+
+**Checks.** Full suite 13,991 tests, 13,952 passed, 1 failed, 38 skipped; the failure is a temporary-directory cleanup error in a lineage test that passes when run alone. Mutation, protection verdict, replay corpus, layer recall, provenance accuracy, language support, Haskell precision and the quick real-code gate unchanged with no baseline touched. The first ship attempt was stopped by the full real-code precision gate, which is what found the base-URL problem above. The self-scan baseline was re-recorded deliberately: one finding fewer (a false alarm in a documentation file, removed by the source scoping above), after the gate had first reported two findings in this round's own code, both fixed: the NUL truncation rule was right about the scanner's tar header reader, and a pattern in the new `mark_safe` rule could backtrack. The Haskell integer rule fires on its advisory's lines, but the advisory is filed as an out-of-bounds write and the finding says integer overflow, so it does not count as a detection; the stream-event rule likewise fires on an advisory filed under a different class. Neither label was changed to match.
+
 ## 0.228.11 - Seven data-flow mechanisms and one detection, measured against the previous release on unseen advisories: no gain there
 
 **What was built.** From 48 studied misses (cross-site scripting, request forgery, path traversal), each gap confirmed on a minimal reproduction first:

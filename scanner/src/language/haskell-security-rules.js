@@ -16,6 +16,8 @@
 import { buildHaskellIR } from './haskell-ir.js';
 import { HS_LOG_SINKS, HS_MODEL_VERSION, sourceInfo } from './haskell-models.js';
 import { codeOfLine } from './haskell-comments.js';
+import { parseSyntax } from './haskell-syntax.js';
+import { preprocessForSyntaxInfo } from './haskell-parser.js';
 
 export const HS_RULES_VERSION = 'haskell-security-rules/1';
 
@@ -34,6 +36,8 @@ export const RULES = Object.freeze({
   'hs-unbounded-input-read': { cwe: 'CWE-770', severity: 'medium', family: 'resource-exhaustion', vuln: 'Whole input read into memory without a size limit', remediation: 'Bound the read (`BL.take n`, `hGetSome`, a request-size limit) before the data is consumed.' },
   'hs-unbounded-decompression': { cwe: 'CWE-770', severity: 'medium', family: 'resource-exhaustion', vuln: 'Decompression of caller-supplied bytes without a size limit', remediation: 'Bound the input (reject a body over a limit) and bound the output (read the decompressed stream up to a cap, or set the decoder\'s window and buffer limits) before using the result.' },
   'hs-raw-html-insertion': { cwe: 'CWE-79', severity: 'medium', family: 'xss', vuln: 'Stored text inserted into a page without escaping', remediation: 'Render stored text with `toHtml` (blaze) or `toHtml` (lucid), which escape it; use the pre-escaped insertion only for markup the program built itself.' },
+  'hs-dotdot-filter-split-path': { cwe: 'CWE-22', severity: 'medium', family: 'path-traversal', vuln: 'Parent-directory check compares splitPath pieces with ".."', remediation: 'Split the path with `splitDirectories`, which drops the separators, or compare each piece with `equalFilePath piece ".."` (or strip the separator with `dropTrailingPathSeparator` first). Then confirm the joined result stays inside the intended directory.' },
+  'hs-narrow-product-allocation': { cwe: 'CWE-190', severity: 'medium', family: 'integer-overflow', vuln: 'Allocation size multiplied in a narrow integer type before it is widened', remediation: 'Widen each factor before multiplying (`fromIntegral w * fromIntegral h`), and reject dimensions whose product exceeds a stated limit before allocating.' },
   'hs-unbounded-allocation': { cwe: 'CWE-770', severity: 'medium', family: 'resource-exhaustion', vuln: 'Allocation sized by parsed caller text without an upper bound', remediation: 'Clamp the size (`min limit n`) before allocating.' },
   'hs-partial-function-on-input': { cwe: 'CWE-248', severity: 'low', family: 'unhandled-exception', vuln: 'Partial function applied to caller-supplied text', remediation: 'Use the total variant (`readMaybe`, `listToMaybe`, pattern matching) and handle the failure.' },
   'hs-tls-validation-disabled': { cwe: 'CWE-295', severity: 'high', family: 'tls-validation', vuln: 'TLS certificate validation is disabled', remediation: 'Do not disable certificate validation. Use the default settings (`tlsManagerSettings`, `TLSSettingsSimple False False False`, `VerifyPeer`) and, for a private certificate authority, add that authority to the trust store instead.' },
@@ -570,6 +574,280 @@ function legacyVerifierOnly(fn, ir, memo) {
  * @param {Record<string,string>} [opts.packageVersions] package name -> resolved version, when known
  * @returns {{findings: object[], controls: object[], notes: object[]}}
  */
+// ── syntax-shape rules (round 24) ─────────────────────────────────────────────
+// Two rules read the expression tree of haskell-syntax.js instead of the lowered IR, because what they describe is the SHAPE of one
+// expression (which operand a literal is compared with, where a widening sits relative to a multiplication), and the IR lowers sections,
+// comprehension guards and operator applications to forms that no longer say so. A file is parsed here only when a cheap text test says
+// the shape can be present, so the second parse is paid by few files.
+const SPLIT_PATH_MODULE = /(?:^|\.)(?:FilePath|OsPath)(?:\.|$)/;
+// A per-element use of the pieces: the first argument is the predicate (or the mapped function), the second the list.
+const ELEMENT_COMBINATORS = new Set(['filter', 'any', 'all', 'takeWhile', 'dropWhile', 'map', 'fmap', 'find', 'partition', 'span', 'break', 'dropWhileEnd', 'takeWhileEnd', 'mapMaybe', 'concatMap']);
+const MEMBERSHIP = new Set(['elem', 'notElem']);
+const EQUALITY = new Set(['==', '/=']);
+const APPLY_CHAIN = new Set(['.', '$', '$!', '&', '<$>', '<&>', '>>>', '<<<']);
+// Anything that removes the trailing separator (or tests for it) means the comparison is not on raw splitPath pieces.
+const SEPARATOR_AWARE = new Set(['dropTrailingPathSeparator', 'splitDirectories', 'equalFilePath', 'dropWhileEnd', 'stripSuffix', 'isPathSeparator', 'hasTrailingPathSeparator', 'takeWhileEnd']);
+const NARROW_INT = new Set(['Int8', 'Int16', 'Int32', 'Word8', 'Word16', 'Word32']);
+const MUTABLE_VECTOR_MODULE = /(?:^|\.)Mutable(?:\.|$)|MVector/;
+const VECTOR_OR_BYTES_MODULE = /^Data\.(?:Vector|ByteString|Primitive)(?:\.|$)/;
+const BYTES_MODULE = /^Data\.ByteString(?:\.|$)/;
+// name -> the module its qualifier (or its unqualified import) must resolve to; null: the name alone identifies the allocator.
+const SIZED_ALLOCATORS = new Map([
+  ['new', MUTABLE_VECTOR_MODULE], ['unsafeNew', MUTABLE_VECTOR_MODULE],
+  ['replicate', VECTOR_OR_BYTES_MODULE], ['replicateM', VECTOR_OR_BYTES_MODULE],
+  ['create', BYTES_MODULE], ['unsafeCreate', BYTES_MODULE],
+  ['mallocBytes', null], ['callocBytes', null], ['mallocForeignPtrBytes', null], ['mallocPlainForeignPtrBytes', null], ['allocaBytes', null],
+  ['newArray', null], ['newArray_', null], ['newByteArray', null], ['newPinnedByteArray', null],
+]);
+const SHAPE_A_HINT = /\bsplitPath\b/;
+const SHAPE_B_HINT = /\b(?:Int|Word)(?:8|16|32)\b/;
+const allocatorHint = (text) => [...SIZED_ALLOCATORS.keys()].some((name) => text.includes(name));
+
+const unparen = (e) => { while (e && (e.t === 'paren' || e.t === 'typed') && e.e) e = e.e; return e; };
+const isAstNode = (x) => !!x && typeof x === 'object' && typeof x.t === 'string';
+function astKids(e) {
+  const out = [];
+  for (const k of Object.keys(e)) {
+    const v = e[k];
+    if (!v || typeof v !== 'object') continue;
+    if (Array.isArray(v)) { for (const x of v) if (x && typeof x === 'object') out.push(x); } else out.push(v);
+  }
+  return out;
+}
+// Every object under a node (expressions, patterns, statements, clauses and the plain holders between them), pre-order, bounded.
+function astAll(root, skip = null) {
+  const out = [];
+  const stack = [root];
+  while (stack.length && out.length < 200000) {
+    const e = stack.pop();
+    if (!e || typeof e !== 'object' || e === skip) continue;
+    out.push(e);
+    const ks = astKids(e);
+    for (let i = ks.length - 1; i >= 0; i--) stack.push(ks[i]);
+  }
+  return out;
+}
+const isStr = (e, v) => { const x = unparen(e); return !!x && x.t === 'lit' && x.kind === 'str' && x.v === v; };
+const listHolds = (e, v) => { const x = unparen(e); return !!x && x.t === 'list' && (x.items || []).some((i) => isStr(i, v)); };
+const isVarNamed = (e, name) => { const x = unparen(e); return !!x && x.t === 'var' && !x.qual && x.name === name; };
+
+function shapeModuleFacts(parse) {
+  const imports = parse.imports || [];
+  const qualified = new Map();
+  for (const im of imports) { const k = im.as || im.module; qualified.set(k, [...(qualified.get(k) || []), im.module]); }
+  const topNames = new Set();
+  for (const d of parse.decls || []) if (d.t === 'clause') topNames.add(d.name);
+  // the modules a name can come from: its qualifier's, or every unqualified import that brings the name into scope
+  const modulesOf = (v) => {
+    if (v.qual) return qualified.get(v.qual) || [];
+    if (topNames.has(v.name)) return [];
+    return imports.filter((im) => !im.qualified && (im.items == null || (im.hiding ? !im.items.includes(v.name) : im.items.includes(v.name)))).map((im) => im.module);
+  };
+  const units = [];
+  for (const d of parse.decls || []) if (d.t === 'clause' || d.t === 'patbind') units.push(d);
+  for (const holder of [...(parse.instances || []), ...(parse.classes || [])]) for (const d of holder.decls || []) if (d.t === 'clause' || d.t === 'patbind') units.push(d);
+  return { modulesOf, topNames, units };
+}
+
+// Rule: an equality or membership test against ".." on the pieces splitPath returns. Every piece but the last keeps its separator
+// ("a/../b" splits to "a/", "../", "b"), so the test never matches a ".." in the middle of a path and the filter built on it lets it through.
+function dotDotOverSplitPath(parse, facts) {
+  const hits = [];
+  const isSplitPath = (e) => e.t === 'var' && e.name === 'splitPath' && facts.modulesOf(e).some((m) => SPLIT_PATH_MODULE.test(m));
+  // a predicate defined by name: a local binding of the unit first, then a top-level one
+  const clauseNamed = (unitNodes, name) => unitNodes.find((n) => n.t === 'clause' && n.name === name && n.clause && n.clause.pats.length === 1)
+    || (parse.decls || []).find((n) => n.t === 'clause' && n.name === name && n.clause && n.clause.pats.length === 1) || null;
+  // the line of a ".." test on the variable `x` itself (not on something computed from it) inside `body`
+  const testOn = (body, x) => {
+    for (const n of astAll(body)) {
+      if (n.t === 'op' && EQUALITY.has(n.op) && ((isVarNamed(n.l, x) && isStr(n.r, '..')) || (isVarNamed(n.r, x) && isStr(n.l, '..')))) return n.line;
+      if (n.t === 'op' && MEMBERSHIP.has(n.op) && isVarNamed(n.l, x) && listHolds(n.r, '..')) return n.line;
+      if (n.t === 'app' && n.f && n.f.t === 'var' && MEMBERSHIP.has(n.f.name) && n.args.length === 2 && isVarNamed(n.args[0], x) && listHolds(n.args[1], '..')) return n.line;
+    }
+    return null;
+  };
+  const predicateLine = (p0, unitNodes) => {
+    let p = unparen(p0);
+    // `not . (== "..")`: the piece reaches the rightmost function of the composition
+    while (p && p.t === 'op' && p.op === '.') p = unparen(p.r);
+    if (!p) return null;
+    if ((p.t === 'rsec' || p.t === 'lsec') && EQUALITY.has(p.op) && isStr(p.e, '..')) return p.line;
+    if (p.t === 'rsec' && MEMBERSHIP.has(p.op) && listHolds(p.e, '..')) return p.line;
+    if (p.t === 'lam' && (p.params || []).length === 1 && p.params[0].t === 'pvar') return testOn(p.body, p.params[0].name);
+    if (p.t === 'var' && !p.qual) { const c = clauseNamed(unitNodes, p.name); if (c && c.clause.pats[0].t === 'pvar') return testOn(c.clause.rhs, c.clause.pats[0].name); }
+    return null;
+  };
+  for (const unit of facts.units) {
+    const nodes = astAll(unit);
+    if (!nodes.some((n) => isSplitPath(n))) continue;
+    // the code also handles the separator somewhere in this binding: not judged
+    if (nodes.some((n) => (n.t === 'var' && SEPARATOR_AWARE.has(n.name)) || (n.t === 'lit' && n.kind === 'str' && /^\.\.[\\/]$/.test(String(n.v))))) continue;
+    // names of the binding that hold the pieces (`parts = splitPath p`, and names built from those)
+    const pieceNames = new Set();
+    const bindings = [];
+    for (const n of nodes) {
+      if (n.t === 'clause' && n !== unit && n.clause && n.clause.pats.length === 0) bindings.push([n.name, n.clause.rhs]);
+      else if ((n.t === 'sbind' || n.t === 'patbind') && n.pat && n.pat.t === 'pvar') bindings.push([n.pat.name, n.e || n.rhs]);
+    }
+    const holdsPieces = (e, skip = null) => !!e && astAll(e, skip).some((n) => isSplitPath(n) || (n.t === 'var' && !n.qual && pieceNames.has(n.name)));
+    for (let round = 0; round < 6; round++) { let grew = false; for (const [nm, rhs] of bindings) if (!pieceNames.has(nm) && holdsPieces(rhs)) { pieceNames.add(nm); grew = true; } if (!grew) break; }
+    const parentOf = new Map();
+    for (const n of nodes) for (const k of astKids(n)) if (!parentOf.has(k)) parentOf.set(k, n);
+    // what a partially applied combinator is applied to: the chain of `.`, `$` and friends it sits in
+    const chainAround = (n) => { let top = null; let cur = n; for (;;) { const up = parentOf.get(cur); if (!up) break; if (up.t === 'paren' || (up.t === 'op' && APPLY_CHAIN.has(up.op))) { top = up; cur = up; } else break; } return top; };
+    for (const n of nodes) {
+      let line = null;
+      if (n.t === 'app' && n.f && n.f.t === 'var' && ELEMENT_COMBINATORS.has(n.f.name) && n.args.length >= 1) {
+        const over = n.args.length >= 2 ? n.args[1] : chainAround(n);
+        if (over && holdsPieces(over, n.args[0])) line = predicateLine(n.args[0], nodes);
+      } else if (n.t === 'app' && n.f && n.f.t === 'var' && MEMBERSHIP.has(n.f.name) && n.args.length >= 1 && isStr(n.args[0], '..')) {
+        const over = n.args.length >= 2 ? n.args[1] : chainAround(n);
+        if (over && holdsPieces(over)) line = n.line;
+      } else if (n.t === 'op' && MEMBERSHIP.has(n.op) && isStr(n.l, '..') && holdsPieces(n.r)) {
+        line = n.line;
+      } else if (n.t === 'listcomp') {
+        for (const q of n.quals || []) {
+          if (q.t !== 'qbind' || !q.pat || q.pat.t !== 'pvar' || !holdsPieces(q.e)) continue;
+          line = testOn({ t: 'holder', quals: (n.quals || []).filter((x) => x !== q), head: n.head }, q.pat.name);
+          if (line != null) break;
+        }
+      }
+      if (Number.isFinite(line)) hits.push({ line });
+    }
+  }
+  return hits;
+}
+
+// Rule: `fromIntegral (w * h)` as an allocation size, where `w` or `h` has a 32-bit or narrower type. `*` keeps its operands' type, so the
+// product wraps in that type and the widening comes too late: the buffer is smaller than the code that fills it assumes.
+function narrowProductAllocations(parse, facts) {
+  const hits = [];
+  const T = parse.tokens || [];
+  const isSp = (t, v) => !!t && t.t === 'sp' && t.v === v;
+  // record fields declared with a narrow type: `{ width :: !Int32, .. }`. A name declared with another type elsewhere is not narrow.
+  const fieldTypes = new Map();
+  for (let i = 1; i < T.length; i++) {
+    if (!(T[i].t === 'rop' && T[i].v === '::') || T[i - 1].t !== 'var') continue;
+    const fieldNames = [T[i - 1].v];
+    let j = i - 2;
+    while (isSp(T[j], ',') && T[j - 1] && T[j - 1].t === 'var' && (isSp(T[j - 2], ',') || isSp(T[j - 2], '{'))) { fieldNames.push(T[j - 1].v); j -= 2; }
+    if (!isSp(T[j], '{') && !isSp(T[j], ',')) continue;
+    let k = i + 1;
+    while (T[k] && T[k].t === 'op' && (T[k].v === '!' || T[k].v === '~')) k++;
+    const ty = T[k] && T[k].t === 'con' && (isSp(T[k + 1], ',') || isSp(T[k + 1], '}')) ? T[k].v : '?';
+    const names1 = isSp(T[j], '{') ? fieldNames : fieldNames.slice(0, 1);
+    for (const nm of names1) fieldTypes.set(nm, [...(fieldTypes.get(nm) || []), ty]);
+  }
+  const narrowField = new Map();
+  for (const [nm, tys] of fieldTypes) if (tys.every((t) => NARROW_INT.has(t))) narrowField.set(nm, tys[0]);
+  const consFields = new Map();
+  for (const d of parse.data || []) for (const c of d.constructors || []) consFields.set(c.name, c.fields || []);
+  // a signature's type: one narrow type (`n :: Word32`), or the narrow parameter positions of a function type
+  const sigShape = (sig) => {
+    // the token range of a signature is its type (the names and the `::` are not in it)
+    const parts = [[]];
+    let depth = 0;
+    for (let i = sig.ta; i < sig.tb; i++) {
+      const t = T[i];
+      if (t.t === 'sp' && (t.v === '(' || t.v === '[')) depth++;
+      else if (t.t === 'sp' && (t.v === ')' || t.v === ']')) depth--;
+      if (depth === 0 && t.t === 'rop' && t.v === '=>') { parts.length = 0; parts.push([]); continue; }
+      if (depth === 0 && t.t === 'rop' && t.v === '->') { parts.push([]); continue; }
+      parts[parts.length - 1].push(t);
+    }
+    return parts.map((p) => (p.length === 1 && p[0].t === 'con' && NARROW_INT.has(p[0].v) ? p[0].v : null));
+  };
+  const allocatorOf = (e0) => {
+    const e = unparen(e0);
+    if (!e || e.t !== 'var' || !SIZED_ALLOCATORS.has(e.name)) return null;
+    const need = SIZED_ALLOCATORS.get(e.name);
+    if (need) return facts.modulesOf(e).some((m) => need.test(m)) ? e : null;
+    return !e.qual && facts.topNames.has(e.name) ? null : e;
+  };
+  const isWiden = (e0) => { const e = unparen(e0); return !!e && e.t === 'var' && e.name === 'fromIntegral'; };
+  for (const unit of facts.units) {
+    const nodes = astAll(unit);
+    if (!nodes.some((n) => n.t === 'var' && SIZED_ALLOCATORS.has(n.name)) || !nodes.some((n) => n.t === 'var' && n.name === 'fromIntegral')) continue;
+    const narrow = new Map(); // variable -> its narrow type and how the type is known
+    const accessorType = (e0) => { const e = unparen(e0); return e && e.t === 'app' && e.f && e.f.t === 'var' && narrowField.has(e.f.name) && e.args.length === 1 ? narrowField.get(e.f.name) : null; };
+    const sigs = new Map();
+    for (const n of nodes) if (n.t === 'sig' && Number.isFinite(n.ta)) for (const nm of n.names || []) sigs.set(nm, sigShape(n));
+    for (const d of parse.decls || []) if (d.t === 'sig' && Number.isFinite(d.ta)) for (const nm of d.names || []) if (!sigs.has(nm)) sigs.set(nm, sigShape(d));
+    for (const [nm, shape] of sigs) if (shape.length === 1 && shape[0]) narrow.set(nm, { type: shape[0], via: 'signature' });
+    for (const n of nodes) {
+      if (n.t === 'pcon' && (n.fields || []).length) {
+        for (const f of n.fields) {
+          if (f.wildcard) { for (const nm of consFields.get(n.con) || []) if (narrowField.has(nm) && !narrow.has(nm)) narrow.set(nm, { type: narrowField.get(nm), via: `field ${nm}` }); }
+          else if (narrowField.has(f.name) && f.pat && f.pat.t === 'pvar') narrow.set(f.pat.name, { type: narrowField.get(f.name), via: `field ${f.name}` });
+        }
+      } else if (n.t === 'clause' && n.clause) {
+        const shape = sigs.get(n.name);
+        if (shape && shape.length === n.clause.pats.length + 1) n.clause.pats.forEach((p, i) => { if (shape[i] && p.t === 'pvar') narrow.set(p.name, { type: shape[i], via: 'signature' }); });
+        const at = n.clause.pats.length === 0 && n.clause.rhs && !n.clause.rhs.guards ? accessorType(n.clause.rhs.body) : null;
+        if (at && !narrow.has(n.name)) narrow.set(n.name, { type: at, via: 'field accessor' });
+      }
+    }
+    // the narrow factor of a product, if it has one: a typed variable or a field read, possibly under abs / negate
+    const factorOf = (e0) => {
+      const e = unparen(e0);
+      if (!e) return null;
+      if (e.t === 'var' && !e.qual && narrow.has(e.name)) return { name: e.name, ...narrow.get(e.name) };
+      const at = accessorType(e);
+      if (at) return { name: e.f.name, type: at, via: 'field accessor' };
+      if (e.t === 'app' && e.f && e.f.t === 'var' && /^(?:abs|negate)$/.test(e.f.name) && e.args.length === 1) return factorOf(e.args[0]);
+      if (e.t === 'op' && e.op === '$' && e.l && e.l.t === 'var' && /^(?:abs|negate)$/.test(e.l.name)) return factorOf(e.r);
+      if (e.t === 'neg') return factorOf(e.e);
+      if (e.t === 'op' && e.op === '*') return factorOf(e.l) || factorOf(e.r);
+      return null;
+    };
+    // a multiplication with a narrow factor, possibly inside a sum
+    const narrowProduct = (e0) => {
+      const e = unparen(e0);
+      if (!e || e.t !== 'op') return null;
+      if (e.op === '*') return factorOf(e);
+      if (e.op === '+' || e.op === '-') return narrowProduct(e.l) || narrowProduct(e.r);
+      return null;
+    };
+    // the size argument: the widening of such a product, alone or inside further arithmetic or a bounds tuple
+    const widenedNarrowProduct = (e0, depth = 0) => {
+      const e = unparen(e0);
+      if (!e || depth > 12) return null;
+      if (e.t === 'app' && isWiden(e.f) && e.args.length === 1) return narrowProduct(e.args[0]);
+      if (e.t === 'op' && (e.op === '$' || e.op === '$!') && isWiden(e.l)) return narrowProduct(e.r);
+      if (e.t === 'op' && (e.op === '+' || e.op === '-' || e.op === '*')) return widenedNarrowProduct(e.l, depth + 1) || widenedNarrowProduct(e.r, depth + 1);
+      if (e.t === 'tuple') { for (const i of e.items || []) { const r = widenedNarrowProduct(i, depth + 1); if (r) return r; } }
+      return null;
+    };
+    for (const n of nodes) {
+      let alloc = null; let factor = null;
+      if (n.t === 'app' && n.args.length >= 1 && (alloc = allocatorOf(n.f))) factor = widenedNarrowProduct(n.args[0]);
+      else if (n.t === 'op' && (n.op === '$' || n.op === '$!')) {
+        const l = unparen(n.l);
+        if ((alloc = allocatorOf(l))) factor = widenedNarrowProduct(n.r);
+        else if (l && l.t === 'op' && l.op === '.') {
+          // `M.new . fromIntegral $ w * h`: the composition ends in the allocator applied to the widening
+          const chain = [];
+          for (let c = l; c; c = c.t === 'op' && c.op === '.' ? unparen(c.r) : null) chain.push(c.t === 'op' && c.op === '.' ? unparen(c.l) : c);
+          const last = chain.length - 1;
+          if (last >= 1 && isWiden(chain[last]) && (alloc = allocatorOf(chain[last - 1]))) factor = narrowProduct(n.r);
+        }
+      }
+      if (alloc && factor) hits.push({ line: alloc.line || n.line, allocator: alloc.qual ? `${alloc.qual}.${alloc.name}` : alloc.name, factor });
+    }
+  }
+  return hits;
+}
+
+function shapeRuleHits(file, text) {
+  const wantA = SHAPE_A_HINT.test(text) && text.includes('".."');
+  const wantB = SHAPE_B_HINT.test(text) && text.includes('fromIntegral') && allocatorHint(text);
+  if (!wantA && !wantB) return { dotDot: [], products: [] };
+  let parse;
+  try { parse = parseSyntax(preprocessForSyntaxInfo(text, { file }).text); } catch { return { dotDot: [], products: [] }; }
+  const facts = shapeModuleFacts(parse);
+  return { dotDot: wantA ? dotDotOverSplitPath(parse, facts) : [], products: wantB ? narrowProductAllocations(parse, facts) : [] };
+}
+
 export function analyzeHaskellRules(files, opts = {}) {
   const hs = {};
   for (const [f, t] of Object.entries(files || {})) if (/\.hs$/i.test(f) && typeof t === 'string') hs[f] = t;
@@ -633,6 +911,11 @@ export function analyzeHaskellRules(files, opts = {}) {
         emit('hs-weak-cipher', file, imp.line, { vuln: `Broken or obsolete cipher module imported (${imp.module})`, confidence: 0.6, detail: 'the cipher type is selected by type, which is not resolved: the import is the evidence', evidence: { module: imp.module } });
       }
     }
+    // the two syntax-shape rules, judged per top-level binding
+    currentFn = null;
+    const shapes = shapeRuleHits(file, hs[file]);
+    for (const h of shapes.dotDot) emit('hs-dotdot-filter-split-path', file, h.line, { confidence: 0.7, detail: 'splitPath keeps the trailing separator on every piece but the last ("a/../b" gives "a/", "../", "b"), so a piece inside the path is never equal to ".." and passes this test', evidence: { split: 'splitPath', literal: '..' } });
+    for (const h of shapes.products) emit('hs-narrow-product-allocation', file, h.line, { confidence: 0.7, detail: `${h.allocator} is sized by a product that includes ${h.factor.name} (${h.factor.type}, known from its ${h.factor.via}); the multiplication wraps in ${h.factor.type} before fromIntegral widens it`, evidence: { allocator: h.allocator, factor: h.factor.name, type: h.factor.type } });
     for (const fn of fir.functions) {
       currentFn = fn;
       // A project helper the IR inlined at its call site (`digestFor (credPassword creds)` becomes the helper's body, rooted at a node with

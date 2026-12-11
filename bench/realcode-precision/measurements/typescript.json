@@ -58,8 +58,8 @@
   "9": {
    "label": "FP",
    "half": "verification",
-   "reported": true,
-   "severity": "high"
+   "reported": false,
+   "severity": null
   },
   "10": {
    "label": "FP",
