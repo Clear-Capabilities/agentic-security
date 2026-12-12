@@ -9,9 +9,9 @@ that produced them.
 
 | Field | Value |
 | --- | --- |
-| Engine version | 0.228.14 |
-| Bundle SHA-256 | `10740b0d26a0ed7042e26a8045685315c785511cc43d6ae4b746590725758ed5` |
-| Commit | `714e24b70c755a24b952acbc2618cc653b1d4c36` |
+| Engine version | 0.228.15 |
+| Bundle SHA-256 | `367d116f5dc5f857101374dbb606037c8753cb6b5842f9f5bebf8507695eb13c` |
+| Commit | `54bbd1688f47b1d44d48b3d611ee8d83095f8689` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-12T04:11:28.274Z |
+| Generated (UTC) | 2026-12-12T18:01:21.621Z |
 
 ## Effectiveness: the ten metrics
 
@@ -28,7 +28,7 @@ One row per metric, each with the figure that leads it. A figure that describes 
 unmeasured for this engine, with the old figure beside it, and is not compared. Every component, with its source,
 is in the second table.
 
-| # | Metric | Leading figure | Previous (0.228.13) | Change | Basis |
+| # | Metric | Leading figure | Previous (0.228.14) | Change | Basis |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Real-code recall | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.10 |
 | 2 | Real-code precision | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.10 |
@@ -43,7 +43,7 @@ is in the second table.
 
 ### Every component
 
-| # | Component | Figure | Previous (0.228.13) | Change | Basis | Source |
+| # | Component | Figure | Previous (0.228.14) | Change | Basis | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Recall on the independent population | 74/283 (26.1%) | 74/283 (26.1%) | same | committed artifact for engine 0.228.10; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/07573cf04d6d` |
 | 2 | Precision on the independent population | 74/79 (93.7%) | 74/79 (93.7%) | same | committed artifact for engine 0.228.10; labelled third-party vulnerabilities, development and validation splits | `bench/independent/runs/07573cf04d6d` |
@@ -60,7 +60,7 @@ is in the second table.
 | 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.228.7 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
 | 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 330/573 (57.6%) | 291/573 (50.8%) | +6.8 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings with a resolved introducing commit | 340/573 (59.3%) | 330/573 (57.6%) | +1.7 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -68,13 +68,13 @@ is in the second table.
 
 ### Release-over-release comparison
 
-Compared with 0.228.13: 18 component(s) had a usable figure in both releases.
+Compared with 0.228.14: 18 component(s) had a usable figure in both releases.
 
 - **Regressions:** none
 - **Measurements lost:** none
 - **Improvements:** none
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 291/573 (50.8%) to 330/573 (57.6%)
+  - Evidence rate, Findings with a resolved introducing commit: 330/573 (57.6%) to 340/573 (59.3%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +296,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 330/573 (57.6%) |
+| 340/573 (59.3%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
@@ -440,7 +440,7 @@ This run does not use the sealed split, so it is a baseline on development and v
 ## Independent evaluation population: historical record (engine 0.141.0, 2026-08-23)
 
 **This is a historical record of engine 0.141.0, measured 2026-08-23.** It is not a measurement of the
-engine this scorecard describes (0.228.14), it is a different population from the curated corpus above, and the two are
+engine this scorecard describes (0.228.15), it is a different population from the curated corpus above, and the two are
 never combined into one accuracy figure. The current engine has no independent figure: it is **unmeasured**.
 
 Everything above is a **regression net**: its fixtures and its labels are both
