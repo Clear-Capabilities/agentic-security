@@ -154,3 +154,13 @@ cap, the panel and the judge are shared with the area hunt, and the default stra
 
 Tests: `test/discovery-units.test.js` (in `test:discovery`). Bench: `--discovery --discovery-strategy=units` in
 `bench/independent/runner.mjs`, which also hands the deterministic scan's suppression ledger to discovery.
+
+## The panel sees the cited source (`disprove.js` `sourceSpanFor`)
+
+Outside contract mode a voter used to receive the hunter's title and rationale and a `file:line`, with the instruction to weigh the
+claim against the evidence at that location, and no code. A vote was then a judgement of one sentence, and a majority of such votes
+removed the candidate. `disproveCandidate` now shows every angle the cited line with up to 40 lines before and 25 after (redacted,
+numbered, capped at 6000 characters, never from another file), and says that a check the voter assumes but cannot see is not a
+refutation. `runDiscovery` passes `fileContents`. When the source cannot be shown (file unknown, line past the end, redaction changed
+the line count) the prompt says so. Contract mode is unchanged: it already shows the verified span. `parseVote` reads a reply with
+the hunter's reader, so a vote with one closing brace too many or too few is no longer lost. Pinned in `test/discovery-disprove.test.js`.
