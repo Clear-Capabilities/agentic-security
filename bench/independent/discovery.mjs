@@ -8,9 +8,13 @@
 //     focus areas, lenses, the call and candidate ceilings are the product's own defaults (`selectHuntFiles`, `runDiscovery`).
 //     The one knob set here is the wall-clock budget, because a per-entry bound is a property of the measurement, and it is
 //     recorded.
-//   * Send code off this machine. The model is reached through the product's `ollama` preset, which refuses a non-loopback
+//   * Send code off this machine WITHOUT THE OPERATOR SAYING SO. By default the model is reached through the product's `ollama` preset, which refuses a non-loopback
 //     host, and a preflight refuses an Ollama model served from a remote host (an Ollama "cloud" model answers on the loopback
 //     port and forwards the prompt). Any inherited model configuration is removed for the duration of the call.
+//     The one exception is explicit: `--discovery-endpoint=<url>` together with `--discovery-consent=hosted` sends each (redacted)
+//     prompt to the operator's own endpoint, which may forward it to a hosted model. Both flags are required, the run's identity
+//     records `modelEndpointMode: 'hosted-with-consent'`, and the report line says so; neither flag is ever read from the
+//     environment, so an inherited variable cannot turn it on.
 //   * Change the deterministic half. The preset is set only while discovery runs, so the deep scan of every tree sees exactly
 //     the environment of the `deep` configuration (no model validator, no other model-backed pass).
 //   * Write into the scanned tree. Discovery runs without a scan root (no cross-run memory), and the tree is content-hashed
@@ -47,6 +51,14 @@ const INHERITED_MODEL_VARS = /^AGENTIC_SECURITY_(LLM_|OLLAMA_)/;
 export function discoveryOptionsFromArgv(argv, env = process.env, defaultModel = null) {
   if (!argv.includes('--discovery')) return null;
   const val = (k) => { const a = argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
+  const endpoint = val('discovery-endpoint');
+  const consent = val('discovery-consent');
+  if (endpoint !== null || consent !== null) {
+    if (!endpoint) throw new Error('--discovery-consent needs --discovery-endpoint=<url>');
+    if (consent !== 'hosted') throw new Error('--discovery-endpoint may send benchmark code to a hosted model; it needs --discovery-consent=hosted, given by the person who owns that decision');
+    if (!/^https?:\/\//.test(endpoint)) throw new Error(`--discovery-endpoint must be an http(s) URL, got ${JSON.stringify(endpoint)}`);
+    if (!val('discovery-model')) throw new Error('--discovery-endpoint needs --discovery-model=<the model the endpoint serves>, recorded with the result');
+  }
   const model = val('discovery-model') || env.AGENTIC_SECURITY_BENCH_DISCOVERY_MODEL || defaultModel;
   if (!model) throw new Error('--discovery needs a model: pass --discovery-model=<installed Ollama model>');
   const minutes = val('discovery-budget-min') === null ? DEFAULT_DISCOVERY_BUDGET_MIN : Number(val('discovery-budget-min'));
@@ -57,7 +69,7 @@ export function discoveryOptionsFromArgv(argv, env = process.env, defaultModel =
   if (strategy !== null && strategy !== 'units' && strategy !== 'areas') throw new Error(`--discovery-strategy must be "units" or "areas", got ${JSON.stringify(strategy)}`);
   const calls = val('discovery-max-calls') === null ? null : Number(val('discovery-max-calls'));
   if (calls !== null && (!Number.isInteger(calls) || calls <= 0)) throw new Error('--discovery-max-calls must be a positive integer');
-  return { model, budgetMs: Math.round(minutes * 60000), host, ...(strategy === 'units' ? { strategy } : {}), ...(calls ? { maxLlmCalls: calls } : {}) };
+  return { model, budgetMs: Math.round(minutes * 60000), host, ...(strategy === 'units' ? { strategy } : {}), ...(calls ? { maxLlmCalls: calls } : {}), ...(endpoint ? { endpoint, consent } : {}) };
 }
 
 /** The configuration string. A discovery run can never share a name (or a RESULT file) with a deterministic one. */
@@ -72,6 +84,10 @@ export function configurationTag(deep, discovery) {
 
 /** The environment overrides discovery runs under: the loopback Ollama preset and nothing inherited. */
 export function discoveryEnv(opts) {
+  // Hosted with consent: the operator's endpoint and no preset (the `local` and `ollama` presets promise loopback inference).
+  if (opts.endpoint && opts.consent === 'hosted') {
+    return { AGENTIC_SECURITY_LLM_ENDPOINT: opts.endpoint, AGENTIC_SECURITY_LLM_TIMEOUT_MS: String(callTimeoutMs(opts.budgetMs)), AGENTIC_SECURITY_LLM_VALIDATE: '0' };
+  }
   return {
     AGENTIC_SECURITY_LLM_PRESET: 'ollama',
     AGENTIC_SECURITY_LLM_MODEL: opts.model,
@@ -99,6 +115,16 @@ export async function withScopedEnv(overrides, fn, env = process.env) {
  * and not served from a remote host. Returns the identity recorded with the result.
  */
 export async function preflightDiscovery(opts, { listModels = null, env = process.env } = {}) {
+  if (opts.endpoint) {
+    if (opts.consent !== 'hosted') throw new Error('a discovery endpoint without consent: refusing to send benchmark code');
+    return {
+      provider: 'operator-endpoint', modelEndpointMode: 'hosted-with-consent', host: opts.endpoint,
+      model: opts.model, modelDigest: null, parameterSize: null, quantization: null,
+      budgetMs: opts.budgetMs,
+      strategy: opts.strategy || 'areas', ...(opts.maxLlmCalls ? { maxLlmCalls: opts.maxLlmCalls } : {}),
+      selection: 'product defaults: selectHuntFiles, runDiscovery focus areas or units, all lenses, call and candidate ceilings; no label input',
+    };
+  }
   const { isLoopbackUrl } = await import(SRC('llm-validator/local-endpoint.js'));
   if (!isLoopbackUrl(opts.host)) throw new Error(`discovery host ${opts.host} is not loopback; only a local model may read benchmark code`);
   const { resolveProvider } = await import(SRC('llm-validator/providers.js'));

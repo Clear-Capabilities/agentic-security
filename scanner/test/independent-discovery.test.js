@@ -286,3 +286,25 @@ test('the identity names a preset model and its endpoint mode', () => {
   assert.equal(configSnapshot({}).modelEndpointMode, 'none');
   assert.equal(configSnapshot({ AGENTIC_SECURITY_LLM_ENDPOINT: 'http://127.0.0.1:8080' }).modelEndpointMode, 'loopback');
 });
+
+// A hosted endpoint is reachable only through two explicit flags, and the run says so.
+test('hosted endpoint: both flags are required, neither comes from the environment, and the identity records the consent', async () => {
+  const { discoveryOptionsFromArgv: parse, discoveryEnv: envOf, preflightDiscovery: preflight } = await import('../../bench/independent/discovery.mjs');
+  const base = ['--discovery', '--discovery-model=some-model'];
+  assert.throws(() => parse([...base, '--discovery-endpoint=http://127.0.0.1:9/'], {}), /needs --discovery-consent=hosted/);
+  assert.throws(() => parse([...base, '--discovery-consent=hosted'], {}), /needs --discovery-endpoint/);
+  assert.throws(() => parse([...base, '--discovery-endpoint=http://127.0.0.1:9/', '--discovery-consent=yes'], {}), /needs --discovery-consent=hosted/);
+  assert.throws(() => parse(['--discovery', '--discovery-endpoint=http://127.0.0.1:9/', '--discovery-consent=hosted'], {}), /needs --discovery-model/);
+  // The environment cannot turn it on.
+  const fromEnv = parse(base, { AGENTIC_SECURITY_LLM_ENDPOINT: 'http://example.invalid/', AGENTIC_SECURITY_BENCH_DISCOVERY_ENDPOINT: 'http://example.invalid/' });
+  assert.equal(fromEnv.endpoint, undefined);
+  assert.equal(envOf(fromEnv).AGENTIC_SECURITY_LLM_PRESET, 'ollama');
+  const opts = parse([...base, '--discovery-endpoint=http://127.0.0.1:9/', '--discovery-consent=hosted'], {});
+  const e = envOf(opts);
+  assert.equal(e.AGENTIC_SECURITY_LLM_ENDPOINT, 'http://127.0.0.1:9/');
+  assert.equal(e.AGENTIC_SECURITY_LLM_PRESET, undefined);
+  const id = await preflight(opts);
+  assert.equal(id.modelEndpointMode, 'hosted-with-consent');
+  assert.equal(id.provider, 'operator-endpoint');
+  await assert.rejects(() => preflight({ ...opts, consent: undefined }), /without consent/);
+});

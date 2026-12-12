@@ -151,9 +151,16 @@ cap, the panel and the judge are shared with the area hunt, and the default stra
   the engine's own output only.
 - **Reply parsing.** `extractJsonWithFlag` takes the first balanced object when the whole span does not parse: a small local model
   often writes one closing brace too many, which had made every such reply a degraded run in both strategies.
+  When that fails too, the answer is the last fenced block, otherwise the first later brace that opens a whole object with at
+  least one key: a capable model explains itself first and quotes code in the explanation (`the dict {'bar': None}`), so the
+  reply's first brace was not the object's and a valid "nothing to report" became a blind spot (45 of 4,561 calls in one hosted
+  run). An empty `{}` in prose is not an answer, and an unfinished object is closed only from the reply's first brace.
 
 Tests: `test/discovery-units.test.js` (in `test:discovery`). Bench: `--discovery --discovery-strategy=units` in
-`bench/independent/runner.mjs`, which also hands the deterministic scan's suppression ledger to discovery.
+`bench/independent/runner.mjs`, which also hands the deterministic scan's suppression ledger to discovery. The bench refuses any
+model endpoint that is not a local one unless the operator passes both `--discovery-endpoint=<url>` and
+`--discovery-consent=hosted` on the command line (neither is read from the environment); the run's identity then records
+`modelEndpointMode: 'hosted-with-consent'` and the report line says so. The endpoint takes `{prompt}` and returns `{text}`.
 
 ## The panel sees the cited source (`disprove.js` `sourceSpanFor`)
 

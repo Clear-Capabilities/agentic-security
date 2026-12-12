@@ -152,4 +152,10 @@ test('reply parsing: one closing brace too many or too few, or a sentence after 
   assert.deepEqual(extractJsonWithFlag('{"candidates": [').parsed, { candidates: [] });
   assert.equal(extractJsonWithFlag('{"candidates":[{"title":"cut mid str').found, false, 'cut inside a string is not repaired');
   assert.equal(extractJsonWithFlag('{"candidates":[}').found, false);
+  // Prose that quotes code before the answer: the first brace of the reply is not the object's.
+  const fenced = "A test with the dict `{'bar': None}` and nothing to report.\n\n```json\n{\"candidates\":[]}\n```";
+  assert.deepEqual(extractJsonWithFlag(fenced).parsed, { candidates: [] }, 'the fenced block is the answer');
+  assert.deepEqual(extractJsonWithFlag("It builds {'a': 1} first. {\"refuted\":true,\"reason\":\"x\"}").parsed, { refuted: true, reason: 'x' }, 'a later whole object is read');
+  assert.equal(extractJsonWithFlag("only {'a': 1} and an empty {} here").found, false, 'an empty object quoted in prose is not an answer');
+  assert.equal(extractJsonWithFlag("quotes {'a': 1} then {\"candidates\":[").found, false, 'an unfinished later object is not repaired');
 });
