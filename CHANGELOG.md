@@ -9,6 +9,44 @@
 > make the history less accurate, not more.
 
 
+## 0.228.16 - The hunt's surviving candidates are recorded and were read by hand: 42 of 79 real, 6 wrong, about 30 distinct defects
+
+The independent bench kept only counts for what the per-function hunt reported, so the 93 candidates left after the 0.228.15
+measurement could not be judged without paying for the run again. Each side's discovery summary now carries `freshList`: file,
+line, weakness class, title, the reason cut to 600 characters and the confirmation tier, for at most 60 candidates.
+
+Seven of the seventeen unseen advisories were run again with the hosted model to fill it (four Python, three TypeScript, the
+ones that had held most of the candidates), and every surviving candidate was read against the code in its tree.
+
+| | vulnerable trees | fixed trees | all |
+|---|---|---|---|
+| candidates | 53 | 26 | 79 |
+| real: the weakness is in the code as shipped | 35 | 7 | 42 |
+| correct reading, harm depends on the calling application | 16 | 15 | 31 |
+| wrong | 2 | 4 | 6 |
+
+What the reading showed:
+
+- Nothing was invented. Every candidate described code that is there. The 6 wrong ones all cite a function whose input is
+  checked by its caller, or cleaned by a helper it calls, outside the text the model was shown.
+- The count overstates the work. The 79 candidates are about 30 distinct defects. One tree accounts for 24 of them: every
+  function that builds a command line from an unquoted value was reported separately, and the fix for that advisory replaced all
+  of them in one change. A file-reading template filter was reported once for the filter and once for the helper it calls.
+- 31 are statements about a library that are true and only matter if an application passes untrusted input to it, for example a
+  template engine that reads any path it is given. They are reported on the fixed trees as well, because the maintainers did not
+  treat them as defects.
+- One candidate on a vulnerable tree describes a real path escape in a delete operation that the fixed tree closes by checking
+  the name in the caller. The bench did not credit it, and its score was left as it was.
+
+Limits: one reader, 79 candidates, seven repositories, and the classes are a judgement. This is a first precision reading, not a
+gate. Nothing in the engine was changed from it; the two things it points at (grouping repeats of one root cause, and showing a
+function's callers before keeping a candidate about its input) are not built.
+
+Cost: the re-run took 1,662 model calls and 19.14 dollars on the adapter's ledger, which prices above list. The programme total
+is 72.78 dollars against the 80 dollar cap.
+
+Test: `test/independent-discovery.test.js` asserts the recorded candidate, with its reason cut to length (17 of 17).
+
 ## 0.228.15 - The per-function hunt measured with a hosted model: 4 of 17 unseen advisories against 1 of 17; replies with prose before the answer are no longer lost
 
 **What was measured.** 0.228.13 added a per-function hunt and found no detection gain with a 9 GB model on this machine. With the operator's consent the same hunt was run with a hosted frontier model (Claude Opus 5.5, medium effort) on 17 advisories from the unseen Python and TypeScript sets, the smallest trees by function count, each on the vulnerable and the fixed tree.

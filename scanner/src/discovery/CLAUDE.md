@@ -161,6 +161,15 @@ Tests: `test/discovery-units.test.js` (in `test:discovery`). Bench: `--discovery
 model endpoint that is not a local one unless the operator passes both `--discovery-endpoint=<url>` and
 `--discovery-consent=hosted` on the command line (neither is read from the environment); the run's identity then records
 `modelEndpointMode: 'hosted-with-consent'` and the report line says so. The endpoint takes `{prompt}` and returns `{text}`.
+Each side's summary keeps what survived as `freshList` (file, line, class, title, the reason cut to 600 characters, tier; at most
+60), because a run that records only counts has to be paid for again before anyone can judge its output.
+
+**What the survivors are worth (read by hand, 0.228.16).** 79 candidates from seven unseen advisories (53 on vulnerable trees, 26
+on fixed ones), each read against the code: 42 real, 31 a correct reading of the code whose harm depends on how an application
+uses the library, 6 wrong. All 6 wrong ones cite a function whose input is checked in its caller or cleaned in a helper the
+per-function view did not show. The 79 are about 30 distinct defects: one unquoted command string reported once per function that
+builds one, and a file-reading filter reported once for the filter and once for the helper it calls. So the two open problems are
+repeats of one root cause and checks that live outside the function, not invented code. One person's reading of a small sample.
 
 ## The panel sees the cited source (`disprove.js` `sourceSpanFor`)
 

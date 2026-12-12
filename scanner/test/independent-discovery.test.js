@@ -153,7 +153,7 @@ test('discoverTree hands the product only the tree and the deterministic finding
   const calls = [];
   const fake = async (ctx, opts) => {
     calls.push({ ctxKeys: Object.keys(ctx).sort(), files: Object.keys(ctx.fileContents).sort(), prior: ctx.priorScan.findings.length, opts, preset: process.env.AGENTIC_SECURITY_LLM_PRESET, endpoint: process.env.AGENTIC_SECURITY_LLM_ENDPOINT });
-    return { fresh: [{ id: 'd1', file: 'src/db.js', line: 2, cwe: 'CWE-74', parser: 'DISCOVERY', discovery: { confirmation: { tier: 'unconfirmed' }, refutation: { undecided: true } } }], runs: [{ candidateCount: 1 }], duplicates: [], refutedCandidates: [],
+    return { fresh: [{ id: 'd1', file: 'src/db.js', line: 2, cwe: 'CWE-74', vuln: 'Query built by joining strings', description: 'r'.repeat(900), parser: 'DISCOVERY', discovery: { confirmation: { tier: 'unconfirmed' }, refutation: { undecided: true } } }], runs: [{ candidateCount: 1 }], duplicates: [], refutedCandidates: [],
       coverage: { areasPlanned: 1, degradedRuns: 0, llmCalls: 4, maxLlmCalls: 200, budgetExhausted: false, candidatesCapped: 0, reasons: [] } };
   };
   const saved = process.env.AGENTIC_SECURITY_LLM_ENDPOINT;
@@ -173,6 +173,7 @@ test('discoverTree hands the product only the tree and the deterministic finding
     assert.equal(r.summary.complete, true);
     assert.equal(r.summary.freshUnvetted, 1);
     assert.deepEqual(r.summary.freshByTier, { unconfirmed: 1 });
+    assert.deepEqual(r.summary.freshList, [{ file: 'src/db.js', line: 2, cwe: 'CWE-74', title: 'Query built by joining strings', reason: 'r'.repeat(600), tier: 'unconfirmed' }], 'what survived is kept, with its reason cut to a fixed length, so it can be judged without a second run');
   } finally {
     if (saved === undefined) delete process.env.AGENTIC_SECURITY_LLM_ENDPOINT; else process.env.AGENTIC_SECURITY_LLM_ENDPOINT = saved;
     fs.rmSync(dir, { recursive: true, force: true });
