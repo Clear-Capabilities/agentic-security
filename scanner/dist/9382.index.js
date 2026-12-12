@@ -728,7 +728,7 @@ async function cmdReview(root, args, format) {
   let priorScan = null, triageFeedback = null;
   try { priorScan = JSON.parse(external_node_fs_.readFileSync((0,state_dir.statePath)(built.root, 'last-scan.json'), 'utf8')); } catch { /* none */ }
   try { triageFeedback = JSON.parse(external_node_fs_.readFileSync((0,state_dir.statePath)(built.root, 'triage-feedback.json'), 'utf8')); } catch { /* none */ }
-  const { makeTaintProbe } = await __webpack_require__.e(/* import() */ 7505).then(__webpack_require__.bind(__webpack_require__, 17505));
+  const { makeTaintProbe } = await __webpack_require__.e(/* import() */ 7863).then(__webpack_require__.bind(__webpack_require__, 17863));
   const adj = await (0,context_intelligence_candidates/* adjudicate */.p)(candidates, { taintProbe: makeTaintProbe(built.ir.perFile, built.ir.callGraph), priorScan, triageFeedback, scanRoot: built.root, refute: truthy(flag(args, 'refute')) ? {} : null });
 
   const cov = result.coverage;
@@ -770,7 +770,7 @@ async function cmdContext(args) {
     case 'export': return cmdExport(root, args, format);
     case 'cleanup': return cmdCleanup(root, args, format);
     case 'eval': {
-      const { cmdEval } = await Promise.all(/* import() */[__webpack_require__.e(7505), __webpack_require__.e(7405)]).then(__webpack_require__.bind(__webpack_require__, 67405));
+      const { cmdEval } = await Promise.all(/* import() */[__webpack_require__.e(7863), __webpack_require__.e(7405)]).then(__webpack_require__.bind(__webpack_require__, 67405));
       return cmdEval(root, args, format);
     }
     default:

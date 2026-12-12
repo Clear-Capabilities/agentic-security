@@ -86,3 +86,40 @@ test('disprovePanel splits survivors from refuted', async () => {
   assert.deepEqual(r.survivors.map(s => s.id), ['c1']);
   assert.deepEqual(r.refuted.map(s => s.id), ['c2']);
 });
+
+// The panel sees the code it is asked to judge.
+test('a voter is shown the cited line with the lines around it, numbered, and only from the cited file', async () => {
+  const { sourceSpanFor, buildRefutePrompt, disproveCandidate } = await import('../src/discovery/disprove.js');
+  const body = Array.from({ length: 120 }, (_, i) => `line_${i + 1}();`).join('\n');
+  const cand = { title: 't', file: 'a.js', line: 60, rationale: 'r', confirmation: { tier: 'unconfirmed' } };
+  const span = sourceSpanFor(cand, { fileContents: { 'a.js': body, 'b.js': 'other();' } });
+  assert.ok(span.from <= 60 && span.to >= 60);
+  assert.equal(span.text[60 - span.from], 'line_60();');
+  const prompt = buildRefutePrompt(cand, 'reachability', null, span);
+  assert.match(prompt, /60\| line_60\(\);/);
+  assert.doesNotMatch(prompt, /other\(\)/);
+  assert.match(prompt, /cannot see, is not a refutation/);
+  const prompts = [];
+  await disproveCandidate(cand, { llmInvoke: async (p) => { prompts.push(p); return '{"refuted":false,"reason":"x"}'; }, fileContents: { 'a.js': body } });
+  assert.equal(prompts.length, 3);
+  assert.ok(prompts.every((p) => /60\| line_60\(\);/.test(p)), 'every angle carries the source');
+});
+
+test('with no source to show the prompt says so; a very long line does not push the cited line out of the span', async () => {
+  const { sourceSpanFor, buildRefutePrompt } = await import('../src/discovery/disprove.js');
+  const cand = { title: 't', file: 'gone.js', line: 3, rationale: 'r' };
+  assert.equal(sourceSpanFor(cand, { fileContents: { 'a.js': 'x' } }), null);
+  assert.equal(sourceSpanFor({ ...cand, file: 'a.js', line: 9 }, { fileContents: { 'a.js': 'x' } }), null, 'a line past the end shows nothing');
+  assert.match(buildRefutePrompt(cand, 'reachability', null, null), /source could not be shown/);
+  const long = ['a();', 'x'.repeat(9000), 'b();', 'target();', 'c();'].join('\n');
+  const span = sourceSpanFor({ file: 'l.js', line: 4 }, { fileContents: { 'l.js': long } });
+  assert.ok(span.from <= 4 && span.to >= 4);
+  assert.ok(span.text.join('\n').length <= 6000);
+});
+
+test('a vote with one closing brace too many is still a vote', async () => {
+  const { parseVote } = await import('../src/discovery/disprove.js');
+  assert.equal(parseVote('{"refuted":true,"reason":"x"}}').refuted, true);
+  assert.equal(parseVote('{"refuted":false,"reason":"x"').refuted, false);
+  assert.equal(parseVote('no json here'), null);
+});

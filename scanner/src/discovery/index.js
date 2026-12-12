@@ -340,7 +340,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
         '(clear with --forget-refuted if a model, ruleset or the code has changed since)');
     }
   }
-  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, ...(supplier ? { contextSupplier: supplier } : {}) });
+  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents, ...(supplier ? { contextSupplier: supplier } : {}) });
   for (const c of refuted) { note(c, 'panel', 'disqualified', refutationBasis(c)); if (c.qualification) c.qualification = { ...c.qualification, decision: 'disqualified', reasons: [...c.qualification.reasons, `blocker:${refutationBasis(c)}`] }; }
   for (const c of survivors) note(c, 'panel', c.refutation?.contested ? 'contested' : c.refutation?.undecided ? 'unvetted' : 'survived', refutationBasis(c));
   const { fresh, duplicates, suppressed } = judgeCandidates(survivors, ctx.priorScan, ctx.triageFeedback);

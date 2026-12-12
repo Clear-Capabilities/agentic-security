@@ -9,6 +9,23 @@
 > make the history less accurate, not more.
 
 
+## 0.228.14 - The refutation panel is shown the code it judges
+
+**The defect.** In `hunt`, every candidate goes to a three-vote panel whose job is to refute it, and a majority removes it. Outside contract mode each voter received the hunter's title and one-sentence reason, a `file:line`, and the instruction to weigh the claim against the evidence at that location. It received no code. A vote was a judgement of one sentence, written by a model told to assume the finding is wrong.
+
+**The fix.** Every voter now sees the cited line with up to 40 lines before it and 25 after (redacted like every prompt, numbered, capped at 6000 characters, never from another file), and is told that a check it assumes exists but cannot see is not a refutation. When the source cannot be shown the prompt says so. Contract mode already showed a verified span and is unchanged. A vote with one closing brace too many or too few is now read (the same repair the hunter got in 0.228.13); before, it was dropped and the panel shrank without notice.
+
+**Measured**, on the studied Python sample (55 advisories with a locatable changed function), with a 9 GB model on this machine. The per-function hunter was handed the changed function and three unrelated ones per advisory, and each candidate went to the old and the new panel:
+
+| Candidates | Old panel kept | New panel kept |
+|---|---|---|
+| Within five lines of the lines the fix changed (5) | 0 | 2 |
+| In unrelated functions (3) | 0 | 1 |
+
+The old panel removed all eight. That matches the 0.228.13 run on unseen trees, where 74 of 82 candidates were refuted and the rest survived only where the budget ended before a vote. Eight candidates from one model and one run show that the old panel acted as an off switch with a small model. They do not establish a precision figure for the new one, and no end-to-end detection figure was re-measured. The hunter itself flagged the changed lines in 4 of 55 advisories, so the model remains the limit on recall.
+
+**Tests.** Three added to `test/discovery-disprove.test.js`.
+
 ## 0.228.13 - A per-function hunt that records what it never examined, and a shadow check before a rule may block; no detection gain measured with a local model
 
 **What was built.** Both parts are off by default. The deterministic scan, its findings and its scores are unchanged.
