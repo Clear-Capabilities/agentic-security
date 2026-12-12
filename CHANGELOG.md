@@ -9,6 +9,29 @@
 > make the history less accurate, not more.
 
 
+## 0.228.15 - The per-function hunt measured with a hosted model: 4 of 17 unseen advisories against 1 of 17; replies with prose before the answer are no longer lost
+
+**What was measured.** 0.228.13 added a per-function hunt and found no detection gain with a 9 GB model on this machine. With the operator's consent the same hunt was run with a hosted frontier model (Claude Opus 5.5, medium effort) on 17 advisories from the unseen Python and TypeScript sets, the smallest trees by function count, each on the vulnerable and the fixed tree.
+
+| | Deterministic scan | With the hunt, hosted model |
+|---|---|---|
+| Advisories detected at the lines the fix changed | 1 of 17 | 4 of 17 |
+| Of those, still reported on the fixed tree | 0 | 0 |
+
+The three added detections come from the hunt alone. On the first ten of these advisories the local model had added none.
+
+**What this does not show.** Seventeen advisories is a small sample and the trees were chosen for size, so 4 of 17 is not a rate. The hunt also left 60 candidates on the vulnerable trees and 33 on the fixed trees away from the advisory's lines. Nobody has judged them: they may be real unrelated weaknesses or noise, and the benchmark scores neither. The panel refuted 3 of 96, so with this model the panel is not what limits the output. No precision figure follows from this run.
+
+**Cost.** 34 trees, 4,561 functions, 4,848 model calls, about 47 US dollars metered above the list price: roughly a cent per function.
+
+**The studied set, same model.** Handed the changed function and unrelated ones for 55 studied Python advisories, the hunter flagged the changed lines in 14 (the local model: 4) and flagged none of 118 unrelated functions. The panel kept all 16 candidates on changed lines.
+
+**The defect this run found.** 45 of the 4,561 per-function calls ended as blind spots although every model call succeeded. The model explains itself before its JSON answer and quotes code in the explanation (`the dict {'bar': None}`), so the first brace of the reply was not the answer's, and the reader gave up. Most were "nothing to report" replies, recorded as no verdict. The reader now takes the last fenced block, otherwise the first later brace that opens a whole object with at least one key. On one tree re-run with replies captured: 6 of 77 functions without a verdict before, 0 after. The same reader serves the panel's votes.
+
+**The bench.** `bench/independent/runner.mjs` refuses a model endpoint that is not local. It now accepts one when the operator passes both `--discovery-endpoint=<url>` and `--discovery-consent=hosted` on the command line. Neither is read from the environment, and the run's identity and report line record that the endpoint was hosted and used with consent. The product is unchanged: `hunt` already uses whatever endpoint the operator configures.
+
+**Tests.** Four cases added to `test/discovery-units.test.js`, one test to `test/independent-discovery.test.js`.
+
 ## 0.228.14 - The refutation panel is shown the code it judges
 
 **The defect.** In `hunt`, every candidate goes to a three-vote panel whose job is to refute it, and a majority removes it. Outside contract mode each voter received the hunter's title and one-sentence reason, a `file:line`, and the instruction to weigh the claim against the evidence at that location. It received no code. A vote was a judgement of one sentence, written by a model told to assume the finding is wrong.

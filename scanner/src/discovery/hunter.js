@@ -36,13 +36,33 @@ export function extractJsonWithFlag(raw) {
   if (end > start) { try { return { parsed: JSON.parse(raw.slice(start, end + 1)), found: true }; } catch { /* fall through to the first whole object */ } }
   // A small model often closes one brace too many (`{"candidates":[]}}`) or adds a sentence after the object. The first
   // balanced object is the reply; text after it is not. Strings are skipped so a brace inside one is not counted.
-  return firstObject(raw, start);
+  const first = firstObject(raw, start);
+  if (first.found) return first;
+  // A capable model often explains itself before the object and quotes code in that explanation (`the dict {'bar': None}`),
+  // so the first brace of the reply is not the object's. Measured on a hosted model: 45 of 4,561 per-function calls ended
+  // degraded, each one a blind spot, and on the tree re-run with the replies captured every one of them was this. The answer is the last fenced block when there is one, otherwise the first later brace
+  // that opens a whole object with at least one key (an empty `{}` quoted in prose is not an answer).
+  const fences = [...raw.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
+  for (let k = fences.length - 1; k >= 0; k--) {
+    const body = fences[k][1]; const at = body.indexOf('{');
+    if (at < 0) continue;
+    const got = firstObject(body, at);
+    if (got.found && isKeyedObject(got.parsed)) return got;
+  }
+  for (let at = raw.indexOf('{', start + 1); at >= 0; at = raw.indexOf('{', at + 1)) {
+    const got = firstObject(raw, at, false);
+    if (got.found && isKeyedObject(got.parsed)) return got;
+  }
+  return first;
 }
+
+const isKeyedObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0;
 
 // Walk from the first brace keeping the stack of open brackets. The object is complete where the stack empties. A reply that
 // ends with brackets still open and no string open (`{"candidates":[]`: the same small models also drop the last brace) is
 // closed in stack order; one that stops inside a string was cut mid-value and is not repaired.
-function firstObject(raw, start) {
+// `repair` is off when probing a later brace: closing an unfinished object is only sound from the reply's first brace.
+function firstObject(raw, start, repair = true) {
   const stack = []; let inStr = false; let esc = false;
   const tryParse = (t) => { try { return { parsed: JSON.parse(t), found: true }; } catch { return { parsed: null, found: false }; } };
   for (let i = start; i < raw.length; i++) {
@@ -52,7 +72,7 @@ function firstObject(raw, start) {
     else if (ch === '{' || ch === '[') stack.push(ch === '{' ? '}' : ']');
     else if (ch === '}' || ch === ']') { if (stack.pop() !== ch) return { parsed: null, found: false }; if (stack.length === 0) return tryParse(raw.slice(start, i + 1)); }
   }
-  if (inStr || stack.length === 0) return { parsed: null, found: false };
+  if (!repair || inStr || stack.length === 0) return { parsed: null, found: false };
   return tryParse(raw.slice(start).replace(/[\s,]+$/, '') + stack.reverse().join(''));
 }
 
