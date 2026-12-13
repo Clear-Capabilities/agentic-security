@@ -82,6 +82,25 @@ voter is excluded from the denominator, never counted as agreement) — so a
 single successfully-manipulated voter is not sufficient on its own to either
 convict or clear a candidate.
 
+## Threat 2b: A rewrite steered by the source it repairs (`hunt --propose-fixes`, since 0.228.17)
+
+**Surface.** `fix-proposal.js` asks the model to rewrite one function, and `--run-tests` runs the project's suite with that
+rewrite applied. Text in the scanned source can ask the model for more than a repair, and the suite then executes the answer.
+With that flag the statement above, that the worst outcome is a misleading report, stopped being true: 0.228.18 ran the suite
+with the caller's whole environment and no confinement.
+
+**Fixes applied (0.228.19).** The suite runs under `sandbox/` (writes only in the throwaway copy, no network, a minimal
+environment, credential folders unreadable) or the command refuses; `--run-tests-unconfined` is the stated exception. A
+rewrite that adds a kind of operation the function did not have, or an import of a process, network or dynamic-code module the
+file did not import, fails the `no-new-capability` check before any further call. Prompt markers in `units.js` and
+`fix-proposal.js` end with a tag derived from the enclosed text, so a line in the source cannot close a block. A function
+whose text reads like an instruction to a reviewer is never recorded as examined clean.
+
+**Residual risk.** The capability check is a list and can be evaded by an operation it does not name. The instruction patterns
+are a list too. The confinement is what `sandbox/CLAUDE.md` says it is on each platform, and reads outside the credential
+folders are allowed. Whether a given model obeys injected text was not measured: the tests use a stand-in model and show the
+structure, not a model's behaviour. Proposals are still never applied.
+
 ## Threat 3: Cost/availability abuse via a large or adversarially-structured repository
 
 **Surface.** The pipeline is multiplicative (areas × lenses hunter calls,

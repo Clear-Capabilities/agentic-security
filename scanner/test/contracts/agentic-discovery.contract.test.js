@@ -37,11 +37,11 @@ const kept = { hunter: R.hunter.injection, votes: [R.vote.keep] };
 test('contract: the report, its coverage block and a fresh candidate have exactly the documented fields', async () => {
   const { report } = await hunt(kept);
   sameFields(report, fieldsUnder(PAGE, 'Report'), 'report', ['promotions', 'invariantProposals', 'fixProposals']);
-  sameFields(report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage', ['strategy', 'unitLedger']);
+  sameFields(report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage', ['strategy', 'unitLedger', 'cost']);
   assert.ok(!('strategy' in report.coverage) && !('unitLedger' in report.coverage), 'the default hunt carries no coverage-driven fields');
   // The coverage-driven hunt carries both, and nothing the page does not list.
   const units = await hunt(kept, { strategy: 'units', memory: false, llmInvoke: async () => '{"candidates":[]}' });
-  sameFields(units.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (units)');
+  sameFields(units.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (units)', ['cost']);
   assert.equal(units.report.coverage.strategy, 'units');
   sameFields(report.focusAreas[0], ['id', 'label', 'files', 'size'], 'focus area');
   sameFields(report.runs[0], ['focusAreaId', 'lens', 'degraded', 'reason', 'candidateCount'], 'run');

@@ -32,7 +32,7 @@ import { snapshotTree, assertTreeUnchanged, disableStateWrites } from '../_lib/t
 import { withEntryTimeout, entryTimeoutMs } from '../_lib/watchdog.mjs';
 import { loadSplits } from './splits.mjs';
 import { scorePopulation, headline } from './scorer.mjs';
-import { discoveryOptionsFromArgv, configurationName, configurationTag, preflightDiscovery, discoverTree, discoveryTotals } from './discovery.mjs';
+import { discoveryOptionsFromArgv, configurationName, configurationTag, preflightDiscovery, discoverTree, discoveryTotals, huntAttribution } from './discovery.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
 const MANIFEST = path.join(HERE, 'manifest.json');
@@ -412,6 +412,12 @@ export function rowFor(e, preFindings, postFindings, ranges) {
   const survivedFixWide = hitPreLocal && postMatchesAnywhere.length > 0;
   // T0.4 — which analysis layer actually produced the credited finding.
   const matchedParser = hitPreLocal ? (localizedMatches[0].parser || 'unknown') : null;
+  // Which side earned the detection when discovery ran: the rule engine, the hunt, or both. `matchedParser` names only the
+  // first match, and a run's headline counts the union, so without this a detection the rules make by themselves reads as
+  // the hunt's (it did, once: a Haskell advisory a rule finds was published as found by the hunt).
+  const byHunt = localizedMatches.some((f) => f.parser === 'DISCOVERY');
+  const byRules = localizedMatches.some((f) => f.parser !== 'DISCOVERY');
+  const detectedBy = !hitPreLocal ? null : byHunt && byRules ? 'both' : byHunt ? 'hunt' : 'rules';
 
   return {
     id: e.id, cwe: e.cwe, language: e.language, repo: e.repo,
@@ -425,6 +431,7 @@ export function rowFor(e, preFindings, postFindings, ranges) {
     survivedFix: survivedFix ? 1 : 0,
     survivedFixWide: survivedFixWide ? 1 : 0,
     matchedParser,
+    detectedBy,
     matchedLine: hitPreLocal ? (localizedMatches[0].line ?? null) : null,
     preFindings: preFindings.length, postFindings: postFindings.length,
   };
@@ -722,7 +729,7 @@ async function main() {
     measuredAt: new Date().toISOString().slice(0, 10),
     engineVersion,
     configuration,
-    ...(discoveryIdentity ? { discovery: { identity: discoveryIdentity, totals: discoveryTotals(perEntry) } } : {}),
+    ...(discoveryIdentity ? { discovery: { identity: discoveryIdentity, totals: discoveryTotals(perEntry), attribution: huntAttribution(perEntry) } } : {}),
     population: {
       totalEntries: manifest.entries.length,
       // A chunked run measured a SLICE. Reporting the manifest total here would
@@ -788,6 +795,9 @@ async function main() {
     const t = report.discovery.totals;
     out.write(`  discovery: ${report.discovery.identity.model} via ${report.discovery.identity.modelEndpointMode === 'hosted-with-consent' ? 'the operator endpoint (HOSTED, with consent)' : 'loopback Ollama'}, ${Math.round(report.discovery.identity.budgetMs / 60000)} min per tree; ` +
       `${t.incompleteTrees}/${t.trees} trees incomplete (${t.budgetExhaustedTrees} budget, ${t.timedOutTrees} hard stop), ${t.fresh} discovery findings\n`);
+    const a = report.discovery.attribution;
+    if (a) out.write(`  detections by layer: ${a.detected} of ${a.entries} detected; the rules find ${a.rules} of them without the hunt (${a.bothLayers} also reported by the hunt); ADDED BY THE HUNT: ${a.addedByHunt}\n` +
+      (a.partialFunctions || a.suspectFunctions ? `  functions not fully examined on the vulnerable trees: ${a.partialFunctions} in part, ${a.suspectFunctions} suspect\n` : ''));
   }
 
   out.write('\n  ── LOCALIZED (the claim) — the finding landed on code the fix changed ──\n');

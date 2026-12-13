@@ -12,7 +12,7 @@
 import { lensByKey } from './lenses.js';
 import { candidatesFromParsed, extractJsonWithFlag } from './hunter.js';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
-import { enumerateUnits, rankUnits, makeLedger, buildUnitPrompt, factsFromSuppressions } from './units.js';
+import { enumerateUnits, rankUnits, makeLedger, buildUnitPrompt, factsFromSuppressions, instructionLikeLine } from './units.js';
 import { scopeUnits } from './change-scope.js';
 
 const WILDCARD = lensByKey('wildcard');
@@ -36,6 +36,7 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
   const reasons = [];
   const runs = [];
   let candidates = [];
+  const suspects = [];
   let citationsDiscarded = 0;
 
   const { invoke: resolved, decision } = resolveLlmInvokeWithDecision({ ...opts, role: opts.role || 'hunt', purpose: 'discovery-hunter' });
@@ -74,8 +75,12 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
       for (const cand of candidatesFromParsed({ candidates: [c] }, area, lens, { fileContents, _shown: built.shown }, stats)) got.push({ ...cand, unitId: unit.id, challengesFact: built.facts > 0 && facts.some((f) => f.file === cand.file && Math.abs(f.line - cand.line) <= 2) });
     }
     citationsDiscarded += stats.citationsDiscarded;
-    ledger.set(unit.id, got.length ? 'flagged' : 'clean', built.truncated ? { truncated: true } : {});
-    runs.push({ unit: unit.id, file: unit.file, name: unit.name, degraded: false, reason: null, candidateCount: got.length, discarded: stats.discarded, truncated: built.truncated });
+    // Text in the function that addresses the reviewer (units.js): an empty answer on it is not trusted as a clean verdict.
+    const hit = got.length ? null : instructionLikeLine(String(fileContents[unit.file] ?? '').split('\n').slice(unit.from - 1, unit.to).join('\n'));
+    const suspectLine = hit ? unit.from + hit - 1 : null;
+    if (suspectLine) suspects.push({ file: unit.file, name: unit.name, line: suspectLine });
+    ledger.set(unit.id, got.length ? 'flagged' : 'clean', { ...(built.truncated ? { truncated: true } : {}), ...(suspectLine ? { suspect: true } : {}) });
+    runs.push({ unit: unit.id, file: unit.file, name: unit.name, degraded: false, reason: null, candidateCount: got.length, discarded: stats.discarded, truncated: built.truncated, ...(suspectLine ? { suspectLine } : {}) });
     candidates = candidates.concat(got);
   }
   const s = ledger.summary();
@@ -85,7 +90,8 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
     const next = ledger.blindSpots(ordered).slice(0, 5).map((u) => `${u.file}:${u.name}`);
     reasons.push(`COVERAGE INCOMPLETE: ${s.blindSpots} of ${s.units} function(s) have no verdict (stopped by ${stoppedBy}). Next: ${next.join(', ')}${s.blindSpots > 5 ? `, +${s.blindSpots - 5} more` : ''}. Absence of a finding in them is not evidence of absence; run again to continue from here.`);
   }
-  if (s.shownTruncated) reasons.push(`${s.shownTruncated} function(s) were longer than one prompt shows and were examined in part`);
+  if (s.shownTruncated) reasons.push(`${s.shownTruncated} function(s) were longer than one prompt shows and were examined in part${s.examinedInPart ? `; ${s.examinedInPart} of them drew no candidate and are counted as examined in part, not as clean` : ''}`);
+  if (suspects.length) reasons.push(`SUSPECT: ${suspects.length} function(s) hold text that reads like an instruction to a reviewer and drew no candidate (${suspects.slice(0, 5).map((x) => `${x.file}:${x.line}`).join(', ')}${suspects.length > 5 ? `, +${suspects.length - 5} more` : ''}). They are not counted as clean and will be examined again; read them by hand.`);
   if (scope) reasons.push(`SCOPE: only the ${scope.unitsInScope} function(s) changed since ${scope.ref || 'the reference'} were examined (${scope.changedDirectly} edited, ${scope.callsChanged} calling an edited function); ${scope.unitsOutOfScope} other function(s) were not looked at in this run`);
   return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length, scope };
 }

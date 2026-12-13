@@ -237,3 +237,30 @@ numbered, capped at 6000 characters, never from another file), and says that a c
 refutation. `runDiscovery` passes `fileContents`. When the source cannot be shown (file unknown, line past the end, redaction changed
 the line count) the prompt says so. Contract mode is unchanged: it already shows the verified span. `parseVote` reads a reply with
 the hunter's reader, so a vote with one closing brace too many or too few is no longer lost. Pinned in `test/discovery-disprove.test.js`.
+
+## Hardening after the premortem (0.228.19)
+
+- **A verdict is not clean unless the whole function was read and nothing in it addresses the reviewer.** The ledger summary
+  splits `examinedInPart` (no candidate on a function cut at 160 lines) and `examinedSuspect` (no candidate on a function whose
+  own text matches `instructionLikeLine`) out of `examinedClean`; `fullyExamined` is `complete` with both at zero. A suspect
+  verdict is not written to the memory, a partial one is written with `truncated` so a carried verdict stays partial. Report
+  "functions with a verdict" and "examined clean" as different numbers: 0.228.18 printed 935 of 935 with 27 read in part.
+- **Markers are tagged.** `markerTag` hashes the enclosed text; unit and fix prompts end every marker with `[tag]` and say so.
+  `call-context.js` and `disprove.js` number every data line instead, and are not tagged.
+- **`no-new-capability`** (`addedCapabilities`) runs after `signature` and before any further model call. It compares
+  families of operation between the original function and the rewrite, with comments and string contents removed, and fresh
+  import lines against the file's existing imports. A list, not a proof.
+- **`compiles`** uses `fix/compile-check.js` when the caller passes `compileCheck`: Python's parser, `node --check`,
+  `ghc -fno-code` (refused for a file with compile-time evaluation). Differential: failed only on a diagnostic the original
+  lacks, unavailable when both fail alike. TypeScript has no checker there on purpose.
+- **`--run-tests` is confined** (`runTestsOnPatchedCopy({ isolation })`: `host` stays the default for `fix/verify-patch.js`,
+  the hunt passes `confined` or, with `--run-tests-unconfined`, `scrubbed`). Never add a path that falls back to `host`.
+- **Cost.** `makeBudget` meters characters when given `usdPerMTokIn` and `usdPerMTokOut` and stops at `maxCostUsd`;
+  `coverage.cost` carries the estimate. The older `costPerCallUsd` conversion remains.
+- **Bench attribution.** Each row has `detectedBy` (`rules`, `hunt`, `both`) and the report `discovery.attribution`; only
+  `addedByHunt` may be quoted as the hunt's contribution. The bench scopes each tree to the package that holds the fix
+  (`materialise.mjs` `chooseScope`), so its trees are smaller than what a user hunts and the scope is chosen from the label.
+- **Evidence.** `bench/independent/hunt-evidence/2026-12/index.json` holds the verdicts and counts of the hosted runs. Titles,
+  reasons and locations of candidates are deliberately not in the repository (they describe possible weaknesses in other
+  people's projects); the full records are in the operator's `~/.claude/agentic-security/hunt-evidence/`.
+

@@ -217,7 +217,10 @@ commit SHAs, so a run is reproducible as long as upstream keeps its history.
 `independent-baseline.mjs --run --discovery --discovery-model <model>`) adds the product's LLM candidate discovery, the engine
 behind `hunt`, after the deterministic scan of every tree. Code lives in `discovery.mjs`; the rules it keeps:
 
-- **No label steers it.** Discovery is handed a tree and that tree's deterministic findings. File selection
+- **No label steers the hunt, but the label chose the tree.** Each fetched tree is the largest directory around the files the
+  fix changed that fits a file cap (`materialise.mjs`, `chooseScope`), in practice the package that holds the fix. A hunt
+  over it is cheaper and narrower than the hunt a user would run over the whole repository, and callers in other packages are
+  not in view. Within that tree: discovery is handed the tree and that tree's deterministic findings. File selection
   (`selectHuntFiles`, shared with the CLI), focus areas, lenses and the call and candidate ceilings are the product's
   defaults. The only setting is the per-tree wall clock, which is recorded.
 - **Both sides are hunted.** A discovery finding in `post/` is a false positive like any other; hunting only `pre/` would
@@ -325,7 +328,10 @@ No entry of either unseen set changed verdict. Total finding counts per tree are
 
 The rounds above measure the rule engine. These measure the `deep+discovery` configuration with `--discovery-strategy=units`
 and a hosted model (Claude Opus 5.5, medium effort, used with the operator's consent), on the vulnerable and the fixed tree of
-each advisory. The advisories were chosen by tree size only, smallest first, because each function is one model call. Measured
+each advisory. The advisories were chosen by tree size only, smallest first, because each function is one model call, and a
+tree here is the package around the fix, not the repository (the `deep+discovery` section above). The 20 unseen advisories
+come from 15 repositories: one project appears three times and three appear twice, so the trees overlap. Each tree was hunted
+once, and the seven that were run a second time gave different candidate counts on six of fourteen sides (the second run also carried a fix to how replies are read, so not all of that is run-to-run variation). Measured
 2026-12-11 to 2026-12-13, localized scoring. The verdicts below were re-read from the recorded results on 2026-12-13.
 
 | Advisories | Rule engine alone | With the hunt | False alarms scored on the fixed trees |
@@ -341,8 +347,9 @@ With a 9 GB model on the same machine the hunt added nothing on the first ten of
 What the table does and does not show:
 
 - **The three added detections come from the hunt alone**, each reported on the vulnerable tree and not on the fixed one.
-- **The second sample gave nothing.** On the three larger trees the hunt examined 935 of 935 functions on the vulnerable side and
-  reported no candidate on either side. So 4 of 17 was not a rate, and 4 of 20 is not one either: twenty advisories, chosen for
+- **The second sample gave nothing.** On the three larger trees every one of the 935 functions on the vulnerable side got a
+  verdict and no candidate was reported on either side. 27 of those functions were longer than one prompt shows and were read in
+  part; releases before 0.228.19 counted them as examined clean. Two of the three advisories are in one project. So 4 of 17 was not a rate, and 4 of 20 is not one either: twenty advisories, chosen for
   size. The three missed here are a file-exposure weakness and two resource-exhaustion weaknesses. Their misses were not read,
   because the set stays unseen.
 - **The Haskell row is not an unseen result and the hunt added nothing to it.** The one detection is credited to a rule written
@@ -392,6 +399,12 @@ signature checks and two model checks. Nothing was applied, compiled or run agai
 Of the 24 that passed in the first column, 16 rewrite a function the maintainers also changed, and 6 were read in full and are
 correct. Of the 10 in the second, 3 were read and are correct, and none was compiled. This is not a held-out fixer measurement:
 the trees are the ones the findings came from.
+
+**Records.** The verdicts and counts of every run above are in `hunt-evidence/2026-12/index.json`, one row per advisory and
+run, with the layer that earned each detection. The titles, reasons and locations of the candidates are not in this repository:
+they describe possible weaknesses in other people's projects, some on trees whose fix does not address them. Each is reduced
+to its class and a digest of the full record, which the operator keeps. Since 0.228.19 the runner prints the split itself
+(`detections by layer`, with the count added by the hunt) and records `detectedBy` per entry.
 
 **Cost.** About a cent per function examined on the first sample and about 1.5 cents on the second.
 The whole programme made 10,307 model calls, metered at 118.30 US dollars on a ledger that prices above list.

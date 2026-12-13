@@ -142,10 +142,22 @@ export function makeBudget(opts = {}, now = Date.now) {
 
   let calls = 0;
   let exhaustedReason = null;
+  // METERED COST (optional). With the operator's prices per million tokens, every call is priced from the characters it sent
+  // and received, at three characters a token, which over-counts ordinary source. It is an estimate and is reported as one:
+  // a reply is a string here, so reasoning the model did and did not return is billed by the provider and unseen by this
+  // meter. The ceiling stops the run when the estimate reaches it; set it with a margin.
+  const inRate = Number.isFinite(opts.usdPerMTokIn) && opts.usdPerMTokIn >= 0 ? opts.usdPerMTokIn : null;
+  const outRate = Number.isFinite(opts.usdPerMTokOut) && opts.usdPerMTokOut >= 0 ? opts.usdPerMTokOut : null;
+  const metered = inRate !== null && outRate !== null;
+  const CHARS_PER_TOKEN = 3;
+  let charsIn = 0; let charsOut = 0;
+  const estimate = () => (metered ? (charsIn / CHARS_PER_TOKEN / 1e6) * inRate + (charsOut / CHARS_PER_TOKEN / 1e6) * outRate : null);
+  const maxCostUsd = Number.isFinite(opts.maxCostUsd) && opts.maxCostUsd >= 0 ? opts.maxCostUsd : null;
 
   const check = () => {
     if (exhaustedReason) return exhaustedReason;
     if (calls >= maxCalls) return (exhaustedReason = `LLM call budget spent (${calls}/${maxCalls} calls)`);
+    if (metered && maxCostUsd !== null && estimate() >= maxCostUsd) return (exhaustedReason = `cost ceiling reached (an estimated ${estimate().toFixed(2)} of ${maxCostUsd.toFixed(2)} US dollars, from characters sent and received; reasoning the model did not return is not counted)`);
     if (now() - startedAt >= maxWallMs) {
       return (exhaustedReason = `wall-clock budget spent (${Math.round(maxWallMs / 1000)}s)`);
     }
@@ -156,6 +168,8 @@ export function makeBudget(opts = {}, now = Date.now) {
     get calls() { return calls; },
     get maxCalls() { return maxCalls; },
     get exhaustedReason() { return exhaustedReason; },
+    /** The metered estimate, or null when no token prices were given. */
+    get cost() { return metered ? { estimatedUsd: Number(estimate().toFixed(4)), maxUsd: maxCostUsd, charsIn, charsOut, basis: `characters / ${CHARS_PER_TOKEN} per token at ${inRate} in and ${outRate} out US dollars per million; reasoning the model did not return is not counted` } : null; },
     spent: () => check() !== null,
     /** Wrap an llmInvoke so every call is counted and the ceiling is enforced. */
     wrap(llmInvoke) {
@@ -164,7 +178,10 @@ export function makeBudget(opts = {}, now = Date.now) {
         const stop = check();
         if (stop) throw new Error(`discovery budget exhausted: ${stop}`);
         calls += 1;
-        return llmInvoke(prompt);
+        charsIn += typeof prompt === 'string' ? prompt.length : 0;
+        const reply = await llmInvoke(prompt);
+        charsOut += typeof reply === 'string' ? reply.length : 0;
+        return reply;
       };
     },
   };
@@ -453,7 +470,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     fixProposals = { attempted: 0, notAttempted: Math.max(0, fresh.length - max), proposals: [] };
     for (const f of ordered.slice(0, max)) {
       let r;
-      try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR, runTests: opts.proposeFixes.runTests }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
+      try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR, runTests: opts.proposeFixes.runTests, compileCheck: opts.proposeFixes.compileCheck }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
       const { patched, ...rest } = r; void patched;
       fixProposals.attempted += 1;
       fixProposals.proposals.push({ findingId: f.id, ...rest });
@@ -529,6 +546,8 @@ export async function runDiscovery(ctx = {}, opts = {}) {
       // "there is nothing to divide".
       callsPerFinding: fresh.length > 0 ? Number((budget.calls / fresh.length).toFixed(1)) : null,
       budgetExhausted: Boolean(budget.exhaustedReason),
+      // Only with the operator's token prices (`usdPerMTokIn`, `usdPerMTokOut`): the metered estimate and its ceiling.
+      ...(budget.cost ? { cost: budget.cost } : {}),
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
       ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       candidatesCapped,

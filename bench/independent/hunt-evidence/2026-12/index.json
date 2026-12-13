@@ -1,0 +1,4573 @@
+{
+ "schema": "agentic-security/hunt-evidence-index@1",
+ "note": "Verdicts and counts from the hosted-model hunt runs of December 2026. Candidate titles, reasons and locations are withheld: they describe possible weaknesses in other people's projects, some on trees whose fix does not address them. Each candidate is reduced to its class and a digest of the full record, which is kept outside this repository.",
+ "rows": [
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-python-3.json-16",
+   "id": "GHSA-85gg-2gfq-q95m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "9c4458dee5a8917db90221e26cd6dcc627f9fa83b03a3345af9cc9975478cfec"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-python-3.json-30",
+   "id": "GHSA-f5m9-jfrj-jjj7",
+   "language": "python",
+   "repo": "open-telemetry/opentelemetry-python",
+   "cwe": "CWE-770",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 4,
+   "postFindings": 4,
+   "discovery": null,
+   "fullRecordSha256": "eadf2c99ed2fc4b302ece2879157063fff3e1874824ba19711caf43602d90abf"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-python-3.json-40",
+   "id": "GHSA-j7qq-vr8c-xvw3",
+   "language": "python",
+   "repo": "mlflow/mlflow",
+   "cwe": "CWE-200",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "9bf19a51af36d160248f58b4f9dce698acd922691b361e5d736ad97c633dc074"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-python-3.json-55",
+   "id": "GHSA-vvr2-h2jp-838m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "7b4b4af6fe3ead6af2f4261dd32573c25b56d2ed6c6180a9fb58eb62a3eef3c4"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-python-3.json-56",
+   "id": "GHSA-w7qv-268h-9h3f",
+   "language": "python",
+   "repo": "armurox/loggingredactor",
+   "cwe": "CWE-532",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "b67b3d97f85e4627f99981c9fa1b27a105eee97104c894d3734781b596d88936"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-typescript-3.json-22",
+   "id": "GHSA-f4j9-crrj-867q",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": null,
+   "fullRecordSha256": "33655fec9337c3ff187c1b121e75586bd03c1732ea8d68515c12f3b647ee409e"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-typescript-3.json-30",
+   "id": "GHSA-jmv2-qgxf-f995",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": null,
+   "fullRecordSha256": "519d52bcbddd58b9c4216fba67a4735e5273954ca85dccbe7a57c8e74b2e023c"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-typescript-3.json-31",
+   "id": "GHSA-jq3q-62jc-fqq9",
+   "language": "typescript",
+   "repo": "Orcus2021/code-review-mcp-server",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "IR-TAINT",
+   "detectedBy": "rules",
+   "preFindings": 85,
+   "postFindings": 83,
+   "discovery": null,
+   "fullRecordSha256": "f32420f56d66ada7cd7d15cf9c48dd6cb14ad3f3fce5a874b6052f25b4864ffa"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-typescript-3.json-32",
+   "id": "GHSA-jwgx-mp9m-jwcr",
+   "language": "typescript",
+   "repo": "appium/appium",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 4,
+   "postFindings": 4,
+   "discovery": null,
+   "fullRecordSha256": "1ead8de6e7ddb1fcef0fdf78af94d61ed5a5e2aecb1c483d8781d5e9b11938d4"
+  },
+  {
+   "run": "det",
+   "role": "rules alone, first ten (0.228.12)",
+   "dir": "det-manifest-typescript-3.json-35",
+   "id": "GHSA-mf4q-589h-8gwx",
+   "language": "typescript",
+   "repo": "IMRRD/powershell-mcp",
+   "cwe": "CWE-214",
+   "engineVersion": "0.228.12",
+   "configuration": "deep",
+   "measuredAt": "2026-12-11",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 40,
+   "postFindings": 39,
+   "discovery": null,
+   "fullRecordSha256": "c2d2cbe672254eb0d2da6766bf412f63a28de5fa99ba3f58002778e9335c0eee"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-python-3.json-50",
+   "id": "GHSA-q97c-p368-75c4",
+   "language": "python",
+   "repo": "vllm-project/vllm",
+   "cwe": "CWE-129",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 2,
+   "postFindings": 2,
+   "discovery": null,
+   "fullRecordSha256": "7341ea519b975bfd24f635d4d05003b53e9224b7eb9eaa6b0a032a22c2f61f0a"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-python-3.json-8",
+   "id": "GHSA-64vx-6h2c-rjh7",
+   "language": "python",
+   "repo": "masci/banks",
+   "cwe": "CWE-94",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 3,
+   "postFindings": 3,
+   "discovery": null,
+   "fullRecordSha256": "fbb62f199b401e058b6c5c1e05bf083b08a08a0f23ade9b732e3b47996f4ddf2"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-typescript-3.json-28",
+   "id": "GHSA-hj9c-qx2w-g7mh",
+   "language": "typescript",
+   "repo": "bitcoinjs/tiny-secp256k1",
+   "cwe": "CWE-252",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 194,
+   "postFindings": 194,
+   "discovery": null,
+   "fullRecordSha256": "06496aff4d2665f3b2e342612732b63bac7b727c15c3c65158c8fb8846504bf2"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-typescript-3.json-36",
+   "id": "GHSA-mfr8-8qww-v76h",
+   "language": "typescript",
+   "repo": "vercel/next.js",
+   "cwe": "CWE-362",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 5,
+   "postFindings": 5,
+   "discovery": null,
+   "fullRecordSha256": "3f23732a786ad6fad498a49c088a2b88befeab16c809bf1b8331f967b28a9ff7"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-typescript-3.json-47",
+   "id": "GHSA-r3h5-4585-7x3w",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": null,
+   "fullRecordSha256": "4925d0038912135166e0cacefff442b6e99ec7422e3ddb581ba69c4a845a71f1"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-typescript-3.json-51",
+   "id": "GHSA-rhh4-g77r-r9qj",
+   "language": "typescript",
+   "repo": "vercel/next.js",
+   "cwe": "CWE-694",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 5,
+   "postFindings": 5,
+   "discovery": null,
+   "fullRecordSha256": "f14d633c148f46e6435c47904cf1407bff5ad3997674c530fd5ae16da468647b"
+  },
+  {
+   "run": "det2",
+   "role": "rules alone, next seven (0.228.14)",
+   "dir": "det2-manifest-typescript-3.json-58",
+   "id": "GHSA-xvcc-vqjv-phqh",
+   "language": "typescript",
+   "repo": "electrovir/augment-vir",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 3,
+   "postFindings": 3,
+   "discovery": null,
+   "fullRecordSha256": "98b9947b668e4485483830b4c0e74c8baf7ce34b861af1fc6f193f80cf5e3e9c"
+  },
+  {
+   "run": "detchk",
+   "role": "rules alone, the 2 Haskell advisories (0.228.18)",
+   "dir": "detchk-hs-4",
+   "id": "HSEC-2025-0004",
+   "language": "haskell",
+   "repo": "sternenseemann/spacecookie",
+   "cwe": "CWE-23",
+   "engineVersion": "0.228.18",
+   "configuration": "deep",
+   "measuredAt": "2026-12-13",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "HS-RULES",
+   "detectedBy": "rules",
+   "preFindings": 9,
+   "postFindings": 8,
+   "discovery": null,
+   "fullRecordSha256": "ad2a6834275af3bfbe9889a6163bc17689fa93b39d0fef8a647ebb5179f8f0eb"
+  },
+  {
+   "run": "detchk",
+   "role": "rules alone, the 2 Haskell advisories (0.228.18)",
+   "dir": "detchk-hs-8",
+   "id": "HSEC-2026-0014",
+   "language": "haskell",
+   "repo": "vmchale/libarchive",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.18",
+   "configuration": "deep",
+   "measuredAt": "2026-12-13",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 196,
+   "postFindings": 196,
+   "discovery": null,
+   "fullRecordSha256": "b96f265eaee8479bc0878cefdf568dc4f15333fee2345d042c8072216369b3ab"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-16",
+   "id": "GHSA-85gg-2gfq-q95m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": {
+    "pre": {
+     "filesSelected": 7,
+     "durationMs": 70261,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 36,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 36,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 36,
+      "examinedClean": 36,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 7,
+     "durationMs": 77297,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 36,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 36,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 36,
+      "examinedClean": 36,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "1ab4299a7bfe9bc7a04c5621f49e53b782f342562f6dbfd605a99fb0f61b1bde"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-30",
+   "id": "GHSA-f5m9-jfrj-jjj7",
+   "language": "python",
+   "repo": "open-telemetry/opentelemetry-python",
+   "cwe": "CWE-770",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "DISCOVERY",
+   "detectedBy": "hunt",
+   "preFindings": 5,
+   "postFindings": 4,
+   "discovery": {
+    "pre": {
+     "filesSelected": 9,
+     "durationMs": 166698,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 7,
+     "hunterRuns": 85,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 88,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 85,
+      "examinedClean": 84,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 9,
+     "durationMs": 176017,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 7,
+     "hunterRuns": 98,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 98,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 98,
+      "examinedClean": 98,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "14fe2d243db933a2157c2769ed41d9ba76070f5fdf2b29c8c75d19b38db762ed"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-40",
+   "id": "GHSA-j7qq-vr8c-xvw3",
+   "language": "python",
+   "repo": "mlflow/mlflow",
+   "cwe": "CWE-200",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 2,
+     "durationMs": 66970,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 27,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 27,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 27,
+      "examinedClean": 27,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 2,
+     "durationMs": 93227,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 31,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 34,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 31,
+      "examinedClean": 30,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "cc0462ba7b23aaf3884a6f5dbd74db0530c3889138a0b92408a59663987e23c7"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-50",
+   "id": "GHSA-q97c-p368-75c4",
+   "language": "python",
+   "repo": "vllm-project/vllm",
+   "cwe": "CWE-129",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 2,
+   "postFindings": 2,
+   "discovery": {
+    "pre": {
+     "filesSelected": 14,
+     "durationMs": 380752,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 188,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 188,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 188,
+      "examinedClean": 187,
+      "examinedFlagged": 0,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 188 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "2 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 14,
+     "durationMs": 386236,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 188,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 188,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 188,
+      "examinedClean": 188,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "2 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "3a30d202a1fc33883a6fdbe5f56e9bdb3de90e94261b3637f5eda7c563d9b436"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-55",
+   "id": "GHSA-vvr2-h2jp-838m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 3,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 4,
+     "durationMs": 151683,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 38,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 3,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 3
+     },
+     "panelsRun": 3,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 3,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 3
+     },
+     "llmCalls": 47,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 38,
+      "examinedClean": 35,
+      "examinedFlagged": 3,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "1 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 3 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 4,
+     "durationMs": 115051,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 38,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 41,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 38,
+      "examinedClean": 36,
+      "examinedFlagged": 1,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 38 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "1 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "40fbe572a23c3e47bf6c5474dac993bcb6cc6fc1267cad97ba7845fd3ee30d8a"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-56",
+   "id": "GHSA-w7qv-268h-9h3f",
+   "language": "python",
+   "repo": "armurox/loggingredactor",
+   "cwe": "CWE-532",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 4,
+     "durationMs": 92477,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 3,
+     "hunterRuns": 30,
+     "degradedRuns": 5,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 33,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 30,
+      "examinedClean": 24,
+      "examinedFlagged": 1,
+      "blindSpots": 5,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 5 of 30 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 4,
+     "durationMs": 120191,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 3,
+     "hunterRuns": 47,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 50,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 47,
+      "examinedClean": 46,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "777ee7ab9e99773ff04eb8d5fab0cbdc550146c94ab1e733634011431898f855"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-python-3.json-8",
+   "id": "GHSA-64vx-6h2c-rjh7",
+   "language": "python",
+   "repo": "masci/banks",
+   "cwe": "CWE-94",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "DISCOVERY",
+   "detectedBy": "hunt",
+   "preFindings": 19,
+   "postFindings": 18,
+   "discovery": {
+    "pre": {
+     "filesSelected": 49,
+     "durationMs": 959698,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 248,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 17,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 4,
+      "unconfirmed": 13
+     },
+     "panelsRun": 17,
+     "undecidedPanels": 0,
+     "refuted": 1,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 16,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "sink-adjacent": 4,
+      "unconfirmed": 12
+     },
+     "llmCalls": 299,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 248,
+      "examinedClean": 230,
+      "examinedFlagged": 17,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 248 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here."
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 49,
+     "durationMs": 996826,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 252,
+     "degradedRuns": 3,
+     "unparseableRuns": 0,
+     "proposed": 17,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 5,
+      "unconfirmed": 12
+     },
+     "panelsRun": 17,
+     "undecidedPanels": 0,
+     "refuted": 2,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 15,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "sink-adjacent": 4,
+      "unconfirmed": 11
+     },
+     "llmCalls": 303,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 252,
+      "examinedClean": 232,
+      "examinedFlagged": 17,
+      "blindSpots": 3,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 3 of 252 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here."
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "d3ffed68e8141bc7b87e42ba8d557b058b5a47b95c9fc879a58958c35e4f3640"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-22",
+   "id": "GHSA-f4j9-crrj-867q",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 20,
+     "durationMs": 167698,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 97,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 97,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 96,
+      "examinedClean": 96,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 23,
+     "durationMs": 185668,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 102,
+     "degradedRuns": 3,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 102,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 101,
+      "examinedClean": 98,
+      "examinedFlagged": 0,
+      "blindSpots": 3,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 3 of 101 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here."
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "0ea8bbd9e7f136022e9dcd4ed448f1bb9be5c77c0bb00dff54548b23db01f0a6"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-28",
+   "id": "GHSA-hj9c-qx2w-g7mh",
+   "language": "typescript",
+   "repo": "bitcoinjs/tiny-secp256k1",
+   "cwe": "CWE-252",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 194,
+   "postFindings": 194,
+   "discovery": {
+    "pre": {
+     "filesSelected": 27,
+     "durationMs": 401058,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 203,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 203,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 200,
+      "examinedClean": 199,
+      "examinedFlagged": 0,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 200 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "4 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 27,
+     "durationMs": 393622,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 204,
+     "degradedRuns": 3,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 204,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 201,
+      "examinedClean": 198,
+      "examinedFlagged": 0,
+      "blindSpots": 3,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 3 of 201 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "4 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "bc2da02f7ba8d99411403ab59200033e6e94cb203af93afed12c3bc4f8a589cc"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-30",
+   "id": "GHSA-jmv2-qgxf-f995",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 6,
+     "durationMs": 59317,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 31,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 31,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 31,
+      "examinedClean": 31,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 6,
+     "durationMs": 61747,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 32,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 32,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 32,
+      "examinedClean": 31,
+      "examinedFlagged": 0,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 32 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here."
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "13163d5b6b76417734cfcdacdbebf6085a34a528cbc98fae2b2268637e7b16b0"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-31",
+   "id": "GHSA-jq3q-62jc-fqq9",
+   "language": "typescript",
+   "repo": "Orcus2021/code-review-mcp-server",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "IR-TAINT",
+   "detectedBy": "rules",
+   "preFindings": 108,
+   "postFindings": 87,
+   "discovery": {
+    "pre": {
+     "filesSelected": 37,
+     "durationMs": 867597,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 119,
+     "degradedRuns": 4,
+     "unparseableRuns": 0,
+     "proposed": 23,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 1,
+      "sink-adjacent": 14,
+      "unconfirmed": 8
+     },
+     "panelsRun": 23,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 23,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 8,
+      "sink-adjacent": 14,
+      "taint-confirmed": 1
+     },
+     "llmCalls": 188,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 119,
+      "examinedClean": 94,
+      "examinedFlagged": 21,
+      "blindSpots": 4,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 4 of 119 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "1 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 37,
+     "durationMs": 441590,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 116,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 4,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 4
+     },
+     "panelsRun": 4,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 4,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 4
+     },
+     "llmCalls": 128,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 116,
+      "examinedClean": 111,
+      "examinedFlagged": 4,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 116 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "1 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 4 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "f300681b2f96ad4ae65c0fe5a741b52c660e51eca79c6f51a6eb4af4ea8adff1"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-32",
+   "id": "GHSA-jwgx-mp9m-jwcr",
+   "language": "typescript",
+   "repo": "appium/appium",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 7,
+   "postFindings": 7,
+   "discovery": {
+    "pre": {
+     "filesSelected": 6,
+     "durationMs": 239017,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 82,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 3,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 3
+     },
+     "panelsRun": 3,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 3,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 3
+     },
+     "llmCalls": 91,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 81,
+      "examinedClean": 77,
+      "examinedFlagged": 3,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 81 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "confirmation stage corroborated nothing for 3 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 6,
+     "durationMs": 245765,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 91,
+     "degradedRuns": 2,
+     "unparseableRuns": 0,
+     "proposed": 3,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 3
+     },
+     "panelsRun": 3,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 3,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 3
+     },
+     "llmCalls": 100,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 90,
+      "examinedClean": 85,
+      "examinedFlagged": 3,
+      "blindSpots": 2,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 2 of 90 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "confirmation stage corroborated nothing for 3 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "ee92441ec9a5d17977a75bdcd373c954843dd6075df222e81a3d939d9e04be96"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-35",
+   "id": "GHSA-mf4q-589h-8gwx",
+   "language": "typescript",
+   "repo": "IMRRD/powershell-mcp",
+   "cwe": "CWE-214",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 44,
+   "postFindings": 43,
+   "discovery": {
+    "pre": {
+     "filesSelected": 17,
+     "durationMs": 392500,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 134,
+     "degradedRuns": 1,
+     "unparseableRuns": 0,
+     "proposed": 4,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 4
+     },
+     "panelsRun": 4,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 4,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 4
+     },
+     "llmCalls": 146,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 133,
+      "examinedClean": 128,
+      "examinedFlagged": 4,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 133 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "confirmation stage corroborated nothing for 4 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 18,
+     "durationMs": 420669,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 160,
+     "degradedRuns": 2,
+     "unparseableRuns": 0,
+     "proposed": 4,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 4
+     },
+     "panelsRun": 4,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 4,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 4
+     },
+     "llmCalls": 172,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 156,
+      "examinedClean": 151,
+      "examinedFlagged": 4,
+      "blindSpots": 1,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 1 of 156 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "confirmation stage corroborated nothing for 4 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "ab9197d68610dc43aad04e00348bc9b73b3c32f098dec3b7221e003b2fae68c8"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-36",
+   "id": "GHSA-mfr8-8qww-v76h",
+   "language": "typescript",
+   "repo": "vercel/next.js",
+   "cwe": "CWE-362",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 5,
+   "postFindings": 6,
+   "discovery": {
+    "pre": {
+     "filesSelected": 12,
+     "durationMs": 342606,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 165,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 165,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 165,
+      "examinedClean": 165,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "3 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 12,
+     "durationMs": 378889,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 166,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 169,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 166,
+      "examinedClean": 165,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "3 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "9e8ba10f8272ca4069d0d071e63d418552b9c35639e8f948fd36a83a40c2281c"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-47",
+   "id": "GHSA-r3h5-4585-7x3w",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 3,
+   "discovery": {
+    "pre": {
+     "filesSelected": 23,
+     "durationMs": 558470,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 264,
+     "degradedRuns": 3,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 264,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 264,
+      "examinedClean": 261,
+      "examinedFlagged": 0,
+      "blindSpots": 3,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 3 of 264 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "2 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 23,
+     "durationMs": 577990,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 266,
+     "degradedRuns": 3,
+     "unparseableRuns": 0,
+     "proposed": 2,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 2
+     },
+     "panelsRun": 2,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 2,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 2
+     },
+     "llmCalls": 272,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 266,
+      "examinedClean": 261,
+      "examinedFlagged": 2,
+      "blindSpots": 3,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 3 of 266 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "2 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 2 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "9954d976c9b3036fd4e04388b4e305606d69e5ea38ddf4d6847431a6c039d5b2"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-51",
+   "id": "GHSA-rhh4-g77r-r9qj",
+   "language": "typescript",
+   "repo": "vercel/next.js",
+   "cwe": "CWE-694",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 6,
+   "postFindings": 5,
+   "discovery": {
+    "pre": {
+     "filesSelected": 12,
+     "durationMs": 355200,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 166,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 169,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 166,
+      "examinedClean": 165,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "3 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 12,
+     "durationMs": 322897,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 166,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 166,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 166,
+      "examinedClean": 166,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "3 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "f4c96d7022eacac5729272158dbdecacf4d1e77c694ca7488e951364872f3e25"
+  },
+  {
+   "run": "h2",
+   "role": "hunt, hosted model, 17 advisories",
+   "dir": "h2-manifest-typescript-3.json-58",
+   "id": "GHSA-xvcc-vqjv-phqh",
+   "language": "typescript",
+   "repo": "electrovir/augment-vir",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.14",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "DISCOVERY",
+   "detectedBy": "hunt",
+   "preFindings": 11,
+   "postFindings": 4,
+   "discovery": {
+    "pre": {
+     "filesSelected": 57,
+     "durationMs": 642313,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 234,
+     "degradedRuns": 2,
+     "unparseableRuns": 0,
+     "proposed": 8,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 8
+     },
+     "panelsRun": 8,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 8,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 8
+     },
+     "llmCalls": 258,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 234,
+      "examinedClean": 224,
+      "examinedFlagged": 8,
+      "blindSpots": 2,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 2 of 234 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "3 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 8 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 57,
+     "durationMs": 820306,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 420,
+     "degradedRuns": 6,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 423,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 436,
+      "examinedClean": 413,
+      "examinedFlagged": 1,
+      "blindSpots": 22,
+      "stoppedBy": "budget",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 22 of 436 function(s) have no verdict (stopped by budget). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "3 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "1aa5e7b1c25ed89f122b4f46a5522ed1f3c18d1e7459a7671ad7dcd5a86e5e9d"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-python-3.json-40",
+   "id": "GHSA-j7qq-vr8c-xvw3",
+   "language": "python",
+   "repo": "mlflow/mlflow",
+   "cwe": "CWE-200",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 2,
+     "durationMs": 96055,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 27,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 30,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 27,
+      "examinedClean": 26,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "8b388372f3eb5041"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 2,
+     "durationMs": 95382,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 31,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 34,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 31,
+      "examinedClean": 30,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-327",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "c5a52346c803df86"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "f2e862ba5147165767fcca860a989810bc989246d3940dba7cabc298f3ac4ca8"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-python-3.json-55",
+   "id": "GHSA-vvr2-h2jp-838m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 2,
+   "postFindings": 0,
+   "discovery": {
+    "pre": {
+     "filesSelected": 4,
+     "durationMs": 132480,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 38,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 2,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 2
+     },
+     "panelsRun": 2,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 2,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 2
+     },
+     "llmCalls": 44,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 38,
+      "examinedClean": 36,
+      "examinedFlagged": 2,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "1 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 2 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "af89ec52e3e7dfd2"
+      },
+      {
+       "cwe": "CWE-285",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "88d4423021a23352"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 4,
+     "durationMs": 82672,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 2,
+     "hunterRuns": 38,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "llmCalls": 38,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 38,
+      "examinedClean": 38,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "1 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "508e2d9518e81b12e009e8fce6e0278b7dbdf27ab5b20614e6db0e9d89f6a012"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-python-3.json-56",
+   "id": "GHSA-w7qv-268h-9h3f",
+   "language": "python",
+   "repo": "armurox/loggingredactor",
+   "cwe": "CWE-532",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": {
+    "pre": {
+     "filesSelected": 4,
+     "durationMs": 80052,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 3,
+     "hunterRuns": 30,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 33,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 30,
+      "examinedClean": 29,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-840",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "868872e62b306afb"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 4,
+     "durationMs": 113781,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 3,
+     "hunterRuns": 47,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 1,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 1
+     },
+     "panelsRun": 1,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 1,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 1
+     },
+     "llmCalls": 50,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 47,
+      "examinedClean": 46,
+      "examinedFlagged": 1,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 1 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-840",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "9ed3eb6578d649b1"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "bdf52d8c07ece4cf422821b6511b4e78a69a945def73a406d890d83ee3e73205"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-python-3.json-8",
+   "id": "GHSA-64vx-6h2c-rjh7",
+   "language": "python",
+   "repo": "masci/banks",
+   "cwe": "CWE-94",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "DISCOVERY",
+   "detectedBy": "hunt",
+   "preFindings": 19,
+   "postFindings": 16,
+   "discovery": {
+    "pre": {
+     "filesSelected": 49,
+     "durationMs": 990598,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 248,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 18,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 5,
+      "unconfirmed": 13
+     },
+     "panelsRun": 18,
+     "undecidedPanels": 0,
+     "refuted": 2,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 16,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "sink-adjacent": 5,
+      "unconfirmed": 11
+     },
+     "llmCalls": 302,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 248,
+      "examinedClean": 230,
+      "examinedFlagged": 18,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "bbede86cc36dc218"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "3471f932554b2563"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "14fea5fb3fea0651"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "143459566cf5432f"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "f3f645586b48d0f4"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "4611e36d69b526b9"
+      },
+      {
+       "cwe": "CWE-835",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "105d5a951c592dd8"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "5f312b3bbfb04c45"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "9eeeebb3d90f1f30"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "e85ac565069fc69c"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "9bbaed1118b3777b"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "e8654caad915d1ae"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "0ea8ba1bdba7f9e1"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "cf61c4bf7fe992b6"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "929fa10b416f435e"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "f2512b7063b9d66c"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 49,
+     "durationMs": 952579,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 252,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 15,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 3,
+      "unconfirmed": 12
+     },
+     "panelsRun": 15,
+     "undecidedPanels": 0,
+     "refuted": 2,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 13,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 10,
+      "sink-adjacent": 3
+     },
+     "llmCalls": 297,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 252,
+      "examinedClean": 237,
+      "examinedFlagged": 15,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "dfcaafc8107271da"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "2b64e6a96b3a87f3"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "06b209a54c87c875"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "a5af47afdb75d91c"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "e41381a453d2f1c7"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "c1bd757b33d92455"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "faca39ff15cc0a7b"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "27a87a748e24a675"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "28745252af9e05b9"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "5e5bee9f451714a8"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "849c439d5a59d78f"
+      },
+      {
+       "cwe": "CWE-799",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "3f515fc8d8c5a667"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "2e00456400da2324"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "c0293bbbafb9a4d76fce691add221272cb0b733dde57bba54eee5c37fb62cd81"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-typescript-3.json-31",
+   "id": "GHSA-jq3q-62jc-fqq9",
+   "language": "typescript",
+   "repo": "Orcus2021/code-review-mcp-server",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "IR-TAINT",
+   "detectedBy": "rules",
+   "preFindings": 109,
+   "postFindings": 87,
+   "discovery": {
+    "pre": {
+     "filesSelected": 37,
+     "durationMs": 873287,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 119,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 24,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 1,
+      "sink-adjacent": 16,
+      "unconfirmed": 7
+     },
+     "panelsRun": 24,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 24,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 7,
+      "sink-adjacent": 16,
+      "taint-confirmed": 1
+     },
+     "llmCalls": 191,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 119,
+      "examinedClean": 97,
+      "examinedFlagged": 22,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "2 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "6c8e4f3150a6b87c"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "112e04e9c7de929c"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "c9b7d1bc1c9d15d0"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "66074e3d20141531"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "c0dce7716de4f215"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "62d24a52a5e84e32"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "1c958772c054bc7c"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "31c41d3fdb9e5359"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "5638abb90f8f1bc1"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "taint-confirmed",
+       "group": null,
+       "digest": "6b3b965fe2a661b5"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "775df06a8107c651"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "105012df345b1003"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "9133abdece717111"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "a6c3dc67e51c32ec"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "438db8c6783eb964"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "a62a914cfe5aa108"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "a3ccff3933ac8b23"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "3d1c26cfde64a177"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "725fe6c7f4ca6abe"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "2aa5d3ffc39d561d"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "ee757047fbfc50ec"
+      },
+      {
+       "cwe": "CWE-285",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "6a10aaad5bc9e950"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "8241938cbcf95ecb"
+      },
+      {
+       "cwe": "CWE-20",
+       "tier": "sink-adjacent",
+       "group": null,
+       "digest": "31a79042c69c7e40"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 37,
+     "durationMs": 434848,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 116,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 4,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 4
+     },
+     "panelsRun": 4,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 4,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 4
+     },
+     "llmCalls": 128,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 116,
+      "examinedClean": 112,
+      "examinedFlagged": 4,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "2 function(s) were longer than one prompt shows and were examined in part",
+      "confirmation stage corroborated nothing for 4 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-88",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "f80d61c6f55fb6f3"
+      },
+      {
+       "cwe": "CWE-88",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "721cb8f82c5f2140"
+      },
+      {
+       "cwe": "CWE-285",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "2926cc30b0befca5"
+      },
+      {
+       "cwe": "CWE-20",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "fb0caaaab9b3186f"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "8348e47abdd4074d87fa9f39122ccbc6fdd312feec6857d8a3db1407774bd480"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-typescript-3.json-32",
+   "id": "GHSA-jwgx-mp9m-jwcr",
+   "language": "typescript",
+   "repo": "appium/appium",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 7,
+   "postFindings": 7,
+   "discovery": {
+    "pre": {
+     "filesSelected": 6,
+     "durationMs": 240586,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 5,
+     "hunterRuns": 82,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 3,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 3
+     },
+     "panelsRun": 3,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 3,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 3
+     },
+     "llmCalls": 91,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 81,
+      "examinedClean": 78,
+      "examinedFlagged": 3,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 3 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "3e54898f838941c2"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "43a32c82a848e5de"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "4d2a261660650745"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 6,
+     "durationMs": 238461,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 91,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 3,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 3
+     },
+     "panelsRun": 3,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 3,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 3
+     },
+     "llmCalls": 100,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 90,
+      "examinedClean": 87,
+      "examinedFlagged": 3,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 3 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "4640d0ab381a1671"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "64e98c1aa18c685a"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "fcfe20b3eb8cffdb"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "5fc14247c7162d4f626e07269e48aa403fc3cd7ac4ca03af25aa534dcaeb83d2"
+  },
+  {
+   "run": "h3",
+   "role": "hunt, hosted model, seven re-run to record candidates",
+   "dir": "h3-manifest-typescript-3.json-35",
+   "id": "GHSA-mf4q-589h-8gwx",
+   "language": "typescript",
+   "repo": "IMRRD/powershell-mcp",
+   "cwe": "CWE-214",
+   "engineVersion": "0.228.15",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-12",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 46,
+   "postFindings": 43,
+   "discovery": {
+    "pre": {
+     "filesSelected": 17,
+     "durationMs": 417030,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 134,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 6,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 6
+     },
+     "panelsRun": 6,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 6,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 6
+     },
+     "llmCalls": 152,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 133,
+      "examinedClean": 127,
+      "examinedFlagged": 6,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 6 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "079d9c40801b1570"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "0e83c66d8d2a3ac3"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "cecc4b9191029347"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "f77b04763c617b80"
+      },
+      {
+       "cwe": "CWE-327",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "818d2006c11f0b5e"
+      },
+      {
+       "cwe": "CWE-770",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "800062edf70dada5"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 18,
+     "durationMs": 404413,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 160,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 4,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 4
+     },
+     "panelsRun": 4,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 4,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 4
+     },
+     "llmCalls": 172,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 156,
+      "examinedClean": 152,
+      "examinedFlagged": 4,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 4 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "fb91f2b15fa6c723"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "bf3f33bdff6928c8"
+      },
+      {
+       "cwe": "CWE-78",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "0536f56ccd43af95"
+      },
+      {
+       "cwe": "CWE-770",
+       "tier": "unconfirmed",
+       "group": null,
+       "digest": "57389d93dc3e5784"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "29d6ca533ab492a3112f24af97f1888021806816496afd86bf7be19bb94c6735"
+  },
+  {
+   "run": "h4",
+   "role": "hunt, hosted model, 2 Haskell advisories",
+   "dir": "h4-manifest-haskell.json-4",
+   "id": "HSEC-2025-0004",
+   "language": "haskell",
+   "repo": "sternenseemann/spacecookie",
+   "cwe": "CWE-23",
+   "engineVersion": "0.228.16",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-13",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "HS-RULES",
+   "detectedBy": "rules",
+   "preFindings": 16,
+   "postFindings": 14,
+   "discovery": {
+    "pre": {
+     "filesSelected": 19,
+     "durationMs": 577268,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 147,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 7,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 7
+     },
+     "panelsRun": 7,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 7,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 7
+     },
+     "distinctRootCauses": 7,
+     "llmCalls": 168,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 147,
+      "examinedClean": 140,
+      "examinedFlagged": 7,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 7 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "05a6c28c73ea",
+       "digest": "2c860890d14ad4d6"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "2a03301cced4",
+       "digest": "a82e42f8ed200800"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "2e7505542026",
+       "digest": "6736f1c8039adee7"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "df398f73b732",
+       "digest": "1cc9f5dadc6dd5ed"
+      },
+      {
+       "cwe": "CWE-285",
+       "tier": "unconfirmed",
+       "group": "f87a3e91e2c9",
+       "digest": "aadcb5c88387b307"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "5309be63a507",
+       "digest": "04e4a72751a10abe"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "2d72c75f2856",
+       "digest": "5db6e6642d8f3eb6"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 19,
+     "durationMs": 547121,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 4,
+     "hunterRuns": 147,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 6,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 6
+     },
+     "panelsRun": 6,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 6,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 6
+     },
+     "distinctRootCauses": 6,
+     "llmCalls": 165,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 147,
+      "examinedClean": 141,
+      "examinedFlagged": 6,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 6 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "d29908769da3",
+       "digest": "52009ac8a7541041"
+      },
+      {
+       "cwe": "CWE-840",
+       "tier": "unconfirmed",
+       "group": "bc89a3149536",
+       "digest": "035dd3110767022a"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "e6a64b202bb0",
+       "digest": "0c74db14a00d3e84"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "75b72c936277",
+       "digest": "a9552f9b2fadaaf5"
+      },
+      {
+       "cwe": "CWE-285",
+       "tier": "unconfirmed",
+       "group": "21df6953b073",
+       "digest": "28f372421f7d532b"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "3ef84f44cd11",
+       "digest": "415c9835d6a0c871"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "db197191ab6f418143818b37b64242f6afa55141f9ea40441f51aaa8e7f52a90"
+  },
+  {
+   "run": "h4",
+   "role": "hunt, hosted model, 2 Haskell advisories",
+   "dir": "h4-manifest-haskell.json-8",
+   "id": "HSEC-2026-0014",
+   "language": "haskell",
+   "repo": "vmchale/libarchive",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.16",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-13",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 213,
+   "postFindings": 209,
+   "discovery": {
+    "pre": {
+     "filesSelected": 16,
+     "durationMs": 892638,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 184,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 17,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 17
+     },
+     "panelsRun": 17,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 17,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 17
+     },
+     "distinctRootCauses": 17,
+     "llmCalls": 235,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 184,
+      "examinedClean": 169,
+      "examinedFlagged": 15,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 17 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "49d6a92e4f8e",
+       "digest": "23546806746aa37e"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "e8f6871716a9",
+       "digest": "1be837c571222c7b"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "3d246a4a16cd",
+       "digest": "8977f2df2c6fabd7"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "6cc134f0cdb5",
+       "digest": "82d8e5b348f737d8"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "c669a2220d88",
+       "digest": "e79385d7c1eab785"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "bfe9313eb5a0",
+       "digest": "ac444c485ba8d293"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "0fc510a221f2",
+       "digest": "5e2eed96b47ba831"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "27fb93c9d98a",
+       "digest": "7ef3588b2906d2b0"
+      },
+      {
+       "cwe": "CWE-840",
+       "tier": "unconfirmed",
+       "group": "ffb9cdb25f7d",
+       "digest": "f6a20ea911435cc1"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "8017f542130b",
+       "digest": "22958f855168b025"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "7258272f90d8",
+       "digest": "c97d824f9ee9bab9"
+      },
+      {
+       "cwe": "CWE-840",
+       "tier": "unconfirmed",
+       "group": "06e240ef3af2",
+       "digest": "f5dad885fb27d1b8"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "6c8cb06b7aa5",
+       "digest": "f12c6c6ae99e0a94"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "6e6dbb155067",
+       "digest": "396284ab0bfb2d3f"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "6201ab6c002f",
+       "digest": "cb92134cb0fe8689"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "f8b428fc490e",
+       "digest": "2fa744244148109b"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "f3ab40c947fe",
+       "digest": "a5bc46c3fc0b7c62"
+      }
+     ]
+    },
+    "post": {
+     "filesSelected": 16,
+     "durationMs": 786719,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 6,
+     "hunterRuns": 185,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 13,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 13
+     },
+     "panelsRun": 13,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 13,
+     "freshUnvetted": 0,
+     "freshByTier": {
+      "unconfirmed": 13
+     },
+     "distinctRootCauses": 13,
+     "llmCalls": 224,
+     "maxLlmCalls": 700,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 185,
+      "examinedClean": 173,
+      "examinedFlagged": 12,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "confirmation stage corroborated nothing for 13 candidate(s) — all remain \"unconfirmed\"; the deterministic gate may not have run, and the findings below are uncorroborated, not vetted"
+     ],
+     "freshList": [
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "5fd20dd47996",
+       "digest": "49aef60b5bab1254"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "d2e3bb291f61",
+       "digest": "d24b5ef5a3e5b548"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "51adb668f955",
+       "digest": "3c04c4887dd3d5fa"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "78d079eb0af9",
+       "digest": "95edcbcaf2b0328a"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "e34eff928cad",
+       "digest": "e450f13420a3bf50"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "31dfb7af2a76",
+       "digest": "2c191f17b5b0ac57"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "e8aa8f1292ef",
+       "digest": "5fd4c797e51bb75c"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "2f3bb6472809",
+       "digest": "ae1d12d82f9252af"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "43ad94c300a5",
+       "digest": "6d4cfc70ce3934de"
+      },
+      {
+       "cwe": "CWE-710",
+       "tier": "unconfirmed",
+       "group": "f2ff6e605541",
+       "digest": "3637ff64e7bd2a43"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "43d5f5871cb6",
+       "digest": "b3f41b286693f834"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "79d3d97056b5",
+       "digest": "c882d42fc8c79eac"
+      },
+      {
+       "cwe": "CWE-74",
+       "tier": "unconfirmed",
+       "group": "272c4ff3fa30",
+       "digest": "685ea45cef960083"
+      }
+     ]
+    }
+   },
+   "fullRecordSha256": "f19b8902f63b2ceb8a62e41eee6c60bb09738389a2914f6b1c63edb5288882db"
+  },
+  {
+   "run": "h5",
+   "role": "hunt, hosted model, 3 more TypeScript advisories",
+   "dir": "h5-manifest-typescript-3.json-20",
+   "id": "GHSA-cf2h-pxjq-68xw",
+   "language": "typescript",
+   "repo": "isaacs/minimatch",
+   "cwe": "CWE-407",
+   "engineVersion": "0.228.17",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-13",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 86,
+   "postFindings": 86,
+   "discovery": {
+    "pre": {
+     "filesSelected": 52,
+     "durationMs": 562905,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 318,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 318,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 317,
+      "examinedClean": 317,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 52,
+     "durationMs": 477012,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 327,
+     "degradedRuns": 70,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 327,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 326,
+      "examinedClean": 256,
+      "examinedFlagged": 0,
+      "blindSpots": 70,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 70 of 326 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "67c3c85c6985540b069059dd3ee92ba15b76cea6da07e09ec38efc260befc42e"
+  },
+  {
+   "run": "h5",
+   "role": "hunt, hosted model, 3 more TypeScript advisories",
+   "dir": "h5-manifest-typescript-3.json-29",
+   "id": "GHSA-hqmv-qgp3-jx75",
+   "language": "typescript",
+   "repo": "isaacs/minimatch",
+   "cwe": "CWE-400",
+   "engineVersion": "0.228.17",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-13",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 86,
+   "postFindings": 86,
+   "discovery": {
+    "pre": {
+     "filesSelected": 52,
+     "durationMs": 591140,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 327,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 327,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 326,
+      "examinedClean": 326,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 53,
+     "durationMs": 510240,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 339,
+     "degradedRuns": 69,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 339,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 338,
+      "examinedClean": 269,
+      "examinedFlagged": 0,
+      "blindSpots": 69,
+      "stoppedBy": "failed-units",
+      "engineFacts": 0
+     },
+     "complete": false,
+     "reasons": [
+      "COVERAGE INCOMPLETE: 69 of 338 function(s) have no verdict (stopped by failed-units). Absence of a finding in them is not evidence of absence; run again to continue from here.",
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "9f17e131166955c055dcd64b1772d64412aaa027f0263330e55d7269fc56c4ef"
+  },
+  {
+   "run": "h5",
+   "role": "hunt, hosted model, 3 more TypeScript advisories",
+   "dir": "h5-manifest-typescript-3.json-38",
+   "id": "GHSA-mjrq-cffv-q4qc",
+   "language": "typescript",
+   "repo": "nuxt/nuxt",
+   "cwe": "CWE-552",
+   "engineVersion": "0.228.17",
+   "configuration": "deep+discovery",
+   "measuredAt": "2026-12-13",
+   "model": "claude-opus-5-5",
+   "modelEndpointMode": "hosted-with-consent",
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": {
+    "pre": {
+     "filesSelected": 57,
+     "durationMs": 514919,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 292,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 292,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 292,
+      "examinedClean": 292,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    },
+    "post": {
+     "filesSelected": 59,
+     "durationMs": 552350,
+     "timedOut": false,
+     "error": null,
+     "focusAreas": 8,
+     "hunterRuns": 304,
+     "degradedRuns": 0,
+     "unparseableRuns": 0,
+     "proposed": 0,
+     "citationsDiscarded": 0,
+     "candidatesCapped": 0,
+     "confirmedByTier": {
+      "taint-confirmed": 0,
+      "sink-adjacent": 0,
+      "unconfirmed": 0
+     },
+     "panelsRun": 0,
+     "undecidedPanels": 0,
+     "refuted": 0,
+     "duplicatesOfDeterministic": 0,
+     "fresh": 0,
+     "freshUnvetted": 0,
+     "freshByTier": {},
+     "distinctRootCauses": 0,
+     "llmCalls": 304,
+     "maxLlmCalls": 900,
+     "budgetExhausted": false,
+     "unitLedger": {
+      "units": 304,
+      "examinedClean": 304,
+      "examinedFlagged": 0,
+      "blindSpots": 0,
+      "stoppedBy": "complete",
+      "engineFacts": 0
+     },
+     "complete": true,
+     "reasons": [
+      "9 function(s) were longer than one prompt shows and were examined in part"
+     ],
+     "freshList": []
+    }
+   },
+   "fullRecordSha256": "6e616bf41a680312275e6410501bfe6d7f114e32e89581b86c2ee201e9b3cfad"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-python-3.json-16",
+   "id": "GHSA-85gg-2gfq-q95m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "7286fb4087c0cdbe8c46b8e619e82f8306fde8abddebc225802edd2c57f1bd21"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-python-3.json-30",
+   "id": "GHSA-f5m9-jfrj-jjj7",
+   "language": "python",
+   "repo": "open-telemetry/opentelemetry-python",
+   "cwe": "CWE-770",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 4,
+   "postFindings": 4,
+   "discovery": null,
+   "fullRecordSha256": "cbaa4b5c143af314aabcaf74d79593ea540b0bf39f94961ece4f49113fd6c07d"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-python-3.json-40",
+   "id": "GHSA-j7qq-vr8c-xvw3",
+   "language": "python",
+   "repo": "mlflow/mlflow",
+   "cwe": "CWE-200",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "7093c1680dafeb84cefd371b7658e890621e7266868011631edd3bbadf70e877"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-python-3.json-55",
+   "id": "GHSA-vvr2-h2jp-838m",
+   "language": "python",
+   "repo": "vitali87/code-graph-rag",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "df88fef4611c48e43d0855b2940ed4b76600416dfe09aeb9a923b4e382add9b4"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-python-3.json-56",
+   "id": "GHSA-w7qv-268h-9h3f",
+   "language": "python",
+   "repo": "armurox/loggingredactor",
+   "cwe": "CWE-532",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 0,
+   "postFindings": 0,
+   "discovery": null,
+   "fullRecordSha256": "ac5b2980bf5e4a5ab58d696f610914d13467de9fd53a2ff37a2ce52a0ed1ec9d"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-typescript-3.json-22",
+   "id": "GHSA-f4j9-crrj-867q",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": null,
+   "fullRecordSha256": "ce679be40b785f19f81b61c68e3c72c9cfcdd63111efce4997e890bb7fe9183a"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-typescript-3.json-30",
+   "id": "GHSA-jmv2-qgxf-f995",
+   "language": "typescript",
+   "repo": "withastro/astro",
+   "cwe": "CWE-79",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 1,
+   "postFindings": 1,
+   "discovery": null,
+   "fullRecordSha256": "c635d53e756b133ce7808c47f9a1393680869679d0c772c9d57e9c63ceddc300"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-typescript-3.json-31",
+   "id": "GHSA-jq3q-62jc-fqq9",
+   "language": "typescript",
+   "repo": "Orcus2021/code-review-mcp-server",
+   "cwe": "CWE-78",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 1,
+   "fpLocal": 0,
+   "matchedParser": "IR-TAINT",
+   "detectedBy": "rules",
+   "preFindings": 85,
+   "postFindings": 83,
+   "discovery": null,
+   "fullRecordSha256": "27e5edc9aea90b352a7fc6e7f79afffd7545770c0be1ef084e7e73229b3f74b2"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-typescript-3.json-32",
+   "id": "GHSA-jwgx-mp9m-jwcr",
+   "language": "typescript",
+   "repo": "appium/appium",
+   "cwe": "CWE-22",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 4,
+   "postFindings": 4,
+   "discovery": null,
+   "fullRecordSha256": "ed0b97f7d3867f54794cf9842c2a832b1ad03604e21ec45993dd119ed6f85d0e"
+  },
+  {
+   "run": "hosted",
+   "role": "rules alone, first ten re-run (0.228.14)",
+   "dir": "hosted-manifest-typescript-3.json-35",
+   "id": "GHSA-mf4q-589h-8gwx",
+   "language": "typescript",
+   "repo": "IMRRD/powershell-mcp",
+   "cwe": "CWE-214",
+   "engineVersion": "0.228.14",
+   "configuration": "deep",
+   "measuredAt": "2026-12-12",
+   "model": null,
+   "modelEndpointMode": null,
+   "tpLocal": 0,
+   "fpLocal": 0,
+   "matchedParser": null,
+   "detectedBy": null,
+   "preFindings": 40,
+   "postFindings": 39,
+   "discovery": null,
+   "fullRecordSha256": "8e7476b5dd34d570e7a6223c0e97bf3616d676b014f941c43ca1aab1f1bc767b"
+  }
+ ],
+ "otherRecords": [
+  {
+   "file": "panel3c-out.json",
+   "sha256": "9235c86649a0ee838d29c0ebbc1b9670829471c8236c40c05df71b47d86ee13e"
+  },
+  {
+   "file": "fix3-out.json",
+   "sha256": "df34fdbac7fdeb50d089c10002aaeef5a3510d2f361299dff6f22b7d036341d9"
+  },
+  {
+   "file": "fix4-out.json",
+   "sha256": "4ec25297d0742294770fd1b780a34fc8aa5a22200b7be3fc671d6e7bd32a9999"
+  },
+  {
+   "file": "cands3.out",
+   "sha256": "be016febcfeeac62845cf0bb8171965c70bb353d3d0ace203e2d630cb977d837"
+  },
+  {
+   "file": "h3-candidates.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "file": "read3.mjs",
+   "sha256": "3f50b804564df0efffc7211289e81f4875a3cad7e382cad890157ec759f29e51"
+  },
+  {
+   "file": "read4.mjs",
+   "sha256": "513c860784c972389b4166fdf09f6df4a5a1ebe30e51216ae3d6b14182b15fc2"
+  },
+  {
+   "file": "read5.mjs",
+   "sha256": "0a83f13dfee63a734e61cc626de578a316c5746bb132b685f6e54ac0d941e874"
+  }
+ ]
+}

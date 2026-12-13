@@ -9,10 +9,52 @@
 > make the history less accurate, not more.
 
 
-## 0.228.19 - The hunt's measurements are in the docs, and one of them is corrected: 4 of 20 unseen advisories, not 5 of 22 against 1
+## 0.228.19 - The suite a fix proposal runs is confined; stale EPSS scores are refreshed; the hunt's figures are corrected and documented
 
-No engine change. The figures from 0.228.13 to 0.228.18 lived only in this file. They are now in the pages a reader meets
-first, and writing them there showed one of them was wrong.
+A review of the last week's hunt work, written as if it had failed, found the things below. No model was called for this
+release.
+
+**Fix: EPSS scores were cached once and never refreshed.** A scan reported `EPSS exploit-probability data is stale (20800
+day(s) old)` and strict assurance mode failed on it. A score for a CVE was fetched the first time it was seen and then kept for
+good, so a week after anyone's first scan every later scan called the feed stale. An entry written before ages were recorded
+has no date and was aged against 1970, which is the 20,800 days. A cached score older than a day is now fetched again before
+it is used. When that fetch fails the last score read is kept (a failed refresh used to be able to erase it) and its real age
+is reported; a score with no date is reported as of unknown age, with the count. On the demo project the same command now
+reports `scan-health=complete`.
+
+**Fix: `hunt --propose-fixes --run-tests` ran a model-written rewrite with the caller's whole environment.** The suite ran
+unconfined with every exported variable, on a rewrite a model wrote from source nobody vetted. It now runs under the sandbox:
+writes only inside the throwaway copy, no network, a minimal environment, the usual credential folders unreadable. On a host
+with no working confinement the command stops with exit 2 and runs nothing. `--run-tests-unconfined` is the stated
+exception: no confinement, an allow-listed environment. Checked on a small project in all three modes: a token in the
+environment reached the suite on the host and not otherwise, and a rewrite that wrote a file outside the copy succeeded on
+the host and with the reduced environment and was stopped when confined.
+
+**A rewrite that adds a capability is refused.** New check `no-new-capability`, before any further model call: the rewrite
+may not add a kind of operation the function did not have (running a process, evaluating code built at run time, a network
+connection, reading a serialised object) or an import of such a module the file did not import. Moving within a kind, such as
+a command string to an argument list, adds nothing. It is a list and proves nothing about a rewrite that passes.
+
+**A compile check where one is safe.** New check `compiles`: the patched file is checked beside the original with a tool
+that does not execute it (Python's parser, `node --check`, `ghc -fno-code` on a file with no compile-time evaluation). It
+fails only on a diagnostic the original does not have, and is reported as unavailable, never passed, when there is no tool or
+the original does not check outside its project either. TypeScript gets no check here: the project's compiler is project code.
+A passed proposal says what the check was (a syntax check of one file is not a build).
+
+**Functions read in part, or addressed to the reviewer, are not counted as clean.** 0.228.18 reported 935 of 935 functions
+with a verdict; 27 of them were longer than one prompt shows. The ledger now has `examinedInPart` and `examinedSuspect`
+beside `examinedClean`, and `fullyExamined`. A function whose text reads like an instruction to a reviewer and draws no
+candidate is suspect: named in the report, not remembered, examined again next run. Prompt markers end with a tag derived
+from the text they enclose, so a line in the source cannot close a block early. Whether a given model obeys injected text
+was not measured; the tests use a stand-in model.
+
+**A dollar ceiling that meters.** `--max-cost-usd` with `--usd-per-mtok-in` and `--usd-per-mtok-out` prices each call
+from the characters sent and received and stops at the ceiling; the report prints the estimate and says it cannot see reasoning
+the model did not return. `--max-cost-usd` with no price used to be accepted and enforce nothing; it now stops with exit 2.
+(The review said the product had no dollar ceiling. It had one, converted to a call count through `--cost-per-call-usd`.)
+
+**The bench says which layer earned a detection.** Each entry records `detectedBy` (`rules`, `hunt` or `both`) and a
+run with discovery prints the count added by the hunt. This is the check that would have caught the error below.
 
 **Correction.** 0.228.17 said the rule engine finds 0 of the 10 Haskell advisories and that the hunt found one of the two it was
 run on. 0.228.18 added that up as 5 of 22 for the hunt against 1 of 22 for the rules. Both are wrong on the Haskell part. The
@@ -31,6 +73,15 @@ The unseen comparison, 4 of 20 against 1 of 20, was right in both releases and i
 entries are left as written. The other figures (the 79 hand-read candidates, the panel re-run, the fix proposals) were checked
 against the recorded results and stand.
 
+**Three more qualifications to the earlier entries.** The bench hunts the package around the fix, not the repository
+(`materialise.mjs` picks the largest directory around the changed files that fits a file cap), so its trees are smaller than
+what a user would hunt and the scope comes from the label. The 20 unseen advisories come from 15 repositories. Each tree was
+hunted once.
+
+**Records.** The verdicts and counts of every hosted run are now in `bench/independent/hunt-evidence/2026-12/index.json`.
+They had been in a temporary directory. Candidate titles, reasons and locations are kept out of the repository because they
+describe possible weaknesses in other people's projects.
+
 **Where the figures are now.**
 
 - `bench/independent/README.md`: a section for rounds 25 to 27 with the detection table, the hand reading, the panel re-run,
@@ -42,7 +93,7 @@ against the recorded results and stand.
 - `docs/discover/README.md` and `docs/how-it-works/deterministic-and-agentic.md`: what the hunt has been measured to find,
   with both models.
 
-No model was called for this release.
+Tests: `test/discovery-hardening.test.js` (14), four EPSS cases in `test/sca-batch.test.js`.
 
 ## 0.228.18 - Fresh trees: 0 of 3 TypeScript advisories found, and nothing reported; Haskell fixes and grouping; proposals can run the project's tests
 

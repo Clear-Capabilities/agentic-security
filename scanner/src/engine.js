@@ -7675,6 +7675,10 @@ function _osvCacheSet(key,val){try{sessionStorage.setItem('osv_'+key,JSON.string
 // USED by this scan are, mirroring _setKevMeta immediately below, so a
 // stale feed is visible on scan.scanHealth rather than silently applied.
 const _EPSS_STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+// A cached score older than this is fetched again before it is used. Without it a score was cached once and kept for good:
+// nothing ever refreshed it, so after a week every scan reported the feed stale, and an entry written before ages were
+// recorded (no `ts`) was aged against 1970 and reported as tens of thousands of days old.
+const _EPSS_REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 let _epssLiveMeta = { source: 'not-loaded', ageDays: null, stale: null, cvesChecked: 0 };
 export function epssLiveMeta() { return { ..._epssLiveMeta }; }
 
@@ -7691,8 +7695,9 @@ async function _fetchEPSSBatch(cveIds){
     try {
       const res = await fetch(url, { headers: { 'User-Agent': 'agentic-security/0.1' } });
       if (!res.ok) {
-        // Mark every CVE in the batch as "tried and failed" so we don't refetch this scan.
-        for (const c of batch) _osvCacheSet('epss:'+c, { miss: true, ts: Date.now() });
+        // Mark every CVE in the batch as "tried and failed" so we don't refetch this scan. A score already on disk is kept:
+        // a failed refresh must not erase the last value that was read.
+        for (const c of batch) { const had = _osvCacheGet('epss:'+c); if (!(had && Number.isFinite(had.score))) _osvCacheSet('epss:'+c, { miss: true, ts: Date.now() }); }
         continue;
       }
       const j = await res.json();
@@ -7733,16 +7738,31 @@ async function _enrichWithEPSS(supplyChainResults){
   // codebase's established "never-dated == already stale" convention
   // (compliance-policy.js's `_staleness`).
   const ages = [];
+  const offline = process.env.AGENTIC_SECURITY_OFFLINE === '1';
+  // Entries due a refresh (older than a day, or never dated). They are fetched again with the uncached ones; the old value is
+  // used only if that fetch does not return the CVE, and then its real age is what is reported.
+  const due = new Map();
+  let undated = 0;
+  const useCached = (c, hit) => {
+    if (hit.miss) return;                                           // tried, no data: leave unset
+    epssByCve.set(c, hit);
+    if (Number.isFinite(hit.ts) && hit.ts > 0) ages.push(Date.now() - hit.ts); else undated += 1;
+  };
   for (const c of allCves) {
     const hit = _osvCacheGet('epss:'+c);
     if (hit === null) { uncached.push(c); continue; }
-    if (hit === false || hit.miss) continue; // tried, no data — leave unset
-    epssByCve.set(c, hit);
-    ages.push(Date.now() - (hit.ts || 0));
+    if (hit === false) continue;
+    const age = Number.isFinite(hit.ts) && hit.ts > 0 ? Date.now() - hit.ts : Infinity;
+    if (!offline && age > _EPSS_REFRESH_AFTER_MS) { due.set(c, hit); uncached.push(c); continue; }
+    useCached(c, hit);
   }
+  let refreshFailed = 0;
   if (uncached.length) {
     const fetched = await _fetchEPSSBatch(uncached);
-    for (const [cve, v] of fetched) { epssByCve.set(cve, v); ages.push(Date.now() - (v.ts || 0)); }
+    for (const [cve, v] of fetched) { epssByCve.set(cve, v); ages.push(Date.now() - (v.ts || 0)); due.delete(cve); }
+    // What the refresh did not return: a CVE the feed no longer knows has a fresh negative entry now and is dropped; one whose
+    // request failed still has its old entry, which is used and aged honestly.
+    for (const [c, old] of due) { const now = _osvCacheGet('epss:'+c); if (now && now.miss && Number.isFinite(now.ts) && Date.now() - now.ts < 60000) continue; refreshFailed += 1; useCached(c, old); }
   }
   // Offline mode means "we deliberately have no network access this run" --
   // mirroring _loadKEVCatalog's own offline handling immediately above,
@@ -7754,14 +7774,17 @@ async function _enrichWithEPSS(supplyChainResults){
   // under the exact conditions (no network) where that claim is least
   // verifiable.
   if (process.env.AGENTIC_SECURITY_OFFLINE === '1') {
-    _epssLiveMeta = { source: 'offline-skipped', ageDays: null, stale: null, cvesChecked: ages.length };
-  } else if (ages.length) {
-    const oldestMs = Math.max(...ages);
+    _epssLiveMeta = { source: 'offline-skipped', ageDays: null, stale: null, cvesChecked: ages.length + undated };
+  } else if (ages.length || undated) {
+    const oldestMs = ages.length ? Math.max(...ages) : 0;
     _epssLiveMeta = {
       source: 'cache/live',
-      ageDays: Math.floor(oldestMs / 86400000),
-      stale: oldestMs > _EPSS_STALE_AFTER_MS,
-      cvesChecked: ages.length,
+      // An entry with no recorded date has an unknown age, not an age of 56 years: it is stale, and the count says how many.
+      ageDays: undated ? null : Math.floor(oldestMs / 86400000),
+      stale: undated > 0 || oldestMs > _EPSS_STALE_AFTER_MS,
+      cvesChecked: ages.length + undated,
+      ...(undated ? { undated } : {}),
+      ...(refreshFailed ? { refreshFailed } : {}),
     };
   }
   for (const r of out) {

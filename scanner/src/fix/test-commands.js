@@ -8,7 +8,8 @@
 // Both trees run and the verdict is the per-test delta (verified-remediation PRD FR-02, test-results.js); an exit-code-only runner keeps the
 // older shape, with the two failures compared by signature so a DIFFERENT failure is never excused as "already red".
 import { spawnSync } from 'node:child_process';
-import { superviseSpawn } from '../sandbox/supervise.js';
+import { superviseSpawn, runConfinedSupervised } from '../sandbox/supervise.js';
+import { detectBackend } from '../sandbox/capabilities.js';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -55,12 +56,53 @@ function copyTree(root, dest) {
 // Supervised (sandbox/supervise.js): the suite runs in its own process group and every descendant is ended when it exits or times out, with
 // survivors reported. spawnSync's timeout signalled only npm, which traps SIGTERM and exits 143, so a hung test both read as an ordinary
 // failure and could leave its node process running.
-async function run(cwd, cmd, args, timeoutMs, extraEnv = {}) {
+// ISOLATION. The default ('host') is what a developer running their own suite gets: the caller's environment, no confinement.
+// That is wrong for a patch a model wrote from source nobody vetted (hunt --propose-fixes --run-tests): text in the scanned code
+// can steer the rewrite, and the suite then executes it. Two stricter modes:
+//   'confined'  the suite runs under the sandbox (sandbox/): writes only inside the throwaway work directory, no network, a
+//               minimal environment, and the usual credential folders unreadable. Refused, never downgraded, where the host has
+//               no working confinement backend.
+//   'scrubbed'  no confinement, but the environment is an allow-list (PATH, locale, temp), with HOME pointed at the work
+//               directory, so a token exported in the caller's shell is not handed to the suite. It does not stop the suite
+//               reading files or using the network, and the result says so.
+export const TEST_ISOLATION = Object.freeze(['host', 'scrubbed', 'confined']);
+const SCRUB_KEEP = /^(PATH|LANG|LC_[A-Z_]+|TZ|TERM|SHELL|USER|LOGNAME|NODE_OPTIONS|AS_TEST_REPORT_OUT|CI)$/;
+const SECRET_DIRS = ['.ssh', '.aws', '.gnupg', '.npmrc', '.netrc', '.docker', '.kube', '.config/gh', '.config/gcloud', '.config/anthropic', '.azure', '.git-credentials', '.pypirc'];
+export function confinementAvailable() { try { return detectBackend() !== 'disabled'; } catch { return false; } }
+const scrubbedEnv = (home, extra = {}) => {
+  const out = {};
+  for (const [k, v] of Object.entries(process.env)) if (SCRUB_KEEP.test(k) && k !== 'NODE_OPTIONS') out[k] = v;
+  return { ...out, HOME: home, TMPDIR: home, CI: '1', ...extra };
+};
+
+async function runIsolated(cwd, cmd, args, timeoutMs, extraEnv, iso) {
+  const t0 = Date.now();
+  const skipped = (reason) => ({ status: 'skipped', passed: null, skipped: true, reason, exitCode: null, timedOut: false, durationMs: Date.now() - t0, output: '', termination: { survivors: [], signalled: null } });
+  if (iso.mode === 'confined') {
+    if (!confinementAvailable()) return skipped('no-confinement-on-this-host: the suite was not run (a rewrite from a model is not executed unconfined unless asked)');
+    const home = os.homedir();
+    const r = await runConfinedSupervised([cmd, ...args], {
+      root: iso.work, cwd, timeoutMs, allowNetwork: false, maxOutputBytes: 16 * 1024 * 1024,
+      denyReadPaths: SECRET_DIRS.map((d) => path.join(home, d)),
+      env: { PATH: [path.dirname(process.execPath), process.env.PATH || '', '/usr/bin:/bin:/usr/sbin:/sbin'].filter(Boolean).join(':'), CI: '1', ...extraEnv },
+    });
+    const durationMs = Date.now() - t0; const output = `${r.stdout || ''}\n${r.stderr || ''}`;
+    const termination = { survivors: r.termination?.survivors || [], signalled: r.termination?.signalled || null };
+    if (r.status === 'disabled') return skipped('no-confinement-on-this-host: the suite was not run');
+    if (r.status === 'timeout' || r.timedOut) return { status: 'failed', passed: false, skipped: false, reason: 'timed-out', exitCode: r.exitCode ?? null, timedOut: true, durationMs, output, termination };
+    if (r.status === 'error' && r.exitCode == null) return { ...skipped(`confined-run-failed: ${String(r.stderr || '').trim().split('\n').pop().slice(0, 200)}`), output };
+    const code = r.exitCode;
+    return { status: code === 0 ? 'passed' : 'failed', passed: code === 0, skipped: false, reason: code === 0 ? null : `exit-${code}`, exitCode: code, timedOut: false, durationMs, output, termination, denied: r.denied === true };
+  }
+  return run(cwd, cmd, args, timeoutMs, extraEnv, scrubbedEnv(iso.work, {}));
+}
+
+async function run(cwd, cmd, args, timeoutMs, extraEnv = {}, baseEnv = null) {
   const t0 = Date.now();
   // NODE_TEST_CONTEXT is the verifier's own test-runner context (set when it runs under node --test): inherited, it makes the project's
   // runner stream to a parent that is not listening instead of reporting, so the project would appear to run no tests.
   const { NODE_TEST_CONTEXT, ...inherited } = process.env;
-  const r = await superviseSpawn(cmd, args, { cwd, env: { ...inherited, CI: '1', ...extraEnv }, timeoutMs, maxOutputBytes: 16 * 1024 * 1024 });
+  const r = await superviseSpawn(cmd, args, { cwd, env: { ...(baseEnv || inherited), CI: '1', ...extraEnv }, timeoutMs, maxOutputBytes: 16 * 1024 * 1024 });
   const durationMs = Date.now() - t0;
   const output = `${r.stdout || ''}\n${r.stderr || ''}`;
   const termination = { survivors: r.termination?.survivors || [], signalled: r.termination?.signalled || null };
@@ -75,19 +117,19 @@ async function run(cwd, cmd, args, timeoutMs, extraEnv = {}) {
 const readPkgScript = (root) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))?.scripts?.test ?? null; } catch { return null; } };
 
 // One execution of the suite on one tree, through the adapter: the run plus its parsed per-test report.
-async function execute(tree, spec, adapter, work, label, timeoutMs) {
+async function execute(tree, spec, adapter, work, label, timeoutMs, isolation = 'host') {
   let args = spec.args; const env = {};
   const reportFile = path.join(work, `${label}.report`);
   if (adapter === 'node-test') {
     const reporter = path.join(work, 'reporter.mjs');
     fs.writeFileSync(reporter, NODE_TEST_REPORTER); // the verifier's own module in its own temporary directory
     env.AS_TEST_REPORT_OUT = reportFile;
-    env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ? `${process.env.NODE_OPTIONS} ` : ''}--test-reporter=${reporter} --test-reporter-destination=${path.join(work, `${label}.unused`)}`;
+    env.NODE_OPTIONS = `${isolation === 'host' && process.env.NODE_OPTIONS ? `${process.env.NODE_OPTIONS} ` : ''}--test-reporter=${reporter} --test-reporter-destination=${path.join(work, `${label}.unused`)}`;
   } else if (adapter === 'jest' || adapter === 'vitest') {
     const extra = adapter === 'jest' ? ['--json', `--outputFile=${reportFile}`] : ['--reporter=json', `--outputFile=${reportFile}`];
     args = ['npm', 'pnpm', 'yarn'].includes(spec.kind) ? [...spec.args.filter((a) => a !== '--silent'), '--', ...extra] : [...spec.args, ...extra];
   }
-  const r = await run(tree, spec.cmd, args, timeoutMs, env);
+  const r = isolation === 'host' ? await run(tree, spec.cmd, args, timeoutMs, env) : await runIsolated(tree, spec.cmd, args, timeoutMs, env, { mode: isolation, work });
   let report = null;
   if (adapter !== 'exit-code' && !r.skipped) {
     let text = null; try { text = fs.readFileSync(reportFile, 'utf8'); } catch { text = null; }
@@ -114,7 +156,13 @@ const deltaView = (d) => ({ verdict: d.verdict, attribution: d.attribution, adap
  *   `adapter`, `attribution` and the legacy fields (passed, skipped, reason, exitCode, timedOut, onPatchedTree, preExistingFailure).
  *   `preExistingFailure` is true ONLY when an exit-code-only suite failed identically on both trees; a different failure is `failed`.
  */
-export async function runTestsOnPatchedCopy({ scanRoot, files, command, timeoutMs = DEFAULT_TIMEOUT_MS, required = [], flaky = [] }) {
+export async function runTestsOnPatchedCopy({ scanRoot, files, command, timeoutMs = DEFAULT_TIMEOUT_MS, required = [], flaky = [], isolation = 'host' }) {
+  if (!TEST_ISOLATION.includes(isolation)) return { exitCode: null, timedOut: false, durationMs: 0, onPatchedTree: false, preExistingFailure: false, status: 'skipped', passed: null, skipped: true, reason: `unknown-isolation: ${isolation}` };
+  const out = await runPatched({ scanRoot, files, command, timeoutMs, required, flaky, isolation });
+  return { ...out, isolation };
+}
+
+async function runPatched({ scanRoot, files, command, timeoutMs, required, flaky, isolation }) {
   const spec = command && command.length ? { cmd: command[0], args: command.slice(1), kind: 'explicit' } : discoverTestCommand(scanRoot);
   const base = { exitCode: null, timedOut: false, durationMs: 0, onPatchedTree: false, preExistingFailure: false };
   if (!spec) return { ...base, status: 'skipped', passed: null, skipped: true, reason: 'no-test-command-detected' };
@@ -135,20 +183,20 @@ export async function runTestsOnPatchedCopy({ scanRoot, files, command, timeoutM
       fs.writeFileSync(abs, String(text));
     }
     const pristine = path.join(work, 'pristine');
-    const after = await execute(patched, spec, adapter, work, 'patched', timeoutMs);
+    const after = await execute(patched, spec, adapter, work, 'patched', timeoutMs, isolation);
     const common = { runner: spec.kind, adapter, onPatchedTree: true, testSurface, exitCode: after.exitCode, timedOut: after.timedOut, durationMs: after.durationMs };
     if (after.skipped) return { ...base, ...strip(after), ...common };
     if (adapter === 'exit-code') {
       // Exit-code attribution: the pristine tree runs only when the patched one failed, and the two failures are compared by signature.
       if (after.status === 'passed') return { ...strip(after), ...common, preExistingFailure: false, attribution: 'suite-only' };
       let before;
-      try { copyTree(scanRoot, pristine); before = await execute(pristine, spec, adapter, work, 'pristine', timeoutMs); } catch (e) { return { ...strip(after), ...common, attribution: 'suite-only', reason: `${after.reason}; the original tree could not be run for attribution (${e.message})` }; }
+      try { copyTree(scanRoot, pristine); before = await execute(pristine, spec, adapter, work, 'pristine', timeoutMs, isolation); } catch (e) { return { ...strip(after), ...common, attribution: 'suite-only', reason: `${after.reason}; the original tree could not be run for attribution (${e.message})` }; }
       const delta = compareTestRuns(exitCodeUnit({ ...before, roots: [pristine, work] }), exitCodeUnit({ ...after, roots: [patched, work] }));
       if (delta.verdict === 'failed') return { ...strip(after), ...common, preExistingFailure: false, attribution: 'suite-only', testDelta: deltaView(delta), baseline: strip(before), reason: `${after.reason}: ${delta.reasons[0]}` };
       return { ...strip(after), ...common, status: 'failed', passed: false, attribution: 'suite-only', preExistingFailure: true, testDelta: deltaView(delta), baseline: strip(before) };
     }
     copyTree(scanRoot, pristine);
-    const before = await execute(pristine, spec, adapter, work, 'pristine', timeoutMs);
+    const before = await execute(pristine, spec, adapter, work, 'pristine', timeoutMs, isolation);
     if (before.skipped) return { ...base, ...strip(before), ...common, status: 'skipped', passed: null, skipped: true, reason: `the original tree could not run its tests (${before.reason})` };
     const policy = { required, flaky };
     const delta = compareTestRuns(before.report, after.report, policy);

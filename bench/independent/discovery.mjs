@@ -177,7 +177,7 @@ function summarise(report, extra) {
     llmCalls: c.llmCalls ?? 0,
     maxLlmCalls: c.maxLlmCalls ?? null,
     budgetExhausted: Boolean(c.budgetExhausted),
-    ...(c.unitLedger ? { unitLedger: { units: c.unitLedger.units, examinedClean: c.unitLedger.examinedClean, examinedFlagged: c.unitLedger.examinedFlagged, blindSpots: c.unitLedger.blindSpots, stoppedBy: c.unitLedger.stoppedBy, engineFacts: c.unitLedger.engineFacts } } : {}),
+    ...(c.unitLedger ? { unitLedger: { units: c.unitLedger.units, examinedClean: c.unitLedger.examinedClean, examinedInPart: c.unitLedger.examinedInPart ?? 0, examinedSuspect: c.unitLedger.examinedSuspect ?? 0, examinedFlagged: c.unitLedger.examinedFlagged, blindSpots: c.unitLedger.blindSpots, stoppedBy: c.unitLedger.stoppedBy, engineFacts: c.unitLedger.engineFacts } } : {}),
     reasons: (c.reasons || []).slice(0, 20),
   };
 }
@@ -235,4 +235,19 @@ export function discoveryTotals(rows) {
     filesSelected: sum('filesSelected'), durationMs: sum('durationMs'),
     meaning: 'an incomplete tree was scored with the findings discovery produced before it stopped; it is not a clean result',
   };
+}
+
+/**
+ * Detections split by the layer that earned them, for a run with discovery. `addedByHunt` is the only figure that may be
+ * quoted as the hunt's contribution: a detection the rules also make (`both`) is not added by it. Rows scored before
+ * `detectedBy` existed fall back to `matchedParser`, which cannot tell `both` from `rules`.
+ */
+export function huntAttribution(perEntry) {
+  const rows = (perEntry || []).filter((r) => r && r.tpLocal === 1);
+  const by = (r) => r.detectedBy || (r.matchedParser === 'DISCOVERY' ? 'hunt' : 'rules');
+  const n = (k) => rows.filter((r) => by(r) === k).length;
+  const sum = (k) => (perEntry || []).reduce((s, r) => s + (r?.discovery?.pre?.unitLedger?.[k] || 0), 0);
+  return { entries: (perEntry || []).length, detected: rows.length, rules: n('rules') + n('both'), bothLayers: n('both'), addedByHunt: n('hunt'),
+    partialFunctions: sum('examinedInPart'), suspectFunctions: sum('examinedSuspect'),
+    meaning: 'addedByHunt counts entries only the hunt detected; an entry the rules also detect is counted under rules' };
 }
