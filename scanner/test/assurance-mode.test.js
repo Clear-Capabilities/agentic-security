@@ -340,3 +340,16 @@ test('a history replay reproduces a Dockerfile finding, so its origin can be res
   assert.deepEqual(replay, live, 'and the replay scan produces the same findings with the same stable ids');
   assert.match(makeCacheKey({ repoHead: 'h', stableId: 's' }), /\|r2\|/, 'an answer cached by the older resolver is not served');
 });
+
+// 0.228.22: one profile for strict, wherever it runs. The deep leg is part of it.
+test('strict: a scan whose deep analysis did not run fails and names the leg; other modes are unaffected', async () => {
+  const { evaluateAssuranceMode } = await import('../src/pipeline/assurance-mode.js');
+  const health = (deepAnalysis) => ({ status: 'complete', conditions: [], ...(deepAnalysis === undefined ? {} : { deepAnalysis }) });
+  const off = evaluateAssuranceMode('strict', health({ requested: false, enabled: false, reason: 'not requested (deep analysis defaults to off in CI)' }), []);
+  assert.equal(off.ok, false); assert.equal(off.missingLeg, 'deep-analysis');
+  assert.match(off.reason, /requires the deep \(interprocedural\) analysis leg, and it did not run: not requested \(deep analysis defaults to off in CI\)/);
+  assert.equal(evaluateAssuranceMode('strict', health({ requested: true, enabled: true, reason: null }), []).ok, true);
+  assert.equal(evaluateAssuranceMode('strict', health(undefined), []).ok, true, 'a record without the field is not judged on it');
+  assert.equal(evaluateAssuranceMode('standard', health({ enabled: false, reason: 'not requested' }), []).ok, true);
+  assert.equal(evaluateAssuranceMode('advisory', health({ enabled: false, reason: 'not requested' }), []).ok, true);
+});

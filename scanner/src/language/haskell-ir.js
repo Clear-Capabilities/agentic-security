@@ -135,13 +135,57 @@ const TEXT_LIKE = /^\(?\s*(?:Maybe\s+)?(?:String|Text|ByteString|FilePath|URI|Ur
 // a PARTIAL function (`maximum`, `head`, `Map.!`) applied to one fails on the empty or missing case the caller can supply. Wider than
 // TEXT_LIKE on purpose, and used only by the partial-function rule, never as an injection source.
 const COLLECTION_LIKE = /^\(?\s*(?:Maybe\s+)?(?:\[.*\]|(?:Map|HashMap|IntMap|Set|HashSet|IntSet|Seq|Vector|Text|String|ByteString)\b.*)\)?$/;
-function inputParams(fn, sig, exported) {
+// A type the PROJECT declares as a wrapper of text: `newtype Name = Name String`, `newtype Path = Path { unPath :: FilePath }`,
+// `type Url = Text`. The caller still supplies the text; the wrapper only names it. Without this an exported function taking
+// `Name` had no source at all, while the same function taking `String` did. Read from the declarations of every module, a
+// wrapper of a wrapper included; a type with more than one constructor or field is not a wrapper and is left alone.
+const NEWTYPE_DECL = /^newtype[ \t]+([A-Z][\w']*)[ \t]*=[ \t]*[A-Z][\w']*[ \t]*(?:\{[ \t]*[a-z_][\w']*[ \t]*::[ \t]*([^,}\n]+?)[ \t]*\}|([^\n{]+?))[ \t]*(?:deriving\b[^\n]*)?$/gm;
+const TYPE_SYNONYM = /^type[ \t]+([A-Z][\w']*)[ \t]*=[ \t]*([^\n]+?)[ \t]*$/gm;
+function textWrappersOf(proj) {
+  if (proj._textWrappers) return proj._textWrappers;
+  const decls = [];
+  for (const m of proj.modules.values()) {
+    const text = String(m.text || '');
+    for (const d of text.matchAll(NEWTYPE_DECL)) decls.push([d[1], (d[2] || d[3] || '').trim()]);
+    for (const d of text.matchAll(TYPE_SYNONYM)) decls.push([d[1], d[2].trim()]);
+  }
+  const wrappers = new Set();
+  const bare = (t) => { const x = /^\(?\s*([A-Z][\w']*)\s*\)?$/.exec(t); return x ? x[1] : null; };
+  for (let pass = 0; pass < 3; pass++) for (const [name, inner] of decls) if (TEXT_LIKE.test(inner) || wrappers.has(bare(inner))) wrappers.add(name);
+  return (proj._textWrappers = wrappers);
+}
+const isTextType = (t, wrappers) => TEXT_LIKE.test(t) || (!!wrappers && (() => { const x = /^\(?\s*(?:Maybe\s+)?([A-Z][\w']*)\s*\)?$/.exec(t); return !!x && wrappers.has(x[1]); })());
+
+// An exported function with NO signature: its parameters have no declared type to read, so the text ones are inferred from the
+// one use that leaves no doubt, a parameter joined to a string literal (`"ls " ++ name`). Nothing else is inferred: a parameter
+// passed on to another function, compared or pattern-matched says nothing about being text.
+function textParamsFromUse(fn) {
+  const params = new Set((fn.params || []).filter((p) => typeof p === 'string'));
+  const found = new Set();
+  const chain = (e, out) => { if (e && e.kind === 'binary' && e.op === '+') { chain(e.left, out); chain(e.right, out); } else out.push(e); return out; };
+  const walk = (e, depth) => {
+    if (!e || typeof e !== 'object' || depth > 60) return;
+    if (Array.isArray(e)) { for (const x of e) walk(x, depth + 1); return; }
+    if (e.kind === 'binary' && e.op === '+') {
+      const parts = chain(e, []);
+      if (parts.some((p) => p && p.kind === 'literal' && typeof p.value === 'string')) for (const p of parts) if (p && p.kind === 'ident' && params.has(p.name)) found.add(p.name);
+    }
+    for (const k of Object.keys(e)) { if (k === 'succ' || k === 'pred' || k === 'hs') continue; const v = e[k]; if (v && typeof v === 'object') walk(v, depth + 1); }
+  };
+  const nodes = fn.cfg && fn.cfg.nodes;
+  for (const n of (nodes ? (typeof nodes.values === 'function' ? nodes.values() : Object.values(nodes)) : [])) walk(n, 0);
+  return (fn.params || []).map((name, index) => ({ name, index })).filter((p) => found.has(p.name));
+}
+
+function inputParams(fn, sig, exported, wrappers) {
   if (!exported || !sig || !Array.isArray(sig.argTypes) || !Array.isArray(fn.params)) return [];
   const out = [];
-  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && (TEXT_LIKE.test(t) || COLLECTION_LIKE.test(t))) out.push(name); });
+  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && (isTextType(t, wrappers) || COLLECTION_LIKE.test(t))) out.push(name); });
   return out;
 }
-function callerControlledParams(fn, sig, exported, imports) {
+function callerControlledParams(fn, sig, exported, imports, wrappers) {
+  // No signature: only what the use of a parameter shows (textParamsFromUse), labelled as the weaker caller-controlled kind.
+  if (exported && !sig && Array.isArray(fn.params)) return textParamsFromUse(fn).map((p) => ({ index: p.index, name: p.name, decorator: 'hs:caller-controlled', inferred: true }));
   if (!exported || !sig || !Array.isArray(sig.argTypes) || !Array.isArray(fn.params)) return [];
   const out = [];
   // The result type is the part of the signature after the last top-level arrow; a function returning a framework handler value gets its text
@@ -150,7 +194,7 @@ function callerControlledParams(fn, sig, exported, imports) {
   const bare = String(fn.name || '').replace(/^.*\./, '');
   // WAI: the framework supplies no text parameter (`params: false`); Yesod: only a function the routes DSL dispatches to by name (`handlerName`)
   const decorator = handler && handler.params !== false && (!handler.handlerName || handler.handlerName.test(bare)) ? handler.decorator : 'hs:caller-controlled';
-  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && TEXT_LIKE.test(t)) out.push({ index: i, name, decorator }); });
+  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && isTextType(t, wrappers)) out.push({ index: i, name, decorator, ...(TEXT_LIKE.test(t) ? {} : { wrapper: true }) }); });
   return out;
 }
 
@@ -245,7 +289,7 @@ function buildModuleInfo(file, src, cpp) {
   groups.funs = groups.funs.map(lambdaBodied);
   const name = parse.module && parse.module.name ? parse.module.name : 'Main';
   const mod = {
-    name, file, parse, groups, exports: parse.module ? parse.module.exports : null, imports: parse.imports,
+    name, file, parse, groups, text: pp.text, exports: parse.module ? parse.module.exports : null, imports: parse.imports,
     opaque: pp.opaque,   // false: no compile-time-generated code; true / null: a splice or quasi-quote the analysis cannot see through
     defs: new Map(), cons: new Map(), classes: new Map(), sigs: new Map(),
   };
@@ -1788,11 +1832,13 @@ function lowerTopFunction(proj, mod, fun, def) {
   const kind = def.arity > 0 ? 'function' : (sig && sig.returnsIO) || fun.name === 'main' ? 'io-action' : 'value';
   const exported = !mod.exports || mod.exports.some((x) => x.kind === 'var' && x.name === fun.name || x.kind === 'module' && x.name === mod.name);
   const fn = L.finishFn({ kind, arity: def.arity, effect: sig ? (sig.returnsIO ? 'io' : 'pure') : (L.sawIO ? 'io' : 'unknown'), sig: sig ? sig.text : null, exported, entryHandler: entryHandlerOf(mod, sig) });
-  const ann = callerControlledParams(fn, sig, exported, mod.imports.map((i) => i.module));
+  const wrappers = textWrappersOf(proj);
+  const ann = callerControlledParams(fn, sig, exported, mod.imports.map((i) => i.module), wrappers);
   for (const a of servantEndpointParams(mod, fn, sig, exported)) if (!ann.some((x) => x.name === a.name)) ann.push(a);
   fn.hs.textParams = ann.map((a) => a.name);
   fn.hs.paramSources = ann.map((a) => ({ name: a.name, decorator: a.decorator }));
-  fn.hs.inputParams = inputParams(fn, sig, exported);
+  fn.hs.inputParams = inputParams(fn, sig, exported, wrappers);
+  if (ann.some((a) => a.inferred)) fn.hs.paramsInferredFromUse = ann.filter((a) => a.inferred).map((a) => a.name);
   // Parameters of an exported function whose type is a record DECLARED IN THE PROJECT: the lineage view treats each such
   // parameter as a source of that record's fields (a customer record handed to an entry point), field by field.
   const recTypes = proj.recordTypes();

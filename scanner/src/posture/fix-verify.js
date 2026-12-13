@@ -24,6 +24,7 @@ import { gateFixOutput } from './fix-honesty-gate.js';
 import { runProjectTests } from './test-runner.js';
 import { recordFixAttempt } from './fix-metrics.js';
 import { emitVerification, headCommit } from './verification/emit.js';
+import { statePath } from './state-dir.js';
 
 const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
@@ -40,14 +41,22 @@ export async function verifyPatch({
   files,   // { [relPath]: newContent }
   depFileContents = {},
   migrationProof = null,
+  deep: deepOption = undefined,
 } = {}) {
   if (!files || typeof files !== 'object') return { ok: false, reason: 'no-files-provided' };
+  let profileDeep;
   let fileContents = { ...files };
   let scan;
+  // THE PROFILE OF THE SCAN THAT REPORTED THE FINDING. A finding from a deep scan is compared under a deep rescan: the last scan
+  // of this project records whether its deep leg ran (`scanHealth.deepAnalysis.enabled`), and that is the default here, so a
+  // verification started from the API or from CI does not judge a deep finding with the narrower analysis. An explicit `deep`
+  // from the caller wins; with no record the previous behaviour stands.
+  if (deepOption === true || deepOption === false) profileDeep = deepOption;
+  else if (scanRoot) { try { const last = JSON.parse(fs.readFileSync(statePath(scanRoot, 'last-scan.json'), 'utf8')); if (last?.scanHealth?.deepAnalysis?.enabled === true) profileDeep = true; } catch { /* no recorded scan */ } }
   // Haskell/Nix findings come from the deep (IR) layer and depend on imported modules: verifying a patch without
   // either would never see the original finding at all, so a patch that fixes nothing would read "verified". The
   // patched files are scanned deep, together with their import closure and manifests read from disk.
-  let deep;
+  let deep = profileDeep === true ? true : undefined;
   if (Object.keys(fileContents).some((f) => /\.(?:l?hs|hs-boot|hsc|nix)$/i.test(f))) {
     const { withLanguageContext } = await import('../language/context.js');
     const lc = withLanguageContext(scanRoot, fileContents, depFileContents);
@@ -150,6 +159,8 @@ export async function verifyPatch({
     baselineScanned,
     targetReproduced,
     ...(projectContext ? { context: 'project' } : {}),
+    // what the comparison was made with, so a reader can tell a pattern-level rescan from a deep one
+    analysis: { deep: projectContext || deep === true, scope: projectContext ? 'project' : 'patched-files' },
     ...(retainedForMigration ? { retainedForMigration } : {}),
   };
 }

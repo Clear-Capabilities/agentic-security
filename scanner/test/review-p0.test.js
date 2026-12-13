@@ -107,8 +107,12 @@ test('a handler parameter typed as the request is the request, whatever it is na
     const fs_ = await scanFiles({ 'src/app.ts': tsApp(name), 'src/helper.ts': HELPER });
     assert.ok(fs_.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)) && f.file === 'src/helper.ts'), `parameter named ${name}`);
   }
-  const untyped = await scanFiles({ 'src/app.ts': tsApp('inbound').replace(': Request', ': Widget'), 'src/helper.ts': HELPER });
-  assert.ok(!untyped.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))), 'a parameter of another type is not read as the request');
+  // Outside a route registration the declared type is the only evidence: a function taking a `Request` is read as a handler,
+  // the same function taking some other type is not.
+  const plain = (ty) => `import { Request, Response } from 'express';\nimport { listDir } from './helper';\ntype Widget = { query: any };\nexport function serve(inbound: ${ty}, res: Response) {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n}\n`;
+  const hit = async (ty) => (await scanFiles({ 'src/app.ts': plain(ty), 'src/helper.ts': HELPER })).some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)));
+  assert.equal(await hit('Request'), true, 'typed as the request');
+  assert.equal(await hit('Widget'), false, 'a parameter of another type is not read as the request');
 });
 
 test('an aliased Flask request keeps its flow; an alias the file rebinds is left alone', async () => {
@@ -140,4 +144,59 @@ test('execute() on an object this file defines is not a database call by its spe
   assert.ok(count(await scanFiles({ 'a.ts': db }), /CWE-89/) >= 1, 'a driver connection: still reported');
   const member = `const runner = { execute(v: string) { return v; } };\nexport const f = (db: any, q: string) => db.pool.execute('SELECT ' + q);\n`;
   assert.ok(count(await scanFiles({ 'a.ts': member }), /CWE-89/) >= 1, 'another receiver in the same file: still reported');
+});
+
+// An untyped handler: the route registration is the evidence that its first parameter is the request.
+const JS_HELPER = `const { exec } = require('child_process');\nexports.listDir = function listDir(name, cb) {\n  exec('ls ' + name, (_e, out) => cb(out));\n};\n`;
+const jsApp = (reg) => `const express = require('express');\nconst { listDir } = require('./helper');\nconst app = express();\n${reg}\n`;
+const flows = async (reg) => (await scanFiles({ 'src/app.js': jsApp(reg), 'src/helper.js': JS_HELPER })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+
+test('a registered route handler has a request parameter whatever it is called', async () => {
+  assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n});`) >= 1, 'written in the call');
+  assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  setImmediate(() => { listDir(String(inbound.query.name), (out) => res.send(out)); });\n});`) >= 1, 'used inside a closure');
+  assert.ok(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\napp.get('/ls', ls);`) >= 1, 'a named function registered by name');
+  assert.ok(await flows(`app.use('/x', (err, r, s, next) => {\n  listDir(String(r.query.name), (o) => s.send(o));\n});`) >= 1, 'an error handler: the request is the second parameter');
+});
+
+test('a callback that is not a route registration is not given a request', async () => {
+  assert.equal(await flows(`const cache = new Map();\ncache.get('key', (a, b) => {\n  listDir(String(a.query.name), (o) => b.send(o));\n});`), 0, 'the first argument is not a route path');
+  assert.equal(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\nmodule.exports = ls;`), 0, 'never registered');
+  assert.equal(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter: not treated as a handler');
+});
+
+// Haskell: a project newtype or synonym over text is text, and an exported function with no signature has its text
+// parameters inferred from a join with a string literal. Both are caller-controlled input, the weaker kind of source.
+const hsFlows = async (body) => (await scanFiles({ 'src/Lib.hs': `module Lib (run, Name(..), Path, Count(..)) where\nimport System.Process (callCommand)\n${body}\n` })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+
+test('Haskell: a newtype or type synonym over text carries the caller\'s text', async () => {
+  assert.ok(await hsFlows('run :: String -> IO ()\nrun name = callCommand ("ls " ++ name)') >= 1, 'String: the existing case');
+  assert.ok(await hsFlows('newtype Name = Name String\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'newtype over String');
+  assert.ok(await hsFlows('newtype Name = Name { unName :: String }\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'record newtype');
+  assert.ok(await hsFlows('type Path = FilePath\nrun :: Path -> IO ()\nrun p = callCommand ("ls " ++ p)') >= 1, 'type synonym');
+  assert.ok(await hsFlows('type Path = FilePath\nnewtype Name = Name Path\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'a wrapper of a wrapper');
+  assert.equal(await hsFlows('newtype Count = Count Int\nrun :: Count -> IO ()\nrun (Count n) = callCommand ("ls " ++ show n)'), 0, 'a wrapper of a number is not text');
+});
+
+test('Haskell: with no signature, only a parameter joined to a string literal is read as text', async () => {
+  assert.ok(await hsFlows('run name = callCommand ("ls " ++ name)') >= 1, 'joined to a literal');
+  assert.equal(await hsFlows('run name = callCommand name'), 0, 'passed straight on: nothing shows it is text the caller chose');
+  const hidden = (await scanFiles({ 'src/Lib.hs': 'module Lib (other) where\nimport System.Process (callCommand)\nother :: IO ()\nother = pure ()\nrun name = callCommand ("ls " ++ name)\n' })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+  assert.equal(hidden, 0, 'not exported: no caller outside the module supplies it');
+});
+
+test('the rescan reports what it compared with, and follows the profile of the scan that reported the finding', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-profile-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src')); fs.writeFileSync(path.join(root, 'src/app.ts'), APP); fs.writeFileSync(path.join(root, 'src/helper.ts'), HELPER);
+    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true }, () => {});
+    const target = (scan.findings || []).find((f) => /78/.test(String(f.cwe)) && f.file === 'src/helper.ts');
+    const wide = await verifyPatch({ scanRoot: root, originalFindingStableId: target.stableId, files: { 'src/helper.ts': FIXED } });
+    assert.deepEqual(wide.analysis, { deep: true, scope: 'project' });
+    const none = await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED } });
+    assert.deepEqual(none.analysis, { deep: false, scope: 'patched-files' }, 'no target and no recorded scan: the narrow rescan, and it says so');
+    fs.mkdirSync(path.join(root, '.agentic-security'));
+    fs.writeFileSync(path.join(root, '.agentic-security/last-scan.json'), JSON.stringify({ scanHealth: { deepAnalysis: { enabled: true } } }));
+    assert.equal((await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED } })).analysis.deep, true, 'the last scan was deep, so the rescan is');
+    assert.equal((await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED }, deep: false })).analysis.deep, false, 'an explicit choice wins');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

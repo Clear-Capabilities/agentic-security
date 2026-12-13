@@ -55,17 +55,70 @@ export function pythonRequestAliases(code) {
 // parameter is read back to the conventional name inside that function only. Nothing is inferred for an untyped parameter.
 const REQUEST_TYPES = /^(?:(?:express|Express|e)\.)?Request(?:<.*>)?$|^(?:NextApiRequest|IncomingMessage|http\.IncomingMessage)$/;
 const CONVENTIONAL = new Set(['req', 'request', 'ctx']);
+const nodesOf = (fn) => { const nodes = fn && fn.cfg && fn.cfg.nodes; return nodes ? (typeof nodes.values === 'function' ? [...nodes.values()] : Object.values(nodes)) : []; };
+const scopeOf = (fn) => { const parts = String(fn.qid || '').split('::'); return parts.length >= 3 ? parts[parts.length - 2] : null; };
+const paramNames = (fn) => (fn.params || []).map((p) => (typeof p === 'string' ? p : p && p.name)).filter(Boolean);
+
+/**
+ * Read parameter `from` of `fn` as `req`: in the function itself and in the closures written inside it that do not rebind the
+ * name. A closure is a function whose scope is this function's name and that starts between this function and the next
+ * function of this function's own scope (the IR records where a function starts, not where it ends).
+ */
+function readParamAsRequest(ir, fn, from, why) {
+  if (CONVENTIONAL.has(from) || paramNames(fn).includes('req') || fn.requestParamAlias) return false;
+  const aliases = new Map([[from, 'req']]);
+  const siblings = ir.functions.filter((g) => g !== fn && scopeOf(g) === scopeOf(fn) && g.line > fn.line).map((g) => g.line);
+  const end = siblings.length ? Math.min(...siblings) : Infinity;
+  for (const g of ir.functions) {
+    const inside = g === fn || (scopeOf(g) === fn.name && g.line >= fn.line && g.line < end && !paramNames(g).includes(from));
+    if (!inside) continue;
+    for (const n of nodesOf(g)) rewrite(n, aliases, 0);
+    for (const c of g.calls || []) rewrite(c, aliases, 0);
+  }
+  fn.requestParamAlias = { from, to: 'req', why };
+  return true;
+}
+
 export function canonicalizeRequestTypedParams(ir) {
   if (!ir || !Array.isArray(ir.functions)) return ir;
   for (const fn of ir.functions) {
     const types = fn && fn.paramTypes; const params = fn && fn.params;
     if (!types || !Array.isArray(params) || !fn.cfg || !fn.cfg.nodes) continue;
     const named = params.filter((p) => typeof p === 'string' && typeof types[p] === 'string' && REQUEST_TYPES.test(types[p].trim()));
-    if (named.length !== 1 || CONVENTIONAL.has(named[0]) || params.includes('req')) continue;
-    const aliases = new Map([[named[0], 'req']]);
-    const nodes = fn.cfg.nodes;
-    for (const n of (typeof nodes.values === 'function' ? nodes.values() : Object.values(nodes))) rewrite(n, aliases, 0);
-    fn.requestParamAlias = { from: named[0], to: 'req' };
+    if (named.length === 1) readParamAsRequest(ir, fn, named[0], 'declared-type');
+  }
+  return ir;
+}
+
+// A function REGISTERED as a route handler receives the request as its first parameter, whatever the parameter is called and
+// whether or not it is typed: `app.get('/ls', (inbound, res) => ...)`. The registration is the evidence, not the spelling:
+//   - the call is `<name>.<verb>(...)` with an HTTP verb (or `use`, `all`),
+//   - its first argument is a string literal that starts with "/" (a route path), and
+//   - the handler is a function written in the call or a function of this file named there.
+// A handler with four parameters is an error handler (`(err, req, res, next)`): its request is the second. A function with
+// fewer than two parameters is not treated as a handler, since a one-argument callback after a path is too common elsewhere.
+const ROUTE_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'del', 'all', 'use', 'options', 'head']);
+export function canonicalizeRegisteredHandlers(ir) {
+  if (!ir || !Array.isArray(ir.functions)) return ir;
+  const byQid = new Map(ir.functions.map((fn) => [fn.qid, fn]));
+  const byName = new Map();
+  for (const fn of ir.functions) { if (!byName.has(fn.name)) byName.set(fn.name, []); byName.get(fn.name).push(fn); }
+  const handlers = new Set();
+  for (const fn of ir.functions) for (const n of nodesOf(fn)) {
+    const call = n && n.kind === 'call' ? n : n && n.source && n.source.kind === 'call' ? n.source : null;
+    const c = call && call.callee;
+    if (!c || c.kind !== 'member' || !c.object || c.object.kind !== 'ident' || !ROUTE_VERBS.has(c.prop)) continue;
+    const args = call.args || [];
+    if (!args.length || args[0].kind !== 'literal' || typeof args[0].value !== 'string' || !args[0].value.startsWith('/')) continue;
+    for (const arg of args.slice(1)) {
+      if (arg && arg.kind === 'function-value' && byQid.has(arg.qid)) handlers.add(byQid.get(arg.qid));
+      else if (arg && arg.kind === 'ident' && (byName.get(arg.name) || []).length === 1) handlers.add(byName.get(arg.name)[0]);
+    }
+  }
+  for (const fn of handlers) {
+    const params = paramNames(fn);
+    if (params.length < 2 || params.length > 4) continue;
+    readParamAsRequest(ir, fn, params.length === 4 ? params[1] : params[0], 'route-registration');
   }
   return ir;
 }
