@@ -13,6 +13,7 @@ import { lensByKey } from './lenses.js';
 import { candidatesFromParsed, extractJsonWithFlag } from './hunter.js';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { enumerateUnits, rankUnits, makeLedger, buildUnitPrompt, factsFromSuppressions } from './units.js';
+import { scopeUnits } from './change-scope.js';
 
 const WILDCARD = lensByKey('wildcard');
 
@@ -23,7 +24,13 @@ const WILDCARD = lensByKey('wildcard');
 export async function runUnitHunt(ctx = {}, opts = {}) {
   const fileContents = ctx.fileContents || {};
   const facts = factsFromSuppressions(ctx.suppressions);
-  const units = enumerateUnits(ctx.callGraph, fileContents);
+  const allUnits = enumerateUnits(ctx.callGraph, fileContents);
+  // `opts.scope = { ref, base, changed }` (change-scope.js): only the functions a change touched get a verdict in this run. The
+  // ledger then covers those alone, and the account says how many functions were left out, so "complete" is never read as
+  // "the whole project".
+  const scoped = opts.scope && opts.scope.changed ? scopeUnits(allUnits, opts.scope.changed) : null;
+  const units = scoped ? scoped.inScope : allUnits;
+  const scope = scoped ? { mode: 'changed-since', ref: opts.scope.ref || null, base: opts.scope.base || null, unitsInScope: scoped.inScope.length, unitsOutOfScope: scoped.outOfScope.length, changedDirectly: Object.values(scoped.why).filter((w) => w === 'changed').length, callsChanged: Object.values(scoped.why).filter((w) => w === 'calls-changed').length } : null;
   const ordered = rankUnits(units, { facts });
   const ledger = makeLedger(units, opts.priorUnits || {});
   const reasons = [];
@@ -35,7 +42,7 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
   if (typeof llmInvoke !== 'function') {
     reasons.push(decision ? `egress policy denied this call: ${decision.reason}` : 'no llmInvoke supplied and AGENTIC_SECURITY_LLM_ENDPOINT not set');
-    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length };
+    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length, scope };
   }
 
   const maxUnits = Number.isInteger(opts.maxUnits) && opts.maxUnits >= 0 ? opts.maxUnits : Infinity;
@@ -79,5 +86,6 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
     reasons.push(`COVERAGE INCOMPLETE: ${s.blindSpots} of ${s.units} function(s) have no verdict (stopped by ${stoppedBy}). Next: ${next.join(', ')}${s.blindSpots > 5 ? `, +${s.blindSpots - 5} more` : ''}. Absence of a finding in them is not evidence of absence; run again to continue from here.`);
   }
   if (s.shownTruncated) reasons.push(`${s.shownTruncated} function(s) were longer than one prompt shows and were examined in part`);
-  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length };
+  if (scope) reasons.push(`SCOPE: only the ${scope.unitsInScope} function(s) changed since ${scope.ref || 'the reference'} were examined (${scope.changedDirectly} edited, ${scope.callsChanged} calling an edited function); ${scope.unitsOutOfScope} other function(s) were not looked at in this run`);
+  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length, scope };
 }

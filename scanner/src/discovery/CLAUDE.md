@@ -171,6 +171,48 @@ per-function view did not show. The 79 are about 30 distinct defects: one unquot
 builds one, and a file-reading filter reported once for the filter and once for the helper it calls. So the two open problems are
 repeats of one root cause and checks that live outside the function, not invented code. One person's reading of a small sample.
 
+## Root causes, change scope, call context and fix proposals (0.228.17)
+
+Four additions to the per-function hunt. Each is in its own module with the reason at the top; this is the map.
+
+- **`root-cause.js` (`groupRootCauses`).** Groups the surviving findings without removing any: two findings in one file whose cited
+  lines call the same function and whose weakness is of one family (`same-operation:<name>`), or a finding whose cited lines call
+  the function another finding is inside (`helper:<name>`). Calls are read from the cited lines only, inside the cited function,
+  and a function's own heading is not a call (two short neighbours otherwise read each other's heading). The report gains
+  `rootCauses`; the findings themselves are not changed (a promotion audit record hashes its hypothesis). A group is keyed by candidate id, because two reports of one operation in one
+  file can share a stable id. On the 79 survivors read by hand it gives 40 groups (the hand count was about 30). Haskell calls
+  are written without parentheses and are not read, so Haskell findings group only when the model names a parenthesised call.
+- **`change-scope.js` (`hunt --changed-since <ref>`).** `changedLinesSince` reads the lines changed since the merge base with the
+  reference (committed, staged, unstaged, untracked) through hardened git, and `scopeUnits` keeps the functions with an edited
+  line and the ones that call an edited function. `runUnitHunt` builds its ledger from that scope alone and reports
+  `unitLedger.scope`; a reason line says how many functions were not looked at. A reference that could be read as an option or
+  cannot be resolved stops the run (exit 2): no silent fall-back to everything or to nothing.
+- **`call-context.js` (`makeCallContext`).** Outside contract mode the panel is shown, beside the cited source: up to four places
+  that call the cited function with the lines before the call, the bodies of project functions a caller runs before the call (and
+  one function such a check hands on to), two call sites one level up, and the bodies of functions the cited lines call. Call
+  sites come from the call graph, else from a name search; a common name (`delete`, `add`) is searched only as a method of its
+  class (`storage.delete(` for `Storage.delete`), test files are left out when product code calls the function, and a closure
+  belongs to the named function it is written in. The prompt says a check at only some call sites refutes nothing, that a
+  partial list cannot prove every caller checks, and that a public function is reachable without its callers.
+  `runDiscovery` passes it by default (`callContext: false` turns it off). Measured on the 79 hand-read survivors, panel only:
+  6 of the 6 wrong ones are now refuted (0 before), and 1 of the 73 others (an argument-injection claim read as conditional).
+  The first version showed call sites without the body of the caller's check and refuted 1 of 6: voters declined to rely on a
+  validator they could not read, which was the right answer to an incomplete view.
+- **`fix-proposal.js` (`proposeFix`; `hunt --propose-fixes`).** The model rewrites the one function that holds a finding, and
+  the rewrite is kept only if it passes, in order: `shown-as-is` (redaction changed nothing in the function), `scope` (only the
+  function's lines and whole added import lines, bounded size), `changed` (code, not comments), `parses` (every function of the
+  file is still there), `signature` (same parameters), `re-examined` (MODEL: the rewritten function through the hunt's own
+  prompt draws no candidate of the same family) and `closure` (MODEL: a challenger told to find how the weakness survives, or
+  what the rewrite breaks, finds neither; silence fails). `functionExtent` reads where a function ends from its layout, because
+  a unit ends at the next function's first line (which cuts an outer function at its first callback). A proposal is printed,
+  never applied, and `passed-checks` carries `notEstablished` (tests not run; two checks are a model's reading). The model may
+  answer `not-fixable-here` with a reason. Measured on the 53 hand-read survivors of seven vulnerable trees: 24 passed, 12
+  not fixable here (all in the template library whose file-reading filters are its documented purpose), 13 failed a check
+  (11 closure, 2 re-examined), 3 not attempted (a callback in no named function), 1 unparseable reply. Of the 24 that passed, 16
+  are in a function the maintainers also changed in their fix. Six were read in full and were correct; the other 18 were not read.
+
+Tests: `test/discovery-root-cause-scope.test.js`, `test/discovery-call-context-fix.test.js` (both in `test:discovery`).
+
 ## The panel sees the cited source (`disprove.js` `sourceSpanFor`)
 
 Outside contract mode a voter used to receive the hunter's title and rationale and a `file:line`, with the instruction to weigh the

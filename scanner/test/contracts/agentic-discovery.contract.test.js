@@ -36,7 +36,7 @@ const kept = { hunter: R.hunter.injection, votes: [R.vote.keep] };
 
 test('contract: the report, its coverage block and a fresh candidate have exactly the documented fields', async () => {
   const { report } = await hunt(kept);
-  sameFields(report, fieldsUnder(PAGE, 'Report'), 'report', ['promotions', 'invariantProposals']);
+  sameFields(report, fieldsUnder(PAGE, 'Report'), 'report', ['promotions', 'invariantProposals', 'fixProposals']);
   sameFields(report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage', ['strategy', 'unitLedger']);
   assert.ok(!('strategy' in report.coverage) && !('unitLedger' in report.coverage), 'the default hunt carries no coverage-driven fields');
   // The coverage-driven hunt carries both, and nothing the page does not list.

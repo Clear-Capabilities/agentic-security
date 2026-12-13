@@ -258,6 +258,9 @@ node ${CLAUDE_PLUGIN_ROOT}/scanner/dist/agentic-security.mjs hunt --root .
 | `--max-areas <n>` | Cap the call-graph partition (default 8). |
 | `--strategy units` | Coverage-driven hunt: one model call per function with a small local view (the function, the heads of what it calls, the lines that call it, and what the rule engine recognised as a protection inside it). The report counts the functions with no verdict; a later run continues from them and skips unchanged functions already examined. |
 | `--max-units <n>` | With `--strategy units`, examine at most this many functions in one run. |
+| `--changed-since <ref>` | Examine only the functions edited since that git reference (committed, staged, unstaged and untracked), plus the functions that call an edited one. Selects the per-function strategy. The report says how many functions were left out; they are not examined, which is not the same as clean. A reference git cannot resolve stops the run with exit 2. |
+| `--propose-fixes` | After the hunt, ask the model to rewrite the one function that holds each finding, and keep a rewrite only if it stays inside that function, still parses, keeps the function's parameters, and two model checks find no way the weakness survives. Proposals are printed. Nothing is applied and the project's tests are not run. |
+| `--max-fixes <n>` | With `--propose-fixes`, attempt at most this many (default 10). The calls count against the run's call budget. |
 | `--max-llm-calls <n>` | Hard ceiling on LLM calls for the run (default 200). Exhaustion marks the run INCOMPLETE. |
 | `--max-candidates <n>` | Cap candidates entering confirmation and refutation (default 50). Each costs three more calls. |
 | `--max-wall-ms <n>` | Wall-clock ceiling for the run (default 15 min). |
