@@ -173,7 +173,7 @@ test('discoverTree hands the product only the tree and the deterministic finding
     assert.equal(r.summary.complete, true);
     assert.equal(r.summary.freshUnvetted, 1);
     assert.deepEqual(r.summary.freshByTier, { unconfirmed: 1 });
-    assert.deepEqual(r.summary.freshList, [{ file: 'src/db.js', line: 2, cwe: 'CWE-74', title: 'Query built by joining strings', reason: 'r'.repeat(600), tier: 'unconfirmed' }], 'what survived is kept, with its reason cut to a fixed length, so it can be judged without a second run');
+    assert.deepEqual(r.summary.freshList, [{ file: 'src/db.js', line: 2, cwe: 'CWE-74', group: null, title: 'Query built by joining strings', reason: 'r'.repeat(600), tier: 'unconfirmed' }], 'what survived is kept, with its reason cut to a fixed length, so it can be judged without a second run');
   } finally {
     if (saved === undefined) delete process.env.AGENTIC_SECURITY_LLM_ENDPOINT; else process.env.AGENTIC_SECURITY_LLM_ENDPOINT = saved;
     fs.rmSync(dir, { recursive: true, force: true });

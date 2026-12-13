@@ -9,6 +9,69 @@
 > make the history less accurate, not more.
 
 
+## 0.228.17 - The hunt groups repeats, runs on changed functions only, shows the panel the callers, and proposes checked fixes; first Haskell result
+
+Five things followed from reading the hunt's survivors by hand in 0.228.16. Two needed no model, three were measured with the
+hosted model.
+
+**Root causes (`rootCauses`, no model).** The surviving findings are grouped without removing any: the same operation reported
+in several functions of one file, or a caller and the helper it calls. `hunt` prints one entry per root cause with the other
+reports beneath it. On the 79 survivors read by hand this gives 40 groups (the hand count was about 30); the tree that produced
+24 reports of one command-injection pattern becomes 5. Haskell calls are written without parentheses and are not grouped.
+
+**Changed functions only (`hunt --changed-since <ref>`, no model).** The per-function hunt costs about a cent a function, so a
+whole repository is tens of dollars and a pull request is cents. The flag examines the functions edited since the reference
+(committed, staged, unstaged, untracked) and the ones that call an edited function. The report says how many functions were left
+out, and a reference git cannot resolve stops the run instead of widening or emptying the scope.
+
+**The panel sees the callers.** All 6 wrong survivors had the check in a caller or a helper the per-function view did not show.
+The refutation panel is now shown the places that call the cited function, the body of the check a caller runs before the call,
+and the helpers the cited lines call, with the rule that a check at only some call sites refutes nothing. Panel re-run on the
+79 hand-read survivors:
+
+| | before | call sites only | with the body of the caller's check |
+|---|---|---|---|
+| wrong survivors refuted (of 6) | 0 | 1 | 6 |
+| other survivors refuted (of 73) | 0 | 1 | 1 |
+
+The middle column is worth keeping: shown that a caller calls a validator, and not the validator, the voters declined to rely
+on it. The one other survivor now refuted is an argument-injection claim that was read as conditional.
+
+**Checked fix proposals (`hunt --propose-fixes`).** The model rewrites the one function that holds a finding. The rewrite is
+kept only if it stays inside that function (plus whole added import lines), still parses, keeps the function's parameters, and
+two model checks pass: the rewritten function draws no candidate of the same kind from the hunt's own prompt, and a challenger
+told to find how the weakness survives or what the rewrite breaks finds neither. Proposals are printed and never applied, and
+the project's tests are not run. On the 53 survivors of the seven vulnerable trees:
+
+| outcome | count |
+|---|---|
+| passed every check | 24 |
+| the model said the fix does not belong in this function | 12 |
+| failed a check (11 the challenger, 2 the re-examination) | 13 |
+| not attempted (the cited line is a callback in no named function) | 3 |
+| reply not parseable | 1 |
+
+Of the 24 that passed, 16 rewrite a function the maintainers also changed in their own fix. Six were read in full and are
+correct (an argument list in place of a command string, a resolved path checked against its base, the extra quote characters a
+shell treats as quotes); the other 18 were not read. The 12 refusals are all in a template library whose file-reading filters
+are its documented purpose, which matches the hand reading of those as conditional. This is not the fixer's held-out
+measurement: the trees are the same seven the survivors came from, and no test suite ran.
+
+**Haskell, first hosted run.** The rule engine finds 0 of the 10 unseen Haskell advisories. The hunt was run on the two smallest
+(147 and 184 functions, both trees each). On one, a path-escape advisory, it reported the faulty sanitizer on the vulnerable
+tree and not on the fixed one, which the bench scores as detected with no false alarm. On the other, also a path escape, it
+reported the unchecked extraction path at five places on the vulnerable tree and scored as missed: the same lines are still
+reported on the fixed tree, where the hunt says the new check is incomplete. That claim was not verified. 2 advisories, so this
+is a first reading and not a rate.
+
+Limits: every figure above except the two Haskell trees is measured on the 79 candidates that prompted the work, so it shows
+the mechanisms do what they were built for and says little about new code. The labels are one reader's.
+
+Cost: 1,406 model calls and 29.96 dollars on the adapter's ledger, which prices above list.
+
+Tests: `test/discovery-root-cause-scope.test.js` (11) and `test/discovery-call-context-fix.test.js` (10), both in
+`test:discovery`.
+
 ## 0.228.16 - The hunt's surviving candidates are recorded and were read by hand: 42 of 79 real, 6 wrong, about 30 distinct defects
 
 The independent bench kept only counts for what the per-function hunt reported, so the 93 candidates left after the 0.228.15

@@ -2844,6 +2844,8 @@ async function cmdHunt(args) {
       memory: args.flags['no-memory'] ? false : undefined,
       forgetRefuted: !!args.flags['forget-refuted'],
       ...(contractMode ? { contractMode } : {}),
+      // `--propose-fixes [--max-fixes N]`: a rewrite of one function per finding, kept only if its checks pass. Printed, never applied.
+      ...(args.flags['propose-fixes'] ? { proposeFixes: { max: intFlag('max-fixes'), buildIR: (fc, file) => buildProjectIR({ [file]: fc[file] }) } } : {}),
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
@@ -2908,6 +2910,25 @@ async function cmdHunt(args) {
     console.log('');
     console.log(`  (${report.duplicates.length} already known, ${report.suppressed.length} previously marked false positive, ` +
       `${report.refutedCandidates.length} refuted by the panel)`);
+  }
+
+  if (report.fixProposals) {
+    const fp = report.fixProposals;
+    console.log('');
+    console.log(`Fix proposals: ${fp.attempted} attempted${fp.notAttempted ? `, ${fp.notAttempted} finding(s) past --max-fixes not attempted` : ''}: ${Object.entries(fp.byStatus).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}`);
+    console.log('  Nothing was applied. "passed-checks" means the rewrite stays inside one function, still parses, keeps its parameters, and two');
+    console.log('  model checks found no way the weakness survives. The project\'s tests were NOT run. Read a proposal before using it.');
+    for (const p of fp.proposals) {
+      console.log('');
+      console.log(`  [${p.status}${p.failedCheck ? `: ${p.failedCheck}` : ''}] ${p.finding.file}:${p.finding.line}  ${p.finding.vuln || ''}`);
+      if (p.status !== 'passed-checks') { if (p.reason) console.log(`      ${String(p.reason).slice(0, 300)}`); continue; }
+      console.log(`      ${p.function}, lines ${p.from}-${p.to}: ${p.explanation}`);
+      for (const l of p.diffStat.imports) console.log(`      + ${l}   (added to the imports)`);
+      const before = String(fileContents[p.file] || '').split('\n').slice(p.from - 1, p.to);
+      const after = p.replacement.split('\n');
+      for (const l of before) if (!after.includes(l)) console.log(`      - ${l}`);
+      for (const l of after) if (!before.includes(l)) console.log(`      + ${l}`);
+    }
   }
 
   // PRD C5 — variant analysis. A confirmed finding is rarely alone: the same

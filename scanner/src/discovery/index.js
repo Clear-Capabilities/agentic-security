@@ -15,8 +15,11 @@ import { LENSES, lensByKey, invariantProposalFor } from './lenses.js';
 import { runHunter } from './hunter.js';
 import { runUnitHunt } from './unit-hunt.js';
 import { groupRootCauses, rootCauseKey } from './root-cause.js';
+import { proposeFix } from './fix-proposal.js';
+import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { confirmAll, taintCorroborates } from './confirm.js';
 import { disprovePanel } from './disprove.js';
+import { makeCallContext } from './call-context.js';
 import { refutationBasis } from './disprove.js';
 import { makeContextSupplier } from './context-supplier.js';
 import { qualifyCandidate, qualificationSummary } from '../contracts/qualification.js';
@@ -341,7 +344,9 @@ export async function runDiscovery(ctx = {}, opts = {}) {
         '(clear with --forget-refuted if a model, ruleset or the code has changed since)');
     }
   }
-  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents, ...(supplier ? { contextSupplier: supplier } : {}) });
+  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents,
+    // The panel sees the callers and the called helpers of the cited function unless the run turns it off (`callContext: false`).
+    ...(opts.callContext === false || !ctx.callGraph ? {} : { callContext: makeCallContext({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot }) }), ...(supplier ? { contextSupplier: supplier } : {}) });
   for (const c of refuted) { note(c, 'panel', 'disqualified', refutationBasis(c)); if (c.qualification) c.qualification = { ...c.qualification, decision: 'disqualified', reasons: [...c.qualification.reasons, `blocker:${refutationBasis(c)}`] }; }
   for (const c of survivors) note(c, 'panel', c.refutation?.contested ? 'contested' : c.refutation?.undecided ? 'unvetted' : 'survived', refutationBasis(c));
   const { fresh, duplicates, suppressed } = judgeCandidates(survivors, ctx.priorScan, ctx.triageFeedback);
@@ -432,13 +437,34 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   let rootCauses = null;
   try {
     const g = groupRootCauses(fresh, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} });
-    for (const f of fresh) { const k = rootCauseKey(f); if (g.of[k]) f.rootCause = g.of[k]; }
+    // `fresh` is not touched: a hypothesis is hashed by its promotion audit record, and a reading aid must not change it.
     rootCauses = { distinct: g.distinct, findings: g.findings, groups: g.groups };
   } catch (e) { reasons.push(`root-cause grouping failed and was skipped: ${e?.message || e}`); }
+
+  // Fix proposals (fix-proposal.js), only when asked for: `opts.proposeFixes = { max?, buildIR }`. One function is rewritten per
+  // finding, the primary of each root cause first, and every model call counts against this run's budget. Nothing is applied.
+  let fixProposals = null;
+  if (opts.proposeFixes && fresh.length) {
+    const max = Number.isInteger(opts.proposeFixes.max) && opts.proposeFixes.max >= 0 ? opts.proposeFixes.max : 10;
+    const { invoke } = resolveLlmInvokeWithDecision({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
+    const fixInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
+    const primaries = new Set((rootCauses?.groups || []).map((g) => g.primary.key));
+    const ordered = [...fresh].sort((a, b) => Number(primaries.has(rootCauseKey(b))) - Number(primaries.has(rootCauseKey(a))));
+    fixProposals = { attempted: 0, notAttempted: Math.max(0, fresh.length - max), proposals: [] };
+    for (const f of ordered.slice(0, max)) {
+      let r;
+      try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
+      const { patched, ...rest } = r; void patched;
+      fixProposals.attempted += 1;
+      fixProposals.proposals.push({ findingId: f.id, ...rest });
+    }
+    fixProposals.byStatus = fixProposals.proposals.reduce((o, p) => { const k = p.status === 'failed-check' ? `failed-check:${p.failedCheck}` : p.status; o[k] = (o[k] || 0) + 1; return o; }, {});
+  }
 
   return {
     schema: 'agentic-security/discovery@1',
     ...(rootCauses ? { rootCauses } : {}),
+    ...(fixProposals ? { fixProposals } : {}),
     focusAreas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, size: a.size })),
     runs,
     fresh,

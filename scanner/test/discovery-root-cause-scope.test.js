@@ -83,7 +83,7 @@ test('grouping is deterministic and does not depend on input order', () => {
   assert.deepEqual(x.groups, y.groups);
 });
 
-test('runDiscovery reports rootCauses and marks each fresh finding, leaving fresh whole', async () => {
+test('runDiscovery reports rootCauses and leaves every fresh finding as it was', async () => {
   const { perFile, callGraph } = buildProjectIR(FILES);
   const llm = async (prompt) => {
     if (/Your job is to REFUTE/.test(prompt)) return '{"refuted":false,"reason":"the value is interpolated"}';
@@ -98,8 +98,9 @@ test('runDiscovery reports rootCauses and marks each fresh finding, leaving fres
   assert.equal(r.fresh.length, 3);
   assert.equal(r.rootCauses.findings, 3);
   assert.equal(r.rootCauses.distinct, 2, 'two reports in git.js are one cause, other.js is another');
-  assert.ok(r.fresh.every((f) => f.rootCause && typeof f.rootCause.group === 'string'));
-  assert.equal(r.fresh.filter((f) => f.rootCause.primary).length, 2);
+  assert.ok(r.fresh.every((f) => !('rootCause' in f)), 'a finding is not changed by the grouping: its promotion record hashes it');
+  assert.equal(r.rootCauses.groups.reduce((n, g) => n + g.members.length, 0), 3, 'every finding is in exactly one group');
+  assert.ok(r.rootCauses.groups.every((g) => r.fresh.some((f) => String(f.id) === g.primary.key)));
 });
 
 // ------------------------------------------------------------------ the changed-functions scope
