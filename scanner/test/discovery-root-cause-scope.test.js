@@ -165,3 +165,13 @@ test('changedLinesSince sees committed, uncommitted and untracked changes in a r
   assert.equal(bad.ok, false);
   assert.match(bad.reason, /common ancestor/);
 });
+
+test('Haskell application without parentheses is read: a project function or a qualified name, never a local variable', () => {
+  const hs = { 'src/Unpack.hs': ['module Unpack where', 'unpackTo :: FilePath -> Entry -> IO ()', 'unpackTo fp e = do', '  let file = entryPath e', '  writeEntry (fp </> file) e', 'unpackLazy :: FilePath -> Entry -> IO ()', 'unpackLazy fp e = do', '  let file = entryPath e', '  writeEntry (fp </> file) e', 'writeEntry :: FilePath -> Entry -> IO ()', 'writeEntry p e = BS.writeFile p (body e)', ''].join('\n') };
+  const names = callsNear(hs['src/Unpack.hs'], 11, { applied: new Set(['writeEntry']) }).map((c) => c.name);
+  assert.ok(names.includes('writeFile'), 'a module-qualified name is a call');
+  assert.ok(!names.includes('p') && !names.includes('e'), 'a bare local name is not');
+  const { callGraph } = buildProjectIR(hs);
+  const g = groupRootCauses([F('a', 'src/Unpack.hs', 5, 'CWE-22'), F('b', 'src/Unpack.hs', 9, 'CWE-22'), F('c', 'src/Unpack.hs', 11, 'CWE-22')], { callGraph, fileContents: hs });
+  assert.equal(g.distinct, 1, 'two callers of one helper and the helper are one root cause');
+});

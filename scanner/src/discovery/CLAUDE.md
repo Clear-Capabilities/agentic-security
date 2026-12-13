@@ -180,8 +180,10 @@ Four additions to the per-function hunt. Each is in its own module with the reas
   the function another finding is inside (`helper:<name>`). Calls are read from the cited lines only, inside the cited function,
   and a function's own heading is not a call (two short neighbours otherwise read each other's heading). The report gains
   `rootCauses`; the findings themselves are not changed (a promotion audit record hashes its hypothesis). A group is keyed by candidate id, because two reports of one operation in one
-  file can share a stable id. On the 79 survivors read by hand it gives 40 groups (the hand count was about 30). Haskell calls
-  are written without parentheses and are not read, so Haskell findings group only when the model names a parenthesised call.
+  file can share a stable id. On the 79 survivors read by hand it gives 41 groups (the hand count was about 30). In Haskell a
+  call is application without parentheses, so there a name counts when it is a project function or is written with a module
+  qualifier, never a bare local name (0.228.18); the helper rule also needs the two reports to be of one kind (same CWE, or both
+  injection or path), because a chain of helpers holds more than one defect. The 43 recorded Haskell survivors give 33 groups.
 - **`change-scope.js` (`hunt --changed-since <ref>`).** `changedLinesSince` reads the lines changed since the merge base with the
   reference (committed, staged, unstaged, untracked) through hardened git, and `scopeUnits` keeps the functions with an edited
   line and the ones that call an edited function. `runUnitHunt` builds its ledger from that scope alone and reports
@@ -210,6 +212,11 @@ Four additions to the per-function hunt. Each is in its own module with the reas
   not fixable here (all in the template library whose file-reading filters are its documented purpose), 13 failed a check
   (11 closure, 2 re-examined), 3 not attempted (a callback in no named function), 1 unparseable reply. Of the 24 that passed, 16
   are in a function the maintainers also changed in their fix. Six were read in full and were correct; the other 18 were not read.
+
+Since 0.228.18 a finding inside a callback that no named function holds (a handler passed to a registration call at the top of a
+file) is rewritten as its whole top-level statement, whose first line must be kept, and `hunt --propose-fixes --run-tests` adds a
+`tests` check through `fix/test-commands.js` `runTestsOnPatchedCopy`: a newly failing test fails the proposal, and a suite that
+cannot run leaves `notEstablished` saying so.
 
 Tests: `test/discovery-root-cause-scope.test.js`, `test/discovery-call-context-fix.test.js` (both in `test:discovery`).
 

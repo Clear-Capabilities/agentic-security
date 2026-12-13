@@ -191,3 +191,39 @@ test('runDiscovery proposes fixes only when asked, counts their calls against th
   const capped = await runDiscovery(ctx, { strategy: 'units', llmInvoke: llm, memory: false, proposeFixes: { max: 0 } });
   assert.deepEqual([capped.fixProposals.attempted, capped.fixProposals.notAttempted], [0, 1]);
 });
+
+test('a handler registered at the top of a file, in no named function, is rewritten as its whole statement', async () => {
+  const src = [`import { run } from './ps.js';`, `server.tool(`, `  "get_service",`, `  async ({ name }) => {`, `    const n = name.replace(/'/g, "''");`, `    return run("Get-Service -Name '" + n + "'");`, `  },`, `);`, `const after = 1;`, ``].join('\n');
+  const files = { 'src/index.js': src };
+  const { callGraph } = buildProjectIR(files);
+  const units = enumerateUnits(callGraph, files);
+  const fn = functionAt(units, files, 'src/index.js', 5);
+  assert.deepEqual([fn.unit.statement, fn.from, fn.to], [true, 2, 8]);
+  assert.equal(functionAt(units, files, 'src/index.js', 9), null, 'a plain top-level line is not a statement to rewrite');
+  const fixed = src.split('\n').slice(1, 8).join('\n').replace(`/'/g`, `/['\\u2018\\u2019]/g`).replace(`"''"`, `"$&$&"`);
+  const llm = model([JSON.stringify({ fixable: true, replacement: fixed, explanation: 'e' }), '{"candidates":[]}', '{"closed":true,"breaks":false,"reason":"none"}']);
+  const r = await proposeFix({ file: 'src/index.js', line: 5, cwe: 'CWE-78', vuln: 'quote escape misses other quote characters' }, { callGraph, fileContents: files }, { llmInvoke: llm, buildIR: (fc) => buildProjectIR({ 'src/index.js': fc['src/index.js'] }) });
+  assert.equal(r.status, 'passed-checks');
+  assert.match(llm.seen[0], /Change only this statement/);
+  const renamed = await proposeFix({ file: 'src/index.js', line: 5, cwe: 'CWE-78', vuln: 'v' }, { callGraph, fileContents: files }, { llmInvoke: model([JSON.stringify({ fixable: true, replacement: fixed.replace('server.tool(', 'server.resource('), explanation: 'e' })]), buildIR: (fc) => buildProjectIR({ 'src/index.js': fc['src/index.js'] }) });
+  assert.deepEqual([renamed.status, renamed.failedCheck], ['failed-check', 'signature']);
+});
+
+test('with a test runner a proposal needs no newly failing test; a suite that cannot run is not a pass', async () => {
+  const answers = () => model([JSON.stringify({ fixable: true, replacement: FIXED, explanation: 'e' }), '{"candidates":[]}', '{"closed":true,"breaks":false,"reason":"none"}']);
+  let got = null;
+  const ok = await proposeFix(FINDING, ctxOf(), { ...optsOf(answers()), runTests: async (files) => { got = files; return { status: 'passed', runner: 'node-test' }; } });
+  assert.equal(ok.status, 'passed-checks');
+  assert.equal(ok.checks.tests, true);
+  assert.deepEqual(Object.keys(got), ['src/store.js']);
+  assert.match(got['src/store.js'], /async delete\(name\) \{\n    checkName\(name\);/);
+  assert.ok(!ok.notEstablished.some((x) => /tests/.test(x)));
+  const red = await proposeFix(FINDING, ctxOf(), { ...optsOf(answers()), runTests: async () => ({ status: 'failed', reason: 'test-delta: 1 newly failing' }) });
+  assert.deepEqual([red.status, red.failedCheck, red.reason], ['failed-check', 'tests', 'test-delta: 1 newly failing']);
+  const none = await proposeFix(FINDING, ctxOf(), { ...optsOf(answers()), runTests: async () => ({ status: 'skipped', reason: 'no-test-command-detected' }) });
+  assert.equal(none.status, 'passed-checks');
+  assert.equal(none.checks.tests, undefined);
+  assert.match(none.notEstablished[0], /tests could not be run \(no-test-command-detected\)/);
+  const threw = await proposeFix(FINDING, ctxOf(), { ...optsOf(answers()), runTests: async () => { throw new Error('spawn failed'); } });
+  assert.equal(threw.checks.tests, undefined);
+});

@@ -2432,7 +2432,7 @@ const sha = (t) => node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256')
 const BEFORE = 1, AFTER = 2;
 const NOT_CALLS = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function', 'typeof', 'await', 'new', 'throw', 'elif', 'with', 'def', 'class', 'lambda', 'not', 'and', 'or', 'in', 'is', 'assert', 'print', 'case', 'of', 'do', 'where', 'let', 'then', 'else', 'super', 'require', 'import', 'async']);
 // Names too common to say two findings share an operation: a value test, a string helper, a collection method.
-const COMMON = new Set(['String', 'Number', 'Boolean', 'Array', 'Object', 'Error', 'len', 'str', 'int', 'list', 'dict', 'set', 'tuple', 'isinstance', 'getattr', 'push', 'append', 'map', 'filter', 'join', 'split', 'get', 'trim', 'strip', 'format', 'log', 'info', 'debug', 'warn', 'error', 'toString', 'slice', 'replace', 'includes', 'startsWith', 'endsWith', 'keys', 'values', 'items', 'forEach', 'then', 'resolve', 'reject', 'Promise', 'test', 'match', 'concat', 'encode', 'decode', 'lower', 'upper', 'toLowerCase', 'toUpperCase', 'parseInt', 'range', 'next', 'iter', 'bool', 'type', 'repr', 'has', 'add', 'pure', 'fmap', 'show', 'unpack', 'pack']);
+const COMMON = new Set(['String', 'Number', 'Boolean', 'Array', 'Object', 'Error', 'len', 'str', 'int', 'list', 'dict', 'set', 'tuple', 'isinstance', 'getattr', 'push', 'append', 'map', 'filter', 'join', 'split', 'get', 'trim', 'strip', 'format', 'log', 'info', 'debug', 'warn', 'error', 'toString', 'slice', 'replace', 'includes', 'startsWith', 'endsWith', 'keys', 'values', 'items', 'forEach', 'then', 'resolve', 'reject', 'Promise', 'test', 'match', 'concat', 'encode', 'decode', 'lower', 'upper', 'toLowerCase', 'toUpperCase', 'parseInt', 'range', 'next', 'iter', 'bool', 'type', 'repr', 'has', 'add', 'pure', 'fmap', 'show', 'unpack', 'pack', 'go', 'loop', 'step', 'act', 'ignore', 'void', 'liftIO', 'lift', 'when', 'unless', 'either', 'maybe', 'fromIntegral', 'const', 'id', 'not', 'error', 'mapM_', 'forM_', 'traverse']);
 
 // One class per weakness family, wide enough that the two names a model gives one defect (CWE-78 and CWE-74) fall together.
 const CLASSES = [
@@ -2458,7 +2458,7 @@ const DEFINITION = /\b(?:function\s*\*?|def|fn|func|class|sub)\s+[A-Za-z_$][\w$]
  * heading is not a call, and with `within: { from, to }` the lines read never leave the function the citation is in (two short
  * functions side by side would otherwise each read the other's heading and call).
  */
-function callsNear(text, line, { within = null, skip = null } = {}) {
+function callsNear(text, line, { within = null, skip = null, applied = null } = {}) {
   const lines = String(text || '').split('\n');
   const out = new Map();
   const lo = Math.max(1, line - BEFORE, within ? within.from : 1), hi = Math.min(lines.length, line + AFTER, within ? within.to : lines.length);
@@ -2466,10 +2466,21 @@ function callsNear(text, line, { within = null, skip = null } = {}) {
     if (/^\s*(\/\/|#|\*|\/\*|--)/.test(lines[n - 1])) continue;
     const l = lines[n - 1].replace(DEFINITION, ' ');
     CALL.lastIndex = 0;
-    for (let m; (m = CALL.exec(l));) {
+    // In a language that applies without parentheses, `f x (g y)` would read `x (` as a call: only the reader below runs.
+    for (let m; !applied && (m = CALL.exec(l));) {
       const name = m[2];
       if (NOT_CALLS.has(name) || name === skip) continue;
       if (!out.has(name)) out.set(name, { name, qualifier: m[1] || null });
+    }
+    // Application without parentheses (Haskell: `readEntry a path`). `applied` is the set of names that count: a project
+    // function, or any name written with a module qualifier (`BS.packCStringLen`). A bare local name is a variable.
+    if (applied) {
+      const code = l.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/--.*$/, '');
+      for (const m of code.matchAll(/(?:\b([A-Z][\w']*(?:\.[A-Z][\w']*)*)\.)?\b([a-z_][\w']*)/g)) {
+        const name = m[2];
+        if (NOT_CALLS.has(name) || name === skip || out.has(name)) continue;
+        if (m[1] || applied.has(name)) out.set(name, { name, qualifier: m[1] || null });
+      }
     }
   }
   return [...out.values()];
@@ -2495,7 +2506,8 @@ function groupRootCauses(findings, { callGraph = null, fileContents = {} } = {})
   const byName = new Map();
   for (const u of units) { const n = lastSegment(u.name); if (!byName.has(n)) byName.set(n, []); byName.get(n).push(u); }
 
-  const info = list.map((f) => { const unit = unitAt(f.file, f.line); return { f, key: keyOf(f), unit, calls: callsNear(fileContents[f.file], f.line, { within: unit, skip: unit ? lastSegment(unit.name) : null }), cls: weaknessClass(f.cwe) }; })
+  const haskellNames = new Set(units.filter((u) => /\.l?hs$/.test(u.file)).map((u) => lastSegment(u.name)));
+  const info = list.map((f) => { const unit = unitAt(f.file, f.line); return { f, key: keyOf(f), unit, calls: callsNear(fileContents[f.file], f.line, { within: unit, skip: unit ? lastSegment(unit.name) : null, applied: /\.l?hs$/.test(f.file) ? haskellNames : null }), cls: weaknessClass(f.cwe) }; })
     .sort((p, q) => (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
   const parent = info.map((_, i) => i);
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
@@ -2515,7 +2527,10 @@ function groupRootCauses(findings, { callGraph = null, fileContents = {} } = {})
         if (!y.unit || y.unit.name === '<file>' || (x.unit && x.unit.qid === y.unit.qid)) continue;
         const n = lastSegment(y.unit.name);
         const call = x.calls.find((c) => c.name === n);
-        if (!call || COMMON.has(n)) continue;
+        // A chain of helpers holds more than one defect (a missing null check and an unchecked path in the same reader), so the
+        // two reports must also be of one kind: the same CWE, or both injection or path.
+        const kin = x.f.cwe === y.f.cwe || (['injection', 'path'].includes(x.cls) && ['injection', 'path'].includes(y.cls));
+        if (!call || COMMON.has(n) || !kin) continue;
         const edge = x.unit && (x.unit.callees || []).some((c) => c.qid === y.unit.qid);
         const unique = (byName.get(n) || []).length === 1;
         const qualified = call.qualifier && new RegExp(`(^|[^\\w$])${call.qualifier.replace(/[$]/g, '\\$')}([^\\w$]|$)`).test(`${y.unit.qid} ${y.unit.name}`);

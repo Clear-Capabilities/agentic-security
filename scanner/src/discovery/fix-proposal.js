@@ -21,6 +21,7 @@
 //   re-examined     MODEL: the rewritten function, shown fresh with the same per-function prompt the hunt uses, draws no
 //                   candidate of the original's weakness family
 //   closure         MODEL: a challenger shown the finding and the diff, and told to find how the weakness survives, cannot
+//   tests           only when asked: the project's tests, on a copy with the rewrite applied, show no newly failing test
 //
 // The model may also answer that the fix does not belong in this function (a caller must check, a design decision is needed).
 // That is a result, `not-fixable-here`, and its reason is kept.
@@ -78,7 +79,15 @@ export function functionAt(units, fileContents, file, line) {
     const to = functionExtent(lines, u.from, hardEnd, String(u.name).split(/[.:#]/).filter(Boolean).pop());
     if (line <= to) return { unit: u, from: u.from, to };
   }
-  return null;
+  // No named function holds the line: a callback handed to a registration call at the top of a file (a route or tool handler).
+  // The thing to rewrite is then the whole top-level statement the line is inside.
+  if (line < 1 || line > lines.length) return null;
+  let start = line;
+  while (start > 1 && (!lines[start - 1].trim() || indentOf(lines[start - 1]) > 0 || /^[)\]}]/.test(lines[start - 1]))) start -= 1;
+  if (indentOf(lines[start - 1] || '') !== 0 || !lines[start - 1].trim() || start === line && !/[({[]\s*$|=>/.test(lines[start - 1])) return null;
+  const to = functionExtent(lines, start, lines.length);
+  if (line > to || to === start) return null;
+  return { unit: { qid: `${file}::<statement>@${start}`, file, name: `the statement at line ${start}`, from: start, to, params: [], calls: [], callees: [], callers: [], statement: true }, from: start, to };
 }
 
 const IMPORT_LINE = /^\s*(import\b|from\s+\S+\s+import\b|(const|let|var)\s+[\w${}\s,:]+=\s*require\(|use\s+\S+;|#include\b)/;
@@ -99,7 +108,7 @@ export function buildFixPrompt(finding, fn, shownLines) {
     `  ${String(finding.description || finding.rationale || '').slice(0, 900)}`,
     ``,
     `Rules:`,
-    `- Change only this function. Keep its name, its parameters and what it returns to a correct caller.`,
+    fn.unit.statement ? `- Change only this statement (it registers a handler). Keep what it registers, under the same name, with the same arguments accepted.` : `- Change only this function. Keep its name, its parameters and what it returns to a correct caller.`,
     `- Make the smallest change that closes the weakness for every form the value can take. Do not add logging, comments about the fix, or unrelated cleanup.`,
     `- Prefer removing the dangerous operation's power (an argument list instead of a command string, a parameterised query, a resolved path checked against its base with a separator boundary) over filtering characters.`,
     `- You may add whole import lines to the top of the file. Do not edit existing ones.`,
@@ -194,7 +203,10 @@ export async function proposeFix(finding, ctx = {}, opts = {}) {
   const shift = fresh.length;
   const same = unitsAfter.find((u) => u.file === fn.unit.file && u.name === fn.unit.name && u.from === fn.from + shift) || unitsAfter.find((u) => u.file === fn.unit.file && u.name === fn.unit.name);
   const params = (u) => JSON.stringify((u?.params || []).map((p) => (typeof p === 'string' ? p : p?.name ?? p)));
-  if (!same || params(same) !== params(fn.unit)) return done({ ...where, ...fail('signature', `the function's parameters changed (${params(fn.unit)} to ${params(same)})`) });
+  if (fn.unit.statement) {
+    // A statement has no parameter list to compare: its first line (what is registered, and under which name) must be kept.
+    if (replacement[0].trim() !== original[0].trim()) return done({ ...where, ...fail('signature', 'the first line of the statement changed, so what it registers may have changed') });
+  } else if (!same || params(same) !== params(fn.unit)) return done({ ...where, ...fail('signature', `the function's parameters changed (${params(fn.unit)} to ${params(same)})`) });
   base.checks.signature = true;
 
   const diffStat = { removed: original.length, added: replacement.length, imports: fresh };
@@ -202,7 +214,7 @@ export async function proposeFix(finding, ctx = {}, opts = {}) {
 
   // re-examined: the rewritten function through the hunt's own per-function prompt
   const fnAfter = functionAt(unitsAfter, after, fn.unit.file, fn.from + shift);
-  const unitAfter = fnAfter ? { ...fnAfter.unit, from: fnAfter.from, to: fnAfter.to } : same;
+  const unitAfter = fn.unit.statement ? { ...fn.unit, from: fn.from + shift, to: fn.from + shift + replacement.length - 1 } : (fnAfter ? { ...fnAfter.unit, from: fnAfter.from, to: fnAfter.to } : same);
   let again;
   try {
     const built = buildUnitPrompt(unitAfter, { fileContents: after, facts: [], scanRoot: opts.scanRoot });
@@ -227,5 +239,15 @@ export async function proposeFix(finding, ctx = {}, opts = {}) {
   if (!vote || typeof vote.closed !== 'boolean') return done({ ...result, ...fail('closure', 'the challenger gave no usable answer, and silence is not agreement') });
   if (vote.closed !== true || vote.breaks === true) return done({ ...result, ...fail('closure', String(vote.reason || '').slice(0, 500), { breaks: vote.breaks === true }) });
   base.checks.closure = true;
-  return done({ ...result, status: 'passed-checks', ...(other.length ? { otherCandidatesInRewrite: other } : {}), notEstablished: ['the project\'s tests were not run', 'the re-examination and the closure check are a model\'s reading, not a proof'] });
+  // tests: only when the caller supplies a runner (`hunt --propose-fixes --run-tests`). The project's own tests run on a copy
+  // with the rewrite applied and are judged per test against the unpatched tree. A newly failing test fails the proposal; a
+  // suite that could not run leaves the check unestablished, never passed.
+  const notEstablished = ['the rewrite was not compiled or type-checked', 'the re-examination and the closure check are a model\'s reading, not a proof'];
+  let tests = null;
+  if (typeof opts.runTests === 'function') {
+    try { const t = await opts.runTests({ [fn.unit.file]: patched }); tests = { status: t?.status || 'skipped', runner: t?.runner || null, reason: t?.reason ? String(t.reason).slice(0, 300) : null }; } catch (e) { tests = { status: 'skipped', runner: null, reason: `the test run failed to start: ${e?.message || e}` }; }
+    if (tests.status === 'failed') return done({ ...result, tests, ...fail('tests', tests.reason || 'a test that passed before the rewrite fails with it') });
+    if (tests.status === 'passed') base.checks.tests = true; else notEstablished.unshift(`the project's tests could not be run (${tests.reason || 'no reason given'})`);
+  } else notEstablished.unshift('the project\'s tests were not run');
+  return done({ ...result, status: 'passed-checks', ...(tests ? { tests } : {}), ...(other.length ? { otherCandidatesInRewrite: other } : {}), notEstablished });
 }

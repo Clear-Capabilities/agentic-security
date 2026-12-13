@@ -9,6 +9,58 @@
 > make the history less accurate, not more.
 
 
+## 0.228.18 - Fresh trees: 0 of 3 TypeScript advisories found, and nothing reported; Haskell fixes and grouping; proposals can run the project's tests
+
+Everything in 0.228.17 except two Haskell trees was measured on the 79 candidates that prompted the work. This release
+measures on trees the hunt had never been run on, and builds the three things 0.228.17 listed as missing.
+
+**Fresh trees.** The three smallest unseen TypeScript advisories not used before (292, 317 and 326 functions) were hunted end
+to end with the hosted model, both trees each.
+
+| | result |
+|---|---|
+| advisories detected | 0 of 3 |
+| candidates reported on the vulnerable trees | 0 |
+| candidates reported on the fixed trees | 0 |
+| functions with a verdict on the vulnerable trees | 935 of 935 |
+
+So on new code the hunt was silent: it missed all three and raised nothing false. The three advisories are a file-exposure
+weakness and two resource-exhaustion weaknesses; their misses were not read, because these sets stay unseen. Over every
+unseen advisory hunted with the hosted model so far the count is 5 of 22 (4 of 17, 1 of 2 Haskell, 0 of 3 here), against 1 of
+22 for the rule engine alone. Two of the fixed-tree runs ended with 70 and 69 functions unexamined when the spending cap was
+reached; the ledger reported them as having no verdict, which is what it is for.
+
+**Fix proposals on Haskell.** The 24 survivors on the two vulnerable Haskell trees from 0.228.17:
+
+| outcome | count |
+|---|---|
+| passed every check | 10 |
+| the model said the fix belongs in another function | 5 |
+| failed a check (5 the re-examination, 4 the challenger) | 9 |
+
+One of the ten rewrites the advisory's own function, and the maintainers changed that function too. Three were read in full
+and are correct. Every attempt on the archive-extraction function failed a check: each rewrite closed the reported path and the
+checks then found a symlink or hardlink path it had left open. No Haskell rewrite was compiled, and a passed proposal now says so
+(`the rewrite was not compiled or type-checked`) in every language.
+
+**Built in this release.**
+
+- Haskell findings are grouped. A call there is application without parentheses, so a name counts when it is a project function
+  or carries a module qualifier, never a bare local name. The helper rule now also needs the two reports to be of one kind,
+  because a chain of helpers holds more than one defect: the first version put a use-after-free, a missing null check and a path
+  escape in one group. The 43 recorded Haskell survivors give 33 groups; the 79 earlier ones give 41 (40 before).
+- A finding inside a callback that no named function holds (a handler passed to a registration call at the top of a file) is
+  rewritten as its whole top-level statement, whose first line must be kept. These were the 3 "not attempted" in 0.228.17.
+- `hunt --propose-fixes --run-tests` runs the project's own tests on a throwaway copy with each rewrite applied and compares
+  per test with the unpatched tree. A newly failing test fails the proposal; a suite that cannot run leaves the proposal marked
+  as untested, never as passed. Checked on a small project both ways: a sound rewrite passed, a breaking one failed with the test
+  named. It has not been run on the benchmark trees, which have no installed dependencies.
+
+Cost: 1,825 model calls and 15.56 dollars on the adapter's ledger, which prices above list; 139 further calls were refused by
+the cap.
+
+Tests: `test/discovery-root-cause-scope.test.js` (12) and `test/discovery-call-context-fix.test.js` (12).
+
 ## 0.228.17 - The hunt groups repeats, runs on changed functions only, shows the panel the callers, and proposes checked fixes; first Haskell result
 
 Five things followed from reading the hunt's survivors by hand in 0.228.16. Two needed no model, three were measured with the
