@@ -25,15 +25,22 @@ On GitHub, the fastest path is the reusable workflow; copy [`security.yml.exampl
 agentic-security ci . --assurance strict
 ```
 
-Captured output, with both gates in one run:
+Captured output from 0.228.20, with both gates in one run (the severity gate fails, the assurance gate passes):
 
 ```text
 [ci] full scan (no baseline ref detected)
-[ci] 44 findings — 3 critical · 6 high · 7 medium · 16 low · 12 info
-[ci] ⚠ scan-health=partial — EPSS exploit-probability data is stale (20745 day(s) old)
+[ci] 33 findings — 1 critical · 4 high · 8 medium · 8 low · 12 info
+[ci] 11 possible issues not shown, from 9 rules with no confirmed finding in measurement on real projects. Show them: --include-possible
+[ci] scan-health=complete
 [ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}
 [ci] fail-on=critical  scan-exit=3
-[ci] assurance gate FAILED (mode=strict): strict mode requires a fully complete scan; scanHealth.status is 'partial'
+[ci] assurance gate PASSED (mode=strict)
+```
+
+The same project scanned from a folder with no git history fails the assurance gate, and says why:
+
+```text
+[ci] assurance gate FAILED (mode=strict): strict mode requires complete finding provenance; 21/33 finding(s) have status outside [complete, uncommitted] — reason: all of them are "not a Git repository". strict mode resolves finding provenance from git history, so it requires a real git repository (a GitHub "Download ZIP" extracts without one). Run `git init && git add -A && git commit -m init` in the scanned directory, point the scan at a real `git clone`, or drop --assurance strict for standard/advisory.
 ```
 
 ## Adopting it on a repository that is not clean

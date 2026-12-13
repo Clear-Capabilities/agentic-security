@@ -91,7 +91,7 @@ skipped, or — with provenance in play — a finding's provenance couldn't be
 resolved). That's independent of `--fail-on`: a `strict` scan with zero
 findings can still fail the build if the scan itself was incomplete.
 
-Real captured output from a repo with stale EPSS cache data (captured with
+Real captured output from 0.228.20 (captured with
 `agentic-security` on `PATH` after `npm install -g
 @clear-capabilities/agentic-security-scanner`; `npx
 @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance
@@ -100,16 +100,24 @@ strict` produces the identical output without installing anything):
 ```text
 $ agentic-security ci examples/demo-app --assurance strict
 [ci] full scan (no baseline ref detected)
-[ci] 44 findings — 3 critical · 6 high · 7 medium · 16 low · 12 info
-[ci] ⚠ scan-health=partial — EPSS exploit-probability data is stale (20699 day(s) old)
+[ci] 33 findings — 1 critical · 4 high · 8 medium · 8 low · 12 info
+[ci] 11 possible issues not shown, from 9 rules with no confirmed finding in measurement on real projects. Show them: --include-possible
+[ci] scan-health=complete
 [ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}
 [ci] fail-on=critical  scan-exit=3
-[ci] assurance gate FAILED (mode=strict): strict mode requires a fully complete scan; scanHealth.status is 'partial'
+[ci] assurance gate PASSED (mode=strict)
+```
+
+The severity gate fails (the demo app is vulnerable on purpose) and the assurance gate passes. Scanned from a folder with
+no git history, the same project fails the assurance gate and says why:
+
+```text
+[ci] assurance gate FAILED (mode=strict): strict mode requires complete finding provenance; 21/33 finding(s) have status outside [complete, uncommitted] — reason: all of them are "not a Git repository". strict mode resolves finding provenance from git history, so it requires a real git repository (a GitHub "Download ZIP" extracts without one). Run `git init && git add -A && git commit -m init` in the scanned directory, point the scan at a real `git clone`, or drop --assurance strict for standard/advisory.
 ```
 
 ### Security gate failure vs. assurance failure
 
-That one run shows both failure classes at once, and they need different
+Those two runs show both failure classes, and they need different
 fixes:
 
 - **`fail-on=critical  scan-exit=3`** — the severity gate. Real

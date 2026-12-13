@@ -338,7 +338,7 @@ import { annotateGitHistoryAsync } from './posture/git-history.js';
 // provenance derived from GIT HISTORY. See provenance/coordinator.js's header.
 import { annotateGitProvenance, PROVENANCE_DEFAULT_TIMEOUT_MS, MAX_PROVIDER_ENRICHMENTS_PER_SCAN } from './posture/provenance/coordinator.js';
 import { updateLifecycle } from './posture/provenance/lifecycle.js';
-import { emptyProvenance, PROVENANCE_STATUS } from './posture/provenance/schema.js';
+import { emptyProvenance, PROVENANCE_STATUS, PROVENANCE_NOT_APPLICABLE } from './posture/provenance/schema.js';
 import { applyThreatModel } from './posture/threat-model-grounding.js';
 import { annotateCrossRepoSignals } from './posture/pattern-propagation.js';
 import { annotateRiskDollars } from './posture/risk-dollars.js';
@@ -10394,6 +10394,35 @@ function _deterministicFileTimings(timings) {
   const _slugify = (s) => String(s || 'unknown').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'unknown';
   for (const f of aSecrets) { if (!f.ruleId) f.ruleId = `secret:${_slugify(f.vuln)}`; }
   for (const f of aLogic) { if (!f.ruleId) f.ruleId = `logic:${_slugify(f.vuln)}`; }
+  // The cross-language, infrastructure and logic producers. They add FINDINGS, and a finding has to be reproducible by the
+  // history replay (predicate-replay.js runs this function with skipAnnotators:true and looks for the finding's stable id).
+  // They used to run only inside the guard below, so a replay never produced them and every one of their findings ended as
+  // 'partial' provenance with 'predicate-never-confirmed-in-candidates', however simple its history: a Dockerfile line added
+  // in one commit could not be traced, and strict assurance mode failed on it for good. A replay now runs them too.
+  const _collectCrossLangProducers = (_allXlangFiles) => {
+    collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-openapi', () => scanCrossLangOpenAPI(_allXlangFiles, finalFindings));
+    collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-grpc', () => scanCrossLangGrpc(_allXlangFiles, finalFindings));
+    collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-graphql', () => scanCrossLangGraphql(_allXlangFiles, finalFindings));
+    collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-orm', () => scanCrossLangOrm(_allXlangFiles, finalFindings));
+    // Phase-1 next-gen P1.5 (FR-XSAT-4): cross-language taint via Kafka, SQS,
+    // RabbitMQ, Redis streams, and Google Pub/Sub topics.
+    collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-queues', () => scanCrossLangQueues(_allXlangFiles, finalFindings));
+    collectProducerResult(finalFindings, _annotatorErrors, 'iac-reachability', () => scanIacReachability(_allXlangFiles, finalFindings));
+    // Phase-2.5 next-gen: IAM policy reachability (FR-XSAT-7).
+    collectProducerResult(finalFindings, _annotatorErrors, 'iam-policy', () => scanIamPolicies(_allXlangFiles, finalFindings));
+    // Phase-2.5 next-gen: container runtime config audit (FR-XSAT-8).
+    collectProducerResult(finalFindings, _annotatorErrors, 'container-runtime', () => scanContainerRuntime(_allXlangFiles));
+    // Phase-4 next-gen: business-logic analysis (FR-LOGIC-1, FR-LOGIC-2, FR-LOGIC-7).
+    collectProducerResult(finalFindings, _annotatorErrors, 'business-logic-v2', () => scanBusinessLogicV2(_allXlangFiles));
+    // v3 next-gen: specification-mining drift detector (FR-LOGIC-8). Emits
+    // findings for function-name-vs-body mismatches. Low confidence by default;
+    // active-learning loop tunes per project.
+    collectProducerResult(finalFindings, _annotatorErrors, 'specification-drift', () => scanSpecificationDrift(_allXlangFiles));
+    // v3 next-gen: bounded concurrency-bug detector (FR-SEM-9). Heuristic only;
+    // catches missed unlocks, fire-and-forget async, and 2-lock deadlock cycles.
+    collectProducerResult(finalFindings, _annotatorErrors, 'concurrency', () => scanConcurrency(_allXlangFiles));
+  };
+  if (skipAnnotators) _collectCrossLangProducers({ ...fc, ...depFileContents });
   if (!skipAnnotators) {
   // FR-106 (assurance-hardening PRD): Promise-aware, explicitly awaited at
   // every one of its ~51 call sites below (previously a sync `try{return
@@ -10752,27 +10781,7 @@ function _deterministicFileTimings(timings) {
   // becomes a diagnostic in _annotatorErrors (previously silently swallowed
   // by `catch(_) {}` with no trace anywhere) and the collector stamps
   // producerId provenance on each finding.
-  collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-openapi', () => scanCrossLangOpenAPI(_allXlangFiles, finalFindings));
-  collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-grpc', () => scanCrossLangGrpc(_allXlangFiles, finalFindings));
-  collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-graphql', () => scanCrossLangGraphql(_allXlangFiles, finalFindings));
-  collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-orm', () => scanCrossLangOrm(_allXlangFiles, finalFindings));
-  // Phase-1 next-gen P1.5 (FR-XSAT-4): cross-language taint via Kafka, SQS,
-  // RabbitMQ, Redis streams, and Google Pub/Sub topics.
-  collectProducerResult(finalFindings, _annotatorErrors, 'cross-lang-queues', () => scanCrossLangQueues(_allXlangFiles, finalFindings));
-  collectProducerResult(finalFindings, _annotatorErrors, 'iac-reachability', () => scanIacReachability(_allXlangFiles, finalFindings));
-  // Phase-2.5 next-gen: IAM policy reachability (FR-XSAT-7).
-  collectProducerResult(finalFindings, _annotatorErrors, 'iam-policy', () => scanIamPolicies(_allXlangFiles, finalFindings));
-  // Phase-2.5 next-gen: container runtime config audit (FR-XSAT-8).
-  collectProducerResult(finalFindings, _annotatorErrors, 'container-runtime', () => scanContainerRuntime(_allXlangFiles));
-  // Phase-4 next-gen: business-logic analysis (FR-LOGIC-1, FR-LOGIC-2, FR-LOGIC-7).
-  collectProducerResult(finalFindings, _annotatorErrors, 'business-logic-v2', () => scanBusinessLogicV2(_allXlangFiles));
-  // v3 next-gen: specification-mining drift detector (FR-LOGIC-8). Emits
-  // findings for function-name-vs-body mismatches. Low confidence by default;
-  // active-learning loop tunes per project.
-  collectProducerResult(finalFindings, _annotatorErrors, 'specification-drift', () => scanSpecificationDrift(_allXlangFiles));
-  // v3 next-gen: bounded concurrency-bug detector (FR-SEM-9). Heuristic only;
-  // catches missed unlocks, fire-and-forget async, and 2-lock deadlock cycles.
-  collectProducerResult(finalFindings, _annotatorErrors, 'concurrency', () => scanConcurrency(_allXlangFiles));
+  _collectCrossLangProducers(_allXlangFiles);
   // FR-LOGIC-6: LLM-driven flow narration (template fallback when no LLM endpoint).
   try { await annotateNarration(finalFindings); }
   catch (e) { _annotatorErrors.push({ phase: 'annotateNarration', err: String((e && e.message) || e) }); }
@@ -11624,7 +11633,7 @@ function _deterministicFileTimings(timings) {
      } else {
        limitation = `origin resolution is not yet wired for a ${sc.type || 'non-vulnerability'} supply-chain entry (this describes a real source location, not an absent declaration — resolvable in principle, just not implemented today)`;
      }
-     sc.findingProvenance = emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, { limitations: [limitation] });
+     sc.findingProvenance = emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, { limitations: [limitation], ...(SUPPLY_CHAIN_ABSENCE_TYPES.has(sc.type) ? { applicability: PROVENANCE_NOT_APPLICABLE } : {}) });
    }
    // The OTHER two channels report/index.js normalizes into findings —
    // `scan.secrets` and `scan.logicVulns`. The same argument that produced the
@@ -11647,6 +11656,7 @@ function _deterministicFileTimings(timings) {
      if (!x || typeof x !== 'object' || x.findingProvenance) continue;
      x.findingProvenance = emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, {
        limitations: ['this finding describes dependency/config/policy state, not a single source line a commit introduced -- origin resolution does not apply'],
+       applicability: PROVENANCE_NOT_APPLICABLE,
      });
    }
    for (const bucket of [aSecrets, blameableLogic]) {

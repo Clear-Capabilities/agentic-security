@@ -116,10 +116,10 @@ What each field says, and does not say:
 - `reachable: true` and `entrypointReachable: true`: a route handler can reach it. An unreachable finding would be demoted, never dropped.
 - `exploitability` and `exploitabilityTier` say how bad this would be *if real*. They are not evidence that it is.
 
-**And the scan itself.** The scan that produced this finding reported:
+**And the scan itself.** A scan reports its own health beside the findings. One whose exploit-probability refresh failed reports:
 
 ```json
-{ "status": "partial", "conditions": ["EPSS exploit-probability data is stale (20745 day(s) old)"] }
+{ "status": "partial", "conditions": ["EPSS exploit-probability data is stale (10 day(s) old; the refresh from the feed failed for 3)"] }
 ```
 
 All 120 analyzers completed with none failed. The status is `partial` because one data feed was stale. Every claim in this journey carries that caveat. A gate in `strict` assurance mode would have failed on it. See [Scan health](../trust/scan-health.md).

@@ -308,3 +308,35 @@ test('strict mode: the multi-reason message renders as a bulleted, newline-separ
   assert.match(v.reason, /\n {2}- 1 of them are "not a Git repository"/);
   assert.match(v.reason, /\n {2}- 1 of them point at a real source location/);
 });
+
+// 0.228.20: a finding with no origin commit by construction is neither complete nor incomplete.
+test('strict: findings stamped not-applicable are not counted; an unresolved one still fails', async () => {
+  const { evaluateAssuranceMode } = await import('../src/pipeline/assurance-mode.js');
+  const { emptyProvenance, PROVENANCE_STATUS, PROVENANCE_NOT_APPLICABLE, isProvenanceNotApplicable, isProvenanceSatisfied } = await import('../src/posture/provenance/schema.js');
+  const health = { status: 'complete', conditions: [] };
+  const done = { id: 'a', findingProvenance: emptyProvenance(PROVENANCE_STATUS.COMPLETE) };
+  const na = { id: 'b', findingProvenance: emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, { limitations: ['origin resolution does not apply to a unpinned_dep supply-chain entry'], applicability: PROVENANCE_NOT_APPLICABLE }) };
+  const unresolved = { id: 'c', findingProvenance: emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, { limitations: ['not a Git repository'] }) };
+  const partial = { id: 'd', findingProvenance: emptyProvenance(PROVENANCE_STATUS.PARTIAL, { limitations: ['earliest observable'], applicability: PROVENANCE_NOT_APPLICABLE }) };
+  assert.equal(isProvenanceNotApplicable(na.findingProvenance), true);
+  assert.equal(isProvenanceNotApplicable(unresolved.findingProvenance), false, 'no marker: a failed or impossible resolution is not "does not apply"');
+  assert.equal(isProvenanceNotApplicable(partial.findingProvenance), false, 'the marker counts only on not_available');
+  assert.equal(isProvenanceSatisfied(done.findingProvenance), true);
+  const ok = evaluateAssuranceMode('strict', health, [done, na, na]);
+  assert.equal(ok.ok, true); assert.equal(ok.provenanceNotApplicable, 2);
+  const bad = evaluateAssuranceMode('strict', health, [done, na, unresolved]);
+  assert.equal(bad.ok, false); assert.match(bad.reason, /1\/3 finding\(s\)/);
+  assert.equal(evaluateAssuranceMode('strict', health, [partial]).ok, false);
+});
+
+test('a history replay reproduces a Dockerfile finding, so its origin can be resolved', async () => {
+  const { runFullScan } = await import('../src/engine.js');
+  const { computeStableId } = await import('../src/posture/stable-id.js');
+  const { makeCacheKey } = await import('../src/posture/provenance/cache.js');
+  const fileContents = { Dockerfile: 'FROM node:20\nWORKDIR /app\nADD https://example.invalid/tool.tgz /tmp/tool.tgz\nCMD ["node", "x.js"]\n' };
+  const ids = async (skipAnnotators) => { const scan = await runFullScan({ fileContents, scanRoot: null, provenance: false, skipAnnotators }, () => {}); return (scan.findings || []).filter((f) => String(f.id).startsWith('container-runtime:')).map((f) => computeStableId(f)).sort(); };
+  const live = await ids(false); const replay = await ids(true);
+  assert.ok(live.length >= 1, 'the detector fires on the live scan');
+  assert.deepEqual(replay, live, 'and the replay scan produces the same findings with the same stable ids');
+  assert.match(makeCacheKey({ repoHead: 'h', stableId: 's' }), /\|r2\|/, 'an answer cached by the older resolver is not served');
+});

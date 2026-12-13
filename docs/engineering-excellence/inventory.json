@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "facts": {
-    "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
-    "branch": "docs/hunt-measurements",
+    "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
+    "branch": "fix/strict-not-applicable",
     "worktreeDirty": true,
-    "version": "0.228.19",
+    "version": "0.228.20",
     "package": "@clear-capabilities/agentic-security-scanner",
     "engines": {
       "node": ">=24.0.0"
@@ -360,7 +360,7 @@
       "scanner/src/sca/CLAUDE.md",
       "scanner/src/server/CLAUDE.md"
     ],
-    "generatedAt": "2026-12-13T11:44:50.187Z"
+    "generatedAt": "2026-12-13T15:22:21.234Z"
   },
   "capabilities": [
     {
@@ -389,7 +389,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "37 tests passed in 3 file(s) at 92013c85a5"
+        "37 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "cli-scan",
@@ -409,7 +409,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 79125,
+        "durationMs": 50065,
         "counts": {
           "tests": 37,
           "pass": 37,
@@ -417,11 +417,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-cli-scan.log",
-        "logSha256": "a31dbf788da54163ff607c02986d3edfe135f52637a8555b5afda30b5cda5d5e",
-        "ranAt": "2026-12-13T11:38:58.295Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "9f78652ed03a158ecc5efb4d5c170cb3dfedcb3e6d0d1df7f108dc08257234bc",
+        "ranAt": "2026-12-13T15:17:54.069Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -445,7 +445,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "11 tests passed in 1 file(s) at 92013c85a5"
+        "11 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "sast-detectors",
@@ -461,7 +461,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1227,
+        "durationMs": 787,
         "counts": {
           "tests": 11,
           "pass": 11,
@@ -469,11 +469,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-sast-detectors.log",
-        "logSha256": "20c8c229f901539d4559472c9b5562204922aee0a6bde0f3174b1251d141e368",
-        "ranAt": "2026-12-13T11:39:00.177Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "b7cd82136d53db7963532d8793db536c086010942652db0823bb73ba946d9627",
+        "ranAt": "2026-12-13T15:17:55.203Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -498,7 +498,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "12 tests passed in 1 file(s) at 92013c85a5"
+        "12 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "ir-layer",
@@ -514,7 +514,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 238,
+        "durationMs": 159,
         "counts": {
           "tests": 12,
           "pass": 12,
@@ -522,11 +522,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-ir-layer.log",
-        "logSha256": "bb0a6a0fab8cbab0e304f1afcfb263c77fb0c25edee9f544badf99eb11780548",
-        "ranAt": "2026-12-13T11:39:01.061Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "0c14a7eb7b9d65f0751792864808b358bcc3c2a228cc62bf6fd29ebc579e9062",
+        "ranAt": "2026-12-13T15:17:55.771Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -575,7 +575,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 2109,
+        "durationMs": 1335,
         "counts": {
           "tests": 32,
           "pass": 32,
@@ -583,11 +583,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-taint-engine.log",
-        "logSha256": "378fac22ff78d0c25d07356d949ca99b9a655cccfebc2426b08ba22ce78ba16d",
-        "ranAt": "2026-12-13T11:39:03.811Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "b68645583e14736e28f89c5badfa7bec7a5532361c7c4b4e7f852de20b5f5996",
+        "ranAt": "2026-12-13T15:17:57.449Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -614,7 +614,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "10 tests passed in 2 file(s) at 92013c85a5"
+        "10 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "guard-recognition",
@@ -632,7 +632,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1677,
+        "durationMs": 1093,
         "counts": {
           "tests": 10,
           "pass": 10,
@@ -640,11 +640,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-guard-recognition.log",
-        "logSha256": "1f14360b661ddeb93e73e0f47fe05a69279a73abb1674b8657609cedcac7c9eb",
-        "ranAt": "2026-12-13T11:39:06.141Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "41aa41176b9950a295a8a06e0b846fe66f6c82c43964ca9c300330fa072eef6e",
+        "ranAt": "2026-12-13T15:17:58.968Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -668,7 +668,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "31 tests passed in 3 file(s) at 92013c85a5"
+        "31 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "suppression-ledger",
@@ -688,7 +688,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 6441,
+        "durationMs": 3811,
         "counts": {
           "tests": 31,
           "pass": 31,
@@ -696,11 +696,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-suppression-ledger.log",
-        "logSha256": "4f47ee0d8a8f322a6a06e672cd8fb779a58595e7af0839df0e7ecb73301220ae",
-        "ranAt": "2026-12-13T11:39:13.257Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "8847821a2e914c00bd32afb4d1a2132723de09e9db9286bc12fe478ececee825",
+        "ranAt": "2026-12-13T15:18:03.207Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -727,7 +727,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "55 tests passed in 2 file(s) at 92013c85a5"
+        "57 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "scan-health",
@@ -745,19 +745,19 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 10930,
+        "durationMs": 6517,
         "counts": {
-          "tests": 55,
-          "pass": 55,
+          "tests": 57,
+          "pass": 57,
           "fail": 0,
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-scan-health.log",
-        "logSha256": "0fdf6b29dd8b969ab8b70bf772eec192136a7831469ea8164d5761ba00514612",
-        "ranAt": "2026-12-13T11:39:24.865Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "854166b17705bb9eb52344dca0e9cbe2325d74ccc30435d281157776ab9cc5ab",
+        "ranAt": "2026-12-13T15:18:10.141Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -797,7 +797,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1662,
+        "durationMs": 1527,
         "counts": {
           "tests": 6,
           "pass": 6,
@@ -805,11 +805,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-analyzer-isolation.log",
-        "logSha256": "73d86838e2b6dd89e6824d5ba76c5cf86e0a51110650a6ddd02f8628c5a91c69",
-        "ranAt": "2026-12-13T11:39:27.252Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "c6ade82331100a402850c4ffca06a25f3b0c71ed641d3d8fc27b13cfba567438",
+        "ranAt": "2026-12-13T15:18:11.997Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -851,7 +851,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 2246,
+        "durationMs": 1415,
         "counts": {
           "tests": 14,
           "pass": 14,
@@ -859,11 +859,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-incremental-cache.log",
-        "logSha256": "5208abda1214cc3dd8113d1c13bae7eb1fb377e9b52e7d974cc58d7e4599d483",
-        "ranAt": "2026-12-13T11:39:30.158Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "4a3558e96045cb45670e9cd84d452e2fd600e19f0549e172a4797ca48e610687",
+        "ranAt": "2026-12-13T15:18:13.742Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -886,7 +886,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "27 tests passed in 2 file(s) at 92013c85a5"
+        "27 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "determinism",
@@ -904,7 +904,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 138839,
+        "durationMs": 109341,
         "counts": {
           "tests": 27,
           "pass": 27,
@@ -912,11 +912,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-determinism.log",
-        "logSha256": "df7840e728e7939c17b911408b12826be8cb16f03f087e3e9b7da0285e3ef432",
-        "ranAt": "2026-12-13T11:41:49.612Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "f4117faea2c686ea488d7d7a740a8c303714c45f565b5b6ea75752299976f5bb",
+        "ranAt": "2026-12-13T15:20:03.498Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -966,7 +966,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 6043,
+        "durationMs": 4578,
         "counts": {
           "tests": 58,
           "pass": 58,
@@ -974,11 +974,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-fix-synthesis.log",
-        "logSha256": "1a8fd7f7da4cae5bcda0d57ec8d0382dce250cdfcf55e5792a9a8173ca739e2c",
-        "ranAt": "2026-12-13T11:41:56.169Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "ecf90fd418851d6f36d7ff82d4ee1901f9e041737390e51de932eafafd02161f",
+        "ranAt": "2026-12-13T15:20:08.465Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1002,7 +1002,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "16 tests passed in 1 file(s) at 92013c85a5"
+        "16 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "apply-fix-service",
@@ -1018,7 +1018,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1509,
+        "durationMs": 871,
         "counts": {
           "tests": 16,
           "pass": 16,
@@ -1026,11 +1026,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-apply-fix-service.log",
-        "logSha256": "5765890b526c4a19cb1b72cd54aea31c3453d53f4b124709560ca629f540f179",
-        "ranAt": "2026-12-13T11:41:58.256Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "772330ceb90be95636e20e9cead4be5e9385fdc52a2f80d0eef337b48ce5d703",
+        "ranAt": "2026-12-13T15:20:09.710Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1062,7 +1062,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "43 tests passed in 3 file(s) at 92013c85a5"
+        "43 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "exploit-proof",
@@ -1082,7 +1082,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 3042,
+        "durationMs": 2218,
         "counts": {
           "tests": 43,
           "pass": 43,
@@ -1090,11 +1090,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-exploit-proof.log",
-        "logSha256": "e004a9632e9a8ff1e6e21772c2b2f62cf27c5dc86d601bc698f7efca39aca996",
-        "ranAt": "2026-12-13T11:42:01.875Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "bbe71a45adf87cb2464d9bf03cdbb353d0009197a63d3503330ba362cd7f1f48",
+        "ranAt": "2026-12-13T15:20:12.297Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1140,7 +1140,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 9051,
+        "durationMs": 8486,
         "counts": {
           "tests": 44,
           "pass": 44,
@@ -1148,11 +1148,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-sandbox.log",
-        "logSha256": "d2963fa3f7c8438aa37200160bf74225def6239f3f24d7b61e055dec1db63676",
-        "ranAt": "2026-12-13T11:42:11.521Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "e11b26abce0df26009ca7941ec37fe44fa778cd3b40e2767d8ebd5da758c428d",
+        "ranAt": "2026-12-13T15:20:21.137Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1197,7 +1197,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1805,
+        "durationMs": 1103,
         "counts": {
           "tests": 13,
           "pass": 13,
@@ -1205,11 +1205,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-dci.log",
-        "logSha256": "832b778869cece323f673e425614f8eea517bbb43cc43f01427428d9f1014673",
-        "ranAt": "2026-12-13T11:42:13.863Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "2f2f65d7b0ace476b3356f08b64467ae684fc806692b475ce64cf2c9638985c8",
+        "ranAt": "2026-12-13T15:20:22.560Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1236,7 +1236,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "42 tests passed in 4 file(s) at 92013c85a5"
+        "42 tests passed in 4 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "llm-discovery",
@@ -1258,7 +1258,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 381,
+        "durationMs": 244,
         "counts": {
           "tests": 42,
           "pass": 42,
@@ -1266,11 +1266,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-llm-discovery.log",
-        "logSha256": "a20de14973187564d1f6390c7c10055759093bd16d32de73ddafdce4ab6c6cab",
-        "ranAt": "2026-12-13T11:42:14.771Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "2dec852f8019eeac760141ac251031bad274cafd110d22bb86e65ef128716f19",
+        "ranAt": "2026-12-13T15:20:23.155Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1313,7 +1313,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 5942,
+        "durationMs": 4707,
         "counts": {
           "tests": 34,
           "pass": 34,
@@ -1321,11 +1321,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-business-invariants.log",
-        "logSha256": "a6c23cb7c663655c7ff63213923d951624bd7cdbcaa351aa0a099a4fbd0a0dc3",
-        "ranAt": "2026-12-13T11:42:21.236Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "ae2aecdf5d74da83add4387f1d1f24cea79ab3aadf62ae097925c4403b2d613a",
+        "ranAt": "2026-12-13T15:20:28.167Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1350,7 +1350,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "36 tests passed in 3 file(s) at 92013c85a5"
+        "36 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "egress-policy",
@@ -1370,7 +1370,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 387,
+        "durationMs": 275,
         "counts": {
           "tests": 36,
           "pass": 36,
@@ -1378,11 +1378,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-egress-policy.log",
-        "logSha256": "900d09a31b5bd9f0e96c7e15122f318ee779531c8b57c8e7ce543d3c562cfbdf",
-        "ranAt": "2026-12-13T11:42:22.128Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "d80dffb8fda746e0eeb463c80c689ef6a684253644d77f0c961862ebf189733e",
+        "ranAt": "2026-12-13T15:20:28.800Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1424,7 +1424,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 278,
+        "durationMs": 197,
         "counts": {
           "tests": 21,
           "pass": 21,
@@ -1432,11 +1432,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-llm-validator.log",
-        "logSha256": "c12f0e0dbe8515fe6688b93da790a38f328d213834a983e18817998c43b75720",
-        "ranAt": "2026-12-13T11:42:22.913Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "7fd5048f5bc4d7abdba12d3a305a827e0a2760b220c630ad5cea4c5054ac46b7",
+        "ranAt": "2026-12-13T15:20:29.369Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1482,7 +1482,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 244,
+        "durationMs": 177,
         "counts": {
           "tests": 29,
           "pass": 29,
@@ -1490,11 +1490,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-runtime-correlation.log",
-        "logSha256": "b194a8719a6039c1d485ad037307928635a88636fc402f5c9fa2fabd9e894b1d",
-        "ranAt": "2026-12-13T11:42:23.667Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "dd59bffea1ecc1e47092bdb1db34b7308c0e7354a941d7c3fedd792339c787eb",
+        "ranAt": "2026-12-13T15:20:29.916Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1522,7 +1522,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "6 tests passed in 2 file(s) at 92013c85a5"
+        "6 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "dataflow-explorer",
@@ -1540,7 +1540,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 3596,
+        "durationMs": 2080,
         "counts": {
           "tests": 6,
           "pass": 6,
@@ -1548,11 +1548,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-dataflow-explorer.log",
-        "logSha256": "41dbbf7668f116ff8edb5cf24894feda293e948b391b63c9a6c1e59e4e3cfa42",
-        "ranAt": "2026-12-13T11:42:27.759Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "ef5fcf5adc695a9de57e4ead8e9f0876912b363eadaf4f92ecc3825fd4eb691d",
+        "ranAt": "2026-12-13T15:20:32.311Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1578,7 +1578,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "49 tests passed in 1 file(s) at 92013c85a5"
+        "49 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "fleet",
@@ -1594,7 +1594,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 379,
+        "durationMs": 240,
         "counts": {
           "tests": 49,
           "pass": 49,
@@ -1602,11 +1602,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-fleet.log",
-        "logSha256": "6ef9b22e1174225583737e74228b184ed7672e19be37f6728e0b7324e530b4af",
-        "ranAt": "2026-12-13T11:42:28.807Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "eb5379a56ee32eb033132591b08781ffae97454a6abf866c7ca2f354e939ad9a",
+        "ranAt": "2026-12-13T15:20:33.021Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1633,7 +1633,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "7 tests passed in 2 file(s) at 92013c85a5"
+        "7 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "artifact-provenance",
@@ -1651,7 +1651,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1230,
+        "durationMs": 675,
         "counts": {
           "tests": 7,
           "pass": 7,
@@ -1659,11 +1659,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-artifact-provenance.log",
-        "logSha256": "5835ab7f919011c89cceae92d52dd3a1636113522f78f2eda9f254cc3ca26752",
-        "ranAt": "2026-12-13T11:42:30.958Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "694d57059492b2598191f086326333560e1b9999aa3d08828f3b41ed6a5c5569",
+        "ranAt": "2026-12-13T15:20:34.117Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1687,7 +1687,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "5 tests passed in 1 file(s) at 92013c85a5"
+        "5 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "finding-provenance",
@@ -1703,7 +1703,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 268,
+        "durationMs": 158,
         "counts": {
           "tests": 5,
           "pass": 5,
@@ -1711,11 +1711,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-finding-provenance.log",
-        "logSha256": "813151c65b196f49367a51197f37dc88a58bbf1ec75d2dae001290463d16c6f0",
-        "ranAt": "2026-12-13T11:42:32.133Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "557ded129fc8ccddc68ef4ee712b02da1fc9b6e0ee2b0b913e7e3ade1d9903c4",
+        "ranAt": "2026-12-13T15:20:34.605Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1758,7 +1758,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 7290,
+        "durationMs": 5077,
         "counts": {
           "tests": 18,
           "pass": 18,
@@ -1766,11 +1766,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-signed-evidence.log",
-        "logSha256": "f0dc27aec4c3f6e723eba5ffcf8965cf578631a82287013d282c9ed26c6a1ebc",
-        "ranAt": "2026-12-13T11:42:39.972Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "c0abc9623964d9d51f56bead7cd806d486c796e368cfcce19b830cc0c106a79b",
+        "ranAt": "2026-12-13T15:20:39.998Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1794,7 +1794,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "15 tests passed in 1 file(s) at 92013c85a5"
+        "15 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "oscal",
@@ -1810,7 +1810,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1011,
+        "durationMs": 679,
         "counts": {
           "tests": 15,
           "pass": 15,
@@ -1818,11 +1818,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-oscal.log",
-        "logSha256": "8d88387cd781a7790c32732cf427bc867ae790a5058a52a3143ecec302b21fef",
-        "ranAt": "2026-12-13T11:42:41.564Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "625b3235799a9c27b3454a4b1c1688c335da0eca643040c42fddf472abc6c24b",
+        "ranAt": "2026-12-13T15:20:41.065Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1847,7 +1847,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "34 tests passed in 2 file(s) at 92013c85a5"
+        "34 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "compliance-mapping",
@@ -1865,7 +1865,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 498,
+        "durationMs": 284,
         "counts": {
           "tests": 34,
           "pass": 34,
@@ -1873,11 +1873,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-compliance-mapping.log",
-        "logSha256": "1829bc380baea2f942c6b557d85f12ca70a4b765a7ba7bc6c61358cc495e6f57",
-        "ranAt": "2026-12-13T11:42:42.579Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "ffc4bab4e5a38c5382bb9cc99cefa3df4771431864fdacbfca4914f3044a6c73",
+        "ranAt": "2026-12-13T15:20:41.666Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1906,7 +1906,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "50 tests passed in 3 file(s) at 92013c85a5"
+        "50 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "privacy-controls",
@@ -1926,7 +1926,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 9972,
+        "durationMs": 7000,
         "counts": {
           "tests": 50,
           "pass": 50,
@@ -1934,11 +1934,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-privacy-controls.log",
-        "logSha256": "9b56904cb22c7f75a7e7f833756070ba32bce27f037f94a08b051af93952503b",
-        "ranAt": "2026-12-13T11:42:53.068Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "75df862d3f4c0649fd837786bacccc3d12ac2f2dab51c6164577160fc9fa8f70",
+        "ranAt": "2026-12-13T15:20:49.037Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -1965,7 +1965,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "37 tests passed in 3 file(s) at 92013c85a5"
+        "37 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "mcp-server",
@@ -1985,7 +1985,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 6742,
+        "durationMs": 4121,
         "counts": {
           "tests": 37,
           "pass": 37,
@@ -1993,11 +1993,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-mcp-server.log",
-        "logSha256": "8305e71d40f70a37558711b2318e292af24b4b891d856efced2bb0313c8b1e52",
-        "ranAt": "2026-12-13T11:43:00.293Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "5634166c3fc6acd8ab0b68b60083fb3c386080e437c8db19078cdaf0ca2fb279",
+        "ranAt": "2026-12-13T15:20:53.548Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2018,7 +2018,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "9 tests passed in 2 file(s) at 92013c85a5"
+        "9 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "lsp-server",
@@ -2036,7 +2036,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 6526,
+        "durationMs": 4669,
         "counts": {
           "tests": 9,
           "pass": 9,
@@ -2044,11 +2044,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-lsp-server.log",
-        "logSha256": "fab95ae784b5f6cf0ba05c262d59987191932e67c79de3ea3eaef26f306ab00f",
-        "ranAt": "2026-12-13T11:43:07.396Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "b40e52c9077fcaf73e17d1133ab922ebc575b1f3661611d126db8a9ab13769d1",
+        "ranAt": "2026-12-13T15:20:58.548Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2075,7 +2075,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "14 tests passed in 1 file(s) at 92013c85a5"
+        "14 tests passed in 1 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "language-support",
@@ -2091,7 +2091,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 446,
+        "durationMs": 274,
         "counts": {
           "tests": 14,
           "pass": 14,
@@ -2099,11 +2099,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-language-support.log",
-        "logSha256": "f3859524be8ec008a1fdade6a0ac979cb0733a469d4a1552b329b9eeedc92127",
-        "ranAt": "2026-12-13T11:43:08.309Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "6e4065a4f82b855b42f8af2b2c5ad3e6d639629b80272d7931ea40c49140acb9",
+        "ranAt": "2026-12-13T15:20:59.194Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2133,7 +2133,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "67 tests passed in 3 file(s) at 92013c85a5"
+        "67 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "scorecard",
@@ -2153,7 +2153,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1161,
+        "durationMs": 718,
         "counts": {
           "tests": 67,
           "pass": 67,
@@ -2161,11 +2161,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-scorecard.log",
-        "logSha256": "912ab722e312aa0e5ae6c9375f43251423fee4a289da4243e1f2fe173628c013",
-        "ranAt": "2026-12-13T11:43:09.952Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "a8e046eec010f1884fca12ac290ef4ca4b80762e9e71a3e325b447fe26ab7bda",
+        "ranAt": "2026-12-13T15:21:00.284Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2191,7 +2191,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "16 tests passed in 2 file(s) at 92013c85a5"
+        "16 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "evaluation-holdout",
@@ -2209,7 +2209,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 1007,
+        "durationMs": 662,
         "counts": {
           "tests": 16,
           "pass": 16,
@@ -2217,11 +2217,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-evaluation-holdout.log",
-        "logSha256": "24c2354bf289a55cb73563cf0530e58c6fdc8cc9d8eb0b00243a2946d991f0ee",
-        "ranAt": "2026-12-13T11:43:11.508Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "19c0fe02863b8ef199460143c5e30aa8a59757ea311d001773878f74e9bb2b52",
+        "ranAt": "2026-12-13T15:21:01.265Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2244,7 +2244,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "27 tests passed in 2 file(s) at 92013c85a5"
+        "27 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "loop-engineering",
@@ -2262,7 +2262,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 22661,
+        "durationMs": 20203,
         "counts": {
           "tests": 27,
           "pass": 27,
@@ -2270,11 +2270,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-loop-engineering.log",
-        "logSha256": "5c1d713c7ee052e2505fe3c5045290dc5e6a423281500370d3183533d22eb6b1",
-        "ranAt": "2026-12-13T11:43:34.644Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "9390f8641c797b9d22836fde006bdae328107644dc02c12450afd3fedd86ad36",
+        "ranAt": "2026-12-13T15:21:21.788Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2297,7 +2297,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "30 tests passed in 2 file(s) at 92013c85a5"
+        "30 tests passed in 2 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "engineering-excellence-tracker",
@@ -2315,7 +2315,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 17632,
+        "durationMs": 13782,
         "counts": {
           "tests": 31,
           "pass": 30,
@@ -2323,11 +2323,11 @@
           "skipped": 1
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-engineering-excellence-tracker.log",
-        "logSha256": "d9c48e73d5ff54ec2a48b81cbe1887e38be520622575049cf9e2b85f41fcc3f4",
-        "ranAt": "2026-12-13T11:43:52.663Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "f21d1ca461e63a34b381de4d95ece2e46221e797e92138127bd28b520bcf2266",
+        "ranAt": "2026-12-13T15:21:35.888Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2354,7 +2354,7 @@
       "partial": null,
       "maturity": "VERIFIED",
       "reasons": [
-        "54 tests passed in 3 file(s) at 92013c85a5"
+        "54 tests passed in 3 file(s) at af59064f8f"
       ],
       "run": {
         "capability": "proof-fabric",
@@ -2374,7 +2374,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 47637,
+        "durationMs": 36331,
         "counts": {
           "tests": 58,
           "pass": 54,
@@ -2382,11 +2382,11 @@
           "skipped": 4
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-proof-fabric.log",
-        "logSha256": "ff1654fed3d6d011214e3be7cef77a6c5ac695314368f71f6d3ce373805708ef",
-        "ranAt": "2026-12-13T11:44:40.712Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "5564f0fbbf94c3dcb937a3fa25551f530c7bc7f9f15977827d8894e14ed9b872",
+        "ranAt": "2026-12-13T15:22:12.523Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     },
     {
@@ -2434,7 +2434,7 @@
         "cwd": "scanner",
         "outcome": "exited",
         "exitCode": 0,
-        "durationMs": 8594,
+        "durationMs": 8011,
         "counts": {
           "tests": 50,
           "pass": 50,
@@ -2442,11 +2442,11 @@
           "skipped": 0
         },
         "log": "scripts/engineering-excellence/logs/E0-01/inventory-assurance-contracts.log",
-        "logSha256": "162fb4d3f261868dbbd2c52674318897c29b62c49f9a0ac0552c222a109a78ed",
-        "ranAt": "2026-12-13T11:44:49.777Z",
-        "commit": "92013c85a51953216fd39974b52d50f78659a4ae",
+        "logSha256": "0e806ad9aab36a3fc1f6d1cd267ceae5c5533ba8912169610aeed7334f797c1a",
+        "ranAt": "2026-12-13T15:22:20.861Z",
+        "commit": "af59064f8fffe529cee79dd83e2a182354ce68b6",
         "worktreeDirty": true,
-        "version": "0.228.19"
+        "version": "0.228.20"
       }
     }
   ],
@@ -2615,29 +2615,29 @@
     {
       "doc": "CLAUDE.md",
       "claim": "Version line",
-      "expected": "0.228.19",
-      "actual": "0.228.19",
+      "expected": "0.228.20",
+      "actual": "0.228.20",
       "ok": true
     },
     {
       "doc": "README.md",
       "claim": "version badge",
-      "expected": "0.228.19",
-      "actual": "0.228.19",
+      "expected": "0.228.20",
+      "actual": "0.228.20",
       "ok": true
     },
     {
       "doc": ".claude-plugin/plugin.json",
       "claim": "version",
-      "expected": "0.228.19",
-      "actual": "0.228.19",
+      "expected": "0.228.20",
+      "actual": "0.228.20",
       "ok": true
     },
     {
       "doc": "gemini-extension.json",
       "claim": "version",
-      "expected": "0.228.19",
-      "actual": "0.228.19",
+      "expected": "0.228.20",
+      "actual": "0.228.20",
       "ok": true
     },
     {

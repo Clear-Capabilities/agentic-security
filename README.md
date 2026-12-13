@@ -12,7 +12,7 @@ Agentic Security is an autonomous security assurance platform. It pairs **determ
 
 [![CI](https://github.com/Clear-Capabilities/agentic-security/actions/workflows/ci.yml/badge.svg)](https://github.com/Clear-Capabilities/agentic-security/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-PolyForm--Internal--Use-blue)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.228.19-blue)]()
+[![Version](https://img.shields.io/badge/version-0.228.20-blue)]()
 [![Bundle](https://img.shields.io/badge/bundle-3.6MB-orange)]()
 
 > Built by **[Clear Capabilities](https://www.clearcapabilities.com/)**. Also known as an *agentic security harness* for Claude Code, Codex, Cursor and Gemini CLI.
@@ -66,22 +66,29 @@ This repo ships a small, deliberately vulnerable [demo app](examples/demo-app/) 
 npx @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance strict
 ```
 
-`ci` is the CI-shaped entry point, the same command your pipeline runs. `--assurance strict` makes it gate on whether the scan *itself* finished cleanly, not just on what it found. (`--assurance` exists only on `ci`; there is no `scan --assurance`.) Real captured output, from a machine with a stale EPSS cache (captured with `agentic-security` on `PATH` after a global install; the `npx` form produces the identical output):
+`ci` is the CI-shaped entry point, the same command your pipeline runs. `--assurance strict` makes it gate on whether the scan *itself* finished cleanly, not just on what it found. (`--assurance` exists only on `ci`; there is no `scan --assurance`.) Real captured output from 0.228.20 (captured with `agentic-security` on `PATH` after a global install; the `npx` form produces the identical output):
 
 ```text
 $ agentic-security ci examples/demo-app --assurance strict
 [ci] full scan (no baseline ref detected)
-[ci] 44 findings — 3 critical · 6 high · 7 medium · 16 low · 12 info
-[ci] ⚠ scan-health=partial — EPSS exploit-probability data is stale (20745 day(s) old)
+[ci] 33 findings — 1 critical · 4 high · 8 medium · 8 low · 12 info
+[ci] 11 possible issues not shown, from 9 rules with no confirmed finding in measurement on real projects. Show them: --include-possible
+[ci] scan-health=complete
 [ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}
 [ci] fail-on=critical  scan-exit=3
-[ci] assurance gate FAILED (mode=strict): strict mode requires a fully complete scan; scanHealth.status is 'partial'
+[ci] assurance gate PASSED (mode=strict)
 ```
 
-One run shows two different failure classes:
+One run answers two different questions:
 
-- **`fail-on=critical  scan-exit=3`** is the severity gate: real vulnerabilities at or above your threshold. Triage and remediate; see [Fixing vulnerabilities](docs/guides/fixing-vulnerabilities.md).
-- **`assurance gate FAILED (mode=strict)`** is the assurance gate: the analysis itself did not finish cleanly (here, a stale EPSS cache), whatever it found. Investigate the scan, not the findings; see [Scan health troubleshooting](docs/troubleshooting/scan-health.md).
+- **`fail-on=critical  scan-exit=3`** is the severity gate: real vulnerabilities at or above your threshold, so the command exits non-zero. Triage and remediate; see [Fixing vulnerabilities](docs/guides/fixing-vulnerabilities.md).
+- **`assurance gate PASSED (mode=strict)`** is the assurance gate: the analysis itself finished and every finding that has an origin in history was traced to it. When it fails the line says why, whatever the scan found. Scan the same folder downloaded as a ZIP, with no git history, and the last line becomes:
+
+  ```text
+  [ci] assurance gate FAILED (mode=strict): strict mode requires complete finding provenance; 21/33 finding(s) have status outside [complete, uncommitted] — reason: all of them are "not a Git repository". strict mode resolves finding provenance from git history, so it requires a real git repository (a GitHub "Download ZIP" extracts without one). Run `git init && git add -A && git commit -m init` in the scanned directory, point the scan at a real `git clone`, or drop --assurance strict for standard/advisory.
+  ```
+
+  Investigate the scan, not the findings; see [Scan health troubleshooting](docs/troubleshooting/scan-health.md).
 
 `advisory` and `standard` (the default) are mechanically identical: neither fails the build over scan health. Only `strict` gates. A scan that finds nothing is only reported as safe to deploy if it also finished cleanly; otherwise the verdict is "scan incomplete, cannot confirm safe to deploy". More: [Assurance modes](docs/trust/assurance-modes.md), the [5-minute demo](docs/quickstart/5-minute-demo.md), and the [15-minute quickstart](docs/guides/quickstart.md).
 

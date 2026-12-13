@@ -102,6 +102,20 @@ export function isProvenanceHealthy(findingProvenance) {
   return ['complete', 'uncommitted'].includes(findingProvenance?.status);
 }
 
+// A finding for which "which commit introduced this" has no answer by construction: an unpinned dependency or a missing
+// lockfile is the ABSENCE of a declaration, and a synthetic policy finding describes state, not a line. Such a finding is
+// stamped `not_available` with `applicability: 'not-applicable'`. It is not healthy provenance (nothing was resolved) and it
+// is not incomplete provenance either (nothing was left to resolve), so a gate that requires complete provenance does not
+// count it. Only the engine's two stamping sites set the marker; a resolution that was attempted and failed never carries it.
+export const PROVENANCE_NOT_APPLICABLE = 'not-applicable';
+export function isProvenanceNotApplicable(findingProvenance) {
+  return findingProvenance?.status === PROVENANCE_STATUS.NOT_AVAILABLE && findingProvenance?.applicability === PROVENANCE_NOT_APPLICABLE;
+}
+/** What a provenance gate asks: resolved, or nothing to resolve. */
+export function isProvenanceSatisfied(findingProvenance) {
+  return isProvenanceHealthy(findingProvenance) || isProvenanceNotApplicable(findingProvenance);
+}
+
 export function emptyProvenance(status, extra = {}) {
   return {
     schemaVersion: FINDING_PROVENANCE_SCHEMA_VERSION,
