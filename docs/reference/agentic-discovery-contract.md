@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests] [--test-timeout-ms N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -44,7 +44,7 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `suppressed` | Candidates a person marked as a false positive |
 | `refutedCandidates` | Candidates the panel refuted. These are raw candidates, not findings |
 | `rootCauses` | `distinct`, `findings` and `groups`: the fresh candidates grouped by root cause (the same operation reported in several functions of one file, or a caller and the helper it calls). Each group has `id`, `size`, `basis`, `primary` and `members`, keyed by candidate `id`. Every candidate stays in `fresh`, unchanged (since 0.228.17) |
-| `fixProposals` | Only with `--propose-fixes`: `attempted`, `notAttempted`, `byStatus` and `proposals`. A proposal has `status` (`passed-checks`, `failed-check`, `not-fixable-here`, `no-proposal`, `not-attempted`), `checks`, `failedCheck` and `reason` when it failed, and for a rewrite `file`, `function`, `from`, `to`, `replacement`, `diffStat` and `explanation`. `passed-checks` carries `notEstablished`. Nothing is applied (since 0.228.17) |
+| `fixProposals` | Only with `--propose-fixes`: `attempted`, `notAttempted`, `byStatus` and `proposals`. A proposal has `status` (`passed-checks`, `failed-check`, `not-fixable-here`, `no-proposal`, `not-attempted`), `checks`, `failedCheck` and `reason` when it failed, and for a rewrite `file`, `function`, `from`, `to`, `replacement`, `diffStat` and `explanation`. `passed-checks` carries `notEstablished`, and `tests` (`status`, `runner`, `reason`) with `--run-tests`. Nothing is applied (since 0.228.17) |
 | `coverage` | The coverage block below |
 
 **Coverage**

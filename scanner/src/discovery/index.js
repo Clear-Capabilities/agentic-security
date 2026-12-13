@@ -453,7 +453,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     fixProposals = { attempted: 0, notAttempted: Math.max(0, fresh.length - max), proposals: [] };
     for (const f of ordered.slice(0, max)) {
       let r;
-      try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
+      try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR, runTests: opts.proposeFixes.runTests }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
       const { patched, ...rest } = r; void patched;
       fixProposals.attempted += 1;
       fixProposals.proposals.push({ findingId: f.id, ...rest });

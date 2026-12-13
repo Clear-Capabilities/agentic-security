@@ -2845,7 +2845,9 @@ async function cmdHunt(args) {
       forgetRefuted: !!args.flags['forget-refuted'],
       ...(contractMode ? { contractMode } : {}),
       // `--propose-fixes [--max-fixes N]`: a rewrite of one function per finding, kept only if its checks pass. Printed, never applied.
-      ...(args.flags['propose-fixes'] ? { proposeFixes: { max: intFlag('max-fixes'), buildIR: (fc, file) => buildProjectIR({ [file]: fc[file] }) } } : {}),
+      ...(args.flags['propose-fixes'] ? { proposeFixes: { max: intFlag('max-fixes'), buildIR: (fc, file) => buildProjectIR({ [file]: fc[file] }),
+        // `--run-tests`: the project's own tests run on a throwaway copy with the rewrite applied (this executes project code).
+        ...(args.flags['run-tests'] ? { runTests: async (files) => { const { runTestsOnPatchedCopy } = await import('../src/fix/test-commands.js'); return runTestsOnPatchedCopy({ scanRoot, files, timeoutMs: intFlag('test-timeout-ms') }); } } : {}) } } : {}),
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
@@ -2917,12 +2919,13 @@ async function cmdHunt(args) {
     console.log('');
     console.log(`Fix proposals: ${fp.attempted} attempted${fp.notAttempted ? `, ${fp.notAttempted} finding(s) past --max-fixes not attempted` : ''}: ${Object.entries(fp.byStatus).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}`);
     console.log('  Nothing was applied. "passed-checks" means the rewrite stays inside one function, still parses, keeps its parameters, and two');
-    console.log('  model checks found no way the weakness survives. The project\'s tests were NOT run. Read a proposal before using it.');
+    console.log(`  model checks found no way the weakness survives. ${args.flags['run-tests'] ? 'With --run-tests a proposal also needs no newly failing project test.' : 'The project\'s tests were NOT run (add --run-tests).'} Read a proposal before using it.`);
     for (const p of fp.proposals) {
       console.log('');
       console.log(`  [${p.status}${p.failedCheck ? `: ${p.failedCheck}` : ''}] ${p.finding.file}:${p.finding.line}  ${p.finding.vuln || ''}`);
       if (p.status !== 'passed-checks') { if (p.reason) console.log(`      ${String(p.reason).slice(0, 300)}`); continue; }
       console.log(`      ${p.function}, lines ${p.from}-${p.to}: ${p.explanation}`);
+      if (p.tests) console.log(`      tests: ${p.tests.status}${p.tests.runner ? ` (${p.tests.runner})` : ''}${p.tests.status !== 'passed' && p.tests.reason ? `: ${p.tests.reason}` : ''}`);
       for (const l of p.diffStat.imports) console.log(`      + ${l}   (added to the imports)`);
       const before = String(fileContents[p.file] || '').split('\n').slice(p.from - 1, p.to);
       const after = p.replacement.split('\n');
