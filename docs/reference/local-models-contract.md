@@ -12,6 +12,7 @@ Validation, fix proposal and hunt can run against a model on your own machine. T
 |---|---|---|
 | `ollama` | The native Ollama chat API | Yes. A remote host needs `AGENTIC_SECURITY_OLLAMA_ALLOW_REMOTE=1` and is then reported as `remote` |
 | `local` | A generic `{prompt, model}` request | Yes, always, with no opt-out |
+| `mlx` | An OpenAI-compatible chat request (`{model, messages, max_tokens, temperature}` to `/v1/chat/completions`), as `mlx_lm.server` speaks it | Yes, always, with no opt-out. A host that carries a user name or password is refused as well (since 0.228.21) |
 | A bring-your-own endpoint | The same generic request | No. You chose where the prompt goes |
 
 Select one with `AGENTIC_SECURITY_LLM_PRESET`. Setting `AGENTIC_SECURITY_OLLAMA_DISABLED=1` turns the Ollama provider off for every role, including a role that has its own preset override.
@@ -58,6 +59,18 @@ A compatibility test (`scanner/test/contracts/local-models.contract.test.js`) ho
 | `preset` | `local` |
 | `timeoutMs` | `AGENTIC_SECURITY_LLM_TIMEOUT_MS`, else 20000 |
 | `egress` | `loopback-only` |
+
+**`mlx` configuration**
+
+| Field | Meaning |
+|---|---|
+| `host` | `AGENTIC_SECURITY_MLX_HOST`, else `http://127.0.0.1:8080`, as an origin with no path |
+| `endpoint` | `host` followed by `/v1/chat/completions` |
+| `modelsUrl` | `host` followed by `/v1/models` |
+| `connectTimeoutMs` | `AGENTIC_SECURITY_MLX_CONNECT_TIMEOUT_MS`, else 3000 |
+| `requestTimeoutMs` | `AGENTIC_SECURITY_MLX_REQUEST_TIMEOUT_MS`, else 300000 |
+
+The resolved provider reports `egress: loopback-only`, no credential, and the model `AGENTIC_SECURITY_LLM_MODEL`, else `default_model` (the model the server was started with). A refused host carries the code `mlx-non-loopback-refused` or `mlx-host-invalid`; a server that does not answer a model listing carries `mlx-unreachable` or `mlx-http-error`. This preset serves validation and hunt. Setup: [Local AI with MLX](../guides/mlx.md).
 
 **`ollama` configuration**
 
@@ -106,10 +119,11 @@ Every Ollama failure carries exactly one of these codes, never free text alone.
 
 ## What this does not do
 
-<!-- limits-verified: 2026-11-06 -->
+<!-- limits-verified: 2026-12-13 -->
 
 - **Loopback means this machine, not this process.** Anything else running on your machine can answer on a loopback port. The rule decides where the prompt is sent, not who receives it.
 - **Only inference is constrained.** Advisory data lookups for dependencies and similar network paths are separate and unaffected by this rule.
 - **`localhost` is accepted by name.** It is the one hostname the rule accepts. A machine whose hosts file points `localhost` elsewhere defeats the rule. Use `127.0.0.1` when that matters.
+- **The `mlx` preset cannot tell what is listening.** It has no model listing that marks a remote model, and no check for a prompt cut to fit a context window. It decides where the request goes and nothing more.
 - **A bring-your-own endpoint is not constrained.** The generic endpoint preset sends the prompt wherever you point it.
 - **Small models are weak at this work.** The hosted job runs the smallest supported model to prove the path works end to end. It did not produce accepted results for validation or hunt in that job, and it is not evidence of what a larger model does.

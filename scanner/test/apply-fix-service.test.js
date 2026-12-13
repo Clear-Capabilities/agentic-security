@@ -16,6 +16,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { applyVerifiedFix, confinePath, isReservedWritePath, readVerifiedScan, hashFileContentSync, detectConcurrentModification } from '../src/fix/apply-fix-service.js';
 import { signLastScan } from '../src/posture/integrity.js';
+import { detectorId } from './helpers/detector-id.js';
 
 function mkProject() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'as-apply-fix-svc-'));
@@ -197,13 +198,14 @@ test('applyVerifiedFix end-to-end: a file that genuinely has not changed since t
 //    leg (lint, tests) was skipped rather than genuinely run. ─────────────
 
 test('applyVerifiedFix: a genuine successful apply with no test runner/linter configured is verified but NOT verifiedFull', async () => {
+  const EVAL_ID = await detectorId('a.js', 'function bad() { eval(x); }\n');   // the id the detector gives this weakness
   const root = mkProject(); // mkProject only writes package.json — no test script, no lint config
   try {
     fs.writeFileSync(path.join(root, 'a.js'), 'function bad() { eval(x); }\n');
-    writeSignedScan(root, [{ id: 'F1', stableId: 'a'.repeat(16), file: 'a.js' }]);
+    writeSignedScan(root, [{ id: 'F1', stableId: EVAL_ID, file: 'a.js' }]);
     const result = await applyVerifiedFix({
       scanRoot: root,
-      finding: { file: 'a.js', id: 'F1', stableId: 'a'.repeat(16) },
+      finding: { file: 'a.js', id: 'F1', stableId: EVAL_ID },
       files: { 'a.js': 'function ok() { return 1; }\n' },
     });
     assert.equal(result.ok, true, `expected a successful apply: ${result.reason}`);

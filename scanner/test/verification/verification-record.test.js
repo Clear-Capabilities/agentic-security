@@ -49,8 +49,13 @@ function assertRecord(rec, where) {
   return rec;
 }
 
+// The fixtures hold a weakness the detector reports, under the detector's own id: a fix is verified against a finding the
+// rescan can reproduce (0.228.21).
+const WEAK = "const c=require('crypto');const h=c.createHash('md5');\n";
+const WEAK_ID = ((await (await import('../../src/engine.js')).runFullScan({ fileContents: { 'app.js': WEAK }, scanRoot: null, provenance: false }, () => {})).findings || []).find((x) => /CWE-328/.test(String(x.cwe))).stableId;
+
 const finding = (over = {}) => ({
-  id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'Command Injection', cwe: 'CWE-78',
+  id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'Command Injection', cwe: 'CWE-78',
   family: 'command-injection', parser: 'IR-TAINT', ...over,
 });
 
@@ -67,11 +72,11 @@ describe('[X-201.AC01] every surface emits the same verification record', () => 
   const shapes = new Map();
 
   test('[X-201.AC01] fix verification (also what the CLI fix and the MCP tools call)', async () => {
-    const dir = tmpProject({ 'app.js': 'export const a = 1;\n' });
-    const r = await verifyFix({ scanRoot: dir, originalFindingStableId: 'a1b2c3d4e5f60718', files: { 'app.js': 'export const a = 2;\n' } });
+    const dir = tmpProject({ 'app.js': WEAK });
+    const r = await verifyFix({ scanRoot: dir, originalFindingStableId: WEAK_ID, files: { 'app.js': 'export const a = 2;\n' } });
     assert.equal(r.ok, true, 'the pre-existing verdict is unchanged');
     const rec = assertRecord(r.verificationRecord, 'fix-verify');
-    assert.equal(rec.hypothesisId, 'a1b2c3d4e5f60718');
+    assert.equal(rec.hypothesisId, WEAK_ID);
     // A static re-scan is not an exploit oracle: nothing executed against the patch.
     assert.equal(rec.outcome, 'not-run');
     assert.equal(rec.attempt, 0);
@@ -81,11 +86,11 @@ describe('[X-201.AC01] every surface emits the same verification record', () => 
   });
 
   test('[X-201.AC01] fix verification with a proof-of-concept leg is `inconclusive`, never confirmed or refuted', { skip: noSbx }, async () => {
-    const dir = tmpProject({ 'app.js': 'export const a = 1;\n' });
+    const dir = tmpProject({ 'app.js': WEAK });
     const firing = { lang: 'js', code: "import fs from 'node:fs'; fs.writeFileSync('PROVEN', 'x');", finding: finding() };
     const quiet = { lang: 'js', code: 'export {};', finding: finding() };
     for (const [poc, label] of [[firing, 'still-exploitable'], [quiet, 'no-longer-proven']]) {
-      const r = await verifyFix({ scanRoot: dir, originalFindingStableId: 'a1b2c3d4e5f60718', files: { 'app.js': 'export const a = 2;\n' }, poc });
+      const r = await verifyFix({ scanRoot: dir, originalFindingStableId: WEAK_ID, files: { 'app.js': 'export const a = 2;\n' }, poc });
       assert.equal(r.poc.status, label);
       const rec = assertRecord(r.verificationRecord, `fix-verify/${label}`);
       assert.equal(rec.outcome, 'inconclusive', `${label}: the older sandbox path is not a trusted runner`);
@@ -95,8 +100,8 @@ describe('[X-201.AC01] every surface emits the same verification record', () => 
   });
 
   test('[X-201.AC01] the closed fix loop', async () => {
-    const dir = tmpProject({ 'app.js': 'export const a = 1;\n' });
-    const r = await verifyFixWithTests({ scanRoot: dir, originalFindingStableId: 'a1b2c3d4e5f60718', files: { 'app.js': 'export const a = 2;\n' }, runTests: false });
+    const dir = tmpProject({ 'app.js': WEAK });
+    const r = await verifyFixWithTests({ scanRoot: dir, originalFindingStableId: WEAK_ID, files: { 'app.js': 'export const a = 2;\n' }, runTests: false });
     assert.equal(r.verdict, 'untested-but-passes', 'the pre-existing verdict is unchanged');
     const rec = assertRecord(r.verificationRecord, 'fix-verify-loop');
     assert.equal(rec.outcome, 'not-run');
@@ -179,14 +184,14 @@ describe('[X-201.AC01] every surface emits the same verification record', () => 
   });
 
   test('[X-201.AC01] the MCP verify_fix and apply_fix tools return the same record', async () => {
-    const dir = tmpProject({ 'app.js': 'export function ok() { return 1; }\n' });
+    const dir = tmpProject({ 'app.js': WEAK });
     fs.mkdirSync(path.join(dir, '.agentic-security'), { recursive: true });
     const body = JSON.stringify({ findings: [finding({ file: 'app.js' })] });
     fs.writeFileSync(path.join(dir, '.agentic-security', 'last-scan.json'), body);
     fs.writeFileSync(path.join(dir, '.agentic-security', 'last-scan.json.sig'), signLastScan(body));
     const { handleRequest } = createServer({ sessionRoot: dir });
     const call = async (name, args) => JSON.parse((await handleRequest({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result.content[0].text);
-    const v = await call('verify_fix', { stable_id: 'a1b2c3d4e5f60718', files: { 'app.js': 'export function ok() { return 2; }\n' } });
+    const v = await call('verify_fix', { stable_id: WEAK_ID, files: { 'app.js': 'export function ok() { return 2; }\n' } });
     const vrec = assertRecord(v.verificationRecord, 'mcp/verify_fix');
     const a = await call('apply_fix', { finding_id: 'F1', confirm: true, dry_run: true, patch: { 'app.js': 'export function ok() { return 2; }\n' } });
     const arec = assertRecord(a.verificationRecord, 'mcp/apply_fix');

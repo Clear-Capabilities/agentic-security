@@ -32,7 +32,9 @@ export const __webpack_esm_modules__ = {
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const KEEP = /^(PATH|LANG|LC_[A-Z_]+|TZ)$/;
-const PY_PARSE = 'import ast,sys\nsrc=open(sys.argv[1],encoding="utf-8",errors="replace").read()\nast.parse(src, sys.argv[1])';
+// `compile` to a code object, never run: parsing alone accepts source the compiler rejects (a `return` at module level, a
+// `nonlocal` with no enclosing binding, `await` outside a coroutine). `dont_inherit` keeps this process's own future flags out.
+const PY_PARSE = 'import sys\nsrc=open(sys.argv[1],encoding="utf-8",errors="replace").read()\ncompile(src, sys.argv[1], "exec", dont_inherit=True)';
 const COMPILE_TIME_CODE = /\{-#\s*LANGUAGE[^#]*\b(?:TemplateHaskell|TemplateHaskellQuotes|QuasiQuotes)\b|\$\(|\$\$\(|\[\w*\|/;
 
 /** @returns {{tool:string,depth:string,cmd:string,args:(file:string)=>string[]}|{unavailable:string}} */
@@ -45,7 +47,7 @@ function checkerFor(file, text = '') {
   if (!name) return { unavailable: 'the file name is not usable' };
   const dot = name.lastIndexOf('.');
   const ext = dot > 0 ? name.slice(dot).toLowerCase() : '';
-  if (ext === '.py') return { tool: 'python3 (parser)', depth: 'syntax', cmd: 'python3', args: (f) => ['-I', '-c', PY_PARSE, f] };
+  if (ext === '.py') return { tool: 'python3 (compile, not run)', depth: 'syntax', cmd: 'python3', args: (f) => ['-I', '-c', PY_PARSE, f] };
   if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return { tool: 'node --check', depth: 'syntax', cmd: process.execPath, args: (f) => ['--check', f] };
   if (ext === '.hs') {
     if (COMPILE_TIME_CODE.test(String(text))) return { unavailable: 'the file uses compile-time evaluation (Template Haskell or a quasi-quote), which runs code in the compiler' };

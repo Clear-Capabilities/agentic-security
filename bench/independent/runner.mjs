@@ -793,7 +793,7 @@ async function main() {
   out.write(`  configuration: ${configuration}` + (deep ? '' : '  (pass --deep to measure the taint engine)') + '\n');
   if (report.discovery) {
     const t = report.discovery.totals;
-    out.write(`  discovery: ${report.discovery.identity.model} via ${report.discovery.identity.modelEndpointMode === 'hosted-with-consent' ? 'the operator endpoint (HOSTED, with consent)' : 'loopback Ollama'}, ${Math.round(report.discovery.identity.budgetMs / 60000)} min per tree; ` +
+    out.write(`  discovery: ${report.discovery.identity.model} via ${report.discovery.identity.modelEndpointMode === 'hosted-with-consent' ? 'the operator endpoint (HOSTED, with consent)' : report.discovery.identity.provider === 'mlx' ? 'a loopback MLX server' : 'loopback Ollama'}, ${Math.round(report.discovery.identity.budgetMs / 60000)} min per tree; ` +
       `${t.incompleteTrees}/${t.trees} trees incomplete (${t.budgetExhaustedTrees} budget, ${t.timedOutTrees} hard stop), ${t.fresh} discovery findings\n`);
     const a = report.discovery.attribution;
     if (a) out.write(`  detections by layer: ${a.detected} of ${a.entries} detected; the rules find ${a.rules} of them without the hunt (${a.bothLayers} also reported by the hunt); ADDED BY THE HUNT: ${a.addedByHunt}\n` +

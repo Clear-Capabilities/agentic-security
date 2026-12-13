@@ -14,7 +14,7 @@ export const __webpack_esm_modules__ = {
 /* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(75663);
 /* harmony import */ var _egress_policy_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(45712);
 /* harmony import */ var _egress_transport_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(73785);
-/* harmony import */ var _llm_validator_providers_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(38947);
+/* harmony import */ var _llm_validator_providers_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(94468);
 /* harmony import */ var _llm_validator_ollama_provider_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(23837);
 // LLM-assisted vulnerable function extraction for SCA findings.
 //

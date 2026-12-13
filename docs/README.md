@@ -67,6 +67,7 @@ The role pages above are the front door. These lists go further into the guides,
 - [Reading a finding's evidence](walkthroughs/finding-evidence.md): every real field, explained one at a time
 - [Examples gallery](examples/README.md): thirteen real findings, one screen each
 - [Local AI with Ollama](guides/ollama.md): the fix/validate/hunt stages, running on your own machine
+- [Local AI with MLX on Apple Silicon](guides/mlx.md): validation and hunt against a model served by `mlx_lm.server`
 - [Deterministic Context Intelligence](guides/context-intelligence.md): per-entry-point, hash-bound context bundles and focused, citation-checked reviews (`context` command; opt-in)
   - [Architecture](architecture/context-intelligence.md) and [integration audit](architecture/DCI_INTEGRATION_AUDIT.md)
 - [Contract-driven verification](contract-driven-verification/README.md): service security contracts, evidence-grounded hunt qualification and refutation, stability evaluation, fault plans and verifier mutations (synthetic evidence only; real profiles blocked)

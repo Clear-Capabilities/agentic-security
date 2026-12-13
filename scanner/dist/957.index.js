@@ -12,7 +12,7 @@ export const __webpack_esm_modules__ = {
 /* unused harmony export buildExplainPrompt */
 /* harmony import */ var _egress_redact_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(11723);
 /* harmony import */ var _egress_policy_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(45712);
-/* harmony import */ var _providers_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(38947);
+/* harmony import */ var _providers_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(94468);
 /* harmony import */ var _ollama_provider_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(23837);
 // Ollama-assisted plain-English finding explanation (PRD §34). Unlike `fix`,
 // this role never proposes anything that gets written to disk or re-verified

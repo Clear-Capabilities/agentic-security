@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 239
+    "environmentVariables": 242
   },
   "surfaces": [
     {
@@ -1342,6 +1342,9 @@
     "AGENTIC_SECURITY_MCP_DISABLED",
     "AGENTIC_SECURITY_MCP_OFFLOAD_THRESHOLD",
     "AGENTIC_SECURITY_MCP_ROOT",
+    "AGENTIC_SECURITY_MLX_CONNECT_TIMEOUT_MS",
+    "AGENTIC_SECURITY_MLX_HOST",
+    "AGENTIC_SECURITY_MLX_REQUEST_TIMEOUT_MS",
     "AGENTIC_SECURITY_MTTR_DEBUG",
     "AGENTIC_SECURITY_NIX_ADVISORIES",
     "AGENTIC_SECURITY_NIX_ADVISORIES_LIVE",

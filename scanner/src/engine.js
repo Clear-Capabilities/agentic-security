@@ -223,7 +223,7 @@ import { classifySecretCandidate as _entropyClassifySecret } from './sast/_secre
 import { annotateConfidence, applyUnvalidatedPenalty } from './posture/confidence.js';
 import { backfillFindingDefaults } from './posture/finding-defaults.js';
 import { redirectTargetPinsOriginAt, redirectArgumentPinsOrigin } from './sast/redirect-target.js';
-import { responseReflectsRequestInputAt } from './sast/reflected-input.js';
+import { responseReflectsRequestInputAt, reflectsRawRequestInput, localHtmlEscapers } from './sast/reflected-input.js';
 import { sendFileConfinedToRootAt } from './sast/send-file-root.js';
 import { insideFunctionBody } from './sast/init-scope.js';
 import { annotatePocs } from './posture/poc-generator.js';
@@ -1648,15 +1648,15 @@ function _guardMatchNearSinkIdentifier(ctx, guardRe, span = 2) {
   // QA-005.AC02: text that LOOKS like a guard is not enough; it must dominate the sink. `_guardWindow` starts at `winLo` in the file.
   const winLo = Math.max(0, (ctx.line || 1) - 25);
   const sinkIdx = (ctx.line || 1) - 1;
-  const dominates = (windowLineIdx) => {
-    const v = guardDominatesSink({ lines: ctx.lines, guardIdx: winLo + windowLineIdx, sinkIdx, file: ctx.file });
+  const dominates = (windowLineIdx, guardCol = null) => {
+    const v = guardDominatesSink({ lines: ctx.lines, guardIdx: winLo + windowLineIdx, sinkIdx, file: ctx.file, guardCol });
     if (v.dominates) ctx._guardEvidence = { guardLine: winLo + windowLineIdx + 1, dominance: v.reason };
     else if (_stageEvidenceOn()) _stageEvidence.guard.push({ file: ctx.file || null, sinkLine: sinkIdx + 1, guardLine: winLo + windowLineIdx + 1, rejectedBecause: v.reason });
     return v.dominates;
   };
   if (!ids.size) { // can't correlate by identifier: shape-only, but the shape must still dominate
     let nm; const probe = new RegExp(re.source, re.flags);
-    while ((nm = probe.exec(w))) { if (dominates(w.slice(0, nm.index).split('\n').length - 1)) return true; if (nm.index === probe.lastIndex) probe.lastIndex++; }
+    while ((nm = probe.exec(w))) { if (dominates(w.slice(0, nm.index).split('\n').length - 1, nm.index - (w.lastIndexOf('\n', nm.index - 1) + 1))) return true; if (nm.index === probe.lastIndex) probe.lastIndex++; }
     return false;
   }
   const wLines = w.split('\n');
@@ -1681,7 +1681,7 @@ function _guardMatchNearSinkIdentifier(ctx, guardRe, span = 2) {
     const hi = Math.min(wLines.length, guardLineIdx + span + 1);
     const local = wLines.slice(lo, hi).filter((l) => l !== sinkLineText).join('\n');
     for (const id of ids) {
-      if (new RegExp(`\\b${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(local) && dominates(guardLineIdx)) return true;
+      if (new RegExp(`\\b${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(local) && dominates(guardLineIdx, m.index - (w.lastIndexOf('\n', m.index - 1) + 1))) return true;
     }
   }
   return false;
@@ -1876,6 +1876,11 @@ export function dropGuardedFindings(findings, fileContents, onDrop = null) {
       || (isTemplate && viaHelper('sandboxed-template-environment', templateEnvIsSandboxed(lines, line, f.file, fileContents)));
     if (helperKind) return dropped(helperKind);
     if (isXss && _hasXssOutputEncoding(ctx)) return dropped('xss-output-encoding');
+    // An escaper the FILE defines (recognised by what its body does: it maps &, < and > to entities). The pattern layer has read
+    // one as encoding since the verified-remediation work; the flow layer did not, so the same correct fix was accepted by a
+    // pattern-level rescan and reported as still vulnerable by a deep one. Dropped only when the sink line does carry request
+    // input and every piece of it sits inside a call to such a helper.
+    if (isXss) { const own = localHtmlEscapers(lines.join('\n')); const text = lines[line - 1] || ''; if (own.length && reflectsRawRequestInput(text, []) && !reflectsRawRequestInput(text, own)) return dropped('xss-encoded-by-local-helper'); }
     if (isXss && _hasNonHtmlContentType(ctx)) return dropped('xss-non-html-response');
     return true;
   });

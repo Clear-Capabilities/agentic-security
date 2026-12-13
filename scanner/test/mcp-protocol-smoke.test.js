@@ -27,6 +27,7 @@ import * as os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { signLastScan } from '../src/posture/integrity.js';
+import { detectorId } from './helpers/detector-id.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -199,7 +200,7 @@ test('shipped mcp bin: apply_fix DOES apply an in-tree fix', async () => {
   // did not), which requires a stableId to verify against — added here,
   // same as every other apply_fix fixture in this file already carries one.
   const s = await session([{
-    id: 'IN-TREE', stableId: 'b2c3d4e5f6071829', severity: 'high', line: 1, vuln: 'x',
+    id: 'IN-TREE', stableId: await detectorId('src/app.js', 'const unsafe = eval(x);\n'), severity: 'high', line: 1, vuln: 'x',
     file: 'src/app.js', fix: { replacement: 'const safe = 1;\n' },
   }]);
   await fsp.mkdir(path.join(s.root, 'src'), { recursive: true });

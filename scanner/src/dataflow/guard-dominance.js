@@ -86,7 +86,7 @@ function result(dominates, reason) { return { dominates, reason }; }
  * @param {string} [o.file]      path, used ONLY to pick the block style (indentation vs braces) from its extension
  * @returns {{dominates: boolean, reason: string}}
  */
-export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, depth = 0 }) {
+export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, depth = 0, guardCol = null, sinkCol = null }) {
   if (!Array.isArray(lines) || !Number.isInteger(guardIdx) || !Number.isInteger(sinkIdx)) return result(false, 'unknown-shape');
   if (guardIdx < 0 || sinkIdx < 0 || guardIdx >= lines.length || sinkIdx >= lines.length) return result(false, 'unknown-shape');
   if (guardIdx > sinkIdx) return result(false, 'guard-after-sink');
@@ -101,9 +101,10 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
   }
   const gl = code(lines[guardIdx]);
 
-  // Same line: `if (!ok(x)) return; fetch(x)` or `x = safe(x); use(x)`. Order within the line is not tracked, but a guard that
-  // shares the sink's line is positioned by the author as part of the same statement run.
-  if (guardIdx === sinkIdx) return result(true, 'same-line');
+  // Same line: `if (!ok(x)) return; fetch(x)` or `x = safe(x); use(x)`. The guard protects the sink only if it runs first, so
+  // the statements on the line are put in order (sameLineOrder below). A line used to be accepted whatever its order, which let
+  // `const r = await fetch(url); if (!allowed.has(host)) throw ...` clear the request it follows.
+  if (guardIdx === sinkIdx) return sameLineOrder(codeKeepingColumns(lines[guardIdx]), guardCol, sinkCol);
 
   // A line that only DEFINES the allow-list is not a check.
   if (DATA_DECL.test(gl) && !/\.\s*(?:has|includes|contains|startsWith|startswith|StartsWith)\s*\(/.test(gl)) return result(false, 'data-declaration-not-a-check');
@@ -120,6 +121,63 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
 
   if (indentStyle) return indentDominates(lines, guardIdx, sinkIdx, gl);
   return braceDominates(lines, guardIdx, sinkIdx, gl);
+}
+
+/** A line with string contents and a trailing comment turned into spaces, every other character left where it was, so a column from the original line still points at the same place. */
+function codeKeepingColumns(line) {
+  return String(line ?? '')
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, (m) => m[0] + ' '.repeat(Math.max(0, m.length - 2)) + (m.length > 1 ? m[0] : ''))
+    .replace(/\/\/.*$/, (m) => ' '.repeat(m.length))
+    .replace(/(^|\s)#.*$/, (m, p) => p + ' '.repeat(m.length - p.length));
+}
+/** The top-level statements of one line of code (strings already blanked): split at `;` outside brackets. */
+function statementsOf(c) {
+  const out = []; let depthNow = 0; let from = 0;
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i];
+    if (ch === '(' || ch === '[' || ch === '{') depthNow++;
+    else if (ch === ')' || ch === ']' || ch === '}') depthNow = Math.max(0, depthNow - 1);
+    else if (ch === ';' && depthNow === 0) { out.push({ from, to: i, text: c.slice(from, i) }); from = i + 1; }
+  }
+  if (/\S/.test(c.slice(from))) out.push({ from, to: c.length, text: c.slice(from) });
+  return out;
+}
+/** What follows the parenthesised condition of an `if (...)`-style statement: the part that runs when the check fails. */
+function afterCondition(s) {
+  const open = s.indexOf('(');
+  if (open < 0) return s.replace(/^\s*(?:if|unless|assert|guard)\b[^:]*:?/, '');
+  let d = 0;
+  for (let i = open; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return s.slice(i + 1); } }
+  return '';
+}
+const SAME_LINE_WORDS = new Set(['if', 'else', 'return', 'throw', 'new', 'await', 'const', 'let', 'var', 'true', 'false', 'null', 'undefined', 'this', 'self', 'not', 'and', 'or', 'raise', 'in', 'is', 'None', 'Error']);
+const idsOf = (s) => new Set((s.match(/[A-Za-z_$][\w$]*/g) || []).filter((w) => !SAME_LINE_WORDS.has(w)));
+const hasCallUsing = (s, ids) => /[A-Za-z_$\])]\s*\(/.test(s) && [...idsOf(s)].some((w) => ids.has(w));
+
+/**
+ * A guard and a sink on one line. With both columns known, the guard dominates when its statement is the sink's or an earlier
+ * one (inside one statement the guard is part of the sink's own expression, such as an argument or a short-circuit). With the
+ * sink's column unknown, which is what the callers have today, the sink is looked for by use: a later statement that calls
+ * something with a value the guard names means the guard comes first; no such later statement and an earlier one that does
+ * means the guard comes after the operation it was meant to protect.
+ */
+function sameLineOrder(lineCode, guardCol, sinkCol) {
+  const stmts = statementsOf(lineCode);
+  if (stmts.length <= 1) return result(true, 'same-line');
+  const at = (col) => { const i = stmts.findIndex((s) => col >= s.from && col <= s.to); return i < 0 ? null : i; };
+  const g = Number.isInteger(guardCol) ? at(guardCol) : null;
+  if (g === null) {
+    // No column for the guard: it is located by shape, the last statement that branches or exits.
+    const last = stmts.length - 1;
+    const exitLast = /^\s*(?:if|unless|assert|guard)\b/.test(stmts[last].text) && !/[A-Za-z_$\])]\s*\(/.test(afterCondition(stmts[last].text).replace(/\b(?:throw\s+new\s+[\w.]+|throw\s+[\w.]+|raise\s+[\w.]+|return\s+[\w.]+)\s*\([^)]*\)/, ''));
+    if (exitLast && stmts.slice(0, last).some((s) => hasCallUsing(s.text, idsOf(stmts[last].text)))) return result(false, 'guard-after-sink-on-line');
+    return result(true, 'same-line');
+  }
+  if (Number.isInteger(sinkCol)) { const k = at(sinkCol); if (k !== null) return k >= g ? result(true, 'same-line') : result(false, 'guard-after-sink-on-line'); }
+  const ids = idsOf(stmts[g].text);
+  if (stmts.slice(g + 1).some((s) => hasCallUsing(s.text, ids))) return result(true, 'same-line');
+  if (stmts.slice(0, g).some((s) => hasCallUsing(s.text, ids))) return result(false, 'guard-after-sink-on-line');
+  return result(true, 'same-line');
 }
 
 function declaredName(declLine) {

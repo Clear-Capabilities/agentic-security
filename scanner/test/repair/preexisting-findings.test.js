@@ -39,5 +39,8 @@ test('with a target the baseline cannot reproduce, nothing is excused', async ()
     assert.equal(r.targetReproduced, false);
     assert.equal(r.ok, false);
     assert.ok(r.introduced.length >= 1);
+    // 0.228.21: and the result says the target itself was never reproduced, so its absence is not evidence
+    assert.equal(r.inconclusive, true); assert.equal(r.targetJudged, false);
+    assert.match(r.detail, /was not reproduced on the unpatched files/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
