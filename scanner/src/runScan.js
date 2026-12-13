@@ -40,6 +40,7 @@ const DEP_FILE_NAMES = new Set([
 const REQUIREMENTS_FILE = /^requirements(?:[._-][\w.-]+)?\.txt$/i;
 const REQUIREMENTS_DIR_FILE = /(?:^|\/)requirements\/[\w.-]+\.txt$/i;
 
+const MODULE_CONFIG_FILE = /^(?:tsconfig|jsconfig)(?:\.[\w-]+)?\.json$/i;
 export function isDepFile(rel) {
   const base = rel.split('/').pop();
   if (DEP_FILE_NAMES.has(base)) return true;
@@ -48,6 +49,10 @@ export function isDepFile(rel) {
   // Haskell/Nix project manifests (cabal, stack, flake, lockfiles): a change to
   // any of them moves the global checkpoint key via depFileContents.
   if (isLanguageManifest(rel) && !isLanguageExcludedPath(rel)) return true;
+  // TypeScript / JavaScript project configs: the module resolver reads their `paths`, `baseUrl` and `extends` to follow an
+  // aliased import (`@lib/x`) to the file it names. They were never read from disk, so an alias resolved only when a caller
+  // handed the config in memory, and a real scan lost every flow that crossed an aliased import.
+  if (MODULE_CONFIG_FILE.test(base)) return true;
   return false;
 }
 

@@ -200,3 +200,53 @@ test('the rescan reports what it compared with, and follows the profile of the s
     assert.equal((await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED }, deep: false })).analysis.deep, false, 'an explicit choice wins');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+// tsconfig: an alias declared in a config the package's own config extends, and a different alias map per package.
+const ALIAS_APP = `import express from 'express';\nimport { listDir } from '@lib/helper';\nconst app = express();\napp.get('/ls', (req, res) => {\n  listDir(String(req.query.name), (out) => res.send(out));\n});\n`;
+const crossFile = (fs_, file) => fs_.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)) && f.file === file);
+
+test('a path alias inherited through tsconfig extends resolves, relative to the config that declares it', async () => {
+  const files = {
+    'tsconfig.base.json': JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@lib/*': ['packages/lib/src/*'] } } }),
+    'packages/api/tsconfig.json': '{\n  // the package config adds nothing of its own\n  "extends": "../../tsconfig.base.json",\n}',
+    'packages/api/src/app.ts': ALIAS_APP,
+    'packages/lib/src/helper.ts': HELPER,
+  };
+  assert.ok(crossFile(await scanFiles(files), 'packages/lib/src/helper.ts'), 'the alias comes from the extended config');
+  const noExtends = { ...files, 'packages/api/tsconfig.json': '{}' };
+  delete noExtends['tsconfig.base.json'];
+  assert.ok(!crossFile(await scanFiles(noExtends), 'packages/lib/src/helper.ts'), 'with no config declaring the alias the import is not guessed');
+});
+
+test('each package uses the config nearest to it', async () => {
+  const safe = `export function listDir(name: string, cb: (s: string) => void) { cb(name.length.toString()); }\n`;
+  const files = {
+    'packages/a/tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@lib/*': ['./impl/*'] } } }),
+    'packages/a/src/app.ts': ALIAS_APP,
+    'packages/a/impl/helper.ts': HELPER,
+    'packages/b/tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@lib/*': ['./impl/*'] } } }),
+    'packages/b/src/app.ts': ALIAS_APP,
+    'packages/b/impl/helper.ts': safe,
+  };
+  const fs_ = await scanFiles(files);
+  assert.ok(crossFile(fs_, 'packages/a/impl/helper.ts'), "package a's alias leads to package a's helper");
+  assert.ok(!fs_.some((f) => /78/.test(String(f.cwe)) && f.file === 'packages/b/impl/helper.ts'), "package b's alias leads to its own, safe, helper");
+});
+
+test('a scan from disk reads the project configs the module resolver needs', async () => {
+  const { readTree, isDepFile } = await import('../src/runScan.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-tsdisk-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src')); fs.mkdirSync(path.join(root, 'lib'));
+    fs.writeFileSync(path.join(root, 'tsconfig.base.json'), JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@lib/*': ['lib/*'] } } }));
+    fs.writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({ extends: './tsconfig.base.json' }));
+    fs.writeFileSync(path.join(root, 'src/app.ts'), ALIAS_APP); fs.writeFileSync(path.join(root, 'lib/helper.ts'), HELPER);
+    const tree = await readTree(root);
+    assert.ok(typeof tree.depFileContents['tsconfig.json'] === 'string', 'tsconfig.json is read');
+    assert.ok(typeof tree.depFileContents['tsconfig.base.json'] === 'string', 'and so is the config it extends');
+    const fs_ = (await runFullScan({ fileContents: tree.fileContents, depFileContents: tree.depFileContents, scanRoot: root, provenance: false, deep: true }, () => {})).findings || [];
+    assert.ok(crossFile(fs_, 'lib/helper.ts'), 'the flow through the aliased import is found on a project read from disk');
+    for (const n of ['tsconfig.json', 'jsconfig.json', 'tsconfig.base.json', 'tsconfig.app.json']) assert.equal(isDepFile(n), true, n);
+    for (const n of ['tsconfig.json.bak', 'mytsconfig.json', 'config.json']) assert.equal(isDepFile(n), false, n);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
