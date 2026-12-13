@@ -45,6 +45,7 @@ A model **cannot**:
 - If an endpoint is missing or goes silent mid-run, the report says so in plain words. In the demo app, `hunt` reported `degraded runs: 35/35` and "this result says nothing about the code" instead of a clean run it did not earn. See [One finding's journey](../workflows/one-findings-journey.md).
 - Model egress is governed by an allow, deny or local-only policy applied before a prompt is even built, with redaction. A failed local model call never falls back to a cloud provider. See [Model egress](../trust/model-egress.md).
 - Local models are supported (Preview): [Local AI with Ollama](../guides/ollama.md).
+- What the model leg finds depends on the model. On 20 advisories nobody had studied, the per-function hunt with a hosted frontier model detected 4 against 1 for the deterministic scan alone; with a 9 GB local model it added none on the ten it was run on. The sample is small and was chosen for tree size, so neither figure is a rate. See [the independent bench](../../bench/independent/README.md#rounds-25-to-27-engines-022813-to-022818-the-per-function-hunt-with-a-hosted-model).
 
 ## Why not just ask a model?
 

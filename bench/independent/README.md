@@ -211,7 +211,7 @@ Fetched source is cached under `bench/independent/cache/` and is **gitignored**:
 this repository does not vendor other people's code. The manifest pins exact
 commit SHAs, so a run is reproducible as long as upstream keeps its history.
 
-## The `deep+discovery` configuration (opt-in, local model only)
+## The `deep+discovery` configuration (opt-in; a local model, or a hosted one with consent)
 
 `runner.mjs --deep --discovery [--discovery-model=<ollama model>] [--discovery-budget-min=10]` (and
 `independent-baseline.mjs --run --discovery --discovery-model <model>`) adds the product's LLM candidate discovery, the engine
@@ -228,6 +228,13 @@ behind `hunt`, after the deterministic scan of every tree. Code lives in `discov
   refuses an Ollama model served from a remote host (a "cloud" model answers on the loopback port and forwards the prompt).
   Start the server with `OLLAMA_NO_CLOUD=1` as a second guard, and with `OLLAMA_CONTEXT_LENGTH` large enough for the
   hunter prompt (up to 60 000 characters); the server default of 4096 tokens truncates it.
+- **A hosted model needs consent on the command line.** Since 0.228.15 the runner accepts an endpoint that is not local only
+  when the operator passes both `--discovery-endpoint=<url>` and `--discovery-consent=hosted`. Neither is read from the
+  environment, and the run's identity records `modelEndpointMode: hosted-with-consent`. Source from the fetched trees is sent to
+  that endpoint, which is why the flag exists.
+- **The per-function strategy.** `--discovery-strategy=units` asks the model about one function at a time and records a
+  verdict per function (`--discovery-max-calls` bounds one tree). Each side's summary carries `freshList`, the surviving
+  candidates with file, line, weakness class and reason, so they can be judged later without paying for the run again.
 - **The deterministic half is unchanged.** The preset is set only while discovery runs, with every inherited model
   variable removed, so each deep scan runs exactly as in the `deep` configuration.
 - **Incomplete is recorded, not hidden.** Each row carries a `discovery` block per side (calls, degraded and unparseable
@@ -313,3 +320,79 @@ Problems in the advisory data found while reading the studied entries, recorded 
 | Haskell advisories | 0 of 10 | 1 of 10 | studied for this round |
 
 No entry of either unseen set changed verdict. Total finding counts per tree are not comparable between these runs: three scans ran at a time and the same project swung both ways between the two engines, which is the scan's time budget and not the change.
+
+### Rounds 25 to 27 (engines 0.228.13 to 0.228.18): the per-function hunt with a hosted model
+
+The rounds above measure the rule engine. These measure the `deep+discovery` configuration with `--discovery-strategy=units`
+and a hosted model (Claude Opus 5.5, medium effort, used with the operator's consent), on the vulnerable and the fixed tree of
+each advisory. The advisories were chosen by tree size only, smallest first, because each function is one model call. Measured
+2026-12-11 to 2026-12-13, localized scoring. The verdicts below were re-read from the recorded results on 2026-12-13.
+
+| Advisories | Rule engine alone | With the hunt | False alarms scored on the fixed trees |
+|---|---|---|---|
+| 17 from the third Python and TypeScript sets (unseen), 27 to 264 functions on the vulnerable tree | 1 of 17 | 4 of 17 | 0 |
+| 3 more from the third TypeScript set (unseen), 292 to 327 functions on the vulnerable tree | 0 of 3 | 0 of 3 | 0 |
+| All 20 unseen advisories | 1 of 20 | 4 of 20 | 0 |
+| 2 Haskell advisories (studied in round 24), 147 and 184 functions | 1 of 2 | 1 of 2 | 0 |
+
+With a 9 GB model on the same machine the hunt added nothing on the first ten of the seventeen (1 of 10 with and without it,
+1,658 calls, 5.7 hours).
+
+What the table does and does not show:
+
+- **The three added detections come from the hunt alone**, each reported on the vulnerable tree and not on the fixed one.
+- **The second sample gave nothing.** On the three larger trees the hunt examined 935 of 935 functions on the vulnerable side and
+  reported no candidate on either side. So 4 of 17 was not a rate, and 4 of 20 is not one either: twenty advisories, chosen for
+  size. The three missed here are a file-exposure weakness and two resource-exhaustion weaknesses. Their misses were not read,
+  because the set stays unseen.
+- **The Haskell row is not an unseen result and the hunt added nothing to it.** The one detection is credited to a rule written
+  in round 24 after that set was read. The hunt reported the same line on the vulnerable tree and not on the fixed tree, so it
+  agrees with the rule and adds no detection. Releases 0.228.17 and 0.228.18 described this as one of two found by the hunt
+  against none for the rules, and gave a total of 5 of 22 against 1 of 22. The correct totals are 5 of 22 against 2 of 22, and
+  the comparison that means something is the unseen one, 4 of 20 against 1 of 20. On the second Haskell advisory the hunt
+  reported the unchecked path on both trees and scored as missed; its claim that the fix is incomplete was not verified.
+- **Two fixed-tree runs of the second sample stopped at the spending cap** with 70 and 69 functions unexamined. The ledger
+  reported them as having no verdict.
+
+**What the hunt reported away from the advisory's lines.** Seven of the seventeen were run again to record every surviving
+candidate, and one reader judged each against the code in its tree:
+
+| | Vulnerable trees | Fixed trees | All |
+|---|---|---|---|
+| Candidates | 53 | 26 | 79 |
+| Real: the weakness is in the code as shipped | 35 | 7 | 42 |
+| Correct reading, harm depends on the calling application | 16 | 15 | 31 |
+| Wrong | 2 | 4 | 6 |
+
+The 79 are about 30 distinct defects by hand count (41 groups by the product's own grouping). All 6 wrong ones cite a function
+whose input is checked by a caller or cleaned by a helper outside the text the model was shown. This is one reader on seven
+repositories: a first precision reading, not a gate and not a rate.
+
+**The refutation panel, shown the callers.** Re-run on those 79 after the panel was given the call sites and the body of the
+check a caller runs before the call:
+
+| | Before | Call sites only | With the body of the caller's check |
+|---|---|---|---|
+| Wrong survivors refuted (of 6) | 0 | 1 | 6 |
+| Other survivors refuted (of 73) | 0 | 1 | 1 |
+
+These are the same candidates that prompted the change, so the figures show the mechanism does what it was built for and say
+little about new code.
+
+**Fix proposals (`hunt --propose-fixes`).** One function rewritten per finding and kept only if it passes the scope, parse and
+signature checks and two model checks. Nothing was applied, compiled or run against a test suite.
+
+| Outcome | 53 Python and TypeScript survivors | 24 Haskell survivors |
+|---|---|---|
+| Passed every check | 24 | 10 |
+| The model said the fix belongs in another function | 12 | 5 |
+| Failed a check | 13 | 9 |
+| Not attempted, or reply not parseable | 4 | 0 |
+
+Of the 24 that passed in the first column, 16 rewrite a function the maintainers also changed, and 6 were read in full and are
+correct. Of the 10 in the second, 3 were read and are correct, and none was compiled. This is not a held-out fixer measurement:
+the trees are the ones the findings came from.
+
+**Cost.** About a cent per function examined on the first sample and about 1.5 cents on the second.
+The whole programme made 10,307 model calls, metered at 118.30 US dollars on a ledger that prices above list.
+

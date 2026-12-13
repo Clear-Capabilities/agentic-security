@@ -97,10 +97,10 @@ With `--changed-since`, `unitLedger` also carries `scope` (`ref`, `base`, `units
 
 ## What this does not do
 
-<!-- limits-verified: 2026-10-20 -->
+<!-- limits-verified: 2026-12-13 -->
 
 - **It does not find vulnerabilities.** It proposes candidates. The deterministic engine corroborates some of them. The rest are model opinions that survived a model panel.
-- **It has no published precision for the model's proposals.** The pipeline's decision logic is tested with recorded replies. The hosted local-model job exercises the live path with a small model, and in that job the small model proposed no candidate the gates accepted, so no precision number exists to quote. A larger model will behave differently.
+- **It has no published precision or recall rate for the model's proposals.** The pipeline's decision logic is tested with recorded replies, and the hosted local-model job exercises the live path with a small model that proposed no candidate the gates accepted. One reading exists with a hosted frontier model and the per-function strategy, on small real projects: 4 of 20 unseen advisories detected against 1 of 20 for the rules alone, none on the three largest of those trees, and 42 of 79 surviving candidates judged real by one reader with 6 wrong. Twenty advisories chosen for tree size and one reader are a first reading, not a rate. Detail: [the independent bench](../../bench/independent/README.md#rounds-25-to-27-engines-022813-to-022818-the-per-function-hunt-with-a-hosted-model).
 - **A confirmed candidate is a corroborated place to look.** For execution evidence use [exploit proof](../guides/exploit-proof-fabric.md).
 - **It covers the languages the syntax-tree layer parses**, plus Nix configuration. Other files are not hunted.
 - **A refuted candidate is remembered.** The memory skips it next time. If the model, the rules or the code changed, clear it with `--forget-refuted`.

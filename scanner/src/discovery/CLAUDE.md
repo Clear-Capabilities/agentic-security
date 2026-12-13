@@ -171,6 +171,14 @@ per-function view did not show. The 79 are about 30 distinct defects: one unquot
 builds one, and a file-reading filter reported once for the filter and once for the helper it calls. So the two open problems are
 repeats of one root cause and checks that live outside the function, not invented code. One person's reading of a small sample.
 
+**Detection so far, hosted model (re-read from the recorded results, 2026-12-13).** On 20 unseen Python and TypeScript
+advisories chosen for small trees: 4 of 20 with the hunt, 1 of 20 for the rules alone; the three largest trees gave no candidate
+on either side. On 2 Haskell advisories: 1 of 2 either way. That detection carries `matchedParser: HS-RULES`, a rule written in
+round 24 after the Haskell set was read; the hunt reported the same line, so it adds nothing there and the set is not unseen.
+Releases 0.228.17 and 0.228.18 credited it to the hunt (5 of 22 against 1 of 22); the right totals are 5 against 2 of 22. Before
+crediting a detection to the hunt, read `matchedParser` in the per-entry result and score the same entry without `--discovery`.
+The tables are in `bench/independent/README.md` (rounds 25 to 27).
+
 ## Root causes, change scope, call context and fix proposals (0.228.17)
 
 Four additions to the per-function hunt. Each is in its own module with the reason at the top; this is the map.

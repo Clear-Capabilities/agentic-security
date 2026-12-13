@@ -21,6 +21,8 @@ agentic-security hunt --root .
 
 Without a model endpoint, `hunt` says so. On the demo app the captured result was `degraded runs: 35/35` with "EVERY hunter run degraded: this result says nothing about the code." A degraded hunt is never a clean hunt.
 
+**What the hunt has been measured to find.** One small reading on real projects, with the per-function strategy (`hunt --strategy units`) and a hosted frontier model, on advisories nobody had studied: 4 of 20 detected against 1 of 20 for the deterministic scan alone, and none on the three largest of those trees, where it reported nothing at all. One reader judged 79 of its other surviving candidates: 42 real, 31 true only if the calling application passes untrusted input, 6 wrong. A 9 GB local model added no detection on the same trees. Twenty advisories chosen for small tree size are not a rate, and about a cent per function makes a whole repository cost tens of dollars, which is what `hunt --changed-since <ref>` is for. Figures and limits: [the independent bench](../../bench/independent/README.md#rounds-25-to-27-engines-022813-to-022818-the-per-function-hunt-with-a-hosted-model).
+
 **Evidence this stage creates:** Candidates with a file, line, CWE, family and the parser that raised them. A candidate is not yet a conclusion.
 
 ## Capabilities at this stage

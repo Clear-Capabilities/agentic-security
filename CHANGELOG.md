@@ -9,6 +9,41 @@
 > make the history less accurate, not more.
 
 
+## 0.228.19 - The hunt's measurements are in the docs, and one of them is corrected: 4 of 20 unseen advisories, not 5 of 22 against 1
+
+No engine change. The figures from 0.228.13 to 0.228.18 lived only in this file. They are now in the pages a reader meets
+first, and writing them there showed one of them was wrong.
+
+**Correction.** 0.228.17 said the rule engine finds 0 of the 10 Haskell advisories and that the hunt found one of the two it was
+run on. 0.228.18 added that up as 5 of 22 for the hunt against 1 of 22 for the rules. Both are wrong on the Haskell part. The
+Haskell set was read in round 24 (0.228.12) and a rule written from it detects that advisory without any model: the recorded
+result names the rule layer as the match, and a run of the two Haskell advisories without the hunt on 0.228.18 gives 1 of
+2. The hunt reported the same line on the vulnerable tree and not on the fixed one, so it agrees with the rule and adds no
+detection. The figures as they should have been stated:
+
+| Advisories | Rule engine alone | With the hunt, hosted model |
+|---|---|---|
+| 20 unseen Python and TypeScript advisories (17 in 0.228.15, 3 in 0.228.18) | 1 of 20 | 4 of 20 |
+| 2 Haskell advisories, from a set studied in round 24 | 1 of 2 | 1 of 2 |
+| All 22 | 2 of 22 | 5 of 22 |
+
+The unseen comparison, 4 of 20 against 1 of 20, was right in both releases and is the one that means something. The earlier
+entries are left as written. The other figures (the 79 hand-read candidates, the panel re-run, the fix proposals) were checked
+against the recorded results and stand.
+
+**Where the figures are now.**
+
+- `bench/independent/README.md`: a section for rounds 25 to 27 with the detection table, the hand reading, the panel re-run,
+  the fix proposals and the cost; the `deep+discovery` section now describes the hosted-model consent flags and the
+  per-function strategy.
+- `docs/guides/measurement-status.md`: the unseen advisory samples of December 2026, labelled small and unadjudicated.
+- `docs/reference/agentic-discovery-contract.md` and the capability registry: the limit "no published precision" now says what
+  one reading exists and why it is not a rate.
+- `docs/discover/README.md` and `docs/how-it-works/deterministic-and-agentic.md`: what the hunt has been measured to find,
+  with both models.
+
+No model was called for this release.
+
 ## 0.228.18 - Fresh trees: 0 of 3 TypeScript advisories found, and nothing reported; Haskell fixes and grouping; proposals can run the project's tests
 
 Everything in 0.228.17 except two Haskell trees was measured on the 79 candidates that prompted the work. This release

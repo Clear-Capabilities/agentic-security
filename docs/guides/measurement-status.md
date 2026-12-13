@@ -6,8 +6,8 @@ belongs to.
 
 **No real-code accuracy gate has been met.** There is no sealed, independently adjudicated population in this repository, no
 release has been measured against the preregistered thresholds, and every real-code gate reads `insufficient-population` or
-`unmeasured`. The one measurement on real upstream code is old, narrow and weak (section 1). Everything newer is synthetic and
-exercises machinery. Nothing on this page supports a claim of current engine accuracy, of a routing cost or quality advantage, or
+`unmeasured`. The population measurement on real upstream code is old, narrow and weak (section 1). Everything newer is synthetic and
+exercises machinery, except three small unadjudicated samples of unseen advisories from December 2026 (end of section 1). Nothing on this page supports a claim of current engine accuracy, of a routing cost or quality advantage, or
 of a deployment or invariant benefit on real programs.
 
 How to read the labels:
@@ -52,6 +52,25 @@ set is not a sealed, double-reviewed population, so it cannot pass a gate even i
 Of 920 false negatives from that run, classified into exactly one mechanism each: 737 no finding at all, 162 a finding present but
 suppressed downstream, 21 a finding on the wrong file or CWE. Source: [why-missed-summary.json](../../bench/independent/why-missed-summary.json).
 This says where the misses were, not how many a newer engine would miss.
+
+### Unseen advisory samples (December 2026, small and unadjudicated)
+
+Newer than the record above and on current engines, but small, scored by the same automatic rule (a finding at the lines the fix
+changed, absent from the fixed tree) and never adjudicated. Each set was scored before anyone read its entries.
+
+| Sample | Engine | Detected |
+|---|---|---|
+| Third extra Python set, deterministic scan | 0.228.12 | 0 of 60 |
+| Third extra TypeScript set, deterministic scan (2 unscored) | 0.228.12 | 2 of 58 |
+| Haskell advisories, deterministic scan, before the set was studied | 0.228.10 | 0 of 10 |
+| 20 advisories from the third sets with the smallest trees, deterministic scan | 0.228.12 to 0.228.17 | 1 of 20 |
+| The same 20, with the per-function hunt and a hosted frontier model | 0.228.14 to 0.228.17 | 4 of 20 |
+
+On the last row: the hunt reported nothing at all on the three largest of the twenty trees, and one reader judged 79 of its
+other surviving candidates as 42 real, 31 dependent on the calling application and 6 wrong. Twenty advisories chosen for tree
+size and one reader give no rate and no interval. Source and method: the supplementary-set sections of the
+[population README](../../bench/independent/README.md). A set stops being unseen the moment its misses are studied, which is why
+the Haskell set scores 1 of 10 on later engines and is not quoted here as a current figure.
 
 ### The curated regression corpus
 
