@@ -2814,12 +2814,23 @@ async function cmdHunt(args) {
     contractMode = loaded.contractMode;
     if (loaded.warnings.length) for (const w of loaded.warnings) console.error(`agentic-security: ${w}`);
   }
+  // `--changed-since <ref>`: examine only the functions edited since that reference (and the ones calling an edited function).
+  // It selects the per-function strategy, since a scope is a set of functions. A reference git cannot resolve stops the run:
+  // hunting everything instead would spend a budget nobody asked for, and hunting nothing would read as clean.
+  let huntScope = null;
+  if (args.flags['changed-since']) {
+    const { changedLinesSince } = await import('../src/discovery/change-scope.js');
+    const ch = changedLinesSince(scanRoot, String(args.flags['changed-since']));
+    if (!ch.ok) { console.error(`agentic-security: --changed-since: ${ch.reason}`); return 2; }
+    huntScope = { ref: ch.ref, base: ch.base, changed: ch.changed };
+  }
+  const unitStrategy = args.flags.strategy === 'units' || !!huntScope;
   const report = await runDiscovery(
     { perFileIR: perFile, callGraph, fileContents, priorScan, triageFeedback },
     {
       lenses,
       // `--strategy units`: the coverage-driven hunt, one verdict per function, resumed from the functions that have none.
-      ...(args.flags.strategy === 'units' ? { strategy: 'units', maxUnits: intFlag('max-units') } : {}),
+      ...(unitStrategy ? { strategy: 'units', maxUnits: intFlag('max-units'), ...(huntScope ? { scope: huntScope } : {}) } : {}),
       maxAreas: intFlag('max-areas'),
       // PRD Phase 0 / C3. Defaults live in discovery/index.js so the library is
       // bounded even when driven by something other than this CLI.
@@ -2844,7 +2855,8 @@ async function cmdHunt(args) {
   if (c.unitLedger) {
     const u = c.unitLedger;
     console.log(`Discovery (coverage-driven) — ${rels.length} file(s), ${u.units} function(s): ${u.examinedClean} examined clean, ${u.examinedFlagged} flagged, ${u.blindSpots} with no verdict${u.carriedFromEarlierRuns ? ` (${u.carriedFromEarlierRuns} verdict(s) carried from earlier runs on unchanged code)` : ''}`);
-    console.log(u.complete ? '  every function has a verdict' : `  INCOMPLETE (stopped by ${u.stoppedBy}); run again to continue with: ${u.next.slice(0, 5).map((x) => `${x.file}:${x.line} ${x.name}`).join(', ')}`);
+    if (u.scope) console.log(`  scope: changed since ${u.scope.ref} (${u.scope.changedDirectly} function(s) edited, ${u.scope.callsChanged} calling an edited function); ${u.scope.unitsOutOfScope} other function(s) NOT examined in this run`);
+    console.log(u.complete ? (u.scope ? '  every function in scope has a verdict' : '  every function has a verdict') : `  INCOMPLETE (stopped by ${u.stoppedBy}); run again to continue with: ${u.next.slice(0, 5).map((x) => `${x.file}:${x.line} ${x.name}`).join(', ')}`);
   } else
   console.log(`Discovery — ${rels.length} file(s), ${c.areasPlanned} focus area(s), ${c.lensesPerArea} lens(es) each`);
   if (report.contract) {
@@ -2870,12 +2882,27 @@ async function cmdHunt(args) {
   if (report.fresh.length === 0) {
     console.log('No new candidates survived confirmation and refutation.');
   } else {
-    console.log(`${report.fresh.length} new candidate finding(s):`);
-    for (const f of report.fresh) {
+    const rc = report.rootCauses;
+    console.log(`${report.fresh.length} new candidate finding(s)${rc && rc.distinct < report.fresh.length ? `, ${rc.distinct} distinct root cause(s)` : ''}:`);
+    // One entry per root cause: the primary in full, the other reports of the same operation as locations beneath it.
+    const fkey = (f) => String(f?.id || f?.stableId || `${f?.file}:${f?.line}:${f?.cwe}`);
+    const byKey = new Map(report.fresh.map((f) => [fkey(f), f]));
+    const shown = new Set();
+    const printOne = (f) => {
       console.log(`  [${f.severity}] ${f.file}:${f.line}  ${f.vuln}`);
       console.log(`      lens=${f.discovery.lens} confirmation=${f.discovery.confirmation?.tier || 'unknown'}` +
         (f.unvetted ? '  UNVETTED: the refutation panel cast no vote; this survived by default, not on scrutiny' : ''));
+    };
+    for (const g of rc?.groups || []) {
+      const p = byKey.get(g.primary.key); if (!p) continue;
+      printOne(p); shown.add(g.primary.key);
+      const rest = g.members.filter((m) => m.key !== g.primary.key);
+      if (rest.length) {
+        console.log(`      same root cause (${g.basis.join(', ')}), ${rest.length} more report(s): ${rest.slice(0, 8).map((m) => `${m.file}:${m.line}`).join(', ')}${rest.length > 8 ? `, +${rest.length - 8} more` : ''}`);
+        for (const m of rest) shown.add(m.key);
+      }
     }
+    for (const f of report.fresh) if (!shown.has(fkey(f))) printOne(f);
   }
   if (report.duplicates.length || report.suppressed.length || report.refutedCandidates.length) {
     console.log('');

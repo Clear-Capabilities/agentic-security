@@ -14,6 +14,7 @@ import { partitionCallGraph, partitionNixFiles } from './partition.js';
 import { LENSES, lensByKey, invariantProposalFor } from './lenses.js';
 import { runHunter } from './hunter.js';
 import { runUnitHunt } from './unit-hunt.js';
+import { groupRootCauses, rootCauseKey } from './root-cause.js';
 import { confirmAll, taintCorroborates } from './confirm.js';
 import { disprovePanel } from './disprove.js';
 import { refutationBasis } from './disprove.js';
@@ -242,7 +243,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   let unitRun = null;
   if (unitMode) {
     unitRun = await runUnitHunt({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, suppressions: ctx.suppressions || ctx.priorScan?.suppressions || [] },
-      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars,
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars, scope: opts.scope || null,
         // Leave room for the panel: stop examining new units once the share of the budget set aside for hunting is used.
         budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
     for (const r of unitRun.runs) runs.push({ focusAreaId: r.unit, lens: 'unit', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
@@ -427,8 +428,17 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     }
   }
 
+  // Root causes (root-cause.js): how many distinct defects the survivors describe. A reading aid: nothing leaves `fresh`.
+  let rootCauses = null;
+  try {
+    const g = groupRootCauses(fresh, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} });
+    for (const f of fresh) { const k = rootCauseKey(f); if (g.of[k]) f.rootCause = g.of[k]; }
+    rootCauses = { distinct: g.distinct, findings: g.findings, groups: g.groups };
+  } catch (e) { reasons.push(`root-cause grouping failed and was skipped: ${e?.message || e}`); }
+
   return {
     schema: 'agentic-security/discovery@1',
+    ...(rootCauses ? { rootCauses } : {}),
     focusAreas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, size: a.size })),
     runs,
     fresh,
@@ -494,7 +504,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
       callsPerFinding: fresh.length > 0 ? Number((budget.calls / fresh.length).toFixed(1)) : null,
       budgetExhausted: Boolean(budget.exhaustedReason),
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
-      ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
+      ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       candidatesCapped,
       reasons,
     },

@@ -1,6 +1,90 @@
-export const __webpack_esm_id__ = 7863;
-export const __webpack_esm_ids__ = [7863];
+export const __webpack_esm_id__ = 2266;
+export const __webpack_esm_ids__ = [2266,3554];
 export const __webpack_esm_modules__ = {
+
+/***/ 63554
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Sz: () => (/* binding */ scopeUnits),
+/* harmony export */   changedLinesSince: () => (/* binding */ changedLinesSince)
+/* harmony export */ });
+/* unused harmony exports isSafeRef, parseChangedLines */
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(86564);
+/* harmony import */ var _util_git_hardening_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(78844);
+//
+// Change scope: the functions a set of edits touched, so a hunt can examine those and nothing else.
+//
+// WHY THIS EXISTS. The per-function hunt costs one model call per function, which is tens of dollars for a whole repository
+// and cents for a pull request. Examined on every change, each function is looked at when it is written or edited, which is
+// before anyone else reads it.
+//
+// WHAT IS IN SCOPE. A function is in scope when one of its own lines changed, or a line of a project function it calls did:
+// a verdict is conditional on the function's text and on what it calls (units.js), so both make an earlier verdict stale.
+// Everything else is out of scope and is reported as such, never as clean.
+//
+// A FAILURE TO READ THE CHANGE IS AN ERROR, NOT A WIDER SCOPE. If the reference cannot be resolved the caller stops: falling
+// back to the whole repository would spend a budget nobody asked to spend, and falling back to nothing would read as clean.
+
+
+
+/** A reference git can resolve and that cannot be read as an option. */
+const isSafeRef = (ref) => typeof ref === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_./@^~{}-]{0,199}$/.test(ref) && !ref.includes('..');
+
+/** Parse `git diff --unified=0` output into `{ file: [[from, to], ...] }` over the NEW side's line numbers. */
+function parseChangedLines(diffText) {
+  const out = {};
+  let file = null;
+  for (const l of String(diffText || '').split('\n')) {
+    if (l.startsWith('+++ ')) { const p = l.slice(4).trim(); file = p === '/dev/null' ? null : p.replace(/^b\//, '').replace(/^"(.*)"$/, '$1'); continue; }
+    const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(l);
+    if (!m || !file) continue;
+    const start = Number(m[1]); const count = m[2] === undefined ? 1 : Number(m[2]);
+    // A pure deletion has no new lines: the lines on either side of where it was are what changed meaning.
+    const range = count === 0 ? [Math.max(1, start), start + 1] : [start, start + count - 1];
+    (out[file] ||= []).push(range);
+  }
+  return out;
+}
+
+/**
+ * The lines changed in `rootDir` since `ref`: committed since the merge base, staged, unstaged, and files git does not track
+ * yet (a new file is changed from its first line to its last). Paths are relative to `rootDir`.
+ * Returns `{ ok: true, ref, base, changed, files }` or `{ ok: false, reason }`.
+ */
+function changedLinesSince(rootDir, ref, { exec = node_child_process__WEBPACK_IMPORTED_MODULE_0__.execFileSync } = {}) {
+  if (!isSafeRef(ref)) return { ok: false, reason: `'${String(ref).slice(0, 60)}' is not a usable git reference` };
+  const run = (args) => exec('git', (0,_util_git_hardening_js__WEBPACK_IMPORTED_MODULE_1__/* .hardenGitArgs */ .Ax)(args), { cwd: rootDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: (0,_util_git_hardening_js__WEBPACK_IMPORTED_MODULE_1__/* .hardenGitEnv */ .Si)(), maxBuffer: 256 * 1024 * 1024 });
+  let base;
+  try { base = String(run(['merge-base', ref, 'HEAD'])).trim(); } catch (e) { return { ok: false, reason: `git could not find a common ancestor of '${ref}' and HEAD (${String(e?.message || e).split('\n')[0]})` }; }
+  if (!/^[0-9a-f]{7,64}$/.test(base)) return { ok: false, reason: `git gave no common ancestor for '${ref}'` };
+  let changed; let untracked;
+  try {
+    changed = parseChangedLines(run(['diff', '--unified=0', '--no-textconv', '--no-ext-diff', '--no-renames', '--relative', base, '--']));
+    untracked = String(run(['ls-files', '--others', '--exclude-standard', '-z'])).split('\0').filter(Boolean);
+  } catch (e) { return { ok: false, reason: `git diff against ${base.slice(0, 12)} failed (${String(e?.message || e).split('\n')[0]})` }; }
+  for (const f of untracked) changed[f] = [[1, Number.MAX_SAFE_INTEGER]];
+  return { ok: true, ref, base, changed, files: Object.keys(changed).sort() };
+}
+
+const overlaps = (ranges, from, to) => (ranges || []).some(([a, b]) => a <= to && b >= from);
+
+/**
+ * Split units by a change. Returns `{ inScope, outOfScope, why }`, where `why[unit.id]` is `'changed'` or `'calls-changed'`.
+ * Order is kept.
+ */
+function scopeUnits(units, changed = {}) {
+  const inScope = []; const outOfScope = []; const why = {};
+  for (const u of units || []) {
+    const own = overlaps(changed[u.file], u.from, u.to);
+    const callee = !own && (u.callees || []).some((c) => overlaps(changed[c.file], c.from, c.to));
+    if (own || callee) { inScope.push(u); why[u.id] = own ? 'changed' : 'calls-changed'; } else outOfScope.push(u);
+  }
+  return { inScope, outOfScope, why };
+}
+
+
+/***/ },
 
 /***/ 22289
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -155,7 +239,7 @@ function dedupe(controls) {
 
 /***/ },
 
-/***/ 17863
+/***/ 12266
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
@@ -553,6 +637,8 @@ function buildUnitPrompt(unit, ctx = {}) {
   return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length };
 }
 
+// EXTERNAL MODULE: ./src/discovery/change-scope.js
+var change_scope = __webpack_require__(63554);
 ;// ./src/discovery/unit-hunt.js
 //
 // The coverage-driven hunt: work through the units that have no verdict, one small prompt each, until none is left or the
@@ -570,6 +656,7 @@ function buildUnitPrompt(unit, ctx = {}) {
 
 
 
+
 const WILDCARD = (0,discovery_lenses/* lensByKey */.Hy)('wildcard');
 
 /**
@@ -579,7 +666,13 @@ const WILDCARD = (0,discovery_lenses/* lensByKey */.Hy)('wildcard');
 async function runUnitHunt(ctx = {}, opts = {}) {
   const fileContents = ctx.fileContents || {};
   const facts = factsFromSuppressions(ctx.suppressions);
-  const units = enumerateUnits(ctx.callGraph, fileContents);
+  const allUnits = enumerateUnits(ctx.callGraph, fileContents);
+  // `opts.scope = { ref, base, changed }` (change-scope.js): only the functions a change touched get a verdict in this run. The
+  // ledger then covers those alone, and the account says how many functions were left out, so "complete" is never read as
+  // "the whole project".
+  const scoped = opts.scope && opts.scope.changed ? (0,change_scope/* scopeUnits */.Sz)(allUnits, opts.scope.changed) : null;
+  const units = scoped ? scoped.inScope : allUnits;
+  const scope = scoped ? { mode: 'changed-since', ref: opts.scope.ref || null, base: opts.scope.base || null, unitsInScope: scoped.inScope.length, unitsOutOfScope: scoped.outOfScope.length, changedDirectly: Object.values(scoped.why).filter((w) => w === 'changed').length, callsChanged: Object.values(scoped.why).filter((w) => w === 'calls-changed').length } : null;
   const ordered = rankUnits(units, { facts });
   const ledger = makeLedger(units, opts.priorUnits || {});
   const reasons = [];
@@ -591,7 +684,7 @@ async function runUnitHunt(ctx = {}, opts = {}) {
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
   if (typeof llmInvoke !== 'function') {
     reasons.push(decision ? `egress policy denied this call: ${decision.reason}` : 'no llmInvoke supplied and AGENTIC_SECURITY_LLM_ENDPOINT not set');
-    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length };
+    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length, scope };
   }
 
   const maxUnits = Number.isInteger(opts.maxUnits) && opts.maxUnits >= 0 ? opts.maxUnits : Infinity;
@@ -635,7 +728,140 @@ async function runUnitHunt(ctx = {}, opts = {}) {
     reasons.push(`COVERAGE INCOMPLETE: ${s.blindSpots} of ${s.units} function(s) have no verdict (stopped by ${stoppedBy}). Next: ${next.join(', ')}${s.blindSpots > 5 ? `, +${s.blindSpots - 5} more` : ''}. Absence of a finding in them is not evidence of absence; run again to continue from here.`);
   }
   if (s.shownTruncated) reasons.push(`${s.shownTruncated} function(s) were longer than one prompt shows and were examined in part`);
-  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length };
+  if (scope) reasons.push(`SCOPE: only the ${scope.unitsInScope} function(s) changed since ${scope.ref || 'the reference'} were examined (${scope.changedDirectly} edited, ${scope.callsChanged} calling an edited function); ${scope.unitsOutOfScope} other function(s) were not looked at in this run`);
+  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length, scope };
+}
+
+;// ./src/discovery/root-cause.js
+//
+// Root-cause grouping: how many distinct defects a hunt's surviving findings describe.
+//
+// WHY THIS EXISTS. The per-function hunt gives one verdict per function, so one defect is reported once for every function that
+// holds it. A hand reading of 79 survivors found about 30 defects: a command line built from an unquoted value was reported for
+// each of the 22 functions that built one, and a file-reading filter was reported once for the filter and once for the helper it
+// calls. A count of findings then overstates the work by more than half, and the reader does the grouping by hand.
+//
+// NOTHING IS REMOVED. Grouping is a reading aid: every finding stays in `fresh` with its own location and reason. A group names
+// a primary and its other reports, and the report says how many groups there are. Dropping the repeats would hide a location
+// that still needs the fix.
+//
+// TWO RULES, both read from the code, neither from a finding's title or the model's words:
+//   same operation  two findings in one file whose cited lines call the same function and whose weakness is of one class
+//                   (`execSync(` with an interpolated value in ten functions of one file)
+//   helper          a finding whose cited lines call function N, and a finding located inside the function N that call
+//                   resolves to (the filter that passes a path on, and the helper that opens it)
+// A name that resolves to several functions links only through a call-graph edge or a qualifier written on the cited line.
+
+
+
+const root_cause_sha = (t) => external_node_crypto_.createHash('sha256').update(String(t)).digest('hex');
+/** Lines read around a citation: a hunter cites the start of a statement whose call may be a line or two below. */
+const BEFORE = 1, AFTER = 2;
+const NOT_CALLS = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'function', 'typeof', 'await', 'new', 'throw', 'elif', 'with', 'def', 'class', 'lambda', 'not', 'and', 'or', 'in', 'is', 'assert', 'print', 'case', 'of', 'do', 'where', 'let', 'then', 'else', 'super', 'require', 'import', 'async']);
+// Names too common to say two findings share an operation: a value test, a string helper, a collection method.
+const COMMON = new Set(['String', 'Number', 'Boolean', 'Array', 'Object', 'Error', 'len', 'str', 'int', 'list', 'dict', 'set', 'tuple', 'isinstance', 'getattr', 'push', 'append', 'map', 'filter', 'join', 'split', 'get', 'trim', 'strip', 'format', 'log', 'info', 'debug', 'warn', 'error', 'toString', 'slice', 'replace', 'includes', 'startsWith', 'endsWith', 'keys', 'values', 'items', 'forEach', 'then', 'resolve', 'reject', 'Promise', 'test', 'match', 'concat', 'encode', 'decode', 'lower', 'upper', 'toLowerCase', 'toUpperCase', 'parseInt', 'range', 'next', 'iter', 'bool', 'type', 'repr', 'has', 'add', 'pure', 'fmap', 'show', 'unpack', 'pack']);
+
+// One class per weakness family, wide enough that the two names a model gives one defect (CWE-78 and CWE-74) fall together.
+const CLASSES = [
+  ['injection', [74, 77, 78, 79, 80, 88, 89, 90, 91, 93, 94, 95, 96, 97, 113, 117, 502, 564, 643, 652, 917, 943, 1236, 1336]],
+  ['path', [22, 23, 35, 36, 59, 73, 98, 434, 610]],
+  ['request', [918, 601, 441, 346, 352, 1021]],
+  ['access', [284, 285, 287, 288, 306, 639, 862, 863, 915, 269, 732]],
+  ['crypto', [295, 326, 327, 328, 329, 330, 331, 338, 347, 759, 760, 916, 319, 311, 312, 522, 798]],
+  ['resource', [400, 770, 835, 1333, 674, 789, 409, 776]],
+  ['exposure', [200, 209, 532, 538, 201, 215]],
+];
+const CLASS_OF = new Map(CLASSES.flatMap(([c, ns]) => ns.map((n) => [`CWE-${n}`, c])));
+/** The grouping class of a CWE. A CWE in no class is its own class, so two findings must name the same one. */
+const weaknessClass = (cwe) => { const k = String(cwe || '').toUpperCase().trim(); return CLASS_OF.get(k) || k || 'none'; };
+// Injection and path weaknesses are both "a value reaches an operation unchecked", and a model names one defect either way
+// (a path passed to `open` was raised as CWE-74 and as CWE-22). They group together; the other classes stay apart.
+const sameFamily = (a, b) => a === b || (new Set(['injection', 'path', 'CWE-799', 'CWE-710', 'CWE-20']).has(a) && new Set(['injection', 'path', 'CWE-799', 'CWE-710', 'CWE-20']).has(b));
+
+const CALL = /(?:([A-Za-z_$][\w$]*)\s*\.\s*)?([A-Za-z_$][\w$']*)\s*(?:<[^<>()]*>)?\s*\(/g;
+const DEFINITION = /\b(?:function\s*\*?|def|fn|func|class|sub)\s+[A-Za-z_$][\w$]*\s*(?:<[^<>()]*>)?\s*\(/g;
+/**
+ * The calls written on the lines around a citation: `[{ name, qualifier }]`. Comment-only lines are skipped, a function's own
+ * heading is not a call, and with `within: { from, to }` the lines read never leave the function the citation is in (two short
+ * functions side by side would otherwise each read the other's heading and call).
+ */
+function callsNear(text, line, { within = null, skip = null } = {}) {
+  const lines = String(text || '').split('\n');
+  const out = new Map();
+  const lo = Math.max(1, line - BEFORE, within ? within.from : 1), hi = Math.min(lines.length, line + AFTER, within ? within.to : lines.length);
+  for (let n = lo; n <= hi; n++) {
+    if (/^\s*(\/\/|#|\*|\/\*|--)/.test(lines[n - 1])) continue;
+    const l = lines[n - 1].replace(DEFINITION, ' ');
+    CALL.lastIndex = 0;
+    for (let m; (m = CALL.exec(l));) {
+      const name = m[2];
+      if (NOT_CALLS.has(name) || name === skip) continue;
+      if (!out.has(name)) out.set(name, { name, qualifier: m[1] || null });
+    }
+  }
+  return [...out.values()];
+}
+
+/** A finding's key in a grouping. The candidate id first: two reports of one operation in one file can share a stable id. */
+const rootCauseKey = (f) => String(f?.id || f?.stableId || `${f?.file}:${f?.line}:${f?.cwe}`);
+const lastSegment = (name) => String(name || '').split(/[.:#]/).filter(Boolean).pop() || '';
+const TIER_RANK = { 'taint-confirmed': 0, 'sink-adjacent': 1, unconfirmed: 2 };
+
+/**
+ * Group findings by root cause. `findings` are finding-shaped (`file`, `line`, `cwe`, `stableId` or `id`). Returns
+ * `{ distinct, groups, of }`: `groups` lists every group (a finding alone is a group of one), most reports first; `of` maps a
+ * finding's key to `{ group, size, primary }`. Deterministic: no clock, no randomness, ids are content digests.
+ */
+function groupRootCauses(findings, { callGraph = null, fileContents = {} } = {}) {
+  const list = (Array.isArray(findings) ? findings : []).filter((f) => typeof f?.file === 'string' && Number.isInteger(f?.line));
+  const keyOf = rootCauseKey;
+  const units = enumerateUnits(callGraph, fileContents);
+  const byFile = new Map();
+  for (const u of units) { if (!byFile.has(u.file)) byFile.set(u.file, []); byFile.get(u.file).push(u); }
+  const unitAt = (file, line) => { let best = null; for (const u of byFile.get(file) || []) if (u.from <= line && line <= u.to && (!best || u.from > best.from)) best = u; return best; };
+  const byName = new Map();
+  for (const u of units) { const n = lastSegment(u.name); if (!byName.has(n)) byName.set(n, []); byName.get(n).push(u); }
+
+  const info = list.map((f) => { const unit = unitAt(f.file, f.line); return { f, key: keyOf(f), unit, calls: callsNear(fileContents[f.file], f.line, { within: unit, skip: unit ? lastSegment(unit.name) : null }), cls: weaknessClass(f.cwe) }; })
+    .sort((p, q) => (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
+  const parent = info.map((_, i) => i);
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const basis = new Map();
+  const union = (i, j, why) => { const a = find(i), b = find(j); const lo = Math.min(a, b), hi = Math.max(a, b); if (a !== b) parent[hi] = lo; const s = new Set([...(basis.get(a) || []), ...(basis.get(b) || []), why]); basis.delete(a); basis.delete(b); basis.set(lo, s); };
+
+  for (let i = 0; i < info.length; i++) {
+    for (let j = i + 1; j < info.length; j++) {
+      const a = info[i], b = info[j];
+      // same operation: one file, one family, a shared call that is not a common helper
+      if (a.f.file === b.f.file && sameFamily(a.cls, b.cls)) {
+        const shared = a.calls.find((c) => !COMMON.has(c.name) && b.calls.some((d) => d.name === c.name));
+        if (shared) { union(i, j, `same-operation:${shared.name}`); continue; }
+      }
+      // helper: one finding's cited lines call the function the other finding is inside
+      for (const [x, y, xi, yi] of [[a, b, i, j], [b, a, j, i]]) {
+        if (!y.unit || y.unit.name === '<file>' || (x.unit && x.unit.qid === y.unit.qid)) continue;
+        const n = lastSegment(y.unit.name);
+        const call = x.calls.find((c) => c.name === n);
+        if (!call || COMMON.has(n)) continue;
+        const edge = x.unit && (x.unit.callees || []).some((c) => c.qid === y.unit.qid);
+        const unique = (byName.get(n) || []).length === 1;
+        const qualified = call.qualifier && new RegExp(`(^|[^\\w$])${call.qualifier.replace(/[$]/g, '\\$')}([^\\w$]|$)`).test(`${y.unit.qid} ${y.unit.name}`);
+        if (edge || unique || qualified) { union(xi, yi, `helper:${n}`); break; }
+      }
+    }
+  }
+
+  const members = new Map();
+  info.forEach((x, i) => { const r = find(i); if (!members.has(r)) members.set(r, []); members.get(r).push(x); });
+  const order = (p, q) => (TIER_RANK[p.f?.discovery?.confirmation?.tier] ?? 2) - (TIER_RANK[q.f?.discovery?.confirmation?.tier] ?? 2) || (p.f.file < q.f.file ? -1 : p.f.file > q.f.file ? 1 : p.f.line - q.f.line) || (p.key < q.key ? -1 : 1);
+  const groups = [...members.entries()].map(([r, xs]) => {
+    const sorted = [...xs].sort(order);
+    const id = root_cause_sha(sorted.map((x) => x.key).sort().join('\n')).slice(0, 12);
+    return { id, size: sorted.length, basis: [...(basis.get(r) || [])].sort(), primary: { key: sorted[0].key, file: sorted[0].f.file, line: sorted[0].f.line, vuln: sorted[0].f.vuln || null, cwe: sorted[0].f.cwe || null }, members: sorted.map((x) => ({ key: x.key, file: x.f.file, line: x.f.line })) };
+  }).sort((p, q) => q.size - p.size || (p.primary.file < q.primary.file ? -1 : p.primary.file > q.primary.file ? 1 : p.primary.line - q.primary.line) || (p.id < q.id ? -1 : 1));
+  const of = {};
+  for (const g of groups) for (const m of g.members) of[m.key] = { group: g.id, size: g.size, primary: m.key === g.primary.key };
+  return { distinct: groups.length, findings: list.length, groups, of };
 }
 
 // EXTERNAL MODULE: ./src/discovery/confirm.js
@@ -1203,6 +1429,7 @@ var config = __webpack_require__(90385);
 
 
 
+
 // Bridge a candidate to the deterministic layer. A taint finding at or within
 // two lines of the candidate corroborates it; a modelled sink on the line
 // without a full path is weaker corroboration ("sink-adjacent").
@@ -1419,7 +1646,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
   let unitRun = null;
   if (unitMode) {
     unitRun = await runUnitHunt({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, suppressions: ctx.suppressions || ctx.priorScan?.suppressions || [] },
-      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars,
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars, scope: opts.scope || null,
         // Leave room for the panel: stop examining new units once the share of the budget set aside for hunting is used.
         budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
     for (const r of unitRun.runs) runs.push({ focusAreaId: r.unit, lens: 'unit', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
@@ -1604,8 +1831,17 @@ async function runDiscovery(ctx = {}, opts = {}) {
     }
   }
 
+  // Root causes (root-cause.js): how many distinct defects the survivors describe. A reading aid: nothing leaves `fresh`.
+  let rootCauses = null;
+  try {
+    const g = groupRootCauses(fresh, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} });
+    for (const f of fresh) { const k = rootCauseKey(f); if (g.of[k]) f.rootCause = g.of[k]; }
+    rootCauses = { distinct: g.distinct, findings: g.findings, groups: g.groups };
+  } catch (e) { reasons.push(`root-cause grouping failed and was skipped: ${e?.message || e}`); }
+
   return {
     schema: 'agentic-security/discovery@1',
+    ...(rootCauses ? { rootCauses } : {}),
     focusAreas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, size: a.size })),
     runs,
     fresh,
@@ -1671,7 +1907,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
       callsPerFinding: fresh.length > 0 ? Number((budget.calls / fresh.length).toFixed(1)) : null,
       budgetExhausted: Boolean(budget.exhaustedReason),
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
-      ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
+      ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       candidatesCapped,
       reasons,
     },

@@ -172,7 +172,8 @@ function summarise(report, extra) {
     freshByTier: (report?.fresh || []).reduce((o, f) => { const t = f?.discovery?.confirmation?.tier || 'unconfirmed'; o[t] = (o[t] || 0) + 1; return o; }, {}),
     // What survived, kept so a person can judge it afterwards: the counts alone cannot say whether a candidate away from the
     // advisory's lines is a real weakness or noise, and a run that cost money should not have to be repeated to find out.
-    freshList: (report?.fresh || []).slice(0, 60).map((f) => ({ file: f.file, line: f.line, cwe: f.cwe ?? null, title: String(f.vuln || f.title || '').slice(0, 200), reason: String(f.description || '').slice(0, 600), tier: f?.discovery?.confirmation?.tier || 'unconfirmed' })),
+    distinctRootCauses: report?.rootCauses?.distinct ?? null,
+    freshList: (report?.fresh || []).slice(0, 60).map((f) => ({ file: f.file, line: f.line, cwe: f.cwe ?? null, group: f?.rootCause?.group ?? null, title: String(f.vuln || f.title || '').slice(0, 200), reason: String(f.description || '').slice(0, 600), tier: f?.discovery?.confirmation?.tier || 'unconfirmed' })),
     llmCalls: c.llmCalls ?? 0,
     maxLlmCalls: c.maxLlmCalls ?? null,
     budgetExhausted: Boolean(c.budgetExhausted),
