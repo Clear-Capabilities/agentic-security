@@ -48,6 +48,7 @@ test('each shape can build a request and read text back', () => {
     openai: { choices: [{ message: { content: 'hello' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } },
     gemini: { candidates: [{ content: { parts: [{ text: 'hello' }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 2 } },
     generic: { response: 'hello', usage: { prompt_tokens: 5, completion_tokens: 2 } },
+    openaiLocal: { choices: [{ message: { content: 'hello' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } },
   };
   for (const [name, shape] of Object.entries(_internals.SHAPES)) {
     const req = buildProviderRequest({ shape, model: 'm', apiKey: 'k' }, 'prompt', 512);

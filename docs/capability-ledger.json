@@ -633,6 +633,7 @@
       "title": "Local AI, model cost controls, model egress policy, LLM and agent safety",
       "sources": [
         "docs/guides/ollama.md",
+        "docs/guides/mlx.md",
         "docs/walkthroughs/model-egress.md",
         "docs/trust/model-egress.md"
       ],
@@ -670,6 +671,7 @@
       ],
       "documents": [
         "docs/guides/ollama.md",
+        "docs/guides/mlx.md",
         "docs/walkthroughs/model-egress.md",
         "docs/trust/model-egress.md"
       ]

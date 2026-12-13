@@ -23,6 +23,14 @@ import { signLastScan } from '../src/posture/integrity.js';
 import { redactString } from '../src/mcp/redact.js';
 import { verifyAuditLog } from '../src/mcp/audit.js';
 import { recordDecision } from '../src/posture/triage-memory.js';
+import { runFullScan } from '../src/engine.js';
+
+// A fix is verified against the finding the DETECTOR reported: the rescan has to reproduce the target before its absence
+// counts (0.228.21). These fixtures therefore use the engine's own stable id for the weakness in the file, not a made-up one.
+const WEAK = "const c=require('crypto');const h=c.createHash('md5');\n";
+const detectorId = async (file, src) => ((await runFullScan({ fileContents: { [file]: src }, scanRoot: null, provenance: false }, () => {})).findings || []).find((x) => /CWE-328/.test(String(x.cwe))).stableId;
+const WEAK_ID = await detectorId('app.js', WEAK);
+const CHECKSUM_SRC = "const c=require('crypto');module.exports=function checksum(s){return c.createHash('md5').update(s).digest('hex');};\n";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -371,7 +379,7 @@ test('apply_fix refuses without confirm: true even when everything else is valid
 // "apply_fix (#3): a verifier-approved patch..." test below.
 test('apply_fix writes replacement when all gates pass — stored fix is now freshly verified, not trusted on arrival', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used', fix: { replacement: 'export function ok() { return 1; }\n' } }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used', fix: { replacement: 'export function ok() { return 1; }\n' } }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
   const r = await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true });
@@ -389,7 +397,7 @@ test('apply_fix writes replacement when all gates pass — stored fix is now fre
 
 test('apply_fix REFUSES a stored fix.replacement that does not actually close the finding (the A-08 regression case)', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used', fix: { replacement: "const c=require('crypto');const h=c.createHash('md5');// still here\n" } }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used', fix: { replacement: "const c=require('crypto');const h=c.createHash('md5');// still here\n" } }],
   });
   const original = "const c=require('crypto');const h=c.createHash('md5');\n";
   await fsp.writeFile(path.join(root, 'app.js'), original);
@@ -403,7 +411,7 @@ test('apply_fix REFUSES a stored fix.replacement that does not actually close th
 test('apply_fix (#3): a verifier-approved patch is applied for a template-only finding', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
     // Description-only finding (no fix.replacement) — the case the stored path dead-ends on.
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
   const clean = 'export function ok() { return 1; }\n';
@@ -422,7 +430,7 @@ test('apply_fix (#3): a verifier-approved patch is applied for a template-only f
 // surface could reach the gate. Fixed by exposing it on both.
 test('apply_fix (#3): a hand-wave residual in fixMeta blocks the write, not just reports a verdict', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
   const clean = 'export function ok() { return 1; }\n';
@@ -439,7 +447,7 @@ test('apply_fix (#3): a hand-wave residual in fixMeta blocks the write, not just
 
 test('apply_fix (#3): an honest fixMeta does not block a real write', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'Weak hash', cwe: 'CWE-328', description: 'md5 used' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), "const c=require('crypto');const h=c.createHash('md5');\n");
   const clean = 'export function ok() { return 1; }\n';
@@ -463,12 +471,13 @@ test('apply_fix (#3): an honest fixMeta does not block a real write', async () =
 // fixMeta.approval at schema validation before the handler ran. Both are
 // fixed; these tests prove it through the real JSON-RPC handler, not
 // applyVerifiedFix() in isolation.
-const AUTH_REMOVED_BEFORE = 'function h(req,res){ if(!requireAuth(req)) return res.status(401).end(); doThing(); }\n';
+const AUTH_REMOVED_BEFORE = WEAK + 'function h(req,res){ if(!requireAuth(req)) return res.status(401).end(); doThing(); }\n';
+const AUTH_ID = await detectorId('auth.js', AUTH_REMOVED_BEFORE);
 const AUTH_REMOVED_AFTER = 'function h(req,res){ doThing(); }\n';
 
 test('apply_fix (#3, D-0024): a high-impact patch (auth removed) via the caller-patch path is refused with no approval evidence', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
+    findings: [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
   const r = await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true, patch: { 'auth.js': AUTH_REMOVED_AFTER } });
@@ -482,7 +491,7 @@ test('apply_fix (#3, D-0024): a high-impact patch (auth removed) via the caller-
 
 test('apply_fix (#3, D-0024): the same high-impact patch succeeds once fixMeta.approval is supplied through the real MCP schema', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
+    findings: [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
   const r = await call(handleRequest, 'apply_fix', {
@@ -502,7 +511,7 @@ test('apply_fix (#3, D-0024): the same high-impact patch succeeds once fixMeta.a
 
 test('apply_fix (#3, D-0024): a dry_run on a high-impact caller-patch previews past the gate without approval, and never writes', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
+    findings: [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
   const r = await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true, dry_run: true, patch: { 'auth.js': AUTH_REMOVED_AFTER } });
@@ -538,7 +547,7 @@ test('D-0024/FR-1003: apply_fix inputSchema declares fixMeta.author', async () =
 
 test('apply_fix (FR-1003): with separationOfDuties enabled, the patch author cannot also be its approver, via the real MCP handler', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
+    findings: [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
   });
   await fsp.mkdir(path.join(root, '.agentic-security'), { recursive: true });
   await fsp.writeFile(path.join(root, '.agentic-security', 'authorized-approvers.json'), JSON.stringify({
@@ -558,7 +567,7 @@ test('apply_fix (FR-1003): with separationOfDuties enabled, the patch author can
 
 test('apply_fix (FR-1003): a DIFFERENT approver succeeds via the real MCP handler', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
+    findings: [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, rule: 'demo', vuln: 'demo', description: 'demo' }],
   });
   await fsp.mkdir(path.join(root, '.agentic-security'), { recursive: true });
   await fsp.writeFile(path.join(root, '.agentic-security', 'authorized-approvers.json'), JSON.stringify({
@@ -577,11 +586,11 @@ test('apply_fix (FR-1003): a DIFFERENT approver succeeds via the real MCP handle
 
 test('verify_fix: a hand-wave residual in fixMeta surfaces honesty.ok:false', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), 'export function ok() { return 1; }\n');
   const r = await call(handleRequest, 'verify_fix', {
-    stable_id: 'a1b2c3d4e5f60718', files: { 'app.js': 'export function ok() { return 2; }\n' },
+    stable_id: WEAK_ID, files: { 'app.js': 'export function ok() { return 2; }\n' },
     fixMeta: { residual: 'this will be fixed later', signals: { sinkSignatureChanged: true, allCallersRouted: true, testDiscriminates: true } },
   });
   const p = payload(r);
@@ -592,11 +601,11 @@ test('verify_fix: a hand-wave residual in fixMeta surfaces honesty.ok:false', as
 
 test('verify_fix: an uncited false-positive verdict in fixMeta also fails honesty', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), 'export function ok() { return 1; }\n');
   const r = await call(handleRequest, 'verify_fix', {
-    stable_id: 'a1b2c3d4e5f60718', files: { 'app.js': 'export function ok() { return 2; }\n' },
+    stable_id: WEAK_ID, files: { 'app.js': 'export function ok() { return 2; }\n' },
     fixMeta: { verdict: 'false-positive', evidence: [] },
   });
   const p = payload(r);
@@ -620,7 +629,7 @@ test('apply_fix (#3): patch path refuses a finding with no stableId', async () =
 
 test('apply_fix (#3): a patch that introduces a new ≥medium finding is REJECTED, disk untouched', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'demo', description: 'x' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, rule: 'demo', vuln: 'demo', description: 'x' }],
   });
   const original = 'export function ok() { return 1; }\n';
   await fsp.writeFile(path.join(root, 'app.js'), original);
@@ -646,10 +655,10 @@ test('apply_fix (#3): a patch that introduces a new ≥medium finding is REJECTE
 // description ("runs the project test suite, checks fix honesty...").
 test('verify_fix: the tests and poc legs are present in the response, not silently dropped', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'demo' }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), 'export function ok() { return 1; }\n');
-  const r = await call(handleRequest, 'verify_fix', { stable_id: 'a1b2c3d4e5f60718', files: { 'app.js': 'export function ok() { return 2; }\n' } });
+  const r = await call(handleRequest, 'verify_fix', { stable_id: WEAK_ID, files: { 'app.js': 'export function ok() { return 2; }\n' } });
   const p = payload(r);
   assert.ok('tests' in p, `expected verify_fix's response to include the tests leg; got keys: ${Object.keys(p).join(', ')}`);
   assert.ok('poc' in p, `expected verify_fix's response to include the poc leg; got keys: ${Object.keys(p).join(', ')}`);
@@ -667,31 +676,50 @@ test('verify_fix: the tests and poc legs are present in the response, not silent
 test('verify_fix: looks up the finding\'s own poc from last-scan.json and exercises the poc leg', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
     findings: [{
-      id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'demo',
+      id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'demo',
       poc: { lang: 'node', code: "const URL_ = 'http://localhost:3000/x';\nconst METHOD = 'GET';\n" },
     }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), 'export function ok() { return 1; }\n');
-  const r = await call(handleRequest, 'verify_fix', { stable_id: 'a1b2c3d4e5f60718', files: { 'app.js': 'export function ok() { return 2; }\n' } });
+  const r = await call(handleRequest, 'verify_fix', { stable_id: WEAK_ID, files: { 'app.js': 'export function ok() { return 2; }\n' } });
   const p = payload(r);
   assert.notEqual(p.poc.status, 'not-requested', `expected the poc leg to be exercised, got ${JSON.stringify(p.poc)}`);
   await cleanup();
 });
 
 test('synthesize_fix → apply_fix (#1+#3): deterministic autofix applied end-to-end', async () => {
+  // A statement built from a value, in a file whose driver is known: the detector reports it, the deterministic fixer binds the
+  // value, and the verifier sees the reported finding gone. (This used to run on an md5 checksum, which the detector does not
+  // report: since 0.228.21 a fix is applied only when the rescan reproduced the finding it removes.)
+  const SQL_SRC = "const { Pool } = require('pg');\nconst pool = new Pool();\nmodule.exports = (id) => pool.query(`SELECT * FROM users WHERE id = ${id}`);\n";
+  const sqlId = ((await runFullScan({ fileContents: { 'q.js': SQL_SRC }, scanRoot: null, provenance: false }, () => {})).findings || []).find((x) => /CWE-89/.test(String(x.cwe))).stableId;
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'deadbeefcafe0011', severity: 'medium', file: 'h.js', line: 1, rule: 'crypto-weak-hash', cwe: 'CWE-328', family: 'crypto-weak-hash', vuln: 'Weak hash md5', description: 'md5' }],
+    findings: [{ id: 'F1', stableId: sqlId, severity: 'critical', file: 'q.js', line: 3, rule: 'sql-injection', cwe: 'CWE-89', family: 'sql-injection', vuln: 'SQL Injection', description: 'query built with a template literal' }],
   });
-  // FR-01: the md5 -> sha256 swap is chosen only for a digest whose purpose is visible as non-password integrity (here a checksum).
-  await fsp.writeFile(path.join(root, 'h.js'), "const c=require('crypto');module.exports=function checksum(s){return c.createHash('md5').update(s).digest('hex');};\n");
-  // 1) synthesize_fix materializes a deterministic md5→sha256 patch (no stored replacement).
+  await fsp.writeFile(path.join(root, 'q.js'), SQL_SRC);
+  // 1) synthesize_fix materializes a deterministic parameter-binding patch (no stored replacement).
   const syn = payload(await call(handleRequest, 'synthesize_fix', { finding_id: 'F1' }));
   assert.ok(syn.autofix && syn.autofix.patch, `expected a deterministic autofix; got ${JSON.stringify(syn)}`);
-  assert.match(syn.autofix.patch['h.js'], /sha256/);
+  assert.match(syn.autofix.patch['q.js'], /WHERE id = \$1`, \[id\]/);
   // 2) apply_fix takes that patch, re-verifies inline, and writes it.
   const ap = payload(await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true, patch: syn.autofix.patch }));
   assert.equal(ap.applied, true, `expected applied; got ${JSON.stringify(ap)}`);
-  assert.match(await fsp.readFile(path.join(root, 'h.js'), 'utf8'), /sha256/);
+  assert.match(await fsp.readFile(path.join(root, 'q.js'), 'utf8'), /\$1`, \[id\]/);
+  await cleanup();
+});
+
+test('apply_fix: a stored finding the detector does not reproduce is not applied, and the reason says the rescan was inconclusive', async () => {
+  // md5 used as a checksum: the fixer can swap it, but the detector does not report it, so nothing shows a weakness was removed.
+  const { handleRequest, root, cleanup } = await makeSession({
+    findings: [{ id: 'F1', stableId: 'deadbeefcafe0011', severity: 'medium', file: 'h.js', line: 1, rule: 'crypto-weak-hash', cwe: 'CWE-328', family: 'crypto-weak-hash', vuln: 'Weak hash md5', description: 'md5' }],
+  });
+  await fsp.writeFile(path.join(root, 'h.js'), CHECKSUM_SRC);
+  const syn = payload(await call(handleRequest, 'synthesize_fix', { finding_id: 'F1' }));
+  assert.match(syn.autofix.patch['h.js'], /sha256/);
+  const ap = payload(await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true, patch: syn.autofix.patch }));
+  assert.equal(ap.applied, false);
+  assert.match(ap.reason, /INCONCLUSIVE — the target finding was not reproduced/);
+  assert.equal(await fsp.readFile(path.join(root, 'h.js'), 'utf8'), CHECKSUM_SRC, 'nothing is written');
   await cleanup();
 });
 
@@ -727,10 +755,10 @@ test('synthesize_fix (FR-01 / AC-01.3): a weak hash with no visible purpose gets
 // audit log exists to carry.
 test('apply_fix: fix-history log records a real ruleId (cwe/family fallback), not always null', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1,
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1,
       cwe: 'CWE-798', vuln: 'Hardcoded Secret' }],
   });
-  await fsp.writeFile(path.join(root, 'app.js'), 'const x = 1;\n');
+  await fsp.writeFile(path.join(root, 'app.js'), WEAK);   // the file holds the weakness WEAK_ID names; the patch removes it
   const r = await call(handleRequest, 'apply_fix', { finding_id: 'F1', confirm: true, patch: { 'app.js': 'const x = 2;\n' } });
   const p = payload(r);
   assert.equal(p.applied, true, `expected the patch to apply; got ${JSON.stringify(p)}`);
@@ -743,7 +771,7 @@ test('apply_fix: fix-history log records a real ruleId (cwe/family fallback), no
 
 test('synthesize_fix: recommendsFixPlan actually fires for an oversized stored replacement', async () => {
   const { handleRequest, root, cleanup } = await makeSession({
-    findings: [{ id: 'F1', stableId: 'a1b2c3d4e5f60718', severity: 'high', file: 'app.js', line: 1, vuln: 'demo',
+    findings: [{ id: 'F1', stableId: WEAK_ID, severity: 'high', file: 'app.js', line: 1, vuln: 'demo',
       fix: { description: 'x', replacement: Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n') } }],
   });
   await fsp.writeFile(path.join(root, 'app.js'), 'export function ok() { return 1; }\n');

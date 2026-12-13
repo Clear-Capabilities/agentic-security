@@ -16,7 +16,7 @@ import { compileCheck } from '../src/fix/compile-check.js';
 const handler = (body) => `const express = require('express');\nconst app = express();\nconst allowedHosts = new Set(['api.example.com']);\napp.get('/p', async (req, res) => {\n  const url = req.query.url;\n${body}\n  res.send(await result.text());\n});\n`;
 const GUARD = 'if (!allowedHosts.has(new URL(url).hostname)) throw new Error("denied");';
 const FETCH = 'const result = await fetch(url);';
-const ssrf = async (body) => ((await runFullScan({ fileContents: { 'app.js': handler(body) }, scanRoot: null, provenance: false, deep: true }, () => {})).findings || []).filter((f) => /918/.test(String(f.cwe))).length;
+const ssrf = async (body) => ((await runFullScan({ fileContents: { 'app.js': handler(body) }, scanRoot: null, provenance: false, deep: true, deepInCi: true }, () => {})).findings || []).filter((f) => /918/.test(String(f.cwe))).length;
 
 test('A: a host check after the request does not clear the request, whatever the line breaks', async () => {
   assert.ok(await ssrf(`  ${FETCH}`) >= 1, 'no guard: reported');
@@ -48,7 +48,7 @@ test('B: a no-op or cosmetic patch to a helper never passes the rescan; a real f
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-b-'));
   try {
     fs.mkdirSync(path.join(root, 'src')); fs.writeFileSync(path.join(root, 'src/app.ts'), APP); fs.writeFileSync(path.join(root, 'src/helper.ts'), HELPER);
-    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true }, () => {});
+    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true, deepInCi: true }, () => {});
     const target = (scan.findings || []).find((f) => /78/.test(String(f.cwe)) && f.file === 'src/helper.ts');
     assert.ok(target, 'the project scan reports the command injection in the helper');
     const run = (text, id = target.stableId) => verifyPatch({ scanRoot: root, originalFindingStableId: id, files: { 'src/helper.ts': text } });
@@ -58,8 +58,14 @@ test('B: a no-op or cosmetic patch to a helper never passes the rescan; a real f
     assert.equal(cosmetic.ok, false); assert.equal(cosmetic.reason, 'original-finding-still-present');
     const fixed = await run(FIXED);
     assert.equal(fixed.ok, true); assert.equal(fixed.targetReproduced, true); assert.equal(fixed.context, 'project', 'judged with the caller in view');
+    // A detector id that nothing reproduces: the rescan cannot say the weakness is gone. It is inconclusive, and the record
+    // built from it marks the security leg as not run and the fix as not fully verified. It is never a pass.
     const unknown = await run(HELPER, 'deadbeefdeadbeef');
-    assert.equal(unknown.ok, false); assert.equal(unknown.inconclusive, true); assert.equal(unknown.reason, 'target-not-reproduced');
+    assert.equal(unknown.inconclusive, true); assert.equal(unknown.targetJudged, false); assert.equal(unknown.inconclusiveReason, 'target-not-reproduced');
+    assert.match(unknown.detail, /was not reproduced on the unpatched files/);
+    // An id the detector never issued (a contract or imported finding) is not the rescan's to judge, and it says so.
+    const external = await run(FIXED, 'contract:list-dir');
+    assert.equal(external.targetJudged, false); assert.equal(external.inconclusive, undefined);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -77,8 +83,12 @@ test('C: a linter that did not run is not a passed check, and an inconclusive re
   assert.equal(legsOf({ ...base, lint: { ok: true, runner: 'ruff', exitCode: 0 } }).lint.status, 'passed');
   assert.equal(legsOf({ ...base, lint: { ok: false, runner: 'ruff', exitCode: 1 } }).lint.status, 'failed');
   assert.equal(legsOf({ ...base, lint: { ok: true, runner: 'none' } }).lint.status, 'not_applicable');
-  const inc = legsOf({ ...base, lint: { ok: true, runner: 'none' }, rescan: { ok: false, inconclusive: true, reason: 'target-not-reproduced', detail: 'the finding being fixed was not reproduced' } });
+  const { requiredLegs: _none, ...defaultCtx } = ctx;   // the route's default required legs, of which the security leg is one
+  const inc = recordFromVerifyFix({ ...base, lint: { ok: true, runner: 'none' }, rescan: { ok: true, introduced: [], inconclusive: true, inconclusiveReason: 'target-not-reproduced', detail: 'the finding being fixed was not reproduced' } }, defaultCtx);
   assert.equal(inc.securityAfter.status, 'not_run'); assert.match(inc.securityAfter.reason, /could not judge the patch/);
+  assert.ok(inc.degradedLegs.some((d) => /securityAfter/.test(d)), 'a required leg that did not run is listed as degraded');
+  assert.equal(inc.verifiedFull, false);
+  assert.equal(legsOf({ ...base, lint: { ok: true, runner: 'none' }, rescan: { ok: false, reason: 'original-finding-still-present', inconclusive: true } }).securityAfter.status, 'failed', 'a failed rescan stays failed');
 });
 
 test('C: Python source the compiler rejects fails the check even though it parses', async () => {
@@ -98,7 +108,7 @@ test('the path-traversal guidance no longer recommends a prefix check or an asse
 });
 
 // The review's smaller probes: two sources the flow analysis lost to a rename, and two structural false positives.
-const scanFiles = async (files) => ((await runFullScan({ fileContents: files, scanRoot: null, provenance: false, deep: true }, () => {})).findings || []);
+const scanFiles = async (files) => ((await runFullScan({ fileContents: files, scanRoot: null, provenance: false, deep: true, deepInCi: true }, () => {})).findings || []);
 const count = (fs_, re) => fs_.filter((f) => re.test(`${f.cwe} ${f.vuln}`)).length;
 const tsApp = (p) => `import express, { Request, Response } from 'express';\nimport { listDir } from './helper';\nconst app = express();\napp.get('/ls', (${p}: Request, res: Response) => {\n  listDir(String(${p}.query.name), (out) => res.send(out));\n});\n`;
 
@@ -140,4 +150,14 @@ test('execute() on an object this file defines is not a database call by its spe
   assert.ok(count(await scanFiles({ 'a.ts': db }), /CWE-89/) >= 1, 'a driver connection: still reported');
   const member = `const runner = { execute(v: string) { return v; } };\nexport const f = (db: any, q: string) => db.pool.execute('SELECT ' + q);\n`;
   assert.ok(count(await scanFiles({ 'a.ts': member }), /CWE-89/) >= 1, 'another receiver in the same file: still reported');
+});
+
+test('the deep layer reads a file-defined HTML escaper as encoding, and a weak or partial one as nothing', async () => {
+  const page = (helper, expr) => `${helper}\nexports.hello = (req, res) => {\n  res.send('<h1>Hello ' + ${expr} + '</h1>');\n};\n`;
+  const full = "const esc = (s) => String(s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));";
+  const xss = async (src) => (await scanFiles({ 'app.js': src })).filter((f) => /CWE-79/.test(String(f.cwe))).length;
+  assert.ok(await xss(page('', 'req.query.name')) >= 1, 'raw: reported');
+  assert.equal(await xss(page(full, 'esc(req.query.name)')), 0, 'through a helper that encodes &, < and >: not reported');
+  assert.ok(await xss(page("const esc = (s) => String(s).replace(/&/g, '&amp;');", 'esc(req.query.name)')) >= 1, 'a helper that encodes only &: still reported');
+  assert.ok(await xss(page(full, 'esc(req.query.a) + req.query.b')) >= 1, 'one value encoded and one raw: still reported');
 });

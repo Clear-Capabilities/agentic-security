@@ -18,6 +18,7 @@ import * as os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { signLastScan } from '../src/posture/integrity.js';
+import { detectorId, WEAK_HASH_SRC } from './helpers/detector-id.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCANNER = path.resolve(HERE, '..');
@@ -238,14 +239,15 @@ test('fix --apply: end-to-end against a real scan — a genuine fix verifies and
 // evidence — a high-impact change was unconditionally refused via --apply
 // with no way to ever approve it. --approved-by/--approval-reason close
 // that gap; these prove it through the real CLI subprocess, not a unit call.
-const AUTH_REMOVED_BEFORE = 'function h(req,res){ if(!requireAuth(req)) return res.status(401).end(); doThing(); }\n';
+const AUTH_REMOVED_BEFORE = WEAK_HASH_SRC + 'function h(req,res){ if(!requireAuth(req)) return res.status(401).end(); doThing(); }\n';
+const AUTH_ID = await detectorId('auth.js', AUTH_REMOVED_BEFORE, /CWE-328/);
 const AUTH_REMOVED_AFTER = 'function h(req,res){ doThing(); }\n';
 
 test('fix --apply (D-0024): a high-impact fix (auth removed) is refused with no approval flags — and the CLI names the missing flags', () => {
   const root = mkProject();
   try {
     fs.writeFileSync(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
-    writeSignedScan(root, [{ id: 'F1', stableId: 'a'.repeat(16), severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
+    writeSignedScan(root, [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
     const r = run(['fix', '--finding', 'F1', '--apply', '--root', root]);
     assert.notEqual(r.status, 0, `expected non-zero exit, got ${r.status}: ${r.stdout}`);
     assert.match(r.stderr, /auth/);
@@ -259,7 +261,7 @@ test('fix --apply (D-0024): the same high-impact fix succeeds once --approved-by
   const root = mkProject();
   try {
     fs.writeFileSync(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
-    writeSignedScan(root, [{ id: 'F1', stableId: 'a'.repeat(16), severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
+    writeSignedScan(root, [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
     const r = run(['fix', '--finding', 'F1', '--apply', '--root', root, '--approved-by', 'jane@example.com', '--approval-reason', 'auth removal is intentional']);
     assert.equal(r.status, 0, `expected a genuine, approved fix to apply cleanly: ${r.stderr}`);
     assert.equal(fs.readFileSync(path.join(root, 'auth.js'), 'utf8'), AUTH_REMOVED_AFTER);
@@ -276,7 +278,7 @@ test('fix --apply (FR-1003): with separationOfDuties enabled, --author matching 
       approvers: [{ identity: 'jane@example.com' }], separationOfDuties: { enabled: true },
     }));
     fs.writeFileSync(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
-    writeSignedScan(root, [{ id: 'F1', stableId: 'a'.repeat(16), severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
+    writeSignedScan(root, [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
     const r = run(['fix', '--finding', 'F1', '--apply', '--root', root, '--approved-by', 'jane@example.com', '--approval-reason', 'self-reviewed', '--author', 'jane@example.com']);
     assert.notEqual(r.status, 0, `expected refusal — author and approver are the same identity, got status ${r.status}: ${r.stdout}`);
     assert.match(r.stderr, /separation-of-duties/);
@@ -294,7 +296,7 @@ test('fix --apply (FR-1003): with separationOfDuties enabled, a different --auth
       approvers: [{ identity: 'jane@example.com' }, { identity: 'bob@example.com' }], separationOfDuties: { enabled: true },
     }));
     fs.writeFileSync(path.join(root, 'auth.js'), AUTH_REMOVED_BEFORE);
-    writeSignedScan(root, [{ id: 'F1', stableId: 'a'.repeat(16), severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
+    writeSignedScan(root, [{ id: 'F1', stableId: AUTH_ID, severity: 'high', file: 'auth.js', line: 1, vuln: 'demo', fix: { replacement: AUTH_REMOVED_AFTER } }]);
     const r = run(['fix', '--finding', 'F1', '--apply', '--root', root, '--approved-by', 'bob@example.com', '--approval-reason', 'independent review', '--author', 'jane@example.com']);
     assert.equal(r.status, 0, `expected success — approver differs from author: ${r.stderr}`);
     assert.equal(fs.readFileSync(path.join(root, 'auth.js'), 'utf8'), AUTH_REMOVED_AFTER);

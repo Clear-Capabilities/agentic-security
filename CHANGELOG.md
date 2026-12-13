@@ -24,10 +24,21 @@ order is exact.
 **The rescan verifier passed an unchanged vulnerable helper.** A command injection whose source is a request handler in one
 file and whose sink is a helper in another was "verified" when the unchanged helper was handed back as the patch: a scan of the
 helper alone never reproduces the finding, so it was absent before and after. The verifier now has to see the target before
-its disappearance counts. When the patched files do not reproduce it, both scans are repeated over the project, deep. An
-unchanged or cosmetic patch then fails with `original-finding-still-present`, a real fix passes with `context: project`, and
-a target nothing reproduces returns `target-not-reproduced`, marked inconclusive, and fails. The target is looked for on all
-four finding channels. Three older tests named a made-up target and expected a pass; they now name none.
+its disappearance counts. When the patched files do not reproduce it, both scans are repeated over the project, deep (also in
+CI). An unchanged or cosmetic patch then fails with `original-finding-still-present` and a real fix passes with
+`context: project`. The target is looked for on all four finding channels.
+
+A target that nothing reproduces is inconclusive: the rescan result carries `inconclusive` and `targetJudged: false`, the
+record's security leg is `not_run` with the reason, and since that leg is required the fix is not applied. This holds for a
+finding the detector issued (its sixteen-hex-digit stable id). A finding established another way, a contract probe or an
+imported report, has an id the detector never issued; a rescan was never able to judge it and still does not, and now says so.
+
+Two things this exposed. Thirty-odd tests applied a fix against a made-up finding id and expected "verified"; their fixtures
+now hold a weakness the detector reports, under the id it gives (`test/helpers/detector-id.js`). And a correct fix that
+introduced its own HTML escaper was accepted only because the rescan ran below the level of the scan that found the flaw: the
+deep layer did not recognise a file-defined escaper, which the pattern layer has since the verified-remediation work. It
+does now (a helper that encodes only `&`, or a line with one raw value beside an encoded one, is still reported). A stored
+finding the current detector does not report, such as md5 used for a checksum, is no longer auto-applied.
 
 **A tool that did not run was recorded as a passed check.** A configured linter whose binary is missing reported `ok` with
 `skipped`, and the evidence record wrote `passed`. It writes `not_run` with the reason, the lint leg is required whenever a

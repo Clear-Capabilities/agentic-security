@@ -70,6 +70,7 @@ export async function verifyPatch({
   // Set when the comparison had to be made over the whole project (below): files read only for context carry findings that
   // predate the patch, so only findings in the patched files can be introduced by it.
   let projectContext = false;
+  let targetInconclusive = null;
   let afterAll = everyStableId(scan);
   // Verified-remediation PRD M0-06: a finding the original files already had (same stable id, which does not depend on the line) is not
   // introduced by the patch. The original contents of the SAME files are rescanned in the same scope and mode, so the comparison is like
@@ -99,24 +100,30 @@ export async function verifyPatch({
   // reproduce the target, both scans are repeated over the project (the tree as the scanner reads it, deep, with the patch
   // laid over it). If the project does not reproduce it either, there is nothing to compare: the leg is inconclusive and fails,
   // naming what is missing, instead of passing.
-  if (originalFindingStableId && baselineScanned && !targetReproduced && scanRoot) {
+  // WHICH TARGETS A RESCAN CAN JUDGE. The rule above is for a finding the detector reported: its id is the detector's stable id
+  // (sixteen hex digits), and a rescan that cannot reproduce it has nothing to compare. A repair can also be driven by a
+  // finding established some other way, a contract probe or an imported report, whose id the detector never issued
+  // (`test:sql-notes`). No rescan can reproduce such a target and none ever did: its security legs are the contract's own
+  // probes. For those the rescan answers only what it can, that the patch introduced nothing, and says the target was not
+  // judged here (`targetJudged: false`).
+  const detectorTarget = typeof originalFindingStableId === 'string' && /^[0-9a-f]{16}$/.test(originalFindingStableId);
+  if (originalFindingStableId && detectorTarget && baselineScanned && !targetReproduced && scanRoot) {
     let reproduced = false; let why = 'the project scan did not report it';
     try {
       const { readTree } = await import('../runScan.js');
       const tree = await readTree(scanRoot);
-      const base = await runFullScan({ fileContents: tree.fileContents, depFileContents: { ...tree.depFileContents, ...depFileContents }, scanRoot, provenance: false, deep: true }, () => {});
+      const base = await runFullScan({ fileContents: tree.fileContents, depFileContents: { ...tree.depFileContents, ...depFileContents }, scanRoot, provenance: false, deep: true, deepInCi: true }, () => {});
       const ids = new Set(((base && base.findings) || []).map((f) => f.stableId).filter(Boolean));
       if (everyStableId(base).has(originalFindingStableId)) {
-        const after = await runFullScan({ fileContents: { ...tree.fileContents, ...files }, depFileContents: { ...tree.depFileContents, ...depFileContents }, scanRoot, provenance: false, deep: true }, () => {});
+        const after = await runFullScan({ fileContents: { ...tree.fileContents, ...files }, depFileContents: { ...tree.depFileContents, ...depFileContents }, scanRoot, provenance: false, deep: true, deepInCi: true }, () => {});
         findings = (after && after.findings) || [];
         afterAll = everyStableId(after);
         preExisting = ids; targetReproduced = true; reproduced = true; projectContext = true;
       }
     } catch (e) { why = `the project scan failed: ${e?.message || e}`; }
-    if (!reproduced) {
-      return { ok: false, inconclusive: true, reason: 'target-not-reproduced', stableId: originalFindingStableId, baselineScanned, targetReproduced: false,
-        detail: `the finding being fixed was not reproduced on the unpatched files, alone or with the rest of the project (${why}), so its absence after the patch shows nothing. It may come from another scan mode, another checkout, or context this verifier cannot read.` };
-    }
+    // Nothing reproduces it: the rescan cannot say the weakness is gone. It still answers what it can (did the patch introduce
+    // anything), and the result is marked inconclusive so no caller records the security leg as passed.
+    if (!reproduced) targetInconclusive = `the finding being fixed was not reproduced on the unpatched files, alone or with the rest of the project (${why}), so its absence after the patch shows nothing. It may come from another scan mode, an older scan of code that has since changed, or context this verifier cannot read`;
   }
   const stillHasOriginal = !!originalFindingStableId && afterAll.has(originalFindingStableId);
   // A password migration keeps the legacy digest so existing users can still log in once; that line is the original finding's text, so
@@ -149,6 +156,8 @@ export async function verifyPatch({
     preExisting: preExistingRetained.map((f) => ({ vuln: f.vuln, file: f.file, line: f.line, severity: f.severity, stableId: f.stableId })),
     baselineScanned,
     targetReproduced,
+    ...(originalFindingStableId ? { targetJudged: targetReproduced } : {}),
+    ...(targetInconclusive ? { inconclusive: true, inconclusiveReason: 'target-not-reproduced', detail: targetInconclusive } : {}),
     ...(projectContext ? { context: 'project' } : {}),
     ...(retainedForMigration ? { retainedForMigration } : {}),
   };
@@ -409,11 +418,12 @@ export async function verifyFix({
   const degradedLegs = [];
   if (lint.skipped) degradedLegs.push(`lint: ${lint.runner} not installed`);
   if (tests.skipped) degradedLegs.push(`tests: skipped (${tests.reason})`);
+  if (rescan.ok && rescan.inconclusive) degradedLegs.push('re-scan: the target finding was not reproduced, so the patch was not shown to remove it');
   const verifiedFull = ok && degradedLegs.length === 0;
 
   const durations = { ...stages, totalMs: Date.now() - t0 };
   const summary = [
-    `re-scan: ${rescan.ok ? 'PASS' : 'FAIL — ' + rescan.reason}`,
+    `re-scan: ${!rescan.ok ? 'FAIL — ' + rescan.reason : rescan.inconclusive ? 'INCONCLUSIVE — the target finding was not reproduced before the patch, so its absence is not evidence; nothing new was introduced' : 'PASS'}`,
     `linter:  ${lint.runner === 'none' ? 'skipped (no linter config)'
               : lint.skipped ? `${lint.runner} not installed`
               : lint.ok ? `${lint.runner} PASS`

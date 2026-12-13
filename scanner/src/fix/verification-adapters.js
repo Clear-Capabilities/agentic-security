@@ -33,9 +33,12 @@ export function recordFromVerifyFix(v, ctx) {
   const failures = [];
 
   const rescanId = v.rescan ? add('rescan-result', v.rescan, 'verifyFix rescan leg') : null;
+  // An inconclusive rescan (the target was never reproduced) is checked before a pass: it is not one, whatever else the rescan found.
+  const migrationNote = v.rescan?.retainedForMigration ? { reason: `the original finding's legacy check is kept for migration (${v.rescan.retainedForMigration.length} instance(s)); storage, legacy login and migration were each proved by an executed application check` } : {};
   const securityAfter = !v.rescan ? leg('not_run', { reason: 'the route returned no rescan result' })
-    : v.rescan.ok ? leg('passed', { evidenceIds: [rescanId], ...(v.rescan.retainedForMigration ? { reason: `the original finding's legacy check is kept for migration (${v.rescan.retainedForMigration.length} instance(s)); storage, legacy login and migration were each proved by an executed application check` } : {}) }) : v.rescan.inconclusive ? leg('not_run', { evidenceIds: [rescanId], reason: `the rescan could not judge the patch: ${v.rescan.detail || v.rescan.reason}` })
-    : leg('failed', { evidenceIds: [rescanId], reason: v.rescan.reason === 'original-finding-still-present' ? 'the original finding is still present' : `the rescan did not pass (${v.rescan.reason})` });
+    : !v.rescan.ok ? leg('failed', { evidenceIds: [rescanId], reason: v.rescan.reason === 'original-finding-still-present' ? 'the original finding is still present' : `the rescan did not pass (${v.rescan.reason})` })
+    : v.rescan.inconclusive ? leg('not_run', { evidenceIds: [rescanId], reason: `the rescan could not judge the patch: ${v.rescan.detail || v.rescan.inconclusiveReason || 'the target was not reproduced'}` })
+    : leg('passed', { evidenceIds: [rescanId], ...migrationNote });
   if (ctx.persistence?.status === 'failed') {
     const id = add('secret-persistence', ctx.persistence, 'the original secret literal searched for in the patched source');
     securityAfter.status = 'failed'; securityAfter.evidenceIds = [...securityAfter.evidenceIds, id]; securityAfter.reason = ctx.persistence.reason;

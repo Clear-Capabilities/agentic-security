@@ -223,7 +223,7 @@ import { classifySecretCandidate as _entropyClassifySecret } from './sast/_secre
 import { annotateConfidence, applyUnvalidatedPenalty } from './posture/confidence.js';
 import { backfillFindingDefaults } from './posture/finding-defaults.js';
 import { redirectTargetPinsOriginAt, redirectArgumentPinsOrigin } from './sast/redirect-target.js';
-import { responseReflectsRequestInputAt } from './sast/reflected-input.js';
+import { responseReflectsRequestInputAt, reflectsRawRequestInput, localHtmlEscapers } from './sast/reflected-input.js';
 import { sendFileConfinedToRootAt } from './sast/send-file-root.js';
 import { insideFunctionBody } from './sast/init-scope.js';
 import { annotatePocs } from './posture/poc-generator.js';
@@ -1876,6 +1876,11 @@ export function dropGuardedFindings(findings, fileContents, onDrop = null) {
       || (isTemplate && viaHelper('sandboxed-template-environment', templateEnvIsSandboxed(lines, line, f.file, fileContents)));
     if (helperKind) return dropped(helperKind);
     if (isXss && _hasXssOutputEncoding(ctx)) return dropped('xss-output-encoding');
+    // An escaper the FILE defines (recognised by what its body does: it maps &, < and > to entities). The pattern layer has read
+    // one as encoding since the verified-remediation work; the flow layer did not, so the same correct fix was accepted by a
+    // pattern-level rescan and reported as still vulnerable by a deep one. Dropped only when the sink line does carry request
+    // input and every piece of it sits inside a call to such a helper.
+    if (isXss) { const own = localHtmlEscapers(lines.join('\n')); const text = lines[line - 1] || ''; if (own.length && reflectsRawRequestInput(text, []) && !reflectsRawRequestInput(text, own)) return dropped('xss-encoded-by-local-helper'); }
     if (isXss && _hasNonHtmlContentType(ctx)) return dropped('xss-non-html-response');
     return true;
   });
