@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isLoopbackUrl, localEndpointConfig } from '../../src/llm-validator/local-endpoint.js';
 import { ollamaEndpointConfig, OLLAMA_ERROR_CODES } from '../../src/llm-validator/ollama-provider.js';
+import { mlxEndpointConfig } from '../../src/llm-validator/mlx-endpoint.js';
 import { validateMany } from '../../src/llm-validator/index.js';
 import { runHunter } from '../../src/discovery/hunter.js';
 import { LENSES } from '../../src/discovery/lenses.js';
@@ -122,3 +123,16 @@ test('contract: hunt under a refused host makes no request and degrades the run 
   });
   assert.deepEqual(urls, []);
 });
+
+test('contract: the mlx preset reports exactly the documented fields and refuses any host that is not loopback', () => {
+  const ok = mlxEndpointConfig({});
+  assert.equal(ok.ok, true);
+  sameFields(ok.config, fieldsUnder(PAGE, '`mlx` configuration'), 'mlx configuration');
+  assert.equal(ok.config.endpoint, 'http://127.0.0.1:8080/v1/chat/completions');
+  for (const host of ['http://models.example.com:8080', 'http://192.168.1.5:8080', 'http://evil.example@127.0.0.1']) {
+    const r = mlxEndpointConfig({ AGENTIC_SECURITY_MLX_HOST: host, AGENTIC_SECURITY_OLLAMA_ALLOW_REMOTE: '1' });
+    assert.equal(r.ok, false, host); assert.equal(r.code, 'mlx-non-loopback-refused');
+  }
+  for (const code of ['mlx-non-loopback-refused', 'mlx-host-invalid', 'mlx-unreachable', 'mlx-http-error']) assert.ok(PAGE.includes('`' + code + '`'), code);
+});
+

@@ -40,7 +40,7 @@ const callTimeoutMs = (budgetMs) => Math.min(300000, budgetMs);
  */
 const hardStopGraceMs = (budgetMs) => callTimeoutMs(budgetMs) + 60 * 1000;
 /** Model configuration that must not leak into (or out of) the scoped discovery environment. */
-const INHERITED_MODEL_VARS = /^AGENTIC_SECURITY_(LLM_|OLLAMA_)/;
+const INHERITED_MODEL_VARS = /^AGENTIC_SECURITY_(LLM_|OLLAMA_|MLX_)/;
 
 /**
  * Parse the discovery options from argv. Returns null when `--discovery` is absent.
@@ -63,13 +63,17 @@ export function discoveryOptionsFromArgv(argv, env = process.env, defaultModel =
   if (!model) throw new Error('--discovery needs a model: pass --discovery-model=<installed Ollama model>');
   const minutes = val('discovery-budget-min') === null ? DEFAULT_DISCOVERY_BUDGET_MIN : Number(val('discovery-budget-min'));
   if (!Number.isFinite(minutes) || minutes <= 0) throw new Error(`--discovery-budget-min must be a positive number of minutes, got ${JSON.stringify(val('discovery-budget-min'))}`);
-  const host = env.AGENTIC_SECURITY_BENCH_DISCOVERY_HOST || 'http://127.0.0.1:11434';
+  // --discovery-provider=ollama|mlx: which local server runs the model. Both are loopback-only presets of the product.
+  const provider = val('discovery-provider') || 'ollama';
+  if (provider !== 'ollama' && provider !== 'mlx') throw new Error(`--discovery-provider must be "ollama" or "mlx", got ${JSON.stringify(provider)}`);
+  if (provider === 'mlx' && endpoint) throw new Error('--discovery-provider=mlx is a local model; it cannot be combined with --discovery-endpoint');
+  const host = env.AGENTIC_SECURITY_BENCH_DISCOVERY_HOST || (provider === 'mlx' ? 'http://127.0.0.1:8080' : 'http://127.0.0.1:11434');
   // --discovery-strategy=units selects the product's coverage-driven hunt (`hunt --strategy units`); absent, the area hunt.
   const strategy = val('discovery-strategy');
   if (strategy !== null && strategy !== 'units' && strategy !== 'areas') throw new Error(`--discovery-strategy must be "units" or "areas", got ${JSON.stringify(strategy)}`);
   const calls = val('discovery-max-calls') === null ? null : Number(val('discovery-max-calls'));
   if (calls !== null && (!Number.isInteger(calls) || calls <= 0)) throw new Error('--discovery-max-calls must be a positive integer');
-  return { model, budgetMs: Math.round(minutes * 60000), host, ...(strategy === 'units' ? { strategy } : {}), ...(calls ? { maxLlmCalls: calls } : {}), ...(endpoint ? { endpoint, consent } : {}) };
+  return { model, budgetMs: Math.round(minutes * 60000), host, ...(provider === 'mlx' ? { provider } : {}), ...(strategy === 'units' ? { strategy } : {}), ...(calls ? { maxLlmCalls: calls } : {}), ...(endpoint ? { endpoint, consent } : {}) };
 }
 
 /** The configuration string. A discovery run can never share a name (or a RESULT file) with a deterministic one. */
@@ -87,6 +91,12 @@ export function discoveryEnv(opts) {
   // Hosted with consent: the operator's endpoint and no preset (the `local` and `ollama` presets promise loopback inference).
   if (opts.endpoint && opts.consent === 'hosted') {
     return { AGENTIC_SECURITY_LLM_ENDPOINT: opts.endpoint, AGENTIC_SECURITY_LLM_TIMEOUT_MS: String(callTimeoutMs(opts.budgetMs)), AGENTIC_SECURITY_LLM_VALIDATE: '0' };
+  }
+  // The MLX preset: an OpenAI-compatible chat server on loopback. The model named on the command line is the one the server
+  // must already be serving (checked in the preflight), so the request never asks the server to load another.
+  if (opts.provider === 'mlx') {
+    return { AGENTIC_SECURITY_LLM_PRESET: 'mlx', AGENTIC_SECURITY_LLM_MODEL: opts.model, AGENTIC_SECURITY_MLX_HOST: opts.host,
+      AGENTIC_SECURITY_LLM_TIMEOUT_MS: String(callTimeoutMs(opts.budgetMs)), AGENTIC_SECURITY_LLM_VALIDATE: '0' };
   }
   return {
     AGENTIC_SECURITY_LLM_PRESET: 'ollama',
@@ -130,6 +140,21 @@ export async function preflightDiscovery(opts, { listModels = null, env = proces
   const { resolveProvider } = await import(SRC('llm-validator/providers.js'));
   const scoped = { ...Object.fromEntries(Object.entries(env).filter(([k]) => !INHERITED_MODEL_VARS.test(k))), ...discoveryEnv(opts) };
   const resolved = resolveProvider({ role: 'hunt', env: scoped });
+  if (opts.provider === 'mlx') {
+    if (!resolved.ok || resolved.config.provider !== 'mlx' || resolved.config.egress !== 'loopback-only') throw new Error(`the mlx preset did not resolve to a loopback provider: ${resolved.reason || JSON.stringify(resolved.config?.egress)}`);
+    const listMlx = listModels || (async () => { const { listMlxModels } = await import(SRC('llm-validator/mlx-endpoint.js')); const { modelFetch } = await import(SRC('egress/transport.js')); return listMlxModels({ host: opts.host, fetchImpl: modelFetch }); });
+    const lr = await listMlx();
+    if (!lr.ok) throw new Error(`no MLX server is reachable at ${opts.host} (${lr.code || 'error'}: ${lr.reason || ''}); start one with \`mlx_lm.server --model <model> --host 127.0.0.1\``);
+    const names = (lr.models || []).map((x) => (typeof x === 'string' ? x : x?.name)).filter(Boolean);
+    if (!names.includes(opts.model)) throw new Error(`model ${opts.model} is not the one the MLX server at ${opts.host} is serving (serving: ${names.join(', ') || 'none'})`);
+    return {
+      provider: 'mlx', modelEndpointMode: 'loopback', host: opts.host,
+      model: opts.model, modelDigest: null, parameterSize: null, quantization: null,
+      budgetMs: opts.budgetMs,
+      strategy: opts.strategy || 'areas', ...(opts.maxLlmCalls ? { maxLlmCalls: opts.maxLlmCalls } : {}),
+      selection: 'product defaults: selectHuntFiles, runDiscovery focus areas or units, all lenses, call and candidate ceilings; no label input',
+    };
+  }
   if (!resolved.ok || resolved.config.provider !== 'ollama' || resolved.config.egress !== 'loopback-only') {
     throw new Error(`the ollama preset did not resolve to a loopback provider: ${resolved.reason || JSON.stringify(resolved.config?.egress)}`);
   }

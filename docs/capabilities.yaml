@@ -646,6 +646,7 @@ capabilities:
     establishes: Validation, fix proposal and hunt against a model on loopback, refusing non-loopback endpoints and never falling back to a cloud provider.
     docs:
       - docs/guides/ollama.md
+      - docs/guides/mlx.md
     evidence:
       - scanner/src/llm-validator/local-endpoint.js
 
