@@ -429,3 +429,16 @@ does a class with any other base. Test: `test/framework-models-r5.test.js` (fail
   that function with those arguments, so taint in the arguments reaches the worker's body.
 - `parser-py.helper.py` `_apply_call_form_decorators`: a module-level statement `deco(...)(fn)` attaches the decorator to `fn`, the
   form used to register a route without the `@` syntax.
+
+## Request aliases (0.228.21)
+
+`py-module-aliases.js` also holds two narrow rewrites for the request object, applied where the files are parsed in `index.js`:
+
+- `pythonRequestAliases`: `from flask|quart|bottle import request as X` reads `X` back as `request`, unless the file rebinds `X`.
+  The general rule above still leaves every other `from x import y as z` alone.
+- `canonicalizeRequestTypedParams` (TypeScript files): a function with exactly one parameter whose declared type is the
+  framework's request type (`Request`, `express.Request`, `NextApiRequest`, `IncomingMessage`) has that parameter read as `req`
+  inside the function, and records `fn.requestParamAlias`. Nothing is inferred for an untyped parameter: a renamed parameter in
+  plain JavaScript is still not a source, and that needs the handler's registration, not its spelling.
+
+Both exist because every request source in the catalog is written against the conventional name. Pinned in `test/review-p0.test.js`.

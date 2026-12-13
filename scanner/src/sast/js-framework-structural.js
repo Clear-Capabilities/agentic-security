@@ -85,10 +85,27 @@ export function scanJsFrameworkStructural(fp, raw) {
     for (const seg of stripped.split(',')[0].split('+')) { const s = seg.trim(); if (s && s !== '""') parts.push(s); }
     return parts.length > 0 && parts.every((p) => { const s = p.trim(); return /^[A-Za-z_$][\w$]*$/.test(s) ? (constStrings.has(s) || escapedNames.has(s)) : (/^\d+$/.test(s) || ESCAPER_CALL.test(s)); });
   };
+  // The receiver decides what `.execute(` means. When it is a name this file binds to an object literal or to an instance of a
+  // class declared here, and that object or class defines the method, the call runs this file's own code and is not a database
+  // call by its spelling (`const runner = { execute(v) { return v; } }`). Anything else keeps the rule's reading.
+  const _balanced = (open) => { let d = 0; for (let i = open; i < code.length && i < open + 20000; i++) { const ch = code[i]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) return code.slice(open, i + 1); } } return ''; };
+  const _definesMethod = (body, method) => new RegExp(`(?:^|[\\s{,;])(?:async\\s+|static\\s+)*${method}\\s*(?:\\(|:\\s*(?:async\\s*)?(?:function\\b|\\())`).test(body);
+  const _localReceiver = (callIdx, method) => {
+    const before = /([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(Math.max(0, callIdx - 80), callIdx));
+    if (!before) return false;
+    const recv = before[1].replace(/[$]/g, '\\$');
+    if (new RegExp(`[.\\w$]\\s*$`).test(code.slice(Math.max(0, callIdx - 80), callIdx - before[1].length))) return false; // a.b.execute(: only a bare name is resolved
+    const lit = new RegExp(`\\b(?:const|let|var)\\s+${recv}\\s*(?::[^=\\n]+)?=\\s*\\{`).exec(code);
+    if (lit && _definesMethod(_balanced(lit.index + lit[0].length - 1), method)) return true;
+    const inst = new RegExp(`\\b(?:const|let|var)\\s+${recv}\\s*(?::[^=\\n]+)?=\\s*new\\s+([A-Za-z_$][\\w$]*)\\s*\\(`).exec(code);
+    if (inst) { const cls = new RegExp(`\\bclass\\s+${inst[1].replace(/[$]/g, '\\$')}\\b[^{]*\\{`).exec(code); if (cls && _definesMethod(_balanced(cls.index + cls[0].length - 1), method)) return true; }
+    return false;
+  };
   let m;
   while ((m = SQL_RE.exec(code))) {
     if (_insideStringLiteral(m.index)) continue;
     if (_onlyConstantParts(m.index)) continue;
+    if (_localReceiver(m.index, /^\.(\w+)/.exec(m[0])[1])) continue;
     emit('sqli', lineOf(code, m.index), {
       vuln: 'SQL Injection — query built with template literal / concat (JS/TS)',
       severity: 'critical', cwe: 'CWE-89', family: 'sql-injection', confidence: 0.75,
@@ -98,7 +115,22 @@ export function scanJsFrameworkStructural(fp, raw) {
 
   // NestJS / axios HttpService SSRF: http(.|Service|Client).get(<non-literal>).
   const SSRF_RE = /\b(?:http|httpService|httpClient|axios)\s*\.\s*(?:get|post|put|patch|delete|request)\s*\(\s*[A-Za-z_$][\w$.]*\s*[),]/g;
-  while ((m = SSRF_RE.exec(code))) emit('ssrf', lineOf(code, m.index), {
+  // A URL held in a name whose nearest declaration is a `const` bound to a string literal was chosen by the author, not by a
+  // caller (`const url = 'https://status.example.com/health'; axios.get(url)`). "Not a literal at the call" is not "from a
+  // request". The nearest declaration is the one that counts: a parameter or a later binding of the same name between it and
+  // the call makes the name something else.
+  const _literalUrlName = (callIdx, matched) => {
+    const arg = /\(\s*([A-Za-z_$][\w$]*)\s*[),]$/.exec(matched);
+    if (!arg) return false;                                         // a.b.c: a member, not resolved here
+    const name = arg[1].replace(/[$]/g, '\\$');
+    const upTo = code.slice(0, callIdx);
+    let last = null; const decl = new RegExp(`\\b(const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]*)`, 'g'); let d;
+    while ((d = decl.exec(upTo))) last = d;
+    if (!last || last[1] !== 'const' || !/^(?:'[^'\n]*'|"[^"\n]*"|`[^`$\n]*`)\s*$/.test(last[2].trim())) return false;
+    const between = upTo.slice(last.index + last[0].length);
+    return !new RegExp(`\\bfunction\\b[^(]*\\([^)]*\\b${name}\\b[^)]*\\)|\\(([^()]*\\b${name}\\b[^()]*)\\)\\s*(?::[^=]+)?=>|\\b${name}\\s*=>|\\b${name}\\s*=[^=]`).test(between);
+  };
+  while ((m = SSRF_RE.exec(code))) if (!_literalUrlName(m.index, m[0])) emit('ssrf', lineOf(code, m.index), {
     vuln: 'SSRF — HTTP client request to a non-literal URL (JS/TS)',
     severity: 'high', cwe: 'CWE-918', family: 'ssrf', confidence: 0.55,
     remediation: 'Validate the URL host against an allow-list and reject RFC1918 / link-local / metadata (169.254.169.254) addresses before requesting.',

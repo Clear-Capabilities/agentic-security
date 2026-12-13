@@ -8,7 +8,7 @@ import { parseJsFile } from './parser-js.js';
 import { parseCSharpFile } from './parser-cs.js';
 import { parseKotlinFile } from './parser-kt.js';
 import { parsePythonFile as parsePythonFileRegex } from './parser-py.js';
-import { canonicalizePythonModuleAliases } from './py-module-aliases.js';
+import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams } from './py-module-aliases.js';
 import {
   parsePythonFile as parsePythonFileCst,
   parsePythonFilesBatch as parsePythonFilesBatchCst,
@@ -203,7 +203,7 @@ export function buildProjectIR(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = ir;
+        if (ir) perFile[file] = /\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir;
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;   // lowered together: Haskell resolution is whole-program (imports, re-exports)
       } else if (/\.py$/i.test(file)) {
@@ -305,7 +305,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = ir;
+        if (ir) perFile[file] = /\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir;
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;
       } else if (/\.py$/i.test(file)) {

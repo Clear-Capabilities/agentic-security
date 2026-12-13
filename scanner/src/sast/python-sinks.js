@@ -202,7 +202,7 @@ function _remediationFor(fam, vuln) {
     case 'code-injection':
       return 'Replace `eval` / `exec` with a safe parser appropriate to the input class — `ast.literal_eval` for Python literals, `json.loads` for JSON, a domain-specific parser for everything else.';
     case 'path-traversal':
-      return 'Validate the user path is inside the intended directory: `os.path.realpath(os.path.join(base, user_path)).startswith(os.path.realpath(base))`. For `flask.send_from_directory`, ensure the filename is a known allowlisted value.';
+      return "Resolve the path and compare it to the resolved base by path component, then reject: `base = os.path.realpath(BASE); full = os.path.realpath(os.path.join(base, name)); if os.path.commonpath([base, full]) != base: raise PermissionError(name)`. A bare `startswith(base)` also accepts a sibling such as `uploads-private` next to `uploads`, and `assert` is removed under `python -O`, so neither is a check. Where the directory can change underneath the check, open the file relative to a directory descriptor and refuse symbolic links. For `flask.send_from_directory`, ensure the filename is a known allowlisted value.";
     case 'insecure-http':
       return 'Remove `verify=False`. If you genuinely need to disable TLS verification for a known internal endpoint, scope it to that endpoint and document why; never broadly across `requests` calls.';
     case 'ssrf':

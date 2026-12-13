@@ -102,7 +102,7 @@ test('verifyFixWithTests: emits untested-but-passes when no runner exists', asyn
   fs.writeFileSync(path.join(dir, 'safe.js'), 'export const x = 1;\n');
   const out = await verifyFixWithTests({
     scanRoot: dir,
-    originalFindingStableId: 'nonexistent-stable-id',
+    // no target finding: these exercise the test-runner leg. A named target the scan cannot reproduce is inconclusive (0.228.21).
     files: { 'safe.js': 'export const x = 1;\n' },
   });
   assert.equal(out.verdict, 'untested-but-passes');
@@ -116,7 +116,7 @@ test('verifyFixWithTests: verified-clean when overridden runner passes', async (
   fs.writeFileSync(path.join(dir, 'safe.js'), 'export const x = 1;\n');
   const out = await verifyFixWithTests({
     scanRoot: dir,
-    originalFindingStableId: 'nonexistent-stable-id',
+    // no target finding: these exercise the test-runner leg. A named target the scan cannot reproduce is inconclusive (0.228.21).
     files: { 'safe.js': 'export const x = 1;\n' },
     testRunnerOverride: { cmd: 'sh', args: ['-c', 'exit 0'] },
   });
@@ -130,7 +130,7 @@ test('verifyFixWithTests: failing tests block verified-clean', async () => {
   fs.writeFileSync(path.join(dir, 'safe.js'), 'export const x = 1;\n');
   const out = await verifyFixWithTests({
     scanRoot: dir,
-    originalFindingStableId: 'nonexistent-stable-id',
+    // no target finding: these exercise the test-runner leg. A named target the scan cannot reproduce is inconclusive (0.228.21).
     files: { 'safe.js': 'export const x = 1;\n' },
     testRunnerOverride: { cmd: 'sh', args: ['-c', 'exit 1'] },
   });

@@ -30,6 +30,46 @@ export function pythonModuleAliases(code) {
   return out;
 }
 
+// The request object under another name: `from flask import request as incoming`. A `from x import y as z` binding is left
+// alone in general (see above), but the framework's request object is the one member every request source is written against
+// (`request.args`, `request.form`), so an alias of it made every one of those sources invisible to the flow analysis. Only this
+// import, from the frameworks whose `request` is the incoming request, and only when the alias is never rebound in the file.
+const REQUEST_FROM = /^[ \t]*from[ \t]+(?:flask|quart|bottle)[ \t]+import[ \t]+\(?([^\n#]*)/gm;
+export function pythonRequestAliases(code) {
+  const out = new Map(); const text = String(code || '');
+  for (const m of text.matchAll(REQUEST_FROM)) {
+    for (const part of m[1].split(',')) {
+      const a = /^\s*request\s+as\s+([A-Za-z_]\w*)\s*\)?\s*$/.exec(part);
+      if (!a || a[1] === 'request') continue;
+      const alias = a[1];
+      const rebound = new RegExp(`(?:^|[\\s,(])${alias}[ \\t]*(?::[^=\\n]*)?=[^=]|\\bfor[ \\t]+[^\\n]*\\b${alias}\\b[^\\n]*\\bin\\b|\\bdef[ \\t]+\\w+[ \\t]*\\([^)]*\\b${alias}\\b`, 'm');
+      if (!rebound.test(text)) out.set(alias, 'request');
+    }
+  }
+  return out;
+}
+
+// A handler parameter whose DECLARED TYPE is the framework's request type is the request, whatever it is called:
+// `(inbound: Request, res: Response) => ...`. The request sources are written against the conventional names (`req.query`), so a
+// handler that named its parameter anything else had no source and a flow through a helper in another file was missed. The
+// parameter is read back to the conventional name inside that function only. Nothing is inferred for an untyped parameter.
+const REQUEST_TYPES = /^(?:(?:express|Express|e)\.)?Request(?:<.*>)?$|^(?:NextApiRequest|IncomingMessage|http\.IncomingMessage)$/;
+const CONVENTIONAL = new Set(['req', 'request', 'ctx']);
+export function canonicalizeRequestTypedParams(ir) {
+  if (!ir || !Array.isArray(ir.functions)) return ir;
+  for (const fn of ir.functions) {
+    const types = fn && fn.paramTypes; const params = fn && fn.params;
+    if (!types || !Array.isArray(params) || !fn.cfg || !fn.cfg.nodes) continue;
+    const named = params.filter((p) => typeof p === 'string' && typeof types[p] === 'string' && REQUEST_TYPES.test(types[p].trim()));
+    if (named.length !== 1 || CONVENTIONAL.has(named[0]) || params.includes('req')) continue;
+    const aliases = new Map([[named[0], 'req']]);
+    const nodes = fn.cfg.nodes;
+    for (const n of (typeof nodes.values === 'function' ? nodes.values() : Object.values(nodes))) rewrite(n, aliases, 0);
+    fn.requestParamAlias = { from: named[0], to: 'req' };
+  }
+  return ir;
+}
+
 function rewrite(node, aliases, depth) {
   if (!node || typeof node !== 'object' || depth > 200) return;
   if (Array.isArray(node)) { for (const x of node) rewrite(x, aliases, depth + 1); return; }
@@ -50,6 +90,7 @@ function rewrite(node, aliases, depth) {
 export function canonicalizePythonModuleAliases(ir, code) {
   if (!ir || !Array.isArray(ir.functions)) return ir;
   const aliases = pythonModuleAliases(code);
+  for (const [alias, name] of pythonRequestAliases(code)) if (!aliases.has(alias)) aliases.set(alias, name);
   if (!aliases.size) return ir;
   for (const fn of ir.functions) {
     const nodes = fn && fn.cfg && fn.cfg.nodes;

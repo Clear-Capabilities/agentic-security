@@ -38,6 +38,9 @@ test('with a target the baseline cannot reproduce, nothing is excused', async ()
     const r = await rescanPatch({ scanRoot: root, originalFindingStableId: 'feedfacefeedface', files: { 'app.js': FROM_ENV } });
     assert.equal(r.targetReproduced, false);
     assert.equal(r.ok, false);
-    assert.ok(r.introduced.length >= 1);
+    // 0.228.21: a target neither the patched files nor the project reproduces cannot be judged at all. The leg is inconclusive
+    // and fails with that reason; it no longer goes on to compare findings against a baseline that never held the target.
+    assert.equal(r.reason, 'target-not-reproduced'); assert.equal(r.inconclusive, true);
+    assert.match(r.detail, /was not reproduced on the unpatched files/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
