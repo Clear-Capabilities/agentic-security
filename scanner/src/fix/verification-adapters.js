@@ -34,7 +34,8 @@ export function recordFromVerifyFix(v, ctx) {
 
   const rescanId = v.rescan ? add('rescan-result', v.rescan, 'verifyFix rescan leg') : null;
   const securityAfter = !v.rescan ? leg('not_run', { reason: 'the route returned no rescan result' })
-    : v.rescan.ok ? leg('passed', { evidenceIds: [rescanId], ...(v.rescan.retainedForMigration ? { reason: `the original finding's legacy check is kept for migration (${v.rescan.retainedForMigration.length} instance(s)); storage, legacy login and migration were each proved by an executed application check` } : {}) }) : leg('failed', { evidenceIds: [rescanId], reason: `the original finding is still present (${v.rescan.reason})` });
+    : v.rescan.ok ? leg('passed', { evidenceIds: [rescanId], ...(v.rescan.retainedForMigration ? { reason: `the original finding's legacy check is kept for migration (${v.rescan.retainedForMigration.length} instance(s)); storage, legacy login and migration were each proved by an executed application check` } : {}) }) : v.rescan.inconclusive ? leg('not_run', { evidenceIds: [rescanId], reason: `the rescan could not judge the patch: ${v.rescan.detail || v.rescan.reason}` })
+    : leg('failed', { evidenceIds: [rescanId], reason: v.rescan.reason === 'original-finding-still-present' ? 'the original finding is still present' : `the rescan did not pass (${v.rescan.reason})` });
   if (ctx.persistence?.status === 'failed') {
     const id = add('secret-persistence', ctx.persistence, 'the original secret literal searched for in the patched source');
     securityAfter.status = 'failed'; securityAfter.evidenceIds = [...securityAfter.evidenceIds, id]; securityAfter.reason = ctx.persistence.reason;
@@ -46,6 +47,9 @@ export function recordFromVerifyFix(v, ctx) {
   let lint;
   if (!v.lint) lint = leg('not_run', { reason: 'the route returned no lint result' });
   else if (v.lint.runner === 'none') lint = leg('not_applicable', { reason: 'no linter is configured for this project' });
+  // A configured linter that could not run (its binary is missing, it was skipped) reports `ok: true` so the fix is not blocked
+  // by a missing tool. That is not a pass: nothing was checked. It is recorded as not run, with the reason.
+  else if (v.lint.skipped) lint = leg('not_run', { evidenceIds: [add('lint-result', v.lint)], reason: `the configured linter did not run (${v.lint.runner || 'unknown'}: ${v.lint.reason || 'skipped'})` });
   else lint = v.lint.ok ? leg('passed', { evidenceIds: [add('lint-result', v.lint)] }) : leg('failed', { evidenceIds: [add('lint-result', v.lint)], reason: 'the linter reported errors on the patched files' });
 
   let behaviorTests;
@@ -88,7 +92,10 @@ export function recordFromVerifyFix(v, ctx) {
     regressionTests: leg('not_run', { reason: 'this route runs a single test leg' }),
     typecheck: leg('not_run', { reason: 'this route does not run a type checker' }),
     dependencyChecks: leg('not_applicable', { reason: 'a source patch changes no dependency' }),
-    requiredLegs: ctx.requiredLegs || ['securityAfter', 'newFindingDelta', 'behaviorTests'],
+    // A linter the project configures is a check the project asked for: when one is configured its leg is required, so a
+    // linter that could not run shows up among the degraded legs and the fix is not reported as fully verified. This matches
+    // verifyFix itself, which already lists a skipped linter as degraded.
+    requiredLegs: [...new Set([...(ctx.requiredLegs || ['securityAfter', 'newFindingDelta', 'behaviorTests']), ...(v.lint && v.lint.runner && v.lint.runner !== 'none' ? ['lint'] : [])])],
     failures, evidence, tools: ctx.tools || { engineVersion: null, verifier: 'verifyFix' },
     residualRisk: ctx.residualRisk,
     confidence: ctx.confidence || (replay?.executionProven ? { level: 'proven', policy: 'exploit-replay-v1', evidenceIds: [replayId] } : undefined),

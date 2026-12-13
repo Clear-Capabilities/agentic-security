@@ -76,7 +76,7 @@ export function scanPythonStructural(fp, raw) {
   while ((m = PATH_RE.exec(code))) emit('path-traversal', lineOf(code, m.index), {
     vuln: 'Path Traversal — file path built with string concat / f-string / format (Python)',
     severity: 'high', cwe: 'CWE-22', family: 'path-traversal', confidence: 0.62,
-    remediation: 'Strip directory components and assert containment: `safe = os.path.basename(name); full = os.path.join(BASE, safe); assert os.path.realpath(full).startswith(BASE)`. Never concatenate user input straight into a file path.',
+    remediation: "Resolve the path and compare it to the resolved base by path component, then reject: `base = os.path.realpath(BASE); full = os.path.realpath(os.path.join(base, name)); if os.path.commonpath([base, full]) != base: raise PermissionError(name)`. A bare `startswith(base)` also accepts a sibling such as `uploads-private` next to `uploads`, and `assert` is removed under `python -O`, so neither is a check. Where the directory can change underneath the check, open the file relative to a directory descriptor and refuse symbolic links. Never concatenate user input straight into a file path.",
   });
 
   return findings;
