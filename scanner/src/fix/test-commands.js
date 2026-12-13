@@ -81,8 +81,10 @@ async function runIsolated(cwd, cmd, args, timeoutMs, extraEnv, iso) {
   if (iso.mode === 'confined') {
     if (!confinementAvailable()) return skipped('no-confinement-on-this-host: the suite was not run (a rewrite from a model is not executed unconfined unless asked)');
     const home = os.homedir();
-    const r = await runConfinedSupervised([cmd, ...args], {
-      root: iso.work, cwd, timeoutMs, allowNetwork: false, maxOutputBytes: 16 * 1024 * 1024,
+    // The sandbox root is the work directory (the report files live beside the tree) and the command changes into the tree
+    // itself: a working directory other than the root is refused by the Linux backend outside capability mode.
+    const r = await runConfinedSupervised(['/bin/sh', '-c', 'cd "$1" && shift && exec "$@"', '_', cwd, cmd, ...args], {
+      root: iso.work, timeoutMs, allowNetwork: false, maxOutputBytes: 16 * 1024 * 1024,
       denyReadPaths: SECRET_DIRS.map((d) => path.join(home, d)),
       env: { PATH: [path.dirname(process.execPath), process.env.PATH || '', '/usr/bin:/bin:/usr/sbin:/sbin'].filter(Boolean).join(':'), CI: '1', ...extraEnv },
     });
