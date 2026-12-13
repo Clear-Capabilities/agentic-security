@@ -43,18 +43,3 @@ export function mlxEndpointConfig(env = process.env) {
     requestTimeoutMs: posInt(env.AGENTIC_SECURITY_MLX_REQUEST_TIMEOUT_MS, DEFAULT_REQUEST_TIMEOUT_MS),
   } };
 }
-
-/**
- * The models the server lists. `fetchImpl` is the caller's transport (the product passes `modelFetch`).
- * @returns {Promise<{ok:true, models:string[]} | {ok:false, code:string, reason:string}>}
- */
-export async function listMlxModels({ host, fetchImpl, timeoutMs = DEFAULT_CONNECT_TIMEOUT_MS } = {}) {
-  const r = mlxEndpointConfig({ AGENTIC_SECURITY_MLX_HOST: host });
-  if (!r.ok) return { ok: false, code: r.code, reason: r.reason };
-  try {
-    const res = await fetchImpl(r.config.modelsUrl, { method: 'GET' }, { timeoutMs });
-    if (!res.ok) return { ok: false, code: 'mlx-http-error', reason: `HTTP ${res.status}` };
-    const j = await res.json();
-    return { ok: true, models: (Array.isArray(j?.data) ? j.data : []).map((m) => m?.id).filter((x) => typeof x === 'string') };
-  } catch (e) { return { ok: false, code: 'mlx-unreachable', reason: e?.message || String(e) }; }
-}

@@ -9,6 +9,60 @@
 > make the history less accurate, not more.
 
 
+## 0.228.21 - Three verification defects from an outside review; a local model through MLX; request aliases and two false positives
+
+An outside review of 0.228.19 reproduced the defects below with small probes. Each was reproduced again here before it was
+changed, and each probe is now a regression test through the public path (`test/review-p0.test.js`, 10 tests).
+
+**A guard written after the operation cleared the finding when both shared a line.**
+`const r = await fetch(url); if (!allowed.has(new URL(url).hostname)) throw ...` sends the request before the check runs, and
+the scan dropped the SSRF finding: a guard on the sink's own line was accepted whatever its position. The statements of the line
+are now put in order. A guard that comes first still clears the finding; one that comes after does not, on one line or two.
+The sink's column is not known to the callers, so its statement is found by use of the guarded value; with both columns the
+order is exact.
+
+**The rescan verifier passed an unchanged vulnerable helper.** A command injection whose source is a request handler in one
+file and whose sink is a helper in another was "verified" when the unchanged helper was handed back as the patch: a scan of the
+helper alone never reproduces the finding, so it was absent before and after. The verifier now has to see the target before
+its disappearance counts. When the patched files do not reproduce it, both scans are repeated over the project, deep. An
+unchanged or cosmetic patch then fails with `original-finding-still-present`, a real fix passes with `context: project`, and
+a target nothing reproduces returns `target-not-reproduced`, marked inconclusive, and fails. The target is looked for on all
+four finding channels. Three older tests named a made-up target and expected a pass; they now name none.
+
+**A tool that did not run was recorded as a passed check.** A configured linter whose binary is missing reported `ok` with
+`skipped`, and the evidence record wrote `passed`. It writes `not_run` with the reason, the lint leg is required whenever a
+linter is configured, and a skipped one is listed among the degraded legs. The Python syntax check parsed and did not compile,
+so a module-level `return` passed; it compiles to a code object without running it.
+
+**Path-containment advice.** Two Python remediation texts recommended `assert os.path.realpath(full).startswith(BASE)`. A
+prefix test accepts a sibling directory and `assert` disappears under `python -O`. They now give an explicit rejection on a
+component-aware comparison.
+
+**Request aliases.** `from flask import request as incoming` lost the flow, and so did a TypeScript handler whose request
+parameter had another name. An aliased import of the framework's request is read back as `request` unless the file rebinds
+it, and a parameter whose declared type is the request type is read as `req` inside that function. An untyped parameter with
+another name is still not a source.
+
+**Two structural false positives.** A URL held in a `const` bound to a string literal is no longer reported as a
+request-controlled destination (a parameter or a reassignment of that name between the two still is). `.execute(...)` on an
+object or class instance the file itself defines is no longer reported as a database call (a driver connection still is).
+
+**A local model through MLX.** New preset `mlx`: an OpenAI-compatible chat server on loopback, written for `mlx_lm.server` on
+Apple Silicon. `AGENTIC_SECURITY_LLM_PRESET=mlx`, host from `AGENTIC_SECURITY_MLX_HOST` (default `http://127.0.0.1:8080`).
+A host that is not loopback is refused with no opt-out, and the refusal never falls through to another endpoint. It serves
+`hunt` and validation; `fix --explain`, `fix --poc`, model-written patches for scan findings and `ask` still need the
+`ollama` preset. The independent bench accepts it as a local model (`--discovery-provider=mlx`) and records the run as
+loopback. Measured once, on a 16 GB M2, the same 4-bit Qwen 3.5 9B model and three per-function prompts: reading the prompt
+about the same speed as Ollama, writing the answer about twice as fast, peak memory 5.9 GB against 9.1 GB. Guide:
+`docs/guides/mlx.md`.
+
+**Not done.** The review's Haskell probes (a newtype-wrapped argument, a function with no signature) reproduce and are not
+fixed: they need compiler type information the current matcher does not have. The analysis profile still differs between the
+CLI, the API and CI. The larger recommendations (a compiler-backed TypeScript layer, Haskell compiler artifacts, wider repair
+families, real framework proof environments, the evaluation redesign) are not started.
+
+Tests: `test/review-p0.test.js` (10), `test/mlx-preset.test.js` (6), one case added to the local-models contract test.
+
 ## 0.228.20 - Strict assurance mode can pass: findings with no origin commit are not counted, and Dockerfile, IAM and cross-language findings can be traced
 
 After the EPSS fix in 0.228.19, `ci examples/demo-app --assurance strict` still failed, on finding provenance: 14 of 33

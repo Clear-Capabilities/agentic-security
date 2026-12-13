@@ -142,7 +142,7 @@ export async function preflightDiscovery(opts, { listModels = null, env = proces
   const resolved = resolveProvider({ role: 'hunt', env: scoped });
   if (opts.provider === 'mlx') {
     if (!resolved.ok || resolved.config.provider !== 'mlx' || resolved.config.egress !== 'loopback-only') throw new Error(`the mlx preset did not resolve to a loopback provider: ${resolved.reason || JSON.stringify(resolved.config?.egress)}`);
-    const listMlx = listModels || (async () => { const { listMlxModels } = await import(SRC('llm-validator/mlx-endpoint.js')); const { modelFetch } = await import(SRC('egress/transport.js')); return listMlxModels({ host: opts.host, fetchImpl: modelFetch }); });
+    const listMlx = listModels || (async () => { const { listMlxModels } = await import(SRC('llm-validator/mlx-models.js')); const { modelFetch } = await import(SRC('egress/transport.js')); return listMlxModels({ host: opts.host, fetchImpl: modelFetch }); });
     const lr = await listMlx();
     if (!lr.ok) throw new Error(`no MLX server is reachable at ${opts.host} (${lr.code || 'error'}: ${lr.reason || ''}); start one with \`mlx_lm.server --model <model> --host 127.0.0.1\``);
     const names = (lr.models || []).map((x) => (typeof x === 'string' ? x : x?.name)).filter(Boolean);

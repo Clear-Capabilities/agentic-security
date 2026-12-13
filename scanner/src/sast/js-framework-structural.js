@@ -89,7 +89,18 @@ export function scanJsFrameworkStructural(fp, raw) {
   // class declared here, and that object or class defines the method, the call runs this file's own code and is not a database
   // call by its spelling (`const runner = { execute(v) { return v; } }`). Anything else keeps the rule's reading.
   const _balanced = (open) => { let d = 0; for (let i = open; i < code.length && i < open + 20000; i++) { const ch = code[i]; if (ch === '{') d++; else if (ch === '}') { d--; if (d === 0) return code.slice(open, i + 1); } } return ''; };
-  const _definesMethod = (body, method) => new RegExp(`(?:^|[\\s{,;])(?:async\\s+|static\\s+)*${method}\\s*(?:\\(|:\\s*(?:async\\s*)?(?:function\\b|\\())`).test(body);
+  // Does `body` define a method of that name: `name(`, `name: function`, `name: (`, `name: async (`? Read by position, one
+  // occurrence at a time, so nothing here can backtrack on a long body.
+  const _definesMethod = (body, method) => {
+    for (let i = body.indexOf(method); i >= 0; i = body.indexOf(method, i + 1)) {
+      const prev = i === 0 ? ' ' : body[i - 1];
+      if (/[\w$.]/.test(prev)) continue;                             // part of a longer name, or a member access
+      const rest = body.slice(i + method.length, i + method.length + 40).trimStart();
+      if (rest.startsWith('(')) return true;
+      if (rest.startsWith(':')) { const v = rest.slice(1).trimStart(); if (v.startsWith('function') || v.startsWith('(') || v.startsWith('async')) return true; }
+    }
+    return false;
+  };
   const _localReceiver = (callIdx, method) => {
     const before = /([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(Math.max(0, callIdx - 80), callIdx));
     if (!before) return false;
@@ -116,7 +127,7 @@ export function scanJsFrameworkStructural(fp, raw) {
   // NestJS / axios HttpService SSRF: http(.|Service|Client).get(<non-literal>).
   const SSRF_RE = /\b(?:http|httpService|httpClient|axios)\s*\.\s*(?:get|post|put|patch|delete|request)\s*\(\s*[A-Za-z_$][\w$.]*\s*[),]/g;
   // A URL held in a name whose nearest declaration is a `const` bound to a string literal was chosen by the author, not by a
-  // caller (`const url = 'https://status.example.com/health'; axios.get(url)`). "Not a literal at the call" is not "from a
+  // caller: the name is bound once, to a fixed address, and then handed to the client. "Not a literal at the call" is not "from a
   // request". The nearest declaration is the one that counts: a parameter or a later binding of the same name between it and
   // the call makes the name something else.
   const _literalUrlName = (callIdx, matched) => {
