@@ -238,6 +238,10 @@ behind `hunt`, after the deterministic scan of every tree. Code lives in `discov
 - **The per-function strategy.** `--discovery-strategy=units` asks the model about one function at a time and records a
   verdict per function (`--discovery-max-calls` bounds one tree). Each side's summary carries `freshList`, the surviving
   candidates with file, line, weakness class and reason, so they can be judged later without paying for the run again.
+- **An MLX server is a local model too.** `--discovery-provider=mlx` uses the product's `mlx` preset (an OpenAI-compatible chat
+  server on loopback, such as `mlx_lm.server`; host from `AGENTIC_SECURITY_BENCH_DISCOVERY_HOST`, default
+  `http://127.0.0.1:8080`). The preflight refuses a host that is not loopback and a model the server is not serving, and
+  the run is recorded as `provider: mlx`, `modelEndpointMode: loopback`.
 - **The deterministic half is unchanged.** The preset is set only while discovery runs, with every inherited model
   variable removed, so each deep scan runs exactly as in the `deep` configuration.
 - **Incomplete is recorded, not hidden.** Each row carries a `discovery` block per side (calls, degraded and unparseable

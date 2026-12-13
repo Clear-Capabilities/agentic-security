@@ -9,6 +9,8 @@ generated patches never leave it for those stages. The deterministic scanner
 (SAST, SCA, secrets, IaC) never needed an LLM and still doesn't; Ollama makes
 the *optional* reasoning layer local too.
 
+On a Mac with Apple Silicon, validation and `hunt` can also run against a model served by MLX: see [Local AI with MLX](mlx.md).
+
 ## 1. Why local models
 
 - Source code, credentials, or regulated data cannot leave the workstation.

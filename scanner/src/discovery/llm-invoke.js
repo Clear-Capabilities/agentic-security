@@ -7,11 +7,15 @@
 
 import { evaluateEgress } from '../egress/policy.js';
 import { modelFetch } from '../egress/transport.js';
-import { resolveProvider } from '../llm-validator/providers.js';
+import { resolveProvider, buildProviderRequest } from '../llm-validator/providers.js';
 import { callOllamaChat } from '../llm-validator/ollama-provider.js';
 import { isLoopbackUrl } from '../llm-validator/local-endpoint.js';
 
 const DEFAULT_TIMEOUT_MS = 60000;
+// The presets that promise no prompt leaves this machine. Under any of them a non-loopback consensus voter is refused.
+const LOOPBACK_PRESETS = new Set(['local', 'ollama', 'mlx']);
+// Room for a reply holding several candidates; a hunter or panel answer is one JSON object.
+const HUNT_MAX_TOKENS = 4096;
 
 // agentic-security-ollama-offline-prd.md §32 — hunt is one of the highest-
 // value initial Ollama use cases, and this is the single injected caller both
@@ -73,6 +77,19 @@ export async function defaultLlmInvoke(prompt, opts = {}) {
         throw new Error(`ollama prompt truncated: ${r.result.usage?.inputTokens} prompt tokens filled the loaded model's ${r.result.contextLength}-token context window; raise the server's context length (OLLAMA_CONTEXT_LENGTH) or narrow the scope`);
       }
       return r.result.text;
+    }
+    // The `mlx` preset: an OpenAI-compatible chat server on loopback. The resolved shape builds the request, the one transport
+    // sends it, and a reply with no text is a failed call (a reasoning model that spent its whole allowance thinking answers
+    // with an empty message), never an empty "nothing found".
+    if (resolved.ok && resolved.config.provider === 'mlx') {
+      const req = buildProviderRequest(resolved.config, prompt, HUNT_MAX_TOKENS);
+      const ms = Math.min(resolved.config.mlx?.requestTimeoutMs || timeoutMs, Number(process.env.AGENTIC_SECURITY_LLM_TIMEOUT_MS) > 0 ? Number(process.env.AGENTIC_SECURITY_LLM_TIMEOUT_MS) : Infinity);
+      const res = await modelFetch(resolved.config.endpoint, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body) }, { timeoutMs: ms, signal: opts.signal });
+      if (!res.ok) throw new Error(`mlx server returned HTTP ${res.status}`);
+      const j = await res.json();
+      const text = req.extractText(j);
+      if (!text) throw new Error(`mlx server returned no text (finish reason: ${j?.choices?.[0]?.finish_reason || 'unknown'})`);
+      return text;
     }
   }
 
@@ -224,8 +241,8 @@ export function resolveLlmInvokeWithDecision(opts = {}) {
     // the consensus list too. Without this, a refused `ollama` or `local` preset made `preset` below null, and the voter list was
     // then called without the loopback restriction the preset exists to keep.
     if (!provider?.ok && provider?.reason) return { invoke: null, decision: { allowed: false, reason: provider.reason }, decisions: [] };
-    const preset = provider?.ok && (provider.config?.provider === 'local' || provider.config?.provider === 'ollama') ? provider.config.provider : null;
-    if (preset === 'local' || preset === 'ollama') {
+    const preset = provider?.ok && LOOPBACK_PRESETS.has(provider.config?.provider) ? provider.config.provider : null;
+    if (preset) {
       const kept = [];
       for (const url of parseEndpoints(multi)) {
         if (isLoopbackUrl(url)) kept.push(url);
@@ -260,8 +277,8 @@ export function resolveLlmInvokeWithDecision(opts = {}) {
     // null" handling covers it without a new branch on their side.
     return { invoke: null, decision: { allowed: false, reason: resolved.reason } };
   }
-  if (resolved.ok && resolved.config.provider === 'ollama') {
-    const decision = evaluateEgress({ scanRoot: opts.scanRoot, purpose: opts.purpose || 'discovery', endpoint: resolved.config.endpoint, provider: 'ollama' });
+  if (resolved.ok && (resolved.config.provider === 'ollama' || resolved.config.provider === 'mlx')) {
+    const decision = evaluateEgress({ scanRoot: opts.scanRoot, purpose: opts.purpose || 'discovery', endpoint: resolved.config.endpoint, provider: resolved.config.provider });
     if (!decision.allowed) return { invoke: null, decision };
     return { invoke: (prompt) => defaultLlmInvoke(prompt, { timeoutMs: opts.timeoutMs, role: opts.role }), decision };
   }

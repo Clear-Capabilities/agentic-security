@@ -33,6 +33,7 @@
 import { localEndpointConfig } from './local-endpoint.js';
 import { ollamaEndpointConfig, DEFAULT_OLLAMA_MODEL } from './ollama-provider.js';
 import { isCloudModelName, remoteModelRefusal } from './cloud-model.js';
+import { mlxEndpointConfig, DEFAULT_MLX_MODEL } from './mlx-endpoint.js';
 
 // Roles the pipeline dispatches under. Closed set on purpose — see above.
 export const ROLES = Object.freeze([
@@ -71,6 +72,19 @@ const SHAPES = {
       const inputTokens = u.prompt_tokens ?? u.input_tokens;
       const outputTokens = u.completion_tokens ?? u.output_tokens ?? 0;
       return Number.isFinite(inputTokens) ? { inputTokens, outputTokens } : null;
+    },
+  },
+  // A chat server on this machine that speaks the OpenAI protocol (the `mlx` preset, mlx-endpoint.js). No credential is ever
+  // sent: there is none to send, and a header carrying one to a local port would be a secret handed to whatever listens there.
+  // Temperature 0 because every caller wants one structured answer, not variety.
+  openaiLocal: {
+    headers: () => ({ 'Content-Type': 'application/json' }),
+    auth: () => {},
+    body: (model, prompt, maxTokens) => ({ model, max_tokens: maxTokens, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
+    text: (j) => j?.choices?.[0]?.message?.content || '',
+    usage: (j) => {
+      const u = j?.usage; if (!u) return null;
+      return Number.isFinite(u.prompt_tokens) ? { inputTokens: u.prompt_tokens, outputTokens: u.completion_tokens ?? 0 } : null;
     },
   },
   // The LEGACY generic shape: `{prompt, model}` with a permissive extractor.
@@ -116,6 +130,7 @@ const DEFAULT_MODEL = {
   gemini: 'gemini-2.0-flash',
   local: 'local-model',
   ollama: DEFAULT_OLLAMA_MODEL,
+  mlx: DEFAULT_MLX_MODEL,
 };
 
 function _envKey(role, suffix) {
@@ -188,6 +203,22 @@ export function resolveProvider({ role = 'validate', env = process.env } = {}) {
         apiKey: null, model: model || DEFAULT_OLLAMA_MODEL,
         egress: r.config.egress, role,
         ollama: r.config,
+      },
+    };
+  }
+
+  // 1c. MLX: an OpenAI-compatible chat server on loopback (mlx-endpoint.js). Loopback is enforced with no opt-out, and a
+  //     refusal is returned, never passed over in favour of the endpoint or a vendor preset below.
+  if (explicit === 'mlx') {
+    const r = mlxEndpointConfig(env);
+    if (!r.ok) return { ok: false, reason: r.reason, code: r.code };
+    return {
+      ok: true,
+      config: {
+        provider: 'mlx', shape: SHAPES.openaiLocal, endpoint: r.config.endpoint,
+        apiKey: null, model: model || DEFAULT_MLX_MODEL,
+        egress: 'loopback-only', role,
+        mlx: r.config,
       },
     };
   }
