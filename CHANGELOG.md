@@ -9,6 +9,36 @@
 > make the history less accurate, not more.
 
 
+## 0.228.20 - Strict assurance mode can pass: findings with no origin commit are not counted, and Dockerfile, IAM and cross-language findings can be traced
+
+After the EPSS fix in 0.228.19, `ci examples/demo-app --assurance strict` still failed, on finding provenance: 14 of 33
+findings were outside `complete`. Two separate causes.
+
+**Twelve findings have no origin commit by construction.** An unpinned dependency, a missing lockfile and a synthetic policy
+or configuration finding describe state, not a line some commit introduced. Strict mode counted them as incomplete
+provenance, so it could not pass on any project that had one, which the source called a known limitation with the exemption
+deferred. The exemption is made: such a finding is stamped `applicability: not-applicable`, and strict mode and
+`--require-provenance` do not count it. Only the engine's two stamping sites set the marker. A resolution that was tried and
+failed, a folder with no git history, and a source location the resolver is not wired for still fail, as before.
+
+**Two findings could never be traced, because of a defect.** To find the commit that introduced a finding, the resolver
+re-scans the file at older commits and looks for the same finding. That re-scan skipped a block of the engine that also
+holds eleven finding producers (the cross-language ones, infrastructure reachability, IAM policy, container runtime, business
+logic, specification drift, concurrency). None of their findings could be reproduced in history, so every one ended as
+`partial` with `predicate-never-confirmed-in-candidates`, however simple its history. The re-scan now runs those producers.
+On the demo project the two Dockerfile findings resolve. Answers cached by the older resolver are not reused (the cache key
+carries a resolver revision).
+
+**Result**, same command, from source: `scan-health=complete` and `assurance gate PASSED (mode=strict)`. The command still
+exits non-zero on the severity gate, because the demo project has a critical finding on purpose. Scanned from a copy with no
+git history the gate fails on 21 of 33, the 12 not-applicable ones left out.
+
+**Docs.** The README, the 5-minute demo, the CI pages and the assurance-modes page showed the stale-EPSS failure
+(`20745 day(s) old`) as the expected output of the demo. That output was the 0.228.19 defect. They now show the real output
+of this release and a real failing case.
+
+Tests: two added to `test/assurance-mode.test.js`.
+
 ## 0.228.19 - The suite a fix proposal runs is confined; stale EPSS scores are refreshed; the hunt's figures are corrected and documented
 
 A review of the last week's hunt work, written as if it had failed, found the things below. No model was called for this

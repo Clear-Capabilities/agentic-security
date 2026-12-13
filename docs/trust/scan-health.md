@@ -8,7 +8,7 @@ A scan answers two different questions: *what did we find*, and *did the analysi
 
 ## What `scanHealth` records
 
-Real captured shape, from `agentic-security scan examples/demo-app --format json`:
+The shape, from `agentic-security scan examples/demo-app --format json`, shown here for a run whose exploit-probability refresh failed (with the feed reachable the status is `complete` and `conditions` is empty):
 
 ```json
 {
@@ -20,10 +20,10 @@ Real captured shape, from `agentic-security scan examples/demo-app --format json
   "lineageAnalysis": { "requested": false, "enabled": false, "reason": "not requested", "failure": null },
   "freshness": {
     "kev": { "source": "cache-fresh", "ageDays": 0, "stale": false },
-    "epss": { "source": "cache/live", "ageDays": 20745, "stale": true },
+    "epss": { "source": "cache/live", "ageDays": 10, "stale": true, "cvesChecked": 3, "refreshFailed": 3 },
     "calibration": { "ageDays": 152, "stale": false }
   },
-  "conditions": ["EPSS exploit-probability data is stale (20745 day(s) old)"]
+  "conditions": ["EPSS exploit-probability data is stale (10 day(s) old; the refresh from the feed failed for 3)"]
 }
 ```
 

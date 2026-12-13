@@ -284,7 +284,15 @@ function evaluateAssuranceMode(mode, scanHealth, findings = []) {
   // gate was considered and deliberately deferred to a future milestone
   // rather than done here, so strict mode keeps refusing to vouch for
   // provenance it cannot actually speak to.
-  const badProvenance = (Array.isArray(findings) ? findings : []).filter((f) => !(0,_posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_0__/* .isProvenanceHealthy */ .lL)(f?.findingProvenance));
+  //
+  // SINCE 0.228.20 the exemption is made. A finding stamped not-applicable (an absent dependency declaration, a synthetic
+  // policy or configuration finding) has no origin commit to resolve, so it is neither complete nor incomplete: strict mode
+  // does not count it, and says how many it left out. The stamp is set only where resolution cannot apply by construction.
+  // A resolution that was attempted and failed, a repository with no history, and a source location the resolver is not
+  // wired for all still fail strict mode, as before.
+  const all = Array.isArray(findings) ? findings : [];
+  const notApplicable = all.filter((f) => (0,_posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_0__/* .isProvenanceNotApplicable */ .SR)(f?.findingProvenance)).length;
+  const badProvenance = all.filter((f) => !(0,_posture_provenance_schema_js__WEBPACK_IMPORTED_MODULE_0__/* .isProvenanceSatisfied */ .y3)(f?.findingProvenance));
   if (badProvenance.length > 0) {
     return {
       ok: false,
@@ -294,7 +302,7 @@ function evaluateAssuranceMode(mode, scanHealth, findings = []) {
     };
   }
 
-  return { ok: true, mode: 'strict', reason: null, conditions };
+  return { ok: true, mode: 'strict', reason: null, conditions, ...(notApplicable ? { provenanceNotApplicable: notApplicable } : {}) };
 }
 
 const _internals = (/* unused pure expression or super */ null && ({ _isValidMode, _provenanceFailureReason }));

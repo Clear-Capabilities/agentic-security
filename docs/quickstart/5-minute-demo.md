@@ -19,19 +19,20 @@ Real captured output (the `npx` form prints the identical output):
 ```text
 $ agentic-security ci examples/demo-app --assurance strict
 [ci] full scan (no baseline ref detected)
-[ci] 44 findings — 3 critical · 6 high · 7 medium · 16 low · 12 info
-[ci] ⚠ scan-health=partial — EPSS exploit-probability data is stale (20745 day(s) old)
+[ci] 33 findings — 1 critical · 4 high · 8 medium · 8 low · 12 info
+[ci] 11 possible issues not shown, from 9 rules with no confirmed finding in measurement on real projects. Show them: --include-possible
+[ci] scan-health=complete
 [ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}
 [ci] fail-on=critical  scan-exit=3
-[ci] assurance gate FAILED (mode=strict): strict mode requires a fully complete scan; scanHealth.status is 'partial'
+[ci] assurance gate PASSED (mode=strict)
 ```
 
-Two different failures in one run:
+Two different gates in one run:
 
 | Line | Gate | What it says | What to do |
 |---|---|---|---|
 | `fail-on=critical  scan-exit=3` | Severity | Real vulnerabilities at or above your threshold | Triage and fix. See [Fixing vulnerabilities](../guides/fixing-vulnerabilities.md) |
-| `assurance gate FAILED (mode=strict)` | Assurance | The analysis did not finish cleanly (here, stale exploit-probability data) | Investigate the scan, not the findings. See [Scan health](../trust/scan-health.md) |
+| `assurance gate PASSED (mode=strict)` | Assurance | The analysis finished, and every finding that has an origin in history was traced to it | Nothing. When it says `FAILED` the line gives the reason (a stale feed, an analyzer that did not run, a folder with no git history): investigate the scan, not the findings. See [Scan health](../trust/scan-health.md) |
 
 That is the first idea worth taking away: **"0 findings" and "the scan completed" are different claims**, and the tool keeps them apart.
 

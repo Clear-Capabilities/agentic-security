@@ -100,9 +100,14 @@ function keyPath(scanRoot, key) {
  * `loadRepoLineage` returns nothing — never omit it in a way that collapses
  * both cases to the same empty string the other fields default to.
  */
+// Bumped when the RESOLVER can answer something it could not before, so an answer cached by the older resolver at the same
+// HEAD is not served again. 2: the history replay runs the cross-language, infrastructure and logic producers (0.228.20);
+// before that every one of their findings was cached as partial.
+const RESOLVER_REVISION = 2;
+
 export function makeCacheKey({ repoHead, stableId, detectorVersion, historyBoundary, mode, lineageKey }) {
   return [
-    FINDING_PROVENANCE_SCHEMA_VERSION,
+    FINDING_PROVENANCE_SCHEMA_VERSION, `r${RESOLVER_REVISION}`,
     repoHead || '', stableId || '', detectorVersion || '', historyBoundary || '', mode || '', lineageKey || 'none',
   ].join('|');
 }

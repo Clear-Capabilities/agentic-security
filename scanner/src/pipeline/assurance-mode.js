@@ -42,7 +42,7 @@
 // mode to behave differently from advisory, that is a deliberate, separate
 // decision -- not something to guess at here.
 
-import { isProvenanceHealthy } from '../posture/provenance/schema.js';
+import { isProvenanceSatisfied, isProvenanceNotApplicable } from '../posture/provenance/schema.js';
 
 export const ASSURANCE_MODES = Object.freeze(['advisory', 'standard', 'strict']);
 export const DEFAULT_ASSURANCE_MODE = 'standard';
@@ -270,7 +270,15 @@ export function evaluateAssuranceMode(mode, scanHealth, findings = []) {
   // gate was considered and deliberately deferred to a future milestone
   // rather than done here, so strict mode keeps refusing to vouch for
   // provenance it cannot actually speak to.
-  const badProvenance = (Array.isArray(findings) ? findings : []).filter((f) => !isProvenanceHealthy(f?.findingProvenance));
+  //
+  // SINCE 0.228.20 the exemption is made. A finding stamped not-applicable (an absent dependency declaration, a synthetic
+  // policy or configuration finding) has no origin commit to resolve, so it is neither complete nor incomplete: strict mode
+  // does not count it, and says how many it left out. The stamp is set only where resolution cannot apply by construction.
+  // A resolution that was attempted and failed, a repository with no history, and a source location the resolver is not
+  // wired for all still fail strict mode, as before.
+  const all = Array.isArray(findings) ? findings : [];
+  const notApplicable = all.filter((f) => isProvenanceNotApplicable(f?.findingProvenance)).length;
+  const badProvenance = all.filter((f) => !isProvenanceSatisfied(f?.findingProvenance));
   if (badProvenance.length > 0) {
     return {
       ok: false,
@@ -280,7 +288,7 @@ export function evaluateAssuranceMode(mode, scanHealth, findings = []) {
     };
   }
 
-  return { ok: true, mode: 'strict', reason: null, conditions };
+  return { ok: true, mode: 'strict', reason: null, conditions, ...(notApplicable ? { provenanceNotApplicable: notApplicable } : {}) };
 }
 
 export const _internals = { _isValidMode, _provenanceFailureReason };

@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const __require = createRequire(import.meta.url);
 const PKG_VERSION = __require('../package.json').version;
 import { signLastScan as _signLastScan, verifyLastScan as _verifyLastScanShared } from '../src/posture/integrity.js';
-import { isProvenanceHealthy, sanitizeForTerminal } from '../src/posture/provenance/schema.js';
+import { isProvenanceHealthy, isProvenanceSatisfied, sanitizeForTerminal } from '../src/posture/provenance/schema.js';
 import { runScan } from '../src/runScan.js';
 import { parseScopeFlags, renderScopePreview } from '../src/scope/flags.js';
 import { buildDispositionView, parseExcludeKinds } from '../src/report/disposition-view.js';
@@ -859,7 +859,7 @@ async function cmdScan(args) {
     ]) {
       for (const f of (bucket || [])) {
         if (!f || typeof f !== 'object') continue;
-        if (isProvenanceHealthy(f.findingProvenance)) continue;
+        if (isProvenanceSatisfied(f.findingProvenance)) continue;   // resolved, or nothing to resolve (not-applicable)
         incomplete.push(f.id || f.stableId || `${channel}:${f.name || f.file || f.type || 'entry'}`);
       }
     }
