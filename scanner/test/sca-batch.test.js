@@ -153,21 +153,69 @@ test('epssLiveMeta (FR-207): a freshly-fetched CVE reports fresh (stale:false, a
   assert.equal(meta.ageDays, 0);
 });
 
-test('epssLiveMeta (FR-207): an artificially-aged cache entry is reported stale on the next read', async () => {
+// A cached score used to be kept for good: nothing refreshed it, so a week after the first scan every later scan reported the
+// feed stale, and an entry written before ages were recorded was aged against 1970 (a real report read "20800 day(s) old").
+// An entry older than a day is now fetched again before it is used.
+const ageEntry = (cve, patch) => { const fp = _cacheFilePathFor(cve); const raw = JSON.parse(fs.readFileSync(fp, 'utf8')); const next = { ...raw, ...patch }; for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k]; fs.writeFileSync(fp, JSON.stringify(next)); return raw; };
+
+test('epssLiveMeta (FR-207): an aged cache entry is fetched again and reads fresh', async () => {
   const cve = cveId(700002);
   await _enrichWithEPSS([makeFinding(cve, 'pkg')]); // warm the cache, ts = now
-  const fp = _cacheFilePathFor(cve);
-  const raw = JSON.parse(fs.readFileSync(fp, 'utf8'));
-  const agedTs = Date.now() - 10 * 86400000; // 10 days old, past the 7-day threshold
-  fs.writeFileSync(fp, JSON.stringify({ ...raw, ts: agedTs }));
-  // Second call for the same CVE is a cache hit — no network fetch — but must
-  // recompute freshness from the (now-aged) stored ts.
+  ageEntry(cve, { ts: Date.now() - 10 * 86400000 });
+  fetchCalls = [];
+  const out = await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+  assert.equal(fetchCalls.length, 1, 'a 10-day-old score is refreshed, not reused');
+  const meta = epssLiveMeta();
+  assert.equal(meta.stale, false, JSON.stringify(meta));
+  assert.equal(meta.ageDays, 0);
+  assert.ok(Number.isFinite(out[0].epssScore));
+});
+
+test('epssLiveMeta: an entry under a day old is a cache hit', async () => {
+  const cve = cveId(700003);
+  await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+  ageEntry(cve, { ts: Date.now() - 3 * 3600000 });
   fetchCalls = [];
   await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
-  assert.equal(fetchCalls.length, 0, 'this must be a cache hit, not a refetch');
-  const meta = epssLiveMeta();
-  assert.equal(meta.stale, true, `expected a 10-day-old entry to read as stale; got ${JSON.stringify(meta)}`);
-  assert.ok(meta.ageDays >= 10);
+  assert.equal(fetchCalls.length, 0);
+  assert.equal(epssLiveMeta().stale, false);
+});
+
+test('epssLiveMeta: when the refresh fails the old score is kept and its real age is reported', async () => {
+  const cve = cveId(700004);
+  await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+  const was = ageEntry(cve, { ts: Date.now() - 10 * 86400000 });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  try {
+    const out = await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+    const meta = epssLiveMeta();
+    assert.equal(out[0].epssScore, was.score, 'a failed refresh does not erase the last score read');
+    assert.equal(meta.stale, true);
+    assert.ok(meta.ageDays >= 10 && meta.ageDays < 12, JSON.stringify(meta));
+    assert.equal(meta.refreshFailed, 1);
+    assert.equal(JSON.parse(fs.readFileSync(_cacheFilePathFor(cve), 'utf8')).score, was.score, 'the cached score is still on disk');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('epssLiveMeta: an entry with no recorded date is refreshed; if that fails its age is unknown, never decades', async () => {
+  const cve = cveId(700005);
+  await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+  ageEntry(cve, { ts: undefined });
+  fetchCalls = [];
+  await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+  assert.equal(fetchCalls.length, 1, 'an undated score is refreshed');
+  assert.equal(epssLiveMeta().ageDays, 0);
+  ageEntry(cve, { ts: undefined });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  try {
+    await _enrichWithEPSS([makeFinding(cve, 'pkg')]);
+    const meta = epssLiveMeta();
+    assert.equal(meta.stale, true);
+    assert.equal(meta.ageDays, null, 'no date means no age, not an age measured from 1970');
+    assert.equal(meta.undated, 1);
+  } finally { globalThis.fetch = realFetch; }
 });
 
 // Cleanup — runs last (node:test runs tests in registration order within a

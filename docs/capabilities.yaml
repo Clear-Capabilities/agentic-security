@@ -111,7 +111,7 @@ capabilities:
     limits: docs/reference/agentic-discovery-contract.md#what-this-does-not-do
     since: 0.195.31
     platforms: [linux:test-shard]
-    contractNote: Report and coverage fields are frozen at version 1; candidates are model proposals, and no precision for them is published because the small hosted model produced none the gates accepted; reviewed 2026-10-20.
+    contractNote: Report and coverage fields are frozen at version 1; candidates are model proposals, and no precision or recall rate for them is published (one small reading with a hosted frontier model is recorded in bench/independent/README.md, 4 of 20 unseen advisories and 42 of 79 candidates judged real by one reader, too small for a rate); reviewed 2026-12-13.
     establishes: Model-proposed candidate weaknesses that no rule encodes, each routed back through the deterministic engine before it is reported. Advisory; needs a configured model endpoint.
     docs:
       - docs/discover/README.md

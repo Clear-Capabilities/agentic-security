@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests] [--test-timeout-ms N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -44,7 +44,7 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `suppressed` | Candidates a person marked as a false positive |
 | `refutedCandidates` | Candidates the panel refuted. These are raw candidates, not findings |
 | `rootCauses` | `distinct`, `findings` and `groups`: the fresh candidates grouped by root cause (the same operation reported in several functions of one file, or a caller and the helper it calls). Each group has `id`, `size`, `basis`, `primary` and `members`, keyed by candidate `id`. Every candidate stays in `fresh`, unchanged (since 0.228.17) |
-| `fixProposals` | Only with `--propose-fixes`: `attempted`, `notAttempted`, `byStatus` and `proposals`. A proposal has `status` (`passed-checks`, `failed-check`, `not-fixable-here`, `no-proposal`, `not-attempted`), `checks`, `failedCheck` and `reason` when it failed, and for a rewrite `file`, `function`, `from`, `to`, `replacement`, `diffStat` and `explanation`. `passed-checks` carries `notEstablished`, and `tests` (`status`, `runner`, `reason`) with `--run-tests`. Nothing is applied (since 0.228.17) |
+| `fixProposals` | Only with `--propose-fixes`: `attempted`, `notAttempted`, `byStatus` and `proposals`. A proposal has `status` (`passed-checks`, `failed-check`, `not-fixable-here`, `no-proposal`, `not-attempted`), `checks`, `failedCheck` and `reason` when it failed, and for a rewrite `file`, `function`, `from`, `to`, `replacement`, `diffStat` and `explanation`. `passed-checks` carries `notEstablished`, `compile` (`status` of `passed`, `failed` or `unavailable`, `tool`, `depth`, `reason`) unless `--no-compile-check`, and `tests` (`status`, `runner`, `isolation`, `reason`) with `--run-tests`. The checks, in order: `shown-as-is`, `scope`, `changed`, `parses`, `signature`, `no-new-capability` (the rewrite adds no kind of operation and no sensitive import the function did not have; since 0.228.19), `compiles`, `re-examined`, `closure`, `tests`. Nothing is applied (since 0.228.17) |
 | `coverage` | The coverage block below |
 
 **Coverage**
@@ -68,9 +68,10 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `maxLlmCalls` | The call budget |
 | `callsPerFinding` | Calls divided by fresh candidates, or `null` when there are none |
 | `budgetExhausted` | `true` means the run is incomplete |
+| `cost` | Only with `--usd-per-mtok-in` and `--usd-per-mtok-out`: `estimatedUsd`, `maxUsd`, `charsIn`, `charsOut` and `basis`. An estimate from characters sent and received; reasoning the model did not return is not counted (since 0.228.19) |
 | `candidatesCapped` | Candidates not examined because of the candidate cap |
 | `strategy` | `units` on a coverage-driven hunt (`--strategy units`); absent otherwise |
-| `unitLedger` | Coverage-driven hunt only: `units`, `examinedClean`, `examinedFlagged`, `failed`, `notExamined`, `blindSpots` (functions with no verdict), `complete`, `carriedFromEarlierRuns`, `shownTruncated`, `stoppedBy` (`complete`, `unit-cap`, `budget`, `failed-units` or `no-model`), `engineFacts` and `next` (the first functions a later run examines). A run entry then names a function in `focusAreaId` and has `lens: "unit"` |
+| `unitLedger` | Coverage-driven hunt only: `units`, `examinedClean`, `examinedInPart` (no candidate, on a function longer than one prompt shows), `examinedSuspect` (no candidate, on a function whose text reads like an instruction to a reviewer; never remembered), `examinedFlagged`, `failed`, `notExamined`, `blindSpots` (functions with no verdict), `complete`, `fullyExamined` (complete, and nothing in part or suspect), `carriedFromEarlierRuns`, `shownTruncated`, `stoppedBy` (`complete`, `unit-cap`, `budget`, `failed-units` or `no-model`), `engineFacts` and `next` (the first functions a later run examines). A run entry then names a function in `focusAreaId` and has `lens: "unit"` |
 | `reasons` | Every coverage gap, in words |
 
 With `--changed-since`, `unitLedger` also carries `scope` (`ref`, `base`, `unitsInScope`, `unitsOutOfScope`, `changedDirectly`, `callsChanged`) and its counts cover the scope alone. Outside contract mode a candidate the panel examined carries `refutation.callContext`: how many call sites of the cited function were found and shown, and how many helper and checker bodies were shown.
@@ -97,10 +98,10 @@ With `--changed-since`, `unitLedger` also carries `scope` (`ref`, `base`, `units
 
 ## What this does not do
 
-<!-- limits-verified: 2026-10-20 -->
+<!-- limits-verified: 2026-12-13 -->
 
 - **It does not find vulnerabilities.** It proposes candidates. The deterministic engine corroborates some of them. The rest are model opinions that survived a model panel.
-- **It has no published precision for the model's proposals.** The pipeline's decision logic is tested with recorded replies. The hosted local-model job exercises the live path with a small model, and in that job the small model proposed no candidate the gates accepted, so no precision number exists to quote. A larger model will behave differently.
+- **It has no published precision or recall rate for the model's proposals.** The pipeline's decision logic is tested with recorded replies, and the hosted local-model job exercises the live path with a small model that proposed no candidate the gates accepted. One reading exists with a hosted frontier model and the per-function strategy, on small real projects: 4 of 20 unseen advisories detected against 1 of 20 for the rules alone, none on the three largest of those trees, and 42 of 79 surviving candidates judged real by one reader with 6 wrong. Twenty advisories chosen for tree size and one reader are a first reading, not a rate. Detail: [the independent bench](../../bench/independent/README.md#rounds-25-to-27-engines-022813-to-022818-the-per-function-hunt-with-a-hosted-model).
 - **A confirmed candidate is a corroborated place to look.** For execution evidence use [exploit proof](../guides/exploit-proof-fabric.md).
 - **It covers the languages the syntax-tree layer parses**, plus Nix configuration. Other files are not hunted.
 - **A refuted candidate is remembered.** The memory skips it next time. If the model, the rules or the code changed, clear it with `--forget-refuted`.

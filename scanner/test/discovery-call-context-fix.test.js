@@ -112,7 +112,7 @@ test('a rewrite that passes every check is returned as passed-checks, never writ
   const llm = model([JSON.stringify({ fixable: true, replacement: FIXED, imports: [], explanation: 'the name is checked first' }), '{"candidates":[]}', '{"closed":true,"breaks":false,"reason":"none found"}']);
   const r = await proposeFix(FINDING, ctxOf(), optsOf(llm));
   assert.equal(r.status, 'passed-checks');
-  assert.deepEqual(r.checks, { 'shown-as-is': true, scope: true, changed: true, parses: true, signature: true, 're-examined': true, closure: true });
+  assert.deepEqual(r.checks, { 'shown-as-is': true, scope: true, changed: true, parses: true, signature: true, 'no-new-capability': true, 're-examined': true, closure: true });
   assert.equal(r.calls, 3);
   assert.deepEqual([r.function, r.from, r.to], ['delete', 13, 16]);
   const out = r.patched.split('\n');

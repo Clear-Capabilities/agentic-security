@@ -2825,6 +2825,21 @@ async function cmdHunt(args) {
     huntScope = { ref: ch.ref, base: ch.base, changed: ch.changed };
   }
   const unitStrategy = args.flags.strategy === 'units' || !!huntScope;
+  // A dollar ceiling needs something to price a call with. Without it the flag would be accepted and enforce nothing.
+  const priced = numFlag('usd-per-mtok-in') !== undefined && numFlag('usd-per-mtok-out') !== undefined;
+  if ((numFlag('usd-per-mtok-in') !== undefined) !== (numFlag('usd-per-mtok-out') !== undefined)) { console.error('agentic-security: --usd-per-mtok-in and --usd-per-mtok-out are given together'); return 2; }
+  if (numFlag('max-cost-usd') !== undefined && !priced && numFlag('cost-per-call-usd') === undefined) { console.error('agentic-security: --max-cost-usd needs prices to enforce it: --usd-per-mtok-in <n> --usd-per-mtok-out <n> (metered from characters), or --cost-per-call-usd <n>'); return 2; }
+  for (const n of ['max-cost-usd', 'usd-per-mtok-in', 'usd-per-mtok-out', 'cost-per-call-usd']) if (args.flags[n] !== undefined && !(Number.isFinite(numFlag(n)) && numFlag(n) >= 0)) { console.error(`agentic-security: --${n} takes a number that is not negative`); return 2; }
+  // `--run-tests` executes the project's suite with a rewrite a model wrote from this source. It runs confined (writes only in
+  // a throwaway copy, no network, a minimal environment) or not at all; `--run-tests-unconfined` is the stated exception, with
+  // an allow-listed environment and nothing else held back.
+  let testIsolation = null;
+  if (args.flags['run-tests'] || args.flags['run-tests-unconfined']) {
+    const { confinementAvailable } = await import('../src/fix/test-commands.js');
+    testIsolation = args.flags['run-tests-unconfined'] ? 'scrubbed' : 'confined';
+    if (testIsolation === 'confined' && !confinementAvailable()) { console.error('agentic-security: --run-tests needs a working confinement backend on this host and found none. Nothing was run. --run-tests-unconfined runs the suite with a reduced environment and no other restriction: the rewrite and the suite can read files and use the network.'); return 2; }
+    if (testIsolation === 'scrubbed') console.error('agentic-security: --run-tests-unconfined: the suite runs with a reduced environment and NO confinement. A rewrite written from untrusted source is executed on this machine.');
+  }
   const report = await runDiscovery(
     { perFileIR: perFile, callGraph, fileContents, priorScan, triageFeedback },
     {
@@ -2838,6 +2853,8 @@ async function cmdHunt(args) {
       maxWallMs: intFlag('max-wall-ms'),
       maxCandidates: intFlag('max-candidates'),
       maxCostUsd: numFlag('max-cost-usd'),
+      usdPerMTokIn: numFlag('usd-per-mtok-in'),
+      usdPerMTokOut: numFlag('usd-per-mtok-out'),
       // PRD C4 — persist and consult cross-run memory. `--no-memory` turns the memory off and keeps the root: the root also names the
       // project whose egress policy and redaction configuration apply (clearing it read another project's policy).
       scanRoot,
@@ -2847,7 +2864,9 @@ async function cmdHunt(args) {
       // `--propose-fixes [--max-fixes N]`: a rewrite of one function per finding, kept only if its checks pass. Printed, never applied.
       ...(args.flags['propose-fixes'] ? { proposeFixes: { max: intFlag('max-fixes'), buildIR: (fc, file) => buildProjectIR({ [file]: fc[file] }),
         // `--run-tests`: the project's own tests run on a throwaway copy with the rewrite applied (this executes project code).
-        ...(args.flags['run-tests'] ? { runTests: async (files) => { const { runTestsOnPatchedCopy } = await import('../src/fix/test-commands.js'); return runTestsOnPatchedCopy({ scanRoot, files, timeoutMs: intFlag('test-timeout-ms') }); } } : {}) } } : {}),
+        ...(testIsolation ? { runTests: async (files) => { const { runTestsOnPatchedCopy } = await import('../src/fix/test-commands.js'); return runTestsOnPatchedCopy({ scanRoot, files, timeoutMs: intFlag('test-timeout-ms'), isolation: testIsolation }); } } : {}),
+        // A syntax or compile check of the one patched file, with tools that do not execute it (fix/compile-check.js). On unless `--no-compile-check`.
+        ...(args.flags['no-compile-check'] ? {} : { compileCheck: async (o) => { const { compileCheck } = await import('../src/fix/compile-check.js'); return compileCheck(o); } }) } } : {}),
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
@@ -2858,7 +2877,7 @@ async function cmdHunt(args) {
   console.log('');
   if (c.unitLedger) {
     const u = c.unitLedger;
-    console.log(`Discovery (coverage-driven) — ${rels.length} file(s), ${u.units} function(s): ${u.examinedClean} examined clean, ${u.examinedFlagged} flagged, ${u.blindSpots} with no verdict${u.carriedFromEarlierRuns ? ` (${u.carriedFromEarlierRuns} verdict(s) carried from earlier runs on unchanged code)` : ''}`);
+    console.log(`Discovery (coverage-driven) — ${rels.length} file(s), ${u.units} function(s): ${u.examinedClean} examined clean, ${u.examinedFlagged} flagged, ${u.examinedInPart ? `${u.examinedInPart} examined in part (too long for one prompt), ` : ''}${u.examinedSuspect ? `${u.examinedSuspect} suspect (text addressed to a reviewer), ` : ''}${u.blindSpots} with no verdict${u.carriedFromEarlierRuns ? ` (${u.carriedFromEarlierRuns} verdict(s) carried from earlier runs on unchanged code)` : ''}`);
     if (u.scope) console.log(`  scope: changed since ${u.scope.ref} (${u.scope.changedDirectly} function(s) edited, ${u.scope.callsChanged} calling an edited function); ${u.scope.unitsOutOfScope} other function(s) NOT examined in this run`);
     console.log(u.complete ? (u.scope ? '  every function in scope has a verdict' : '  every function has a verdict') : `  INCOMPLETE (stopped by ${u.stoppedBy}); run again to continue with: ${u.next.slice(0, 5).map((x) => `${x.file}:${x.line} ${x.name}`).join(', ')}`);
   } else
@@ -2872,6 +2891,7 @@ async function cmdHunt(args) {
     if (report.contract.context.state !== 'complete') console.log('  NOTE: the context is not complete; nothing here is a clean pass, and every needs-context candidate is unresolved, not safe.');
   }
   console.log(`  areas hunted: ${c.areasHunted}/${c.areasPlanned} (fully: ${c.areasFullyHunted})   degraded runs: ${c.degradedRuns}/${report.runs.length}`);
+  if (c.cost) console.log(`  cost: an estimated ${c.cost.estimatedUsd.toFixed(2)} US dollars${c.cost.maxUsd !== null ? ` of a ${c.cost.maxUsd.toFixed(2)} ceiling` : ''} (${c.cost.basis})`);
   console.log(`  budget: ${c.llmCalls}/${c.maxLlmCalls} LLM calls${c.budgetExhausted ? '  ← EXHAUSTED, run is incomplete' : ''}` +
     `${c.candidatesCapped ? `   ${c.candidatesCapped} candidate(s) capped` : ''}` +
     `${c.callsPerFinding !== null && c.callsPerFinding !== undefined ? `   ${c.callsPerFinding} calls/finding` : ''}`);
@@ -2925,7 +2945,8 @@ async function cmdHunt(args) {
       console.log(`  [${p.status}${p.failedCheck ? `: ${p.failedCheck}` : ''}] ${p.finding.file}:${p.finding.line}  ${p.finding.vuln || ''}`);
       if (p.status !== 'passed-checks') { if (p.reason) console.log(`      ${String(p.reason).slice(0, 300)}`); continue; }
       console.log(`      ${p.function}, lines ${p.from}-${p.to}: ${p.explanation}`);
-      if (p.tests) console.log(`      tests: ${p.tests.status}${p.tests.runner ? ` (${p.tests.runner})` : ''}${p.tests.status !== 'passed' && p.tests.reason ? `: ${p.tests.reason}` : ''}`);
+      if (p.compile) console.log(`      compile check: ${p.compile.status}${p.compile.tool ? ` (${p.compile.tool})` : ''}${p.compile.status !== 'passed' && p.compile.reason ? `: ${p.compile.reason}` : ''}`);
+      if (p.tests) console.log(`      tests: ${p.tests.status}${p.tests.runner ? ` (${p.tests.runner}${p.tests.isolation ? `, ${p.tests.isolation}` : ''})` : ''}${p.tests.status !== 'passed' && p.tests.reason ? `: ${p.tests.reason}` : ''}`);
       for (const l of p.diffStat.imports) console.log(`      + ${l}   (added to the imports)`);
       const before = String(fileContents[p.file] || '').split('\n').slice(p.from - 1, p.to);
       const after = p.replacement.split('\n');
