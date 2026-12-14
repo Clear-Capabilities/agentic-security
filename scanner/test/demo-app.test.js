@@ -57,3 +57,38 @@ test('demo-app: the verdict is "not safe to deploy" (critical present)', async (
   // report.py's SQL injection is critical; exit code 3 is the critical verdict.
   assert.equal(exitCodeFor(scan), 3, 'demo app should exit 3 (critical findings present)');
 });
+
+// 0.228.23: the multi-sink aggregate has no source line of its own, so its
+// provenance is "not applicable"; the sinks it groups keep their own and
+// strict mode still checks each of them. Before this the aggregate came back
+// "partial" on every committed repository and strict failed on the demo app.
+test('demo-app: strict CI passes on a committed copy; the multi-sink aggregate is not-applicable, its sinks are complete', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-strict-'));
+  try {
+    fs.cpSync(DEMO, dir, { recursive: true, filter: (p) => !p.includes(`${path.sep}.agentic-security`) });
+    const git = (...a) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' });
+    assert.equal(git('init', '-q').status, 0);
+    assert.equal(git('add', '-A').status, 0);
+    assert.equal(git('commit', '-q', '-m', 'demo').status, 0);
+    const bin = path.resolve(__dirname, '..', 'bin', 'agentic-security.js');
+    const r = spawnSync(process.execPath, [bin, 'ci', dir, '--assurance', 'strict'], { encoding: 'utf8', env: { ...process.env, CI: '' }, timeout: 300000 });
+    const out = `${r.stdout}${r.stderr}`;
+    assert.match(out, /assurance gate PASSED \(mode=strict\)/, out.slice(-1500));
+    const findings = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-security', 'findings.json'), 'utf8'));
+    const list = findings.findings || findings;
+    const agg = list.filter((f) => String(f.id).startsWith('multi-sink:'));
+    assert.ok(agg.length >= 1, 'the demo app produces a multi-sink aggregate');
+    for (const f of agg) {
+      assert.equal(f.findingProvenance?.status, 'not_available');
+      assert.equal(f.findingProvenance?.applicability, 'not-applicable');
+      for (const s of list.filter((g) => g.file === f.file && g.line === f.line && g !== f)) {
+        assert.equal(s.findingProvenance?.status, 'complete', `constituent ${s.id} keeps its own resolved provenance`);
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -9,6 +9,11 @@
 > make the history less accurate, not more.
 
 
+## 0.228.23 - Strict CI passes on the demo app: aggregate findings no longer report partial provenance; the stale-calibration message says how to fix it
+
+- **Aggregate findings get the honest provenance status.** The multi-sink chain finding groups two or more findings that share a source. It has no source line of its own, so the history search for its predicate could never confirm a boundary and always came back `partial`. That one finding failed `ci --assurance strict` on every committed repository that produced one, including `examples/demo-app`. It is now stamped `not_available` with `applicability: not-applicable` and a limitation naming how many findings it groups. The findings it groups keep their own resolved provenance, and strict mode still checks each of them. Test: `test/demo-app.test.js` runs `ci --assurance strict` on a committed copy of the demo app; it fails without the change, on the reported error, and passes with it.
+- **The stale-calibration condition says what to do.** The calibration data ships with the scanner, so the fix is always a newer scanner. The condition now says so, and names the usual cause: `npx` runs an older install found in a parent folder's `node_modules` before it checks the registry. A reported run was using 0.177.0 from a home-folder install pinned at `^0.177.0`, which for a 0.x version never moves past 0.177; that copy's calibration data is from 2026-05-18, while the released data was re-measured on 2026-11-15.
+
 ## 0.228.22 - The rest of the review's findings: untyped handlers, Haskell wrappers, one strict profile; wider SQL repairs; tsconfig read from disk
 
 Continues 0.228.21. Every item below was reproduced first and is now a regression test; the review's probes are also
