@@ -166,27 +166,59 @@ export function extractPyFacts(file, code) {
  * @param {Record<string,string>} fileContents repository-relative path -> source
  * @param {Record<string,{functions:object[]}>} perFile the IR's perFile map
  */
-// tsconfig.json / jsconfig.json `compilerOptions.baseUrl` and `paths`, read leniently (comments and trailing commas stripped). The file nearest
-// the repository root wins; `extends` is not followed. Returns null when there is none, and the resolver then behaves as before.
-function readTsPaths(fileContents) {
-  const names = Object.keys(fileContents || {}).map(posix).filter((f) => /(^|\/)(tsconfig|jsconfig)\.json$/.test(f)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
-  for (const f of names) {
-    try {
-      const text = String(fileContents[f]).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1');
-      const co = JSON.parse(text).compilerOptions || {};
-      const dir = dirOf(f);
-      const baseUrl = typeof co.baseUrl === 'string' ? co.baseUrl : null;
-      const paths = [];
-      for (const [pat, targets] of Object.entries(co.paths || {})) {
-        if (!Array.isArray(targets)) continue;
-        const star = pat.indexOf('*');
-        paths.push({ prefix: star < 0 ? pat : pat.slice(0, star), suffix: star < 0 ? null : pat.slice(star + 1), exact: star < 0, targets: targets.filter((t) => typeof t === 'string') });
-      }
-      if (baseUrl === null && !paths.length) continue;
-      return { dir, baseUrl, paths };
-    } catch { /* not JSON we can read: try the next */ }
+// tsconfig.json / jsconfig.json `compilerOptions.baseUrl` and `paths`, read leniently (comments and trailing commas stripped).
+// Every config of the repository is read, each with what it inherits through a relative `extends` (the compiler's rule: the
+// nearest value wins, `paths` is replaced whole and never merged, and `baseUrl` and `paths` are relative to the file that
+// declares them). An importing file uses the config in its own directory or the nearest one above it, which is how a monorepo
+// gives each package its own aliases. `extends` of a package (`@tsconfig/node20`) is not followed: it is outside the repository.
+function readTsConfigs(fileContents) {
+  const byFile = new Map();
+  const parse = (f) => {
+    if (byFile.has(f)) return byFile.get(f);
+    let json = null;
+    try { json = JSON.parse(String(fileContents[f]).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1')); } catch { /* not JSON we can read */ }
+    byFile.set(f, json);
+    return json;
+  };
+  const present = new Map(Object.keys(fileContents || {}).map((k) => [posix(k), k]));
+  const own = (f) => {
+    const j = parse(present.get(f)); const co = (j && j.compilerOptions) || {};
+    const dir = dirOf(f);
+    const paths = co.paths && typeof co.paths === 'object' ? [] : null;
+    for (const [pat, targets] of Object.entries(co.paths || {})) {
+      if (!Array.isArray(targets)) continue;
+      const star = pat.indexOf('*');
+      paths.push({ prefix: star < 0 ? pat : pat.slice(0, star), suffix: star < 0 ? null : pat.slice(star + 1), exact: star < 0, targets: targets.filter((t) => typeof t === 'string') });
+    }
+    return { json: j, dir, baseUrl: typeof co.baseUrl === 'string' ? co.baseUrl : null, paths };
+  };
+  const resolved = (f, depth) => {
+    const me = own(f);
+    let baseUrl = me.baseUrl === null ? null : { dir: me.dir, value: me.baseUrl };
+    let paths = me.paths === null ? null : { dir: me.dir, list: me.paths };
+    const parents = me.json ? [].concat(me.json.extends || []) : [];
+    for (const ext of parents) {
+      if (depth >= 5 || typeof ext !== 'string' || !(ext.startsWith('./') || ext.startsWith('../'))) continue;
+      const stem = normalize(`${me.dir}/${ext}`);
+      const target = stem === null ? null : [stem, `${stem}.json`].find((c) => present.has(c));
+      if (!target) continue;
+      const up = resolved(target, depth + 1);
+      if (baseUrl === null && up.baseUrl) baseUrl = up.baseUrl;
+      if (paths === null && up.paths) paths = up.paths;
+    }
+    return { baseUrl, paths };
+  };
+  const out = [];
+  // only `tsconfig.json` / `jsconfig.json` govern a directory; `tsconfig.base.json` and the like are read when one of them extends it
+  for (const f of [...present.keys()].filter((x) => /(^|\/)(tsconfig|jsconfig)\.json$/.test(x))) {
+    const r = resolved(f, 0);
+    if (!r.baseUrl && !(r.paths && r.paths.list.length)) continue;
+    // `paths` targets are relative to the baseUrl when one is set, else to the config that declares the paths
+    const baseDir = r.baseUrl ? normalize(`${r.baseUrl.dir ? r.baseUrl.dir + '/' : ''}${r.baseUrl.value}`) : (r.paths ? r.paths.dir : dirOf(f));
+    out.push({ dir: dirOf(f), base: baseDir === null ? '' : baseDir, hasBaseUrl: !!r.baseUrl, paths: r.paths ? r.paths.list : [] });
   }
-  return null;
+  // deepest directory first, so the first config whose directory holds the importing file is the nearest one
+  return out.sort((a, b) => b.dir.split('/').filter(Boolean).length - a.dir.split('/').filter(Boolean).length || a.dir.localeCompare(b.dir));
 }
 
 // The packages of a workspace (monorepo): every `package.json` of the repository that declares a `name`, outside dependency folders. An import of
@@ -209,19 +241,23 @@ function readWorkspacePackages(fileContents) {
 
 export function buildModuleIndex(fileContents, perFile) {
   const files = new Set(Object.keys(fileContents || {}).map(posix));
-  const tsPaths = readTsPaths(fileContents);
+  const tsConfigs = readTsConfigs(fileContents);
+  // the config that governs an importing file: the one in its directory or the nearest above it
+  const tsConfigFor = (from) => { const d = dirOf(posix(from || '')); return tsConfigs.find((c) => c.dir === '' || d === c.dir || d.startsWith(c.dir + '/')) || null; };
   const workspace = readWorkspacePackages(fileContents);
   // the stems a non-relative specifier maps to through tsconfig paths (first) and baseUrl (second), repository-relative, extension-less
-  const tsStemsFor = (spec) => {
-    if (!tsPaths) return [];
+  const aliasNamed = (cfg, spec) => !!cfg && cfg.paths.some((p) => (p.exact ? spec === p.prefix : spec.startsWith(p.prefix) && spec.endsWith(p.suffix)));
+  const tsStemsFor = (spec, from) => {
+    const cfg = tsConfigFor(from);
+    if (!cfg) return [];
     const out = [];
-    const base = tsPaths.baseUrl ? `${tsPaths.dir ? tsPaths.dir + '/' : ''}${tsPaths.baseUrl}` : tsPaths.dir;
-    for (const p of tsPaths.paths) {
+    const base = cfg.base;
+    for (const p of cfg.paths) {
       let star = null;
       if (p.exact) { if (spec !== p.prefix) continue; } else { if (!spec.startsWith(p.prefix) || !spec.endsWith(p.suffix) || spec.length < p.prefix.length + p.suffix.length) continue; star = spec.slice(p.prefix.length, spec.length - p.suffix.length); }
-      for (const t of p.targets) out.push(normalize(`${base ? base + '/' : ''}${star === null ? t : t.replace('*', star)}`));
+      for (const tg of p.targets) out.push(normalize(`${base ? base + '/' : ''}${star === null ? tg : tg.replace('*', star)}`));
     }
-    if (tsPaths.baseUrl && !out.length) out.push(normalize(`${base ? base + '/' : ''}${spec}`));
+    if (cfg.hasBaseUrl && !out.length) out.push(normalize(`${base ? base + '/' : ''}${spec}`));
     return out.filter((s) => s !== null && s !== '');
   };
   const probeJs = (stem) => {
@@ -276,9 +312,9 @@ export function buildModuleIndex(fileContents, perFile) {
     {
       // tsconfig paths and baseUrl: `@/lib/db` -> `src/lib/db`, `lib/db` under baseUrl. A specifier an alias pattern names but no file
       // answers stays unresolved (never guessed from a bare name); a specifier no pattern names falls through to the rules below.
-      const stems = tsStemsFor(spec);
+      const stems = tsStemsFor(spec, from);
       for (const st of stems) { const c = probeJs(st); if (c) return { kind: 'file', file: c }; }
-      if (stems.length && tsPaths.paths.some((p) => (p.exact ? spec === p.prefix : spec.startsWith(p.prefix) && spec.endsWith(p.suffix)))) return { kind: 'unresolved', reason: `tsconfig path alias ${spec} names no file of the repository` };
+      if (stems.length && aliasNamed(tsConfigFor(from), spec)) return { kind: 'unresolved', reason: `tsconfig path alias ${spec} names no file of the repository` };
     }
     if (workspace.size) {
       // a package of this workspace: `@org/lib` (its entry file) or `@org/lib/utils/x` (a file under the package, or under its `src/`)

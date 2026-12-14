@@ -1409,6 +1409,14 @@ async function cmdCi(args) {
   if (baseline) process.stderr.write(`[ci] baseline: ${baseline}\n`);
   else          process.stderr.write(`[ci] full scan (no baseline ref detected)\n`);
 
+  // One analysis profile for strict assurance, wherever it runs. Deep (interprocedural) analysis is on by default for a local
+  // scan and off by default in CI; under `--assurance strict` it is on in both unless the operator switched it off, in which
+  // case the assurance gate below fails and names the missing leg. Other modes keep the CI default.
+  if (String(args.flags.assurance || '').toLowerCase() === 'strict' && !args.flags['no-deep'] && process.env.AGENTIC_SECURITY_DEEP !== '0') {
+    process.env.AGENTIC_SECURITY_DEEP = '1';
+    if (process.env.AGENTIC_SECURITY_DEEP_IN_CI == null || process.env.AGENTIC_SECURITY_DEEP_IN_CI === '') process.env.AGENTIC_SECURITY_DEEP_IN_CI = '1';
+  } else if (args.flags['no-deep']) process.env.AGENTIC_SECURITY_DEEP = '0';
+  else if (args.flags.deep) process.env.AGENTIC_SECURITY_DEEP = '1';
   const profile = loadPersonaProfile(targetAbs, args);
   const { scan, meta } = await runScan(target, { changedSince: baseline || null, onProgress: scanProgressReporter() });
   // Findings of rules with no measured true positive are left out of the default results (posture/review-tier.js).

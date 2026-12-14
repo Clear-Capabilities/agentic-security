@@ -41,7 +41,6 @@ test('JavaScript: what a placeholder cannot carry, or what is not known, is need
     [PG + 'pool.query(`SELECT * FROM users WHERE id = ${id}`, opts);', 3, /already passes other arguments/],
     ['db.query(`SELECT * FROM users WHERE id = ${id}`);', 1, /which database driver/],
     [PG + MY + 'pool.query(`SELECT * FROM users WHERE id = ${id}`);', 4, /which database driver/],
-    [PG + "pool.query('SELECT * FROM users WHERE id = ' + id);", 3, /not a template literal/],
   ];
   for (const [src, line, why] of cases) {
     const r = plan('a.js', src, line);
@@ -64,7 +63,6 @@ test('Python: an f-string statement is bound with the driver\'s placeholder, and
     ['import psycopg2\ncur.execute(f"SELECT * FROM u WHERE n LIKE \'%{q}%\'")', /percent sign/],
     ['import sqlite3\ncur.execute(f"SELECT * FROM u WHERE n LIKE \'%{q}%\'")', /part of a longer quoted text/],
     ['import sqlite3\ncur.execute(f"SELECT * FROM u WHERE id = {uid:d}")', /conversion, a format/],
-    ['import sqlite3\ncur.execute("SELECT * FROM u WHERE id = %s" % uid)', /not a single-line f-string/],
     ['cur.execute(f"SELECT * FROM u WHERE id = {uid}")', /which database driver/],
   ]) {
     const p = plan('a.py', src, src.split('\n').length);
@@ -123,3 +121,68 @@ test('the detector that reports the original is silent on the patch (JavaScript 
     assert.deepEqual(await sqli({ [file]: r.patch[file] }), [], `${file}: silent on the patch`);
   }
 });
+
+// 0.228.22: the statement forms beyond a template or an f-string passed straight to the call.
+test('JavaScript: a concatenated statement and a statement held in a variable are bound; the refusals are the same ones', () => {
+  let r = plan('a.js', PG + "pool.query('SELECT * FROM users WHERE id = ' + id);", 3);
+  assert.equal(r.disposition, 'proposed'); assert.equal(lineOf(r, 'a.js', 3), "pool.query('SELECT * FROM users WHERE id = $1', [id]);");
+  r = plan('a.js', PG + `pool.query("SELECT * FROM users WHERE name = '" + req.query.name + "' AND org = " + org);`, 3);
+  assert.equal(lineOf(r, 'a.js', 3), 'pool.query("SELECT * FROM users WHERE name = $1 AND org = $2", [req.query.name, org]);');
+  r = plan('a.js', PG + 'const sql = `SELECT * FROM users WHERE id = ${id}`;\nconst rows = await pool.query(sql);', 4);
+  assert.equal(r.disposition, 'proposed');
+  assert.equal(r.patch['a.js'], PG + 'const sql = `SELECT * FROM users WHERE id = $1`;\nconst rows = await pool.query(sql, [id]);');
+  assert.match(r.notes.join(' '), /assigned to `sql` was made constant/);
+  for (const [src, line, why] of [
+    [PG + "pool.query('SELECT * FROM ' + table + ' WHERE id = 1');", 3, /does not stand where SQL takes a value/],
+    [PG + "pool.query('SELECT * FROM users WHERE id = ' + a + b);", 3, /not a template literal/],
+    [PG + 'const sql = `SELECT * FROM users WHERE id = ${id}`;\nlog(sql);\nawait pool.query(sql);', 5, /assigned or used in more than one other place/],
+    [PG + 'let sql = base;\nawait pool.query(sql);', 4, /not a form that can be rewritten/],
+    [PG + "pool.query('SELECT * FROM users WHERE id = ' + id, opts);", 3, /already passes other arguments/],
+  ]) { const p = plan('a.js', src, line); assert.equal(p.disposition, 'needs-review', src); assert.match(p.missingFacts.join(' '), why, src); }
+});
+
+test('Python: concatenation, % and .format() statements, a triple-quoted f-string and a statement variable are bound', () => {
+  const S = 'import sqlite3\n';
+  let r = plan('a.py', S + 'cur.execute("SELECT * FROM u WHERE id = %s" % uid)', 2);
+  assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ?", (uid,))');
+  r = plan('a.py', S + 'cur.execute("SELECT * FROM u WHERE id = %s AND n = \'%s\'" % (uid, name))', 2);
+  assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ? AND n = ?", (uid, name))');
+  r = plan('a.py', S + 'cur.execute("SELECT * FROM u WHERE id = {} AND n = \'{1}\'".format(uid, name))', 2);
+  assert.equal(r.disposition, 'needs-review'); assert.match(r.missingFacts.join(' '), /mixes automatic and numbered fields/);
+  r = plan('a.py', S + 'cur.execute("SELECT * FROM u WHERE id = {0} AND n = \'{1}\'".format(uid, name))', 2);
+  assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ? AND n = ?", (uid, name))');
+  r = plan('a.py', S + 'cur.execute("SELECT * FROM u WHERE id = " + uid)', 2);
+  assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ?", (uid,))');
+  r = plan('a.py', S + 'cur.execute(f"""\n    SELECT * FROM u\n    WHERE id = {uid}\n""")', 2);
+  assert.equal(r.patch['a.py'], S + 'cur.execute("""\n    SELECT * FROM u\n    WHERE id = ?\n""", (uid,))');
+  r = plan('a.py', S + 'def f(cur, uid):\n    sql = f"SELECT * FROM u WHERE id = {uid}"\n    cur.execute(sql)\n', 4);
+  assert.equal(r.patch['a.py'], S + 'def f(cur, uid):\n    sql = "SELECT * FROM u WHERE id = ?"\n    cur.execute(sql, (uid,))\n');
+  for (const [src, why] of [
+    [S + 'cur.execute("SELECT * FROM %s WHERE id = 1" % table)', /does not stand where SQL takes a value/],
+    [S + 'cur.execute("SELECT * FROM u WHERE id = %d" % uid)', /directive other than %s/],
+    [S + 'cur.execute("SELECT * FROM u WHERE id = %s" % (uid, extra))', /does not match the number of values/],
+    [S + 'cur.execute("SELECT * FROM u WHERE id = {uid}".format(uid=uid))', /more than positional names/],
+    [S + 'cur.execute("SELECT * FROM u WHERE id = %s" % get_id())', /more than names/],
+  ]) { const p = plan('a.py', src, 2); assert.equal(p.disposition, 'needs-review', src); assert.match(p.missingFacts.join(' '), why, src); }
+});
+
+test('executed (Python, sqlite3): each new form returns the row for a benign value and nothing for a hostile one', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) { t.skip('python3 not available'); return; }
+  const forms = [
+    'cur.execute("SELECT name FROM u WHERE name = \'%s\'" % name)',
+    'cur.execute("SELECT name FROM u WHERE name = \'{}\'".format(name))',
+    'cur.execute("SELECT name FROM u WHERE name = \'" + name + "\'")',
+    'sql = f"SELECT name FROM u WHERE name = \'{name}\'"\ncur.execute(sql)',
+  ];
+  for (const form of forms) {
+    const src = 'import sqlite3\n' + form + '\n';
+    const r = plan('a.py', src, src.trimEnd().split('\n').length);
+    assert.equal(r.disposition, 'proposed', form);
+    const body = r.patch['a.py'].split('\n').slice(1).join('\n');
+    const prog = (value) => `import sqlite3\ncon = sqlite3.connect(":memory:")\ncur = con.cursor()\ncur.execute("CREATE TABLE u (name TEXT)")\ncur.execute("INSERT INTO u VALUES ('alice')")\ncur.execute("INSERT INTO u VALUES ('bob')")\nname = ${JSON.stringify(value)}\n${body}\nprint(len(cur.fetchall()))\n`;
+    const run = (value) => spawnSync('python3', ['-I', '-c', prog(value)], { encoding: 'utf8' });
+    assert.equal(run('alice').stdout.trim(), '1', form + ' benign: ' + run('alice').stderr);
+    assert.equal(run("x' OR '1'='1").stdout.trim(), '0', form + ' hostile');
+  }
+});
+

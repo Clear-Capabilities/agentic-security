@@ -9862,7 +9862,8 @@ function _deterministicFileTimings(timings) {
     const haskell = _hsReachCtx();
     // the manifests the module resolver reads but the code-file map does not hold: workspace package names and path aliases
     const moduleFiles = {};
-    for (const [p, t] of Object.entries(depFileContents || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|tsconfig|jsconfig)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
+    // (a config can also arrive in the code-file map when a caller passes the project in memory; either map is read)
+    for (const src of [fileContents, depFileContents]) for (const [p, t] of Object.entries(src || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|(?:tsconfig|jsconfig)(?:\.[\w-]+)?)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
     return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles }) : buildProjectIR(fc, { irCache, haskell, moduleFiles });
   };
   const _irStatsTarget = irStatsTarget();

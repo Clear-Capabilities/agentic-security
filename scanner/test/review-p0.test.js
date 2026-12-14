@@ -117,8 +117,12 @@ test('a handler parameter typed as the request is the request, whatever it is na
     const fs_ = await scanFiles({ 'src/app.ts': tsApp(name), 'src/helper.ts': HELPER });
     assert.ok(fs_.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)) && f.file === 'src/helper.ts'), `parameter named ${name}`);
   }
-  const untyped = await scanFiles({ 'src/app.ts': tsApp('inbound').replace(': Request', ': Widget'), 'src/helper.ts': HELPER });
-  assert.ok(!untyped.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))), 'a parameter of another type is not read as the request');
+  // Outside a route registration the declared type is the only evidence: a function taking a `Request` is read as a handler,
+  // the same function taking some other type is not.
+  const plain = (ty) => `import { Request, Response } from 'express';\nimport { listDir } from './helper';\ntype Widget = { query: any };\nexport function serve(inbound: ${ty}, res: Response) {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n}\n`;
+  const hit = async (ty) => (await scanFiles({ 'src/app.ts': plain(ty), 'src/helper.ts': HELPER })).some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)));
+  assert.equal(await hit('Request'), true, 'typed as the request');
+  assert.equal(await hit('Widget'), false, 'a parameter of another type is not read as the request');
 });
 
 test('an aliased Flask request keeps its flow; an alias the file rebinds is left alone', async () => {
@@ -160,4 +164,108 @@ test('the deep layer reads a file-defined HTML escaper as encoding, and a weak o
   assert.equal(await xss(page(full, 'esc(req.query.name)')), 0, 'through a helper that encodes &, < and >: not reported');
   assert.ok(await xss(page("const esc = (s) => String(s).replace(/&/g, '&amp;');", 'esc(req.query.name)')) >= 1, 'a helper that encodes only &: still reported');
   assert.ok(await xss(page(full, 'esc(req.query.a) + req.query.b')) >= 1, 'one value encoded and one raw: still reported');
+
+// An untyped handler: the route registration is the evidence that its first parameter is the request.
+const JS_HELPER = `const { exec } = require('child_process');\nexports.listDir = function listDir(name, cb) {\n  exec('ls ' + name, (_e, out) => cb(out));\n};\n`;
+const jsApp = (reg) => `const express = require('express');\nconst { listDir } = require('./helper');\nconst app = express();\n${reg}\n`;
+const flows = async (reg) => (await scanFiles({ 'src/app.js': jsApp(reg), 'src/helper.js': JS_HELPER })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+
+test('a registered route handler has a request parameter whatever it is called', async () => {
+  assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n});`) >= 1, 'written in the call');
+  assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  setImmediate(() => { listDir(String(inbound.query.name), (out) => res.send(out)); });\n});`) >= 1, 'used inside a closure');
+  assert.ok(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\napp.get('/ls', ls);`) >= 1, 'a named function registered by name');
+  assert.ok(await flows(`app.use('/x', (err, r, s, next) => {\n  listDir(String(r.query.name), (o) => s.send(o));\n});`) >= 1, 'an error handler: the request is the second parameter');
+});
+
+test('a callback that is not a route registration is not given a request', async () => {
+  assert.equal(await flows(`const cache = new Map();\ncache.get('key', (a, b) => {\n  listDir(String(a.query.name), (o) => b.send(o));\n});`), 0, 'the first argument is not a route path');
+  assert.equal(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\nmodule.exports = ls;`), 0, 'never registered');
+  assert.equal(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter: not treated as a handler');
+});
+
+// Haskell: a project newtype or synonym over text is text, and an exported function with no signature has its text
+// parameters inferred from a join with a string literal. Both are caller-controlled input, the weaker kind of source.
+const hsFlows = async (body) => (await scanFiles({ 'src/Lib.hs': `module Lib (run, Name(..), Path, Count(..)) where\nimport System.Process (callCommand)\n${body}\n` })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+
+test('Haskell: a newtype or type synonym over text carries the caller\'s text', async () => {
+  assert.ok(await hsFlows('run :: String -> IO ()\nrun name = callCommand ("ls " ++ name)') >= 1, 'String: the existing case');
+  assert.ok(await hsFlows('newtype Name = Name String\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'newtype over String');
+  assert.ok(await hsFlows('newtype Name = Name { unName :: String }\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'record newtype');
+  assert.ok(await hsFlows('type Path = FilePath\nrun :: Path -> IO ()\nrun p = callCommand ("ls " ++ p)') >= 1, 'type synonym');
+  assert.ok(await hsFlows('type Path = FilePath\nnewtype Name = Name Path\nrun :: Name -> IO ()\nrun (Name n) = callCommand ("ls " ++ n)') >= 1, 'a wrapper of a wrapper');
+  assert.equal(await hsFlows('newtype Count = Count Int\nrun :: Count -> IO ()\nrun (Count n) = callCommand ("ls " ++ show n)'), 0, 'a wrapper of a number is not text');
+});
+
+test('Haskell: with no signature, only a parameter joined to a string literal is read as text', async () => {
+  assert.ok(await hsFlows('run name = callCommand ("ls " ++ name)') >= 1, 'joined to a literal');
+  assert.equal(await hsFlows('run name = callCommand name'), 0, 'passed straight on: nothing shows it is text the caller chose');
+  const hidden = (await scanFiles({ 'src/Lib.hs': 'module Lib (other) where\nimport System.Process (callCommand)\nother :: IO ()\nother = pure ()\nrun name = callCommand ("ls " ++ name)\n' })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
+  assert.equal(hidden, 0, 'not exported: no caller outside the module supplies it');
+});
+
+test('the rescan reports what it compared with, and follows the profile of the scan that reported the finding', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-profile-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src')); fs.writeFileSync(path.join(root, 'src/app.ts'), APP); fs.writeFileSync(path.join(root, 'src/helper.ts'), HELPER);
+    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true }, () => {});
+    const target = (scan.findings || []).find((f) => /78/.test(String(f.cwe)) && f.file === 'src/helper.ts');
+    const wide = await verifyPatch({ scanRoot: root, originalFindingStableId: target.stableId, files: { 'src/helper.ts': FIXED } });
+    assert.deepEqual(wide.analysis, { deep: true, scope: 'project' });
+    const none = await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED } });
+    assert.deepEqual(none.analysis, { deep: false, scope: 'patched-files' }, 'no target and no recorded scan: the narrow rescan, and it says so');
+    fs.mkdirSync(path.join(root, '.agentic-security'));
+    fs.writeFileSync(path.join(root, '.agentic-security/last-scan.json'), JSON.stringify({ scanHealth: { deepAnalysis: { enabled: true } } }));
+    assert.equal((await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED } })).analysis.deep, true, 'the last scan was deep, so the rescan is');
+    assert.equal((await verifyPatch({ scanRoot: root, files: { 'src/helper.ts': FIXED }, deep: false })).analysis.deep, false, 'an explicit choice wins');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// tsconfig: an alias declared in a config the package's own config extends, and a different alias map per package.
+const ALIAS_APP = `import express from 'express';\nimport { listDir } from '@lib/helper';\nconst app = express();\napp.get('/ls', (req, res) => {\n  listDir(String(req.query.name), (out) => res.send(out));\n});\n`;
+const crossFile = (fs_, file) => fs_.some((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe)) && f.file === file);
+
+test('a path alias inherited through tsconfig extends resolves, relative to the config that declares it', async () => {
+  const files = {
+    'tsconfig.base.json': JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@lib/*': ['packages/lib/src/*'] } } }),
+    'packages/api/tsconfig.json': '{\n  // the package config adds nothing of its own\n  "extends": "../../tsconfig.base.json",\n}',
+    'packages/api/src/app.ts': ALIAS_APP,
+    'packages/lib/src/helper.ts': HELPER,
+  };
+  assert.ok(crossFile(await scanFiles(files), 'packages/lib/src/helper.ts'), 'the alias comes from the extended config');
+  const noExtends = { ...files, 'packages/api/tsconfig.json': '{}' };
+  delete noExtends['tsconfig.base.json'];
+  assert.ok(!crossFile(await scanFiles(noExtends), 'packages/lib/src/helper.ts'), 'with no config declaring the alias the import is not guessed');
+});
+
+test('each package uses the config nearest to it', async () => {
+  const safe = `export function listDir(name: string, cb: (s: string) => void) { cb(name.length.toString()); }\n`;
+  const files = {
+    'packages/a/tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@lib/*': ['./impl/*'] } } }),
+    'packages/a/src/app.ts': ALIAS_APP,
+    'packages/a/impl/helper.ts': HELPER,
+    'packages/b/tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@lib/*': ['./impl/*'] } } }),
+    'packages/b/src/app.ts': ALIAS_APP,
+    'packages/b/impl/helper.ts': safe,
+  };
+  const fs_ = await scanFiles(files);
+  assert.ok(crossFile(fs_, 'packages/a/impl/helper.ts'), "package a's alias leads to package a's helper");
+  assert.ok(!fs_.some((f) => /78/.test(String(f.cwe)) && f.file === 'packages/b/impl/helper.ts'), "package b's alias leads to its own, safe, helper");
+});
+
+test('a scan from disk reads the project configs the module resolver needs', async () => {
+  const { readTree, isDepFile } = await import('../src/runScan.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-tsdisk-'));
+  try {
+    fs.mkdirSync(path.join(root, 'src')); fs.mkdirSync(path.join(root, 'lib'));
+    fs.writeFileSync(path.join(root, 'tsconfig.base.json'), JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@lib/*': ['lib/*'] } } }));
+    fs.writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({ extends: './tsconfig.base.json' }));
+    fs.writeFileSync(path.join(root, 'src/app.ts'), ALIAS_APP); fs.writeFileSync(path.join(root, 'lib/helper.ts'), HELPER);
+    const tree = await readTree(root);
+    assert.ok(typeof tree.depFileContents['tsconfig.json'] === 'string', 'tsconfig.json is read');
+    assert.ok(typeof tree.depFileContents['tsconfig.base.json'] === 'string', 'and so is the config it extends');
+    const fs_ = (await runFullScan({ fileContents: tree.fileContents, depFileContents: tree.depFileContents, scanRoot: root, provenance: false, deep: true }, () => {})).findings || [];
+    assert.ok(crossFile(fs_, 'lib/helper.ts'), 'the flow through the aliased import is found on a project read from disk');
+    for (const n of ['tsconfig.json', 'jsconfig.json', 'tsconfig.base.json', 'tsconfig.app.json']) assert.equal(isDepFile(n), true, n);
+    for (const n of ['tsconfig.json.bak', 'mytsconfig.json', 'config.json']) assert.equal(isDepFile(n), false, n);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
