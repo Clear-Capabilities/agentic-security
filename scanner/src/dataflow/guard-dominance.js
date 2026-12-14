@@ -119,8 +119,97 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
     if (!branched) return result(false, 'result-never-branched-on');
   }
 
-  if (indentStyle) return indentDominates(lines, guardIdx, sinkIdx, gl);
-  return braceDominates(lines, guardIdx, sinkIdx, gl);
+  if (!indentStyle) {
+    const placed = guardPlacementOnLine(lines, guardIdx, guardCol);
+    if (placed) return result(false, placed);
+  }
+  const verdict = indentStyle ? indentDominates(lines, guardIdx, sinkIdx, gl) : braceDominates(lines, guardIdx, sinkIdx, gl);
+  if (!verdict.dominates) return verdict;
+  // The guard constrains a value only until the name holding it is bound again: `if (!ok(u)) throw ..; u = other; fetch(u)`.
+  if (reassignedBetween(lines, guardIdx, sinkIdx, guardCol, indentStyle, verdict.reason)) return result(false, 'guarded-value-reassigned');
+  return verdict;
+}
+
+// A brace-less conditional head on its own line (`if (x)`, `else`, `for (..)`): the statement on the next line runs only under it.
+const BRACELESS_HEAD = /^\s*(?:\}\s*)?(?:else\s*$|(?:else\s+)?(?:if|while|for|unless)\b.*\)\s*$)/;
+
+/**
+ * Where the guard sits on its own line, in a brace-style file. Returns a reason the guard cannot dominate anything after the line,
+ * or null: the guard is in the branch of another condition (`if (x) check(u)`, or `if (x)` alone on the line above), or the block
+ * holding it closes again on the same line (`try { check(u) } catch (e) {}`, `if (x) { check(u) }`).
+ */
+function guardPlacementOnLine(lines, guardIdx, guardCol) {
+  let prev = guardIdx - 1;
+  while (prev >= 0 && blank(lines[prev])) prev--;
+  if (prev >= 0 && BRACELESS_HEAD.test(code(lines[prev]))) return 'guard-under-condition';
+  if (!Number.isInteger(guardCol)) return null;
+  const stmts = statementsOf(codeKeepingColumns(lines[guardIdx]));
+  const g = stmts.findIndex((s) => guardCol >= s.from && guardCol <= s.to);
+  if (g < 0) return null;
+  const gs = stmts[g];
+  // Guard-shaped text inside the braces of a same-line conditional whose block leaves (`if (!auth.ok) { note(..); return deny(..); }`)
+  // is that conditional's failing branch, not a guard of its own: judge the conditional itself. A block that does not leave
+  // (`if (x) { check(u) }`) is not re-anchored and is still rejected below.
+  if (gs.depth > 0) {
+    let h = g - 1;
+    while (h >= 0 && stmts[h].depth >= gs.depth) h--;
+    if (h >= 0 && stmts[h].depth === gs.depth - 1 && CONDITIONAL_STMT.test(stmts[h].text)) {
+      let exits = false;
+      for (let i = h + 1; i < stmts.length && stmts[i].depth >= gs.depth; i++) if (stmts[i].depth === gs.depth && /^\s*(?:return|throw|break|continue)\b/.test(stmts[i].text)) exits = true;
+      if (exits) return guardPlacementOnLine(lines, guardIdx, stmts[h].from + (stmts[h].text.length - stmts[h].text.trimStart().length));
+    }
+  }
+  const end = conditionEnd(gs.text);
+  if (CONDITIONAL_STMT.test(gs.text) && end > 0 && guardCol - gs.from >= end) return 'guard-under-condition';
+  for (let i = g + 1; i < stmts.length; i++) if (stmts[i].depth < gs.depth) return 'guard-block-closed-before-sink';
+  // A guard opened in a block at the line's start that the line itself closes (`{ check(u) }` with the `{` before the guard).
+  let d = 0;
+  const c = codeKeepingColumns(lines[guardIdx]);
+  for (let i = guardCol; i < c.length; i++) { if (c[i] === '{') d++; else if (c[i] === '}') { d--; if (d < 0) return 'guard-block-closed-before-sink'; } }
+  return null;
+}
+
+/**
+ * Is a name the guard constrains bound again after the guard and before the sink? The names are those the guard's own statement or
+ * condition reads, plus those the sink line reads that were already in use at the guard (a guard on a value derived from them). The
+ * guard's own failing branch is skipped when the sink is outside it: an assignment there replaces the unchecked value (`next = "/"`).
+ * On the sink line, whose sink column is unknown, any statement but the last one counts.
+ */
+function reassignedBetween(lines, guardIdx, sinkIdx, guardCol, indentStyle, reason) {
+  const gLine = codeKeepingColumns(lines[guardIdx]);
+  const gStmts = statementsOf(gLine);
+  let gi = Number.isInteger(guardCol) ? gStmts.findIndex((s) => guardCol >= s.from && guardCol <= s.to) : -1;
+  if (gi < 0) gi = 0;
+  const headEnd = Math.min(sinkIdx, headEndIdx(lines, guardIdx));
+  let headText = gStmts.length ? gLine.slice(gStmts[gi].from) : gLine;
+  for (let i = guardIdx + 1; i <= headEnd && i < sinkIdx; i++) headText += ' ' + code(lines[i]);
+  const names = guardedNames(headText);
+  const sinkStmts = statementsOf(code(lines[sinkIdx]));
+  const earlier = lines.slice(Math.max(0, guardIdx - 40), guardIdx + 1).map(code).join('\n');
+  for (const s of sinkStmts) for (const n of bindingsRead(s.text)) if (new RegExp(`(?:^|[^\\w$.])${n.replace(/[$]/g, '\\$')}\\b`).test(earlier)) names.add(n);
+  if (!names.size) return false;
+  const sinkInBranch = reason === 'sink-inside-guarded-branch';
+  const skip = new Set();
+  if (!sinkInBranch && CONDITIONAL_HEAD.test(code(lines[guardIdx]))) {
+    if (indentStyle) {
+      const g0 = indentOf(lines[guardIdx]);
+      for (let i = headEnd + 1; i < sinkIdx; i++) { if (blank(lines[i])) continue; if (indentOf(lines[i]) <= g0) break; skip.add(i); }
+    } else {
+      const block = branchRange(lines, guardIdx);
+      if (block) for (let i = block.start; i <= block.end; i++) skip.add(i);
+    }
+  }
+  const rebinds = (text) => { const n = assignedName(text); return !!n && names.has(n); };
+  // the rest of the guard's own line, after the guard's statement (unless that is the guard's branch)
+  if (!skip.has(guardIdx)) for (let i = gi + 1; i < gStmts.length; i++) if (rebinds(gStmts[i].text)) return true;
+  for (let i = Math.max(guardIdx + 1, headEnd + 1); i < sinkIdx; i++) {
+    if (skip.has(i) || blank(lines[i])) continue;
+    const c = code(lines[i]);
+    if (/,\s*$/.test(c)) continue; // an argument or element line of a call spread over lines (`url=url,`), not a statement
+    for (const s of statementsOf(c)) if (rebinds(s.text)) return true;
+  }
+  for (let i = 0; i < sinkStmts.length - 1; i++) if (rebinds(sinkStmts[i].text)) return true;
+  return false;
 }
 
 /** A line with string contents and a trailing comment turned into spaces, every other character left where it was, so a column from the original line still points at the same place. */
@@ -130,16 +219,26 @@ function codeKeepingColumns(line) {
     .replace(/\/\/.*$/, (m) => ' '.repeat(m.length))
     .replace(/(^|\s)#.*$/, (m, p) => p + ' '.repeat(m.length - p.length));
 }
-/** The top-level statements of one line of code (strings already blanked): split at `;` outside brackets. */
+/**
+ * The statements of one line of code (strings already blanked), nested blocks included. A `;` ends a statement, and so does a
+ * `{` or `}` outside parentheses and brackets (a block opens or closes there), so `{ a(); b(); }` is two statements at block
+ * depth 1, not one statement. Each statement records the block depth it starts at, relative to the line's start. A brace inside
+ * parentheses (an object literal argument, a callback body) stays part of its statement.
+ */
 function statementsOf(c) {
-  const out = []; let depthNow = 0; let from = 0;
+  const out = []; let paren = 0; let brace = 0; let from = 0; let fromDepth = 0;
+  const push = (to) => { if (/\S/.test(c.slice(from, to))) out.push({ from, to, text: c.slice(from, to), depth: fromDepth }); };
   for (let i = 0; i < c.length; i++) {
     const ch = c[i];
-    if (ch === '(' || ch === '[' || ch === '{') depthNow++;
-    else if (ch === ')' || ch === ']' || ch === '}') depthNow = Math.max(0, depthNow - 1);
-    else if (ch === ';' && depthNow === 0) { out.push({ from, to: i, text: c.slice(from, i) }); from = i + 1; }
+    if (ch === '(' || ch === '[') paren++;
+    else if (ch === ')' || ch === ']') paren = Math.max(0, paren - 1);
+    else if (paren === 0 && (ch === ';' || ch === '{' || ch === '}')) {
+      push(i);
+      if (ch === '{') brace++; else if (ch === '}') brace--;
+      from = i + 1; fromDepth = brace;
+    }
   }
-  if (/\S/.test(c.slice(from))) out.push({ from, to: c.length, text: c.slice(from) });
+  push(c.length);
   return out;
 }
 /** What follows the parenthesised condition of an `if (...)`-style statement: the part that runs when the check fails. */
@@ -150,33 +249,132 @@ function afterCondition(s) {
   for (let i = open; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return s.slice(i + 1); } }
   return '';
 }
-const SAME_LINE_WORDS = new Set(['if', 'else', 'return', 'throw', 'new', 'await', 'const', 'let', 'var', 'true', 'false', 'null', 'undefined', 'this', 'self', 'not', 'and', 'or', 'raise', 'in', 'is', 'None', 'Error']);
-const idsOf = (s) => new Set((s.match(/[A-Za-z_$][\w$]*/g) || []).filter((w) => !SAME_LINE_WORDS.has(w)));
-const hasCallUsing = (s, ids) => /[A-Za-z_$\])]\s*\(/.test(s) && [...idsOf(s)].some((w) => ids.has(w));
+const SAME_LINE_WORDS = new Set(['if', 'else', 'return', 'throw', 'new', 'await', 'const', 'let', 'var', 'true', 'false', 'null', 'undefined', 'this', 'self', 'not', 'and', 'or', 'raise', 'in', 'is', 'None', 'Error', 'typeof', 'void', 'yield', 'async', 'function']);
+// The left-hand side of a statement that binds or rebinds a plain name: `x = ..`, `let x = ..`, `x += ..`, `x := ..`, `x++`.
+const ASSIGN_HEAD = /^\s*(?:(?:const|let|var|my|local|val|auto)\s+)?([A-Za-z_$][\w$]*)\s*(?:[-+*/%&|^]|\*\*|\?\?|\|\||&&|<<|>>>?|:)?=(?![=>])/;
+const INCDEC = /^\s*(?:(?:\+\+|--)\s*([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*(?:\+\+|--))\s*$/;
+/** The name a statement (re)binds, or null. */
+function assignedName(text) {
+  const m = ASSIGN_HEAD.exec(text);
+  if (m) return m[1];
+  const n = INCDEC.exec(text);
+  return n ? (n[1] || n[2]) : null;
+}
+/** Plain names a piece of code READS: not a property name after `.`, not the name a leading assignment binds, not a keyword. */
+function bindingsRead(text) {
+  const t = String(text);
+  const target = ASSIGN_HEAD.exec(t);
+  const body = target ? t.slice(target[0].length) : t;
+  const out = new Set();
+  const re = /[A-Za-z_$][\w$]*/g; let m;
+  while ((m = re.exec(body))) {
+    const before = body.slice(0, m.index).replace(/\s+$/, '');
+    if (before.endsWith('.') || before.endsWith('?.')) continue;
+    if (!SAME_LINE_WORDS.has(m[0])) out.add(m[0]);
+  }
+  return out;
+}
+const hasCallUsing = (s, ids) => /[A-Za-z_$\])]\s*\(/.test(s) && [...bindingsRead(s)].some((w) => ids.has(w));
+const CONDITIONAL_STMT = /^\s*(?:else\s+)?(?:if|unless|elif|elsif|while|guard)\b/;
+/** End column (exclusive, within the statement) of a conditional statement's parenthesised condition, or -1. */
+function conditionEnd(s) {
+  const open = s.indexOf('(');
+  if (open < 0) return -1;
+  let d = 0;
+  for (let i = open; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')') { d--; if (d === 0) return i + 1; } }
+  return -1;
+}
+/**
+ * The names a guard constrains: the plain names its condition (a conditional) or its statement (a straight-line check) reads.
+ * A rebinding of one of them after the guard means the sink no longer reads the value that was checked.
+ */
+function guardedNames(stmtText) {
+  if (CONDITIONAL_STMT.test(stmtText)) {
+    const end = conditionEnd(stmtText);
+    if (end > 0) return bindingsRead(stmtText.slice(0, end).replace(/^\s*(?:else\s+)?(?:if|unless|elif|elsif|while|guard)\b/, ''));
+  }
+  return bindingsRead(stmtText);
+}
 
 /**
- * A guard and a sink on one line. With both columns known, the guard dominates when its statement is the sink's or an earlier
- * one (inside one statement the guard is part of the sink's own expression, such as an argument or a short-circuit). With the
- * sink's column unknown, which is what the callers have today, the sink is looked for by use: a later statement that calls
- * something with a value the guard names means the guard comes first; no such later statement and an earlier one that does
- * means the guard comes after the operation it was meant to protect.
+ * A guard and a sink on one line. The line is split into statements, nested blocks included, each with its block depth. The guard
+ * credits the sink only when, in source order: the guard's statement comes first (or the guard is part of the sink's own
+ * statement); the guard is not inside the branch of another condition on the line; the guard's block is still open at the sink
+ * (a `try { check } catch {}` or `if (x) { check }` that closed before it does not count); a conditional guard's failing branch
+ * leaves (or the sink is inside its branch); and no statement between them rebinds a name the guard constrains.
+ *
+ * With the sink's column unknown, which is what the callers have today, the sink is NOT inferred from a shared identifier when that
+ * would grant the guard: any statement before the guard that calls with a value the guard names may be the sink, so the verdict is
+ * "not proven"; otherwise every later statement that calls with such a value is a candidate and each must satisfy the rules above.
  */
 function sameLineOrder(lineCode, guardCol, sinkCol) {
   const stmts = statementsOf(lineCode);
   if (stmts.length <= 1) return result(true, 'same-line');
   const at = (col) => { const i = stmts.findIndex((s) => col >= s.from && col <= s.to); return i < 0 ? null : i; };
-  const g = Number.isInteger(guardCol) ? at(guardCol) : null;
+  let g = Number.isInteger(guardCol) ? at(guardCol) : null;
   if (g === null) {
-    // No column for the guard: it is located by shape, the last statement that branches or exits.
-    const last = stmts.length - 1;
-    const exitLast = /^\s*(?:if|unless|assert|guard)\b/.test(stmts[last].text) && !/[A-Za-z_$\])]\s*\(/.test(afterCondition(stmts[last].text).replace(/\b(?:throw\s+new\s+[\w.]+|throw\s+[\w.]+|raise\s+[\w.]+|return\s+[\w.]+)\s*\([^)]*\)/, ''));
-    if (exitLast && stmts.slice(0, last).some((s) => hasCallUsing(s.text, idsOf(stmts[last].text)))) return result(false, 'guard-after-sink-on-line');
-    return result(true, 'same-line');
+    // No column for the guard: it is located by shape, the last statement that is a check whose failing branch exits.
+    for (let i = stmts.length - 1; i >= 0 && g === null; i--) {
+      const t = stmts[i].text;
+      if (CONDITIONAL_STMT.test(t) && TERMINATOR.test(t.slice(Math.max(0, conditionEnd(t))))) g = i;
+    }
+    if (g === null) return result(false, 'guard-not-located-on-line');
   }
-  if (Number.isInteger(sinkCol)) { const k = at(sinkCol); if (k !== null) return k >= g ? result(true, 'same-line') : result(false, 'guard-after-sink-on-line'); }
-  const ids = idsOf(stmts[g].text);
-  if (stmts.slice(g + 1).some((s) => hasCallUsing(s.text, ids))) return result(true, 'same-line');
-  if (stmts.slice(0, g).some((s) => hasCallUsing(s.text, ids))) return result(false, 'guard-after-sink-on-line');
+  const gs = stmts[g];
+  const gColIn = Number.isInteger(guardCol) ? guardCol - gs.from : null;
+  // A guard in the branch of another condition: `if (x) check(u)` with the guard after the condition.
+  if (CONDITIONAL_STMT.test(gs.text) && gColIn !== null && gColIn >= conditionEnd(gs.text) && conditionEnd(gs.text) > 0) {
+    return result(false, 'guard-under-condition-on-line');
+  }
+  const conditional = CONDITIONAL_STMT.test(gs.text) && conditionEnd(gs.text) > 0;
+  // A conditional whose branch is a block: the statements right after it at a deeper depth.
+  let branchEnd = g;
+  if (conditional && !/\S/.test(gs.text.slice(conditionEnd(gs.text)))) {
+    for (let i = g + 1; i < stmts.length && stmts[i].depth > gs.depth; i++) branchEnd = i;
+  }
+  const branchExitsHere = () => {
+    if (!conditional) return true;
+    const tail = gs.text.slice(conditionEnd(gs.text));
+    if (/\S/.test(tail)) return TERMINATOR.test(tail);
+    const names = guardedNames(gs.text);
+    for (let i = g + 1; i <= branchEnd; i++) {
+      if (stmts[i].depth !== gs.depth + 1) continue;
+      if (TERMINATOR.test(stmts[i].text)) return true;
+      const lit = LITERAL_ASSIGN.exec(stmts[i].text.trim());
+      if (lit && names.has(lit[1].replace(/^\$/, '').split('.')[0])) return true;
+    }
+    return false;
+  };
+  const names = guardedNames(gs.text);
+  // Is candidate statement k (> g) protected: still inside the guard's block, failing branch handled, nothing rebinds a guarded name?
+  const protects = (k) => {
+    const inBranch = k > g && k <= branchEnd;
+    for (let i = g + 1; i <= k; i++) if (stmts[i].depth < gs.depth) return 'guard-block-closed-before-sink';
+    if (!inBranch && !branchExitsHere()) return 'failing-branch-does-not-exit';
+    for (let i = (inBranch ? g + 1 : branchEnd + 1); i < k; i++) {
+      const n = assignedName(stmts[i].text);
+      if (n && names.has(n)) return 'guarded-value-reassigned';
+    }
+    return null;
+  };
+  if (Number.isInteger(sinkCol)) {
+    const k = at(sinkCol);
+    if (k !== null) {
+      if (k < g) return result(false, 'guard-after-sink-on-line');
+      if (k === g) return result(true, 'same-line');
+      const why = protects(k);
+      return why ? result(false, why) : result(true, 'same-line');
+    }
+  }
+  // Sink column unknown. A statement before the guard that calls with a guarded value may be the sink: not proven.
+  if (stmts.slice(0, g).some((s) => hasCallUsing(s.text, names))) return result(false, 'guard-after-sink-on-line');
+  const candidates = [];
+  for (let i = g + 1; i < stmts.length; i++) if (hasCallUsing(stmts[i].text, names)) candidates.push(i);
+  if (!candidates.length) {
+    // The only use is the guard's own statement: a straight-line guard is part of the sink's expression (`fetch(safe(u))`).
+    return conditional ? result(false, 'sink-not-located-on-line') : result(true, 'same-line');
+  }
+  for (const k of candidates) { const why = protects(k); if (why) return result(false, why); }
   return result(true, 'same-line');
 }
 
@@ -354,6 +552,9 @@ function braceDominates(lines, guardIdx, sinkIdx, gl) {
 function branchRange(lines, idx) {
   let depth = 0; let start = -1;
   for (let i = idx; i < Math.min(lines.length, idx + 40); i++) {
+    // A statement that ended on the previous line (`if (bad(u)) throw e;`) has no block: a brace on a later line opens something
+    // else (`const opts = { .. }`), not this branch.
+    if (start < 0 && i > idx && /;\s*$/.test(code(lines[i - 1]))) return null;
     const c = code(lines[i]);
     for (const ch of c) {
       if (ch === '{') { if (start < 0) start = i; depth++; }

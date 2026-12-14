@@ -6924,9 +6924,12 @@ function dedupeFindingsWithEvidence(findings){
     // Multiple sources reaching the same sink collapse — the merged finding
     // accumulates them in `evidence` and `dedupedSources` instead.
     const sinkLine = f.sink?.line || f.line || 0;
+    // The sink's own file is part of the key: one handler reaching two sinks in different files that happen to sit on
+    // the same line number are two findings, never one (a merge there hid a new flow from the fix rescan).
+    const sinkFile = String(f.sink?.file || f.file || '').split(' -> ').pop();
     // Haskell taint findings carry a site key: two distinct sinks of one family on one line stay two findings,
     // so a discharged (sanitized) sink can never absorb its unprotected sibling.
-    const key=`${file}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
+    const key=`${file}:${sinkFile}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
     if(!buckets.has(key)){buckets.set(key,f);continue;}
     const kept=buckets.get(key);
     // Winner selection: an IR-TAINT finding (the deep engine's real

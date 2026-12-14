@@ -125,7 +125,12 @@ toward KEEPING a finding: anything it cannot place is `not proven`. Rules: the g
 result needs a later branch on it; the guard's enclosing named function must contain the sink, or end before it with the sink's own code calling that
 helper first and the guard unavoidable inside the helper; the guard's block must still be open at the sink; a conditional guard must either contain the
 sink in its branch or have a failing branch that leaves (return, throw, raise, exit, abort, an HTTP error). Braces vs indentation comes from the file
-extension, else a whole-file vote. Known limit: polarity is not judged (`if (allowed) { return }` reads like a guard), and this is not a control-flow
+extension, else a whole-file vote. Order and value identity (outside review, 0.228.23): a line is split into statements including those inside
+`{ .. }` blocks, each with its block depth; with the sink column unknown, a statement BEFORE the guard that calls with a value the guard names may be
+the sink, so the guard is not proven (the sink is never inferred from a shared identifier to grant suppression); a guard in the branch of another
+condition (`if (x) check(u)`, or a brace-less `if (x)` on the line above) or in a block that closes before the sink (`try { check } catch {}`) does
+not dominate; and a rebinding, between guard and sink, of a name the guard reads (or a name the sink line reads that was in use at the guard) breaks
+it, the guard's own failing branch excepted. Tests: `test/guard-order-value-identity.test.js`. Known limit: polarity is not judged (`if (allowed) { return }` reads like a guard), and this is not a control-flow
 graph. A CWE-601 target guard (`IsLocalUrl`, a relative-path check, a host allow-list) joined the same pass.
 
 `_guardWindow` also stopped treating the `//` in `"https://"` as a comment start (it erased the allow-list check on that line and a neighbouring

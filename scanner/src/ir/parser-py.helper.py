@@ -1342,10 +1342,41 @@ def _process_one(file: str, content: str) -> dict[str, Any]:
             },
         })
     rec = {"file": file, "functions": fns, "classes": _extract_classes(tree, file), "topLevel": top_level_qid}
+    imports, bound = _import_bindings(tree)
+    if imports:
+        rec["imports"] = imports
+        rec["boundNames"] = bound
     caps = _url_captures(tree)
     if caps:
         rec["urlCaptures"] = caps
     return rec
+
+
+def _import_bindings(tree: ast.Module) -> tuple[list[dict[str, Any]], list[str]]:
+    """Every import binding of the file (`import a.b as c`, `from m import x as y`, parenthesized or not, relative or not) and
+    the set of names the file binds by any OTHER means (a def, a class, an assignment target, a parameter, a loop or with
+    target, an except name). The second set is what lets the JS side drop an import binding a local definition shadows.
+    The scope is the whole file: a rebinding anywhere drops the binding everywhere, the conservative direction."""
+    imports: list[dict[str, Any]] = []
+    bound: set[str] = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                imports.append({"kind": "module", "module": a.name, "name": None, "asname": a.asname, "level": 0, "line": n.lineno or 0})
+        elif isinstance(n, ast.ImportFrom):
+            for a in n.names:
+                if a.name == "*":
+                    continue
+                imports.append({"kind": "from", "module": n.module or "", "name": a.name, "asname": a.asname, "level": n.level or 0, "line": n.lineno or 0})
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(n.name)
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            bound.add(n.id)
+        elif isinstance(n, ast.arg):
+            bound.add(n.arg)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            bound.add(n.name)
+    return imports, sorted(bound)
 
 
 _PATH_CAPTURE_RE = re.compile(r"<(?:(\w+):)?(\w+)>")

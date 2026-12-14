@@ -32,6 +32,46 @@ const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 // `secrets`, a logic flaw on `logicVulns`). Whether the target is present, before or after a patch, is asked of all four.
 const everyStableId = (scan) => new Set([...(scan?.findings || []), ...(scan?.secrets || []), ...(scan?.logicVulns || []), ...(scan?.supplyChain || [])].map((x) => x && x.stableId).filter(Boolean));
 
+// WHAT A FILE THE PATCH DID NOT TOUCH ALREADY REPORTED. A finding in an untouched file is pre-existing only when the unpatched
+// scan reported the same finding there. Identity is the stable id, which carries no line number (so a line shift in the patched
+// file that feeds the flow does not move it) but does carry the flow's named source and steps: the same sink reached through a
+// helper that now returns its argument is a different finding. Only a finding with no stable id falls back to file, line, CWE
+// and rule. Being outside the patch is not evidence of anything: a helper the patch changed can make an untouched file's sink
+// newly reachable.
+function untouchedBaseline(findings, patchedSet) {
+  const ids = new Set(); const keys = new Set();
+  for (const f of findings || []) {
+    if (!f || patchedSet.has(f.file)) continue;
+    if (f.stableId) ids.add(f.stableId); else keys.add(untouchedKey(f));
+  }
+  return { ids, keys };
+}
+const untouchedKey = (f) => [f.file, f.line, f.cwe, f.vuln].join('\u0000');
+const inUntouchedBaseline = (f, b) => !!b && (f.stableId ? b.ids.has(f.stableId) : b.keys.has(untouchedKey(f)));
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Does any other project file import one of the patched files? An over-approximation by name on import-shaped lines (JS/TS
+// import, export-from, require and dynamic import; Python from/import; Haskell import): a false yes costs one more project
+// comparison, a false no would let a changed helper's effect on its callers go unexamined.
+export function projectImportsPatched(treeContents, patchedRels) {
+  const stems = new Set();
+  for (const rel of patchedRels) {
+    const base = path.basename(rel).replace(/\.[^.]+$/, '');
+    if (!base) continue;
+    stems.add(base);
+    if (/^(?:index|__init__|mod)$/.test(base)) { const dir = path.basename(path.dirname(rel)); if (dir && dir !== '.') stems.add(dir); }
+  }
+  if (!stems.size) return false;
+  const word = new RegExp(`(?:^|[^A-Za-z0-9_$])(?:${[...stems].map(escapeRe).join('|')})(?:$|[^A-Za-z0-9_$])`);
+  const importLine = /^\s*(?:import\b|from\s|export\b.*\bfrom\b)|\brequire\s*\(|\bimport\s*\(/;
+  const patched = new Set(patchedRels);
+  for (const [rel, text] of Object.entries(treeContents || {})) {
+    if (patched.has(rel) || typeof text !== 'string') continue;
+    for (const line of text.split('\n')) if (importLine.test(line) && word.test(line)) return true;
+  }
+  return false;
+}
+
 // Run a focused re-scan over just the patched file(s) using the in-memory
 // engine. No filesystem write needed — we hand the new content in via the
 // fileContents map.
@@ -71,7 +111,7 @@ export async function verifyPatch({
     // would mass-mark the rest of the project as remediated, then
     // `reintroduced` on the next real scan. The patched content is also not
     // committed, so there is no history to resolve provenance against anyway.
-    scan = await runFullScan({ fileContents, depFileContents, scanRoot, provenance: false, ...(deep ? { deep: true } : {}) }, () => {});
+    scan = await runFullScan({ fileContents, depFileContents, scanRoot, provenance: false, ...(deep ? { deep: true, deepInCi: true } : {}) }, () => {});
   } catch (e) {
     return { ok: false, reason: 'rescan-failed', error: e.message };
   }
@@ -87,22 +127,32 @@ export async function verifyPatch({
   let preExisting = new Set();
   let baselineScanned = false;
   let targetReproduced = false;
+  const patchedSet = new Set(Object.keys(files));
+  // The unpatched findings of every file the patched scan read but the patch did not change (language context). Compared by
+  // identity, never excused for being outside the patch.
+  let untouchedBase = null;
   try {
     const orig = {};
     for (const rel of Object.keys(files)) { try { orig[rel] = fs.readFileSync(path.join(scanRoot, rel), 'utf8'); } catch { /* added by the patch */ } }
-    if (Object.keys(orig).length) {
+    // Files the patched scan read only as context: the baseline reads them too, so it covers the same untouched files.
+    const untouchedRead = Object.fromEntries(Object.entries(fileContents).filter(([rel]) => !patchedSet.has(rel)));
+    if (Object.keys(orig).length || Object.keys(untouchedRead).length) {
       let bContents = orig; let bDeps = depFileContents;
-      if (deep) { const { withLanguageContext } = await import('../language/context.js'); const lc = withLanguageContext(scanRoot, orig, {}); bContents = lc.fileContents; bDeps = lc.depFileContents; }
-      const base = await runFullScan({ fileContents: bContents, depFileContents: bDeps, scanRoot, provenance: false, ...(deep ? { deep: true } : {}) }, () => {});
-      const ids = new Set(((base && base.findings) || []).map((f) => f.stableId).filter(Boolean));
-      const anyChannel = everyStableId(base);
-      baselineScanned = true;
-      // Anchored only when the baseline reproduces the finding being fixed. If it does not (a finding from another scan mode, a
-      // synthetic id), a weakness still present under a different id could be that very finding, so nothing is excused.
-      targetReproduced = !!originalFindingStableId && anyChannel.has(originalFindingStableId);
-      if (targetReproduced) preExisting = ids;
+      if (deep && Object.keys(orig).length) { const { withLanguageContext } = await import('../language/context.js'); const lc = withLanguageContext(scanRoot, orig, {}); bContents = lc.fileContents; bDeps = lc.depFileContents; }
+      bContents = { ...untouchedRead, ...bContents };
+      const base = await runFullScan({ fileContents: bContents, depFileContents: bDeps, scanRoot, provenance: false, ...(deep ? { deep: true, deepInCi: true } : {}) }, () => {});
+      untouchedBase = untouchedBaseline(base && base.findings, patchedSet);
+      if (Object.keys(orig).length) {
+        const ids = new Set(((base && base.findings) || []).map((f) => f.stableId).filter(Boolean));
+        const anyChannel = everyStableId(base);
+        baselineScanned = true;
+        // Anchored only when the baseline reproduces the finding being fixed. If it does not (a finding from another scan mode, a
+        // synthetic id), a weakness still present under a different id could be that very finding, so nothing is excused.
+        targetReproduced = !!originalFindingStableId && anyChannel.has(originalFindingStableId);
+        if (targetReproduced) preExisting = ids;
+      }
     }
-  } catch { preExisting = new Set(); baselineScanned = false; }
+  } catch { preExisting = new Set(); baselineScanned = false; untouchedBase = null; }
   // THE TARGET MUST BE SEEN BEFORE ITS DISAPPEARANCE MEANS ANYTHING. A finding whose source is in another file (a request handler
   // that passes a value to the helper being patched) is not reproduced by a scan of the helper alone. The scan after the patch
   // then lacks it too, and "the finding is gone" was reported for a helper nobody had changed. When the unpatched files do not
@@ -127,6 +177,7 @@ export async function verifyPatch({
         const after = await runFullScan({ fileContents: { ...tree.fileContents, ...files }, depFileContents: { ...tree.depFileContents, ...depFileContents }, scanRoot, provenance: false, deep: true, deepInCi: true }, () => {});
         findings = (after && after.findings) || [];
         afterAll = everyStableId(after);
+        untouchedBase = untouchedBaseline(base && base.findings, patchedSet);
         preExisting = ids; targetReproduced = true; reproduced = true; projectContext = true;
       }
     } catch (e) { why = `the project scan failed: ${e?.message || e}`; }
@@ -145,15 +196,45 @@ export async function verifyPatch({
     retainedForMigration = legacyRetainedForMigration(kept, files, migrationProof);
     if (!retainedForMigration) return { ok: false, reason: 'original-finding-still-present', stableId: originalFindingStableId };
   }
-  // With language context in play, files that were only read for context carry findings that predate the patch;
-  // only findings in the PATCHED files can be introduced by it.
-  const patchedSet = new Set(Object.keys(files));
-  const atOrAboveMedium = findings.filter(f =>
-    (SEVERITY_RANK[f.severity] ?? 9) <= SEVERITY_RANK.medium && (!(deep || projectContext) || patchedSet.has(f.file)));
-  const introducedHighOrAbove = atOrAboveMedium.filter((f) => !(f.stableId && preExisting.has(f.stableId)));
-  const preExistingRetained = atOrAboveMedium.filter((f) => f.stableId && preExisting.has(f.stableId));
-  // Don't count findings on lines outside the patched files — but our
-  // fileContents map IS the patched files, so every finding is in-scope.
+  // EVERY FILE THE COMPARISON SCANNED COUNTS, the untouched ones included. A finding in a patched file is pre-existing when the
+  // anchored baseline had its stable id; one in an untouched file when the unpatched scan reported it there (untouchedBaseline).
+  // A patch that repairs its target while making a helper return its argument, or dropping a helper's sanitizer, puts the new
+  // finding in a file it never edited; restricting the comparison to the patched files had passed exactly that patch.
+  const isPreExisting = (f) => (patchedSet.has(f.file) ? !!(f.stableId && preExisting.has(f.stableId)) : inUntouchedBaseline(f, untouchedBase));
+  let atOrAboveMedium = findings.filter((f) => (SEVERITY_RANK[f.severity] ?? 9) <= SEVERITY_RANK.medium);
+  let untouchedScope = projectContext ? 'project' : (Object.keys(fileContents).some((rel) => !patchedSet.has(rel)) ? 'context' : 'none');
+  // THE CALLERS OF A CHANGED FILE. When the comparison above read only the patched files (and their context), files that import a
+  // patched file were never scanned, so whatever the patch did to them is unseen. If the patch has not already failed and another
+  // project file imports a patched one, the project is scanned before and after the patch (deep, like the reproduction above).
+  // Findings in untouched files are compared by identity; those in patched files by the anchored stable ids, now including the
+  // project baseline's (only when the target was reproduced, as above). The target is asked of that scan too.
+  if (!projectContext && scanRoot && !atOrAboveMedium.some((f) => !isPreExisting(f))) {
+    try {
+      const { readTree } = await import('../runScan.js');
+      const tree = await readTree(scanRoot);
+      if (projectImportsPatched(tree.fileContents, Object.keys(files))) {
+        const deps = { ...tree.depFileContents, ...depFileContents };
+        const pBase = await runFullScan({ fileContents: tree.fileContents, depFileContents: deps, scanRoot, provenance: false, deep: true, deepInCi: true }, () => {});
+        const pAfter = await runFullScan({ fileContents: { ...tree.fileContents, ...files }, depFileContents: deps, scanRoot, provenance: false, deep: true, deepInCi: true }, () => {});
+        if (!retainedForMigration && originalFindingStableId && everyStableId(pAfter).has(originalFindingStableId) && everyStableId(pBase).has(originalFindingStableId)) {
+          return { ok: false, reason: 'original-finding-still-present', stableId: originalFindingStableId, context: 'project' };
+        }
+        const pUntouched = untouchedBaseline(pBase && pBase.findings, patchedSet);
+        const seen = new Set(atOrAboveMedium.map((f) => f.stableId || untouchedKey(f)));
+        // Patched files too: with their callers in view a patched file can carry a flow the focused scan could not see.
+        const extra = ((pAfter && pAfter.findings) || []).filter((f) => (SEVERITY_RANK[f.severity] ?? 9) <= SEVERITY_RANK.medium && !seen.has(f.stableId || untouchedKey(f)));
+        if (targetReproduced) for (const f of (pBase && pBase.findings) || []) if (f.stableId) preExisting.add(f.stableId);
+        untouchedBase = { ids: new Set([...(untouchedBase?.ids || []), ...pUntouched.ids]), keys: new Set([...(untouchedBase?.keys || []), ...pUntouched.keys]) };
+        atOrAboveMedium = [...atOrAboveMedium, ...extra];
+        untouchedScope = 'project';
+      }
+    } catch (e) {
+      // The callers could not be examined: the result says so instead of passing on what it did not see.
+      return { ok: false, reason: 'rescan-failed', error: `the files that import the patched files could not be rescanned: ${e?.message || e}` };
+    }
+  }
+  const introducedHighOrAbove = atOrAboveMedium.filter((f) => !isPreExisting(f));
+  const preExistingRetained = atOrAboveMedium.filter((f) => isPreExisting(f));
   return {
     ok: introducedHighOrAbove.length === 0,
     reason: introducedHighOrAbove.length === 0 ? 'verified' : 'introduced-new-findings',
@@ -170,6 +251,9 @@ export async function verifyPatch({
     ...(projectContext ? { context: 'project' } : {}),
     // what the comparison was made with, so a reader can tell a pattern-level rescan from a deep one
     analysis: { deep: projectContext || deep === true, scope: projectContext ? 'project' : 'patched-files' },
+    // how the files the patch did not change were compared: over the project (deep), the language context read with the
+    // patched files, or not at all (nothing else imports them and no context was read)
+    untouchedFiles: { scope: untouchedScope, deep: untouchedScope === 'project' || (untouchedScope === 'context' && deep === true) },
     ...(retainedForMigration ? { retainedForMigration } : {}),
   };
 }
