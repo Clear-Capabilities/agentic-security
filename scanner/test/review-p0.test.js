@@ -175,13 +175,15 @@ test('a registered route handler has a request parameter whatever it is called',
   assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n});`) >= 1, 'written in the call');
   assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  setImmediate(() => { listDir(String(inbound.query.name), (out) => res.send(out)); });\n});`) >= 1, 'used inside a closure');
   assert.ok(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\napp.get('/ls', ls);`) >= 1, 'a named function registered by name');
+  assert.ok(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`) >= 1, 'one parameter on an established express application');
   assert.ok(await flows(`app.use('/x', (err, r, s, next) => {\n  listDir(String(r.query.name), (o) => s.send(o));\n});`) >= 1, 'an error handler: the request is the second parameter');
 });
 
 test('a callback that is not a route registration is not given a request', async () => {
   assert.equal(await flows(`const cache = new Map();\ncache.get('key', (a, b) => {\n  listDir(String(a.query.name), (o) => b.send(o));\n});`), 0, 'the first argument is not a route path');
   assert.equal(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\nmodule.exports = ls;`), 0, 'never registered');
-  assert.equal(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter: not treated as a handler');
+  assert.equal(await flows(`const store = new Map();\nstore.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter on a receiver that is not a web application: not treated as a handler');
+  assert.equal(await flows(`function mount(app) {\n  app.get('/ls', (only) => {\n    listDir(String(only.query.name), () => {});\n  });\n}`), 0, 'one parameter on a parameter that shadows the application: not established');
 });
 
 // Haskell: a project newtype or synonym over text is text, and an exported function with no signature has its text
@@ -197,9 +199,10 @@ test('Haskell: a newtype or type synonym over text carries the caller\'s text', 
   assert.equal(await hsFlows('newtype Count = Count Int\nrun :: Count -> IO ()\nrun (Count n) = callCommand ("ls " ++ show n)'), 0, 'a wrapper of a number is not text');
 });
 
-test('Haskell: with no signature, only a parameter joined to a string literal is read as text', async () => {
+test('Haskell: with no signature, only a parameter joined to a string literal or handed to a text sink is read as text', async () => {
   assert.ok(await hsFlows('run name = callCommand ("ls " ++ name)') >= 1, 'joined to a literal');
-  assert.equal(await hsFlows('run name = callCommand name'), 0, 'passed straight on: nothing shows it is text the caller chose');
+  assert.ok(await hsFlows('run name = callCommand name') >= 1, 'handed straight to a command call that takes text there');
+  assert.equal(await hsFlows('run name = print name'), 0, 'handed to a call that is not a command, query or path sink: nothing shows it is text');
   const hidden = (await scanFiles({ 'src/Lib.hs': 'module Lib (other) where\nimport System.Process (callCommand)\nother :: IO ()\nother = pure ()\nrun name = callCommand ("ls " ++ name)\n' })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
   assert.equal(hidden, 0, 'not exported: no caller outside the module supplies it');
 });
