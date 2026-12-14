@@ -120,3 +120,16 @@ test('projectImportsPatched: import-shaped lines naming a patched file, nothing 
   assert.equal(projectImportsPatched({ 'src/a.ts': `import x from './lib';` }, ['src/lib/index.ts']), true, 'an index file is imported by its directory');
   assert.equal(projectImportsPatched({ 'src/util.ts': `import x from './util';` }, ['src/util.ts']), false, 'the patched file itself does not count');
 });
+
+test('dedupe: one handler reaching command sinks in two files on the same line number keeps two findings', async () => {
+  const A = `import { exec } from 'child_process';\nexport function runA(x: string) {\n  exec('a ' + x);\n}\n`;
+  const B = `import { exec } from 'child_process';\nexport function runB(x: string) {\n  exec('b ' + x);\n}\n`;
+  const APP = `import express from 'express';\nimport { runA } from './a';\nimport { runB } from './b';\nconst app = express();\napp.get('/x', (req, res) => {\n  runA(String(req.query.p));\n  runB(String(req.query.q));\n  res.end();\n});\n`;
+  const files = { 'src/app.ts': APP, 'src/a.ts': A, 'src/b.ts': B };
+  const root = project(files);
+  try {
+    const found = (await deepScan(root, files)).filter(cmd);
+    const sinkFiles = new Set(found.map((f) => String(f.sink?.file || f.file)));
+    assert.ok([...sinkFiles].some((f) => f.endsWith('a.ts')) && [...sinkFiles].some((f) => f.endsWith('b.ts')), JSON.stringify(found.map((f) => [f.file, f.line, f.sink?.file, f.sink?.line])));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
