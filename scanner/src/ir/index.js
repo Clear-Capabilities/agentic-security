@@ -205,7 +205,7 @@ export function buildProjectIR(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir);
+        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir, code);
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;   // lowered together: Haskell resolution is whole-program (imports, re-exports)
       } else if (/\.py$/i.test(file)) {
@@ -307,7 +307,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir);
+        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir, code);
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;
       } else if (/\.py$/i.test(file)) {

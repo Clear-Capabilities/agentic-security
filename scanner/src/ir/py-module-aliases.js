@@ -1,3 +1,5 @@
+import { extractJsFacts } from './module-resolver.js';
+
 // Python module aliases: `import requests as req_lib` makes `req_lib.get(url)` a call of `requests.get`.
 //
 // Every model of a library call is written against the module's own name (`requests.get`, `subprocess.run`, `os.system`), so a
@@ -87,15 +89,64 @@ export function canonicalizeRequestTypedParams(ir) {
 //   - the call is `<name>.<verb>(...)` with an HTTP verb (or `use`, `all`),
 //   - its first argument is a string literal that starts with "/" (a route path), and
 //   - the handler is a function written in the call or a function of this file named there.
-// A handler with four parameters is an error handler (`(err, req, res, next)`): its request is the second. A function with
-// fewer than two parameters is not treated as a handler, since a one-argument callback after a path is too common elsewhere.
+// A handler with four parameters is an error handler (`(err, req, res, next)`): its request is the second. A handler with two
+// or three parameters is read as one on any receiver. A ONE-parameter handler is read as one only when the receiver is
+// established as a web application or router: a name the file binds, and never rebinds, to `express()`, `express.Router()`,
+// an imported `Router()`, `fastify()`, `new Koa()` or a koa router, where the factory is imported from that package. A
+// one-argument callback after a path on anything else (a cache, a map client) is too common to be read as a request.
 const ROUTE_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'del', 'all', 'use', 'options', 'head']);
-export function canonicalizeRegisteredHandlers(ir) {
+// package -> how its import makes an application or router: called (`express()`), constructed (`new Koa()`), or a member
+// called (`express.Router()`). A named import of `Router` from express is a router factory called bare.
+const WEB_PACKAGES = new Map([
+  ['express', { call: true, members: new Set(['Router']), named: new Set(['Router']) }],
+  ['fastify', { call: true, members: new Set(), named: new Set(['fastify']) }],
+  ['koa', { construct: true, members: new Set(), named: new Set() }],
+  ['koa-router', { construct: true, members: new Set(), named: new Set() }],
+  ['@koa/router', { construct: true, members: new Set(), named: new Set() }],
+]);
+
+/** Names `code` binds, at any level, only to a web application or router of an imported framework. Pure. */
+export function establishedWebReceivers(ir, code) {
+  const factories = new Map(); // local -> { pkg, how: 'call'|'construct'|'members'|'named' }
+  let imports = [];
+  try { imports = extractJsFacts(ir.file || 'a.ts', String(code || '')).imports || []; } catch { imports = []; }
+  for (const imp of imports) {
+    const pkg = WEB_PACKAGES.get(imp.source);
+    if (!pkg) continue;
+    if (imp.kind === 'named') { if (pkg.named.has(imp.imported)) factories.set(imp.local, { pkg: imp.source, named: true }); }
+    else factories.set(imp.local, { pkg: imp.source, named: false });
+  }
+  if (!factories.size) return new Set();
+  const isFramework = (src) => {
+    if (!src || src.kind !== 'call') return false;
+    const c = src.callee;
+    if (c && c.kind === 'ident' && factories.has(c.name)) {
+      const f = factories.get(c.name); const pkg = WEB_PACKAGES.get(f.pkg);
+      return f.named || (src.isNew ? !!pkg.construct : !!pkg.call);
+    }
+    if (c && c.kind === 'member' && c.object && c.object.kind === 'ident' && factories.has(c.object.name) && !factories.get(c.object.name).named) {
+      return WEB_PACKAGES.get(factories.get(c.object.name).pkg).members.has(c.prop);
+    }
+    return false;
+  };
+  const good = new Set(); const bad = new Set();
+  for (const fn of ir.functions) {
+    for (const p of paramNames(fn)) bad.add(p);
+    for (const n of nodesOf(fn)) {
+      if (!n || n.kind !== 'assign' || typeof n.target !== 'string') continue;
+      (isFramework(n.source) ? good : bad).add(n.target);
+    }
+  }
+  for (const name of bad) good.delete(name);
+  return good;
+}
+
+export function canonicalizeRegisteredHandlers(ir, code) {
   if (!ir || !Array.isArray(ir.functions)) return ir;
   const byQid = new Map(ir.functions.map((fn) => [fn.qid, fn]));
   const byName = new Map();
   for (const fn of ir.functions) { if (!byName.has(fn.name)) byName.set(fn.name, []); byName.get(fn.name).push(fn); }
-  const handlers = new Set();
+  const handlers = new Map(); // handler fn -> { receiver name, function the registration is written in }
   for (const fn of ir.functions) for (const n of nodesOf(fn)) {
     const call = n && n.kind === 'call' ? n : n && n.source && n.source.kind === 'call' ? n.source : null;
     const c = call && call.callee;
@@ -103,14 +154,19 @@ export function canonicalizeRegisteredHandlers(ir) {
     const args = call.args || [];
     if (!args.length || args[0].kind !== 'literal' || typeof args[0].value !== 'string' || !args[0].value.startsWith('/')) continue;
     for (const arg of args.slice(1)) {
-      if (arg && arg.kind === 'function-value' && byQid.has(arg.qid)) handlers.add(byQid.get(arg.qid));
-      else if (arg && arg.kind === 'ident' && (byName.get(arg.name) || []).length === 1) handlers.add(byName.get(arg.name)[0]);
+      let h = null;
+      if (arg && arg.kind === 'function-value' && byQid.has(arg.qid)) h = byQid.get(arg.qid);
+      else if (arg && arg.kind === 'ident' && (byName.get(arg.name) || []).length === 1) h = byName.get(arg.name)[0];
+      if (h) handlers.set(h, { receiver: c.object.name, inScope: fn });
     }
   }
-  for (const fn of handlers) {
+  let web = null;
+  for (const [fn, reg] of handlers) {
     const params = paramNames(fn);
-    if (params.length < 2 || params.length > 4) continue;
-    readParamAsRequest(ir, fn, params.length === 4 ? params[1] : params[0], 'route-registration');
+    if (params.length >= 2 && params.length <= 4) { readParamAsRequest(ir, fn, params.length === 4 ? params[1] : params[0], 'route-registration'); continue; }
+    if (params.length !== 1 || paramNames(reg.inScope).includes(reg.receiver)) continue;
+    if (web === null) web = code == null ? new Set() : establishedWebReceivers(ir, code);
+    if (web.has(reg.receiver)) readParamAsRequest(ir, fn, params[0], 'route-registration');
   }
   return ir;
 }

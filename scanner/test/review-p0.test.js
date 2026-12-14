@@ -175,13 +175,15 @@ test('a registered route handler has a request parameter whatever it is called',
   assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  listDir(String(inbound.query.name), (out) => res.send(out));\n});`) >= 1, 'written in the call');
   assert.ok(await flows(`app.get('/ls', (inbound, res) => {\n  setImmediate(() => { listDir(String(inbound.query.name), (out) => res.send(out)); });\n});`) >= 1, 'used inside a closure');
   assert.ok(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\napp.get('/ls', ls);`) >= 1, 'a named function registered by name');
+  assert.ok(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`) >= 1, 'one parameter on an established express application');
   assert.ok(await flows(`app.use('/x', (err, r, s, next) => {\n  listDir(String(r.query.name), (o) => s.send(o));\n});`) >= 1, 'an error handler: the request is the second parameter');
 });
 
 test('a callback that is not a route registration is not given a request', async () => {
   assert.equal(await flows(`const cache = new Map();\ncache.get('key', (a, b) => {\n  listDir(String(a.query.name), (o) => b.send(o));\n});`), 0, 'the first argument is not a route path');
   assert.equal(await flows(`function ls(inbound, out) {\n  listDir(String(inbound.query.name), (o) => out.send(o));\n}\nmodule.exports = ls;`), 0, 'never registered');
-  assert.equal(await flows(`app.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter: not treated as a handler');
+  assert.equal(await flows(`const store = new Map();\nstore.get('/ls', (only) => {\n  listDir(String(only.query.name), () => {});\n});`), 0, 'one parameter on a receiver that is not a web application: not treated as a handler');
+  assert.equal(await flows(`function mount(app) {\n  app.get('/ls', (only) => {\n    listDir(String(only.query.name), () => {});\n  });\n}`), 0, 'one parameter on a parameter that shadows the application: not established');
 });
 
 // Haskell: a project newtype or synonym over text is text, and an exported function with no signature has its text
