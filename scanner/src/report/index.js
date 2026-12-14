@@ -819,7 +819,7 @@ export function toJSON(scan, meta={}, opts={}){
 // STIX 2.1 emit (FR-SDLC-5). One Vulnerability + Indicator SDO pair per
 // finding, wrapped in a single Bundle. Lets threat-intel platforms consume
 // the scanner output natively. Spec: https://docs.oasis-open.org/cti/stix/v2.1/
-import { randomUUID, createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 function _stixId(type, finding) {
   // Deterministic UUID: derive from sha256(stableId||vuln||file||line) so
@@ -894,7 +894,9 @@ export function toSTIX(scan, meta = {}) {
   }
   return {
     type: 'bundle',
-    id: `bundle--${randomUUID()}`,
+    // Derived from the objects it holds, like every object id above: a random id made two runs over the same code differ, so the
+    // bundle could not be compared or signed reproducibly (found when `scan --help` started printing the format list).
+    id: _stixId('bundle', { stableId: objects.map((o) => o.id).sort().join(','), vuln: `bundle:${now}` }),
     objects,
   };
 }

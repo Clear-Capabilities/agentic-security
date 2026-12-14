@@ -44,7 +44,9 @@ after(() => { try { fs.rmSync(TARGET, { recursive: true, force: true }); } catch
 
 // Every format the CLI can emit to stdout. A format added without being listed
 // here is a format nobody checks — see the completeness test at the end.
-const FORMATS = ['sarif', 'json', 'junit', 'csv', 'md', 'cyclonedx', 'sbom', 'spdx', 'vex', 'html', 'oscal'];
+// stix, pbom and aibom were added in 0.228.22: the anti-rot check below read the output of `scan --help`, which scanned the current
+// directory instead of printing the usage, so it never saw the format list and passed whatever was missing.
+const FORMATS = ['sarif', 'json', 'junit', 'csv', 'md', 'cyclonedx', 'sbom', 'spdx', 'vex', 'html', 'oscal', 'stix', 'pbom', 'aibom'];
 
 function emit(format) {
   const r = spawnSync(process.execPath, [CLI, 'scan', '.', '--format', format, '--deterministic'], {
@@ -178,4 +180,12 @@ test('the format list still matches what the CLI accepts', () => {
     [],
     `formats advertised by --help but not determinism-checked: ${uncovered.join(', ')}`,
   );
+});
+
+test('scan --help prints the usage and scans nothing', () => {
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [CLI, 'scan', '--help'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30_000 });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /--format <fmt>/);
+  assert.ok(Date.now() - t0 < 30_000, 'it returns at once instead of scanning the directory it was started in');
 });

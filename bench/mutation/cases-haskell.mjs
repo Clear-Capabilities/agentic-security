@@ -35,6 +35,28 @@ const REDIR = { cwe: /CWE-601/ };
 const CODE = { cwe: /CWE-94/ };
 
 export const HASKELL_CASES = [
+  // ── semantic invariance (0.228.22): the same exported function with its text argument wrapped or its signature left off ─────────────
+  det('hs-inv-exported-string', 'baseline', true, 'an exported function joins its String argument into a shell command', `module Main (run) where
+import System.Process (callCommand)
+run :: String -> IO ()
+run name = callCommand ("ls " ++ name)
+`, CMD),
+  det('hs-inv-newtype-wrapped', 'metamorphic', true, 'wrapping the text in a project newtype changes nothing about who supplies it', `module Main (run, Name(..)) where
+import System.Process (callCommand)
+newtype Name = Name String
+run :: Name -> IO ()
+run (Name n) = callCommand ("ls " ++ n)
+`, CMD),
+  det('hs-inv-signature-omitted', 'metamorphic', true, 'leaving the signature off changes nothing: the argument is still joined to a literal', `module Main (run) where
+import System.Process (callCommand)
+run name = callCommand ("ls " ++ name)
+`, CMD),
+  det('hs-inv-newtype-of-number', 'adversarial', false, 'a wrapper of a number carries no text', `module Main (run, Count(..)) where
+import System.Process (callCommand)
+newtype Count = Count Int
+run :: Count -> IO ()
+run (Count n) = callCommand ("ls " ++ show n)
+`, CMD),
   // ── sanitization: path (takeFileName drops every directory component) ─────────────────────────────────────────────────
   san('hs-san-path-baseline', 'baseline', true, 'takeFileName from System.FilePath drops every directory component before the read', `module Main where
 import System.FilePath (takeFileName)

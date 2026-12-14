@@ -1085,6 +1085,59 @@ def f():
 `,
   },
 
+  // ── SEMANTIC INVARIANCE (0.228.22): the probes of an outside review, kept as mutants ───────────────────────────────────
+  // The same program written another way must get the same verdict: a renamed request parameter, an aliased import, a
+  // statement moved onto another line. Each pair below holds one such rewrite in both directions.
+  det('inv-js-handler-param-conventional', 'baseline', true, 'the request parameter under its conventional name', `const { exec } = require('child_process');
+app.get('/ls', (req, res) => { exec('ls ' + req.query.name, () => res.end()); });`, { cwe: /CWE-78/, parser: /^IR-TAINT$/ }),
+  det('inv-js-handler-param-renamed', 'metamorphic', true, 'renaming the request parameter of a registered handler changes nothing', `const { exec } = require('child_process');
+app.get('/ls', (inbound, out) => { exec('ls ' + inbound.query.name, () => out.end()); });`, { cwe: /CWE-78/, parser: /^IR-TAINT$/ }),
+  det('inv-js-callback-not-a-route', 'adversarial', false, 'the same callback after a key that is not a route path is not a request handler', `const { exec } = require('child_process');
+cache.get('key', (inbound, out) => { exec('ls ' + inbound.query.name, () => out.end()); });`, { cwe: /CWE-78/, parser: /^IR-TAINT$/ }),
+  det('inv-ts-handler-param-typed', 'metamorphic', true, 'a parameter typed as the request is the request whatever it is called', `import { exec } from 'child_process';
+import { Request, Response } from 'express';
+export function serve(inbound: Request, out: Response) { exec('ls ' + inbound.query.name, () => out.end()); }`, { cwe: /CWE-78/, parser: /^IR-TAINT$/, file: 'a.ts' }),
+  det('inv-py-request-alias', 'metamorphic', true, 'importing the framework request under another name changes nothing', `import subprocess
+from flask import Flask, request as incoming
+app = Flask(__name__)
+@app.route('/r')
+def r():
+    name = incoming.args.get('name')
+    return subprocess.check_output('ls ' + name, shell=True)
+`, { cwe: /CWE-78/, parser: /^IR-TAINT$/, file: 'a.py' }),
+  det('inv-py-request-alias-rebound', 'adversarial', false, 'an alias the file rebinds is no longer the request', `import subprocess
+from flask import Flask, request as incoming
+app = Flask(__name__)
+incoming = load_fixed_settings()
+@app.route('/r')
+def r():
+    name = incoming.args.get('name')
+    return subprocess.check_output('ls ' + name, shell=True)
+`, { cwe: /CWE-78/, parser: /^IR-TAINT$/, file: 'a.py' }),
+  det('inv-js-guard-before-sink-one-line', 'baseline', false, 'a host check that runs before the request clears it', `const allowedHosts = new Set(['api.example.com']);
+app.get('/p', async (req, res) => {
+  const url = req.query.url;
+  if (!allowedHosts.has(new URL(url).hostname)) throw new Error('denied'); const r = await fetch(url);
+  res.send(await r.text());
+});`, { cwe: /CWE-918/, parser: /^IR-TAINT$/ }),
+  det('inv-js-guard-after-sink-one-line', 'adversarial', true, 'the same check written after the request, on the same line, protects nothing', `const allowedHosts = new Set(['api.example.com']);
+app.get('/p', async (req, res) => {
+  const url = req.query.url;
+  const r = await fetch(url); if (!allowedHosts.has(new URL(url).hostname)) throw new Error('denied');
+  res.send(await r.text());
+});`, { cwe: /CWE-918/, parser: /^IR-TAINT$/ }),
+  det('inv-js-guard-after-sink-next-line', 'metamorphic', true, 'moving that late check to its own line changes nothing', `const allowedHosts = new Set(['api.example.com']);
+app.get('/p', async (req, res) => {
+  const url = req.query.url;
+  const r = await fetch(url);
+  if (!allowedHosts.has(new URL(url).hostname)) throw new Error('denied');
+  res.send(await r.text());
+});`, { cwe: /CWE-918/, parser: /^IR-TAINT$/ }),
+  det('fp-js-literal-url-const', 'adversarial', false, 'a URL held in a const bound to a string literal was not chosen by a caller', `import axios from 'axios';
+export async function ping() { const url = 'https://status.example.com/health'; const r = await axios.get(url); return r.data; }`, { cwe: /CWE-918/, file: 'a.ts' }),
+  det('fp-js-local-execute', 'adversarial', false, 'execute() on an object this file defines is this file\'s code, not a database call', `const runner = { execute(value) { return value; } };
+app.get('/p', (req, res) => { res.json({ v: runner.execute('x' + req.query.q) }); });`, { cwe: /CWE-89/ }),
+
   // ── KNOWN GAPS: measured today, held by the gate until they are fixed and promoted ─────────────────────────────────────
   // Promoted out of known-gap in 0.220.0: the structural JS layer now reads a query that interpolates only constant string names as constant.
   det('fp-js-constant-concat', 'adversarial', false, 'concatenating a constant table name into a query involves no request value', `const TABLE = 'users';

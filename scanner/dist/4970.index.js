@@ -234,6 +234,21 @@ function evaluateAssuranceMode(mode, scanHealth, findings = []) {
     };
   }
 
+  // THE DEEP LEG IS PART OF THE STRICT PROFILE (0.228.22). The interprocedural analysis is on by default for a local scan and
+  // off by default in CI, so the same command gave a narrower answer in CI and strict mode passed it: a scan that was never
+  // asked for deep analysis records no condition. Strict now requires that the leg ran. `ci --assurance strict` turns it on
+  // when nothing says otherwise; when it is switched off, or did not run for any other reason, strict fails and names the leg.
+  // A scan-health record without the field (an older record, a caller that builds its own) is not judged on it.
+  const deepLeg = scanHealth?.deepAnalysis;
+  if (deepLeg && typeof deepLeg === 'object' && deepLeg.enabled === false) {
+    return {
+      ok: false, mode: 'strict', conditions,
+      reason: `strict mode requires the deep (interprocedural) analysis leg, and it did not run: ${deepLeg.reason || 'no reason recorded'}. `
+        + 'Remove --no-deep / AGENTIC_SECURITY_DEEP=0 (in CI, set AGENTIC_SECURITY_DEEP_IN_CI=1 or run the ci command with --assurance strict, which enables it), or use --assurance standard for a pattern-level gate.',
+      missingLeg: 'deep-analysis',
+    };
+  }
+
   // M2 §2.5: strict cares about overall scan completeness, which now
   // explicitly includes PROVENANCE completeness, not just detector/analyzer
   // completeness. A finding whose findingProvenance status is outside

@@ -6125,58 +6125,201 @@ function readTemplate(text, tick) {
   return null;
 }
 
+// ── Reading a statement expression ──────────────────────────────────────────────────────────────────────────────────────
+// A statement can be written four ways besides a template literal or an f-string passed straight to the call: joined with
+// "+", built with Python's "%" or ".format()", or held in a variable that the call then names. Each reader returns the same
+// thing, the literal pieces and the expressions between them, or null when the text is not exactly that form. Nothing is
+// evaluated, and an escape, a nested quote or an expression more complex than a name is a refusal, as before.
+const skipWs = (text, i) => { while (i < text.length && /[ \t]/.test(text[i])) i++; return i; };
+const skipWsNl = (text, i) => { while (i < text.length && /\s/.test(text[i])) i++; return i; };
+
+// A plain quoted string at "pos" (' or ", or a Python triple quote when "triple" is allowed). Null on an escape.
+function readQuoted(text, pos, triple) {
+  const q = text[pos];
+  if (q !== '"' && q !== "'") return null;
+  const tq = triple && text.startsWith(q.repeat(3), pos) ? q.repeat(3) : q;
+  const from = pos + tq.length; const end = text.indexOf(tq, from);
+  if (end < 0) return null;
+  const value = text.slice(from, end);
+  if (value.includes('\\') || (tq.length === 1 && value.includes('\n'))) return null;
+  return { value, end: end + tq.length - 1, quote: tq };
+}
+// A name or member path at "pos": returns where it ends, or -1.
+function readName(text, pos) {
+  const m = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d+\])*/.exec(text.slice(pos, pos + 200));
+  return m ? pos + m[0].length - 1 : -1;
+}
+// "<string> + <name> + <string> ..." starting at pos. At least one string and one name, never two names in a row.
+function readConcat(text, pos, triple) {
+  const texts = ['']; const exprs = []; let i = pos; let lastWas = null; let quote = null; let strings = 0;
+  for (;;) {
+    const s = readQuoted(text, i, triple);
+    if (s) { if (lastWas === 'str') return null; texts[texts.length - 1] += s.value; quote = quote || s.quote; strings++; lastWas = 'str'; i = s.end + 1; }
+    else { const e = readName(text, i); if (e < 0 || lastWas === 'name') return null; exprs.push(text.slice(i, e + 1)); texts.push(''); lastWas = 'name'; i = e + 1; }
+    const j = skipWsNl(text, i);
+    if (text[j] !== '+' || text[j + 1] === '+' || text[j + 1] === '=') { return strings && exprs.length ? { texts, exprs, end: i - 1, quote } : null; }
+    i = skipWsNl(text, j + 1);
+  }
+}
+// The top-level, comma-separated names of "(a, b.c)" or a single bare name, starting at pos. Returns { exprs, end }.
+function readNameList(text, pos) {
+  if (text[pos] !== '(') { const e = readName(text, pos); return e < 0 ? null : { exprs: [text.slice(pos, e + 1)], end: e }; }
+  const exprs = []; let i = skipWsNl(text, pos + 1);
+  while (text[i] !== ')') {
+    const e = readName(text, i); if (e < 0) return null;
+    exprs.push(text.slice(i, e + 1)); i = skipWsNl(text, e + 1);
+    if (text[i] === ',') i = skipWsNl(text, i + 1); else if (text[i] !== ')') return null;
+  }
+  return exprs.length ? { exprs, end: i } : null;
+}
+function splitOn(value, marker) { const texts = value.split(marker); return texts; }
+
+// The statement expression that starts at "pos" in JavaScript: a template literal or a concatenation.
+function readJsStatement(text, pos) {
+  if (text[pos] === '`') { const tpl = readTemplate(text, pos); return tpl ? { texts: tpl.texts, exprs: tpl.exprs, end: tpl.end, write: (sql) => '`' + sql + '`' } : { refused: 'the statement text nests a string, a template or an escape that cannot be rewritten safely' }; }
+  const c = readConcat(text, pos, false);
+  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => (sql.includes(c.quote) ? '`' + sql + '`' : c.quote + sql + c.quote) };
+  return null;
+}
+// The same in Python: an f-string (one line or triple-quoted), a concatenation, "text" % values, or "text".format(values).
+function readPyStatement(text, pos) {
+  if ((text[pos] === 'f' || text[pos] === 'F') && (text[pos + 1] === '"' || text[pos + 1] === "'")) {
+    const s = readQuoted(text, pos + 1, true);
+    if (!s || /\{\{|\}\}/.test(s.value) || (s.quote.length === 1 && s.value.includes(s.quote))) return { refused: 'the f-string holds an escape, a doubled brace or its own quote character and cannot be rewritten safely' };
+    const texts = []; const exprs = []; let cur = '';
+    for (let i = 0; i < s.value.length; i++) {
+      if (s.value[i] === '{') {
+        const close = s.value.indexOf('}', i);
+        if (close < 0) return { refused: 'an unbalanced brace in the f-string' };
+        const e = s.value.slice(i + 1, close);
+        if (/[!:{'"]/.test(e)) return { refused: '`' + e.slice(0, 40) + '` carries a conversion, a format or a nested string; bind it through a variable first' };
+        texts.push(cur); exprs.push(e); cur = ''; i = close; continue;
+      }
+      cur += s.value[i];
+    }
+    texts.push(cur);
+    return { texts, exprs, end: s.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  const s = readQuoted(text, pos, true);
+  if (!s) return null;
+  const after = skipWs(text, s.end + 1);
+  // "text" % name  /  "text" % (a, b)
+  if (text[after] === '%' && text[after + 1] !== '=') {
+    const list = readNameList(text, skipWs(text, after + 1));
+    if (!list || text[list.end + 1] === '(' || text[list.end + 1] === '[') return { refused: 'the values after % are more than names; bind them through variables first' };
+    const texts = splitOn(s.value, '%s');
+    if (texts.some((x) => x.includes('%'))) return { refused: 'the statement uses a % directive other than %s, which cannot be turned into a placeholder safely' };
+    if (texts.length - 1 !== list.exprs.length) return { refused: 'the number of %s directives does not match the number of values' };
+    return { texts, exprs: list.exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  // "text".format(a, b) with {} or {0} fields only
+  if (text.startsWith('.format(', s.end + 1)) {
+    const list = readNameList(text, s.end + '.format'.length + 1);
+    if (!list) return { refused: 'the arguments of .format() are more than positional names; bind them through variables first' };
+    const texts = []; const exprs = []; let cur = ''; let auto = 0; let numbered = false;
+    for (let i = 0; i < s.value.length; i++) {
+      if (s.value[i] === '{') {
+        const close = s.value.indexOf('}', i); if (close < 0) return { refused: 'an unbalanced brace in the format string' };
+        const field = s.value.slice(i + 1, close);
+        if (field === '' ? numbered : (/^\d+$/.test(field) && auto > 0)) return { refused: 'the format string mixes automatic and numbered fields, which Python itself rejects' };
+        if (/^\d+$/.test(field)) numbered = true;
+        const idx = field === '' ? auto++ : /^\d+$/.test(field) ? Number(field) : -1;
+        if (idx < 0 || idx >= list.exprs.length) return { refused: 'the format string uses a named or out-of-range field; bind the values through variables first' };
+        texts.push(cur); exprs.push(list.exprs[idx]); cur = ''; i = close; continue;
+      }
+      if (s.value[i] === '}') return { refused: 'an unbalanced brace in the format string' };
+      cur += s.value[i];
+    }
+    texts.push(cur);
+    return { texts, exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  const c = readConcat(text, pos, true);
+  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => c.quote + sql + c.quote };
+  return null;
+}
+
+const proposal = (finding, patched, args, style, extraNote) => ({ disposition: 'proposed', ruleId: RULE, purpose: 'sql-parameter-binding', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_sql_OBLIGATIONS,
+  notes: [`${args.length} value(s) moved into bound parameters (${style === '$n' ? '$1..' : style} placeholders)`, ...(extraNote ? [extraNote] : [])],
+  compatibility: 'a value that was spliced in as SQL text (a list, a fragment) is now sent as one value; check callers that relied on that' });
+
+// A statement held in a variable: "const sql = <statement>; db.query(sql)". Decidable only when the name is assigned once, a
+// few lines above the call, and used nowhere else: then the assignment becomes the constant text and the call gets the values.
+function variableStatement(content, callArgPos, read, declBefore) {
+  const nameEnd = readName(content, callArgPos);
+  if (nameEnd < 0) return null;
+  const name = content.slice(callArgPos, nameEnd + 1);
+  if (!/^[A-Za-z_$][\w$]*$/.test(name) || content[skipWsNl(content, nameEnd + 1)] !== ')') return null;
+  const uses = [...content.matchAll(new RegExp('(?<![\\w$.])' + name.replace(/[$]/g, '\\$') + '(?![\\w$])', 'g'))];
+  if (uses.length !== 2) return { refused: 'the statement is held in `' + name + '`, which is assigned or used in more than one other place; bind the values where the text is built' };
+  const at = uses[0].index;
+  const lineStart = content.lastIndexOf('\n', at - 1) + 1;
+  const eq = /^[ \t]*=(?!=)[ \t]*/.exec(content.slice(at + name.length, at + name.length + 40));
+  if (at >= callArgPos || !declBefore.test(content.slice(lineStart, at)) || !eq) return { refused: 'where `' + name + '` is assigned its statement text' };
+  if (content.slice(at, callArgPos).split('\n').length > 25) return { refused: 'the statement text of `' + name + '` is built too far from the call to be sure nothing changes it in between' };
+  const exprPos = at + name.length + eq[0].length;
+  const st = read(content, exprPos);
+  if (!st) return { refused: 'the text assigned to `' + name + '` is not a form that can be rewritten (a template, an f-string, a concatenation or a format call)' };
+  if (st.refused) return st;
+  return { ...st, exprPos, nameEnd, name };
+}
+
 function jsFix(finding, content) {
   const lines = content.split('\n');
   const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
   const lineText = lines[finding.line - 1] || '';
-  const calls = [...lineText.matchAll(/\.\s*(?:query|execute|all|get|run|each)\s*\(\s*`/g)];
+  const calls = [...lineText.matchAll(/\.\s*(?:query|execute|all|get|run|each)\s*\(\s*/g)];
   if (calls.length !== 1) return deterministic_fix_sql_review(calls.length ? 'which of the statement calls on the line the finding names' : 'the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
-  const tick = start + calls[0].index + calls[0][0].length - 1;
-  const t = readTemplate(content, tick);
-  if (!t) return deterministic_fix_sql_review('the statement text nests a string, a template or an escape that cannot be rewritten safely');
-  if (!t.exprs.length) return na('the statement has no interpolation');
-  const rest = content.slice(t.end + 1);
-  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
+  const argPos = start + calls[0].index + calls[0][0].length;
   const style = jsPlaceholder(content);
+  let st = readJsStatement(content, argPos); let viaVariable = null;
+  if (!st) {
+    viaVariable = variableStatement(content, argPos, readJsStatement, /(?:^|[;{}\s])(?:const|let|var)\s+$/);
+    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
+    st = viaVariable;
+  }
+  if (st.refused) return deterministic_fix_sql_review(st.refused);
+  if (!st.exprs.length) return na('the statement has no interpolation');
   if (!style) return deterministic_fix_sql_review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
-  const b = bindInterpolations(t.texts.slice(), t.exprs, style);
+  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
   if (b.refused) return deterministic_fix_sql_review(b.refused);
-  const patched = content.slice(0, tick) + '`' + b.sql + '`, [' + b.args.join(', ') + ']' + rest;
-  return { disposition: 'proposed', ruleId: RULE, purpose: 'sql-parameter-binding', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_sql_OBLIGATIONS,
-    notes: [`${b.args.length} value(s) moved into bound parameters (${style === '$n' ? '$1..' : '?'} placeholders)`],
-    compatibility: 'a value that was spliced in as SQL text (a list, a fragment) is now sent as one value; check callers that relied on that' };
+  const values = '[' + b.args.join(', ') + ']';
+  if (viaVariable) {
+    const patched = content.slice(0, st.exprPos) + st.write(b.sql) + content.slice(st.end + 1, st.nameEnd + 1) + ', ' + values + content.slice(st.nameEnd + 1);
+    return proposal(finding, patched, b.args, style, 'the statement text assigned to `' + st.name + '` was made constant and the values were added to the call');
+  }
+  const rest = content.slice(st.end + 1);
+  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
+  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + values + rest, b.args, style);
 }
 
 function pyFix(finding, content) {
   const lines = content.split('\n');
+  const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
   const lineText = lines[finding.line - 1] || '';
-  const m = /^(.*\.\s*execute\s*\(\s*)f(["'])(.*)\2(\s*\)\s*(?:#.*)?)$/.exec(lineText);
-  if (!m) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
-  const q = m[2]; const body = m[3];
-  if (body.includes(q) || body.includes('\\') || /\{\{|\}\}/.test(body)) return deterministic_fix_sql_review('the f-string holds an escape, a doubled brace or its own quote character and cannot be rewritten safely');
-  const texts = []; const exprs = []; let cur = '';
-  for (let i = 0; i < body.length; i++) {
-    if (body[i] === '{') {
-      const close = body.indexOf('}', i);
-      if (close < 0) return deterministic_fix_sql_review('an unbalanced brace in the f-string');
-      const e = body.slice(i + 1, close);
-      if (/[!:{'"]/.test(e)) return deterministic_fix_sql_review(`\`${e.slice(0, 40)}\` carries a conversion, a format or a nested string; bind it through a variable first`);
-      texts.push(cur); exprs.push(e); cur = ''; i = close; continue;
-    }
-    cur += body[i];
+  const calls = [...lineText.matchAll(/\.\s*execute\s*\(\s*/g)];
+  if (calls.length !== 1) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
+  const argPos = start + calls[0].index + calls[0][0].length;
+  let st = readPyStatement(content, argPos); let viaVariable = null;
+  if (!st) {
+    viaVariable = variableStatement(content, argPos, readPyStatement, /^[ \t]*$/);
+    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
+    st = viaVariable;
   }
-  texts.push(cur);
-  if (!exprs.length) return na('the statement has no interpolation');
+  if (st.refused) return deterministic_fix_sql_review(st.refused);
+  if (!st.exprs.length) return na('the statement has no interpolation');
   const style = pyPlaceholder(content);
   if (!style) return deterministic_fix_sql_review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
-  if (style === '%s' && texts.some((t) => t.includes('%'))) return deterministic_fix_sql_review('the statement text holds a percent sign, which this driver reads as a placeholder; double it and bind the values by hand');
-  const b = bindInterpolations(texts, exprs, style);
+  if (style === '%s' && st.texts.some((x) => x.includes('%'))) return deterministic_fix_sql_review('the statement text holds a percent sign, which this driver reads as a placeholder; double it and bind the values by hand');
+  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
   if (b.refused) return deterministic_fix_sql_review(b.refused);
-  const tuple = b.args.length === 1 ? `(${b.args[0]},)` : `(${b.args.join(', ')})`;
-  lines[finding.line - 1] = `${m[1]}${q}${b.sql}${q}, ${tuple}${m[4]}`;
-  return { disposition: 'proposed', ruleId: RULE, purpose: 'sql-parameter-binding', patch: { [finding.file]: lines.join('\n') }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_sql_OBLIGATIONS,
-    notes: [`${b.args.length} value(s) moved into bound parameters (${style} placeholders)`],
-    compatibility: 'a value that was spliced in as SQL text (a list, a fragment) is now sent as one value; check callers that relied on that' };
+  const tuple = b.args.length === 1 ? '(' + b.args[0] + ',)' : '(' + b.args.join(', ') + ')';
+  if (viaVariable) {
+    const patched = content.slice(0, st.exprPos) + st.write(b.sql) + content.slice(st.end + 1, st.nameEnd + 1) + ', ' + tuple + content.slice(st.nameEnd + 1);
+    return proposal(finding, patched, b.args, style, 'the statement text assigned to `' + st.name + '` was made constant and the values were added to the call');
+  }
+  const rest = content.slice(st.end + 1);
+  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
+  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + tuple + rest, b.args, style);
 }
 
 /** The plan for a SQL-injection finding, or null when the finding is not one or the file is not JavaScript, TypeScript or Python. */

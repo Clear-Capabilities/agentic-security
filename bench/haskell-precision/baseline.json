@@ -1,7 +1,7 @@
 {
  "schema": "agentic-security/haskell-precision-baseline@1",
  "comparison": "equality: a regression fails, and so does an improvement that was not recorded here",
- "engineVersion": "0.195.45",
+ "engineVersion": "0.228.21",
  "labelsDigests": {
   "development-tuning": "f599e1edc2e1e8b68756b4d25c238daf0f0f04b34ea30983a16a793615e40395",
   "development-verification": "e575adf342a784bb63468658e7a3ef04cbc75451d077030ba55bc1ee1f6b4f63",
@@ -169,11 +169,11 @@
      }
     },
     "ghcup-hs": {
-     "rows": 42,
-     "flagged": 3,
+     "rows": 43,
+     "flagged": 4,
      "loweredToInfo": 39,
      "byStatus": {
-      "no-verdict": 2,
+      "no-verdict": 3,
       "entrypoint-reachable": 25,
       "external-api": 15
      }
@@ -225,13 +225,13 @@
      }
     },
     "xmonad-contrib": {
-     "rows": 15,
+     "rows": 16,
      "flagged": 3,
-     "loweredToInfo": 12,
+     "loweredToInfo": 13,
      "byStatus": {
       "no-verdict": 3,
       "entrypoint-reachable": 7,
-      "external-api": 5
+      "external-api": 6
      }
     }
    },
