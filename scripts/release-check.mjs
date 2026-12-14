@@ -76,6 +76,7 @@ import {
   evaluateCachedVerdict, renderProvenance, cachingDisabled,
 } from './gate-verdict-cache.mjs';
 import { runCalibrationHoldoutCheck } from './calibration-holdout-check.mjs';
+import { CALIBRATION_MAX_AGE_MS } from '../scanner/src/posture/calibration.js';
 import { evaluateEffectivenessGate } from '../scanner/src/posture/effectiveness-metrics.js';
 import { runIndependentPopulationGate } from './independent-population-gate.mjs';
 
@@ -426,6 +427,14 @@ export const CHECKS = [
       'surface is not a calibrated one.',
   },
   {
+    id: 'calibration-seed-runway',
+    title: 'Shipped calibration data has at least 90 days before it reads as stale',
+    slow: false,
+    remedy: 'Re-measure the seed: with a shallow clone of OWASP-Benchmark/BenchmarkJava OUTSIDE the repository, run ' +
+      '`AGENTIC_SECURITY_OWASP_BENCHMARK_DIR=<clone> AGENTIC_SECURITY_BLIND_BENCH=1 node scripts/calibration-expand.mjs --owasp` ' +
+      'and commit scanner/src/posture/calibration-seed.json. Never edit `_generatedAt` by hand: it records when the counts were measured.',
+  },
+  {
     id: 'independent-population-gate',
     title: 'Independent-population precision/recall/F1 holds at or above baseline',
     slow: false,
@@ -605,6 +614,18 @@ function result(errors = [], warnings = [], extra = {}) {
 // ---------------------------------------------------------------------------
 
 /** Check 1. `porcelain` is the raw output of `git status --porcelain`. */
+// Every release ships calibration data that its users' scans age against (`calibrationFreshness`: stale after 180 days, and a
+// stale seed makes scan health partial, which fails strict assurance). A release published with little runway left turns
+// every user's strict CI red on a date, with no change on their side. Require 90 days of runway at publish time.
+export const CALIBRATION_MIN_RUNWAY_DAYS = 90;
+export function evaluateCalibrationRunway({ generatedAt, now = Date.now(), maxAgeMs = 180 * 86400000, minRunwayDays = CALIBRATION_MIN_RUNWAY_DAYS }) {
+  const ts = generatedAt ? Date.parse(generatedAt) : NaN;
+  if (!Number.isFinite(ts)) return { ok: false, errors: [`calibration seed has no valid _generatedAt (${generatedAt ?? 'missing'}); scans treat it as stale`], warnings: [] };
+  const runwayDays = Math.floor((ts + maxAgeMs - now) / 86400000);
+  const detail = `calibration seed measured ${generatedAt}; ${runwayDays} day(s) until scans report it stale (minimum at publish: ${minRunwayDays})`;
+  return runwayDays >= minRunwayDays ? { ok: true, errors: [], warnings: [], detail } : { ok: false, errors: [detail], warnings: [], detail };
+}
+
 export function evaluateWorkingTree({ porcelain }) {
   if (porcelain == null) {
     return result(['Could not read git status — cannot prove the working tree is clean. ' +
@@ -1341,6 +1362,12 @@ export function main(argv, { overrides = {}, out = process.stderr } = {}) {
   evaluate('calibration-holdout', () => {
     const r = runCalibrationHoldoutCheck(REPO);
     return { ok: r.ok, errors: r.ok ? [] : [r.detail], warnings: r.warnings || [], detail: r.detail };
+  });
+
+  evaluate('calibration-seed-runway', () => {
+    let generatedAt = null;
+    try { generatedAt = JSON.parse(fs.readFileSync(path.join(REPO, 'scanner', 'src', 'posture', 'calibration-seed.json'), 'utf8'))._generatedAt || null; } catch { /* unreadable: reported as missing */ }
+    return evaluateCalibrationRunway({ generatedAt, maxAgeMs: CALIBRATION_MAX_AGE_MS });
   });
 
   evaluate('independent-population-gate', () => {

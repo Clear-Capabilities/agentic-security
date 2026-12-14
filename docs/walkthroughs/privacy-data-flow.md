@@ -146,8 +146,8 @@ Pick one sensitive field in your own codebase — an email address, an SSN,
 a diagnosis code, anything your app collects — and build the graph:
 
 ```bash
-AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner scan .
-npx @clear-capabilities/agentic-security-scanner explore .
+AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
+npx @clear-capabilities/agentic-security-scanner@latest explore .
 ```
 
 Open the URL it prints, switch to the privacy lifecycle view, and find your

@@ -23,7 +23,7 @@ claim here.
 ## Scan a flake or a configuration
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan .
+npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 Found by file type: every `.nix` source and `flake.lock`. Both flakes and legacy layouts (`default.nix`, `shell.nix`,
@@ -35,7 +35,7 @@ unchanged, and the exit code is the usual `0 / 1 / 2 / 3 / 4`.
 To try it, scan the shipped examples:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/nixos-host/vulnerable
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/nixos-host/vulnerable
 ```
 
 ### A NixOS host with several problems

@@ -109,7 +109,7 @@ function _readJsonMaybe(fp) {
 // owner/reviewer workflow for it to key off. `_generatedAt` missing (an
 // old seed file predating this field) is treated the same as this
 // codebase's other "never dated == already stale" cases, not a free pass.
-const CALIBRATION_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
+export const CALIBRATION_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
 let _calibrationFreshnessCache = null;
 export function calibrationFreshness() {
   if (_calibrationFreshnessCache) return _calibrationFreshnessCache;

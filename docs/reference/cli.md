@@ -1,6 +1,6 @@
 # CLI reference
 
-Every command runs as `npx @clear-capabilities/agentic-security-scanner <command>`
+Every command runs as `npx @clear-capabilities/agentic-security-scanner@latest <command>`
 (or, if installed, `agentic-security <command>`). In Claude Code the common ones
 have slash-command equivalents (`/agentic-security:<name>`).
 

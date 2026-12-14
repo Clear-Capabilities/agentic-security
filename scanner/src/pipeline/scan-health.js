@@ -24,6 +24,7 @@
 // reasoning, kept as a decision record even though the gap it names is
 // now closed).
 
+import { SCANNER_VERSION } from '../posture/version.js';
 export const SCAN_HEALTH_SCHEMA_VERSION = 1;
 
 /**
@@ -212,7 +213,7 @@ const unknownFeed = (f, what) => {
 const FRESHNESS_CONDITION_BUILDERS = {
   kev: (f) => (f?.stale === true) ? `KEV catalog is stale (${f.ageDays} day(s) old) — recently-added CVEs may not be reflected` : unknownFeed(f, 'KEV catalog'),
   epss: (f) => (f?.stale === true) ? `EPSS exploit-probability data is stale (${Number.isFinite(f.ageDays) ? `${f.ageDays} day(s) old` : `${f.undated || 'some'} cached score(s) of unknown age`}${f.refreshFailed ? `; the refresh from the feed failed for ${f.refreshFailed}` : ''})` : unknownFeed(f, 'EPSS exploit-probability data'),
-  calibration: (f) => (f?.stale === true) ? `calibration data is stale (${f.ageDays} day(s) old${f.generatedAt ? `, last generated ${f.generatedAt}` : ''})` : null,
+  calibration: (f) => (f?.stale === true) ? `calibration data is stale (${f.ageDays} day(s) old${f.generatedAt ? `, last generated ${f.generatedAt}` : ''}${SCANNER_VERSION ? ` in scanner ${SCANNER_VERSION}` : ''}); it ships with the scanner, so update to the latest release (an older install in a parent folder's node_modules is what npx runs first)` : null,
   customRules: (f) => (f?.stale === true) ? `${f.staleFiles.length} custom rule file(s) exceed their configured review interval` : null,
   advisories: (f) => (Number(f?.unanswered) > 0) ? `${f.unanswered} of ${f.componentsChecked} dependencies were not checked against advisory data (${f.source}) — the absence of a vulnerable dependency finding is not evidence that the dependency is safe` : null,
   compliance: (f) => (Number(f?.stale) > 0) ? `${f.stale} compliance control(s) have stale evidence` : null,

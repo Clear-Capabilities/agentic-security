@@ -16,10 +16,10 @@ known vulnerabilities. Emit one directly from a scan:
 
 ```bash
 # CycloneDX 1.6 (JSON)
-npx @clear-capabilities/agentic-security-scanner scan . --format cyclonedx --output sbom.cdx.json
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format cyclonedx --output sbom.cdx.json
 
 # SPDX 2.3 (JSON)
-npx @clear-capabilities/agentic-security-scanner scan . --format spdx --output sbom.spdx.json
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format spdx --output sbom.spdx.json
 ```
 
 Both are standard formats consumable by any SBOM tooling. Each component
@@ -43,7 +43,7 @@ SCA findings are classified by reachability tier — `function-reachable`,
 fix what actually matters. Run the full supply-chain pass with:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --only sca
+npx @clear-capabilities/agentic-security-scanner@latest scan . --only sca
 ```
 
 or `/agentic-security:supply --check` in Claude Code, which also offers to open
@@ -59,10 +59,10 @@ unpinned:
 
 ```bash
 # JSON
-npx @clear-capabilities/agentic-security-scanner scan . --format aibom --output aibom.json
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format aibom --output aibom.json
 
 # Markdown (readable)
-npx @clear-capabilities/agentic-security-scanner scan . --format aibom-md
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format aibom-md
 ```
 
 Sample output (from the demo app's `ai-assistant.js`):

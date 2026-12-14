@@ -13,7 +13,7 @@ same deliberately-vulnerable fixture the [quickstart](../guides/quickstart.md)
 uses, so you can reproduce every one of them yourself:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app --format json
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app --format json
 ```
 
 Each entry answers four questions — what happened, what the tool found,

@@ -370,7 +370,8 @@ test('release-gate — full run plans all thirty-nine checks in order', () => {
   // The GA gap closure added scorecard-identity (fast: the committed scorecard must name the clean tree being released).
   // 0.220.0 added realcode-precision-gate (slow: the Haskell precision gate's sibling over the pinned Python and TypeScript projects).
   // 0.224.0 added effectiveness-regression (fast: the ten effectiveness metrics compared with the previous release's scorecard).
-  assert.equal(ids.length, 40);
+  // 0.228.23 added calibration-seed-runway (fast: the shipped calibration data must have 90 days before scans call it stale).
+  assert.equal(ids.length, 41);
   assert.deepEqual(ids, CHECKS.map(c => c.id));
 });
 
@@ -397,7 +398,7 @@ test('release-gate — --fast skips only the slow gates, keeping every fast chec
   const slowIds = CHECKS.filter(c => c.slow).map(c => c.id);
   assert.equal(slowIds.length, 20);
   assert.deepEqual(ids, CHECKS.filter(c => !c.slow).map(c => c.id));
-  assert.equal(ids.length, 20);
+  assert.equal(ids.length, 21);
   for (const s of slowIds) assert.ok(!ids.includes(s), `--fast must skip ${s}`);
   // The four cheap correctness gates, the two new fast checks,
   // package-contents, both provenance gates, the doc-link gate, the two
@@ -410,7 +411,7 @@ test('release-gate — --fast skips only the slow gates, keeping every fast chec
     'working-tree-clean', 'version-consistency', 'changelog-entry',
     'bundle-integrity', 'scorecard-freshness', 'scorecard-identity', 'effectiveness-regression', 'attestation-self-check',
     'nist-catalog-freshness', 'nist-800-171-labels', 'package-contents',
-    'head-pushed', 'remote-ci-green', 'doc-links', 'calibration-holdout',
+    'head-pushed', 'remote-ci-green', 'doc-links', 'calibration-holdout', 'calibration-seed-runway',
     'independent-population-gate', 'ga-milestone-gate',
   ]) {
     assert.ok(ids.includes(keep), `--fast must still run ${keep}`);
@@ -996,4 +997,22 @@ test('scorecard-identity fails after a source commit on top', () => {
   const r = evaluateScorecardIdentityCheck({ scorecard: sc, version: '2.0.0', changedSince: ['scanner/src/engine.js'] });
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /scanner\/src\/engine\.js/);
+});
+
+test('calibration-seed-runway: passes with 90+ days left, fails with fewer, fails on a missing or invalid date', async () => {
+  const { evaluateCalibrationRunway } = await import('../../scripts/release-check.mjs');
+  const day = 86400000;
+  const now = Date.parse('2026-12-13T00:00:00Z');
+  const at = (daysAgo) => new Date(now - daysAgo * day).toISOString();
+  assert.equal(evaluateCalibrationRunway({ generatedAt: at(28), now }).ok, true, '152 days left');
+  assert.equal(evaluateCalibrationRunway({ generatedAt: at(90), now }).ok, true, 'exactly 90 days left');
+  const short = evaluateCalibrationRunway({ generatedAt: at(91), now });
+  assert.equal(short.ok, false, '89 days left');
+  assert.match(short.errors[0], /89 day\(s\) until scans report it stale/);
+  assert.equal(evaluateCalibrationRunway({ generatedAt: at(209), now }).ok, false, 'the reported 209-day-old seed');
+  assert.equal(evaluateCalibrationRunway({ generatedAt: null, now }).ok, false);
+  assert.equal(evaluateCalibrationRunway({ generatedAt: 'not a date', now }).ok, false);
+  const c = CHECKS.find((x) => x.id === 'calibration-seed-runway');
+  assert.ok(c && c.slow === false, 'registered and fast');
+  assert.match(c.remedy, /calibration-expand\.mjs/);
 });

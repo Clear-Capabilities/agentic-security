@@ -457,7 +457,7 @@ export function slashCommands(repo = REPO_DEFAULT) {
   return new Set(fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, '')));
 }
 
-const CLI_LINE = /(?:^|[\s`$>])(?:agentic-security|npx @clear-capabilities\/agentic-security-scanner) +([a-z][a-z0-9-]*)([^`|;&\n]*)/g;
+const CLI_LINE = /(?:^|[\s`$>])(?:agentic-security|npx @clear-capabilities\/agentic-security-scanner(?:@latest)?) +([a-z][a-z0-9-]*)([^`|;&\n]*)/g;
 const SLASH = /\/agentic-security:([a-z][a-z0-9-]*)/g;
 
 /** The command-shaped text on each line: inline code spans everywhere, and whole lines inside a code fence. Prose is not parsed. */

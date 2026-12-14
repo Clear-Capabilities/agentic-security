@@ -190,7 +190,7 @@ For the privacy framework, each gap is emitted as an ordinary finding
 compliance opinion doesn't silently become your build failure:
 
 ```bash
-AGENTIC_SECURITY_PRIVACY_FRAMEWORK=1 npx @clear-capabilities/agentic-security-scanner scan .
+AGENTIC_SECURITY_PRIVACY_FRAMEWORK=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 The assessment always writes `.agentic-security/privacy-framework.{json,md}`
@@ -206,7 +206,7 @@ when there's no scan to assess, and **1** only when you ask it to fail with
 `--fail-on gap`:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner compliance --fail-on gap
+npx @clear-capabilities/agentic-security-scanner@latest compliance --fail-on gap
 ```
 
 ---

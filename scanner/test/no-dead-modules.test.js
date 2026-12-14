@@ -165,6 +165,9 @@ const ALLOWLIST = new Set([
   'ir/cpp-preprocessor.js::preprocessFile',
   'ir/cpp-preprocessor.js::resolveSize',
   'ir/cpp-preprocessor.js::resolveTypedef',
+  // Read by scripts/release-check.mjs (`calibration-seed-runway`, 0.228.23), outside the directories this test scans, so the
+  // release gate measures runway against the same 180-day limit the scan uses instead of a second copy of the number.
+  'posture/calibration.js::CALIBRATION_MAX_AGE_MS',
 ]);
 
 function listJsFiles(dir) {

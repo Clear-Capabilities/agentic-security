@@ -214,7 +214,7 @@ test('applyFreshness (FR-207): each of the five freshness legs produces its own 
   assert.equal(out.conditions.length, 5, `expected exactly 5 conditions, got ${JSON.stringify(out.conditions)}`);
   assert.ok(out.conditions.some(c => /KEV/.test(c)));
   assert.ok(out.conditions.some(c => /EPSS/.test(c)));
-  assert.ok(out.conditions.some(c => /calibration data is stale/.test(c) && /2026-01-01/.test(c)));
+  assert.ok(out.conditions.some(c => /calibration data is stale/.test(c) && /2026-01-01/.test(c) && /update to the latest release/.test(c)));
   assert.ok(out.conditions.some(c => /2 custom rule file/.test(c)));
   assert.ok(out.conditions.some(c => /3 compliance control/.test(c)));
 });

@@ -7,7 +7,7 @@ The repository ships a small, deliberately vulnerable [demo app](../../examples/
 ## 1. Run it
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance strict
+npx @clear-capabilities/agentic-security-scanner@latest ci examples/demo-app --assurance strict
 ```
 
 `ci` is the CI-shaped entry point, the same command a pipeline runs. `--assurance strict` makes it gate on whether the scan *itself* finished cleanly, not just on what it found. (`--assurance` exists only on `ci`.)
@@ -39,7 +39,7 @@ That is the first idea worth taking away: **"0 findings" and "the scan completed
 ## 3. Look at one finding
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app --format json --output report.json
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app --format json --output report.json
 ```
 
 Open `report.json` and find `struct:server.js:11:SQL_Injection_(Template_Literal)`. It carries a severity, a confidence, a corroboration list, a falsification verdict and `unreachable: false`, each a separate fact. [One finding's journey](../workflows/one-findings-journey.md) walks that exact finding through all ten lifecycle stages.

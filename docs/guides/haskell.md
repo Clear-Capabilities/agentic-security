@@ -14,7 +14,7 @@ registries or from a real run (`node scripts/render-language-docs.mjs --check` f
 ## Scan a Haskell project
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan .
+npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 That is the whole install-and-run path. Haskell is found by file type: `.hs`, `.lhs`, `.hs-boot` and `.hsc` sources,
@@ -25,7 +25,7 @@ dependency exports below are read by exact path only.
 To try it on something known, scan the examples in this repository:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/haskell-app/vulnerable
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/haskell-app/vulnerable
 ```
 
 All the usual scan modes work unchanged: `--format` (every report format), `--set-baseline` / `--since-baseline`,

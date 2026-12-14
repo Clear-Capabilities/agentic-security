@@ -173,8 +173,8 @@ flowchart LR
 ```
 
 ```bash
-AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner scan .
-npx @clear-capabilities/agentic-security-scanner explore .
+AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
+npx @clear-capabilities/agentic-security-scanner@latest explore .
 ```
 
 ```text

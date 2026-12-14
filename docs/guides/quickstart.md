@@ -26,7 +26,7 @@ restart Claude Code or run `/reload-plugins`.
 Nothing to install — every command below can run through `npx`:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner --help
+npx @clear-capabilities/agentic-security-scanner@latest --help
 ```
 
 ---
@@ -39,7 +39,7 @@ guaranteed to find something. Clone this repo (or point the scanner at it) and
 run:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app
 ```
 
 In Claude Code, the equivalent is `/agentic-security:scan examples/demo-app`.
@@ -87,7 +87,7 @@ To see every finding with its id, add `--format json` (or, in Claude Code, run
 `/agentic-security:triage --show`):
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app --format json --output findings.json
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app --format json --output findings.json
 ```
 
 Each finding explains itself in plain English — the stakes and the fix, not a
@@ -126,7 +126,7 @@ after.
 ready-made replacement:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner fix --finding <id> --preview --root examples/demo-app
+npx @clear-capabilities/agentic-security-scanner@latest fix --finding <id> --preview --root examples/demo-app
 ```
 
 For findings that need a composed patch (most of them), the verified fix loop
@@ -146,7 +146,7 @@ Any scan can emit a self-contained HTML page — severity charts, a filterable
 findings table, no external resources — that you can hand to a teammate:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app --format html --output report.html
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app --format html --output report.html
 # open report.html
 ```
 
@@ -159,7 +159,7 @@ viewers), `csv`.
 
 ```bash
 cd your-project
-npx @clear-capabilities/agentic-security-scanner secure .
+npx @clear-capabilities/agentic-security-scanner@latest secure .
 ```
 
 `secure` looks at your project and tells you the single best next step — scan,
@@ -171,9 +171,9 @@ once. Snapshot the existing findings as a baseline and see only what's *new*
 from then on:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --set-baseline
+npx @clear-capabilities/agentic-security-scanner@latest scan . --set-baseline
 # … later …
-npx @clear-capabilities/agentic-security-scanner scan . --since-baseline
+npx @clear-capabilities/agentic-security-scanner@latest scan . --since-baseline
 ```
 
 ---
@@ -183,8 +183,8 @@ npx @clear-capabilities/agentic-security-scanner scan . --since-baseline
 Both are scanned by the same command, with no compiler, no `nix` binary and no network:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/haskell-app/vulnerable
-npx @clear-capabilities/agentic-security-scanner scan examples/nixos-host/vulnerable
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/haskell-app/vulnerable
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/nixos-host/vulnerable
 ```
 
 The Haskell service reports injection, weak-randomness, logging and missing-authentication findings and exits `3` (a

@@ -11482,7 +11482,22 @@ function _deterministicFileTimings(timings) {
       // `providerEnrichments` comment for why a bare number would not work.
       providerEnrichments: { remaining: MAX_PROVIDER_ENRICHMENTS_PER_SCAN },
     };
-    await annotateGitProvenance(finalFindings, provenanceCtx);
+    // An aggregate (`_aggregated: true`, the multi-sink chain) groups findings
+    // that are each in `finalFindings` with their own provenance; it has no
+    // source line of its own, so a history search for its predicate can never
+    // confirm a boundary and would report a partial result forever. It gets
+    // the honest not-applicable status instead, and its constituents stay
+    // gated individually.
+    const aggregatedFindings = finalFindings.filter((f) => f?._aggregated === true);
+    await annotateGitProvenance(finalFindings.filter((f) => f?._aggregated !== true), provenanceCtx);
+    for (const x of aggregatedFindings) {
+      if (x.findingProvenance) continue;
+      const n = Array.isArray(x.sinks) ? x.sinks.length : 0;
+      x.findingProvenance = emptyProvenance(PROVENANCE_STATUS.NOT_AVAILABLE, {
+        limitations: [`aggregate of ${n} finding(s), each carrying its own provenance -- origin resolution applies to the constituents, not to the group`],
+        applicability: PROVENANCE_NOT_APPLICABLE,
+      });
+    }
     // Direct dependencies only: a transitive dep's vulnerable version was never
     // declared in this repository's manifests, so there is no commit here that
     // introduced it and `resolveDirectSCAOrigin` would have nothing to walk.

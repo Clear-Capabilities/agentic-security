@@ -24,7 +24,7 @@ point, and report what differs.
 The simplest way is a shell that provides Node 24 and runs the published package:
 
 ```bash
-nix shell nixpkgs#nodejs_24 --command npx @clear-capabilities/agentic-security-scanner scan .
+nix shell nixpkgs#nodejs_24 --command npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 `nodejs_24` is the attribute name to use if your pinned nixpkgs carries it; check with `nix eval nixpkgs#nodejs_24.version`.
@@ -41,7 +41,7 @@ A development shell for working on a project that uses the scanner:
 ```
 
 ```bash
-nix develop --command npx @clear-capabilities/agentic-security-scanner scan .
+nix develop --command npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 The repository root carries a `flake.nix` that packages the scanner: it copies the self-contained bundle and wraps it with Node 24 by
