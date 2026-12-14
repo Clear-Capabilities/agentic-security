@@ -18,6 +18,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { sourceAssetPath } from '../shared/source-asset.js';
 
 import { statePath } from './state-dir.js';
 const CACHE = path.join(process.env.HOME || '/tmp', '.claude', 'agentic-security', 'osv-cache');
@@ -55,7 +56,8 @@ function _levenshtein(a, b) {
 function _loadPopular(ecosystem) {
   try {
     const here = path.dirname(new URL(import.meta.url).pathname);
-    const fp = path.resolve(here, '..', 'sca', 'popular-packages.json');
+    // Beside the source module this is ../sca/; from the bundle in dist/ it is ../src/sca/ (see shared/source-asset.js).
+    const fp = sourceAssetPath(here, 'sca/popular-packages.json', '../sca/popular-packages.json');
     const all = JSON.parse(fs.readFileSync(fp, 'utf8'));
     return all[ecosystem] || [];
   } catch { return []; }

@@ -89,19 +89,33 @@ function computePerFamily(expectedResults, findings) {
   return counts;
 }
 
+// The OWASP counts this script added last time are recorded in `_owaspCounts` and taken out before the new measurement goes in, so a
+// re-measure REPLACES the previous OWASP contribution. Before 0.228.26 the counts were added on top of the previous run's, which
+// counted the same benchmark twice and narrowed every interval with duplicate data. A seed with no `_owaspCounts` cannot be
+// re-measured safely (the base and the earlier OWASP counts cannot be told apart), so the script refuses it.
 function mergeSeed(existingSeed, newCounts) {
   const merged = JSON.parse(JSON.stringify(existingSeed));
+  const previous = existingSeed._owaspCounts;
+  if (!previous || typeof previous !== 'object') throw new Error('the seed records no _owaspCounts: the previous OWASP contribution cannot be separated from the base counts, so a re-measure would count the benchmark twice');
+  for (const [family, counts] of Object.entries(previous)) {
+    const f = merged.families[family];
+    if (!f || f.tp < counts.tp || f.fp < counts.fp) throw new Error(`the seed's ${family} counts are smaller than the OWASP counts recorded for it; the seed was edited by hand`);
+    f.tp -= counts.tp; f.fp -= counts.fp;
+    if (f.tp + f.fp === 0) delete merged.families[family];
+  }
+  const added = {};
   for (const [family, counts] of Object.entries(newCounts)) {
     if (counts.tp + counts.fp === 0) continue;   // a family the engine reported nothing for carries no rate (its misses are printed above, not stored)
-    if (!merged.families[family]) {
-      merged.families[family] = { tp: counts.tp, fp: counts.fp };
-    } else {
-      merged.families[family].tp += counts.tp;
-      merged.families[family].fp += counts.fp;
-    }
+    added[family] = { tp: counts.tp, fp: counts.fp };
+    if (!merged.families[family]) merged.families[family] = { tp: 0, fp: 0 };
+    merged.families[family].tp += counts.tp;
+    merged.families[family].fp += counts.fp;
   }
+  merged._owaspCounts = added;
   return merged;
 }
+
+export { mergeSeed };
 
 async function main() {
   // STATE_SEAM_COMPLETION_PRD M3 — a harness that scans must not write into
@@ -161,6 +175,7 @@ async function main() {
       merged._source = seed._source.replace(/ \+ OWASP Benchmark v1\.2 (?:expansion|re-measured on [^(]*)\(calibration-expand\.mjs\)$/, '') + ` + OWASP Benchmark v1.2 re-measured on ${day} with the engine at ${version} (calibration-expand.mjs)`;
       // FR-207: the freshness age is computed from this field; it is the time of the measurement that produced the counts
       merged._generatedAt = new Date().toISOString();
+      merged._owaspCountsNote = `The OWASP Benchmark counts the ${day} run of calibration-expand.mjs added to families; the next run subtracts them before adding its own, so a re-measure replaces them instead of counting the benchmark twice.`;
       merged._generatedAtNote = 'FR-207: the time of the measurement that produced the family counts (written by scripts/calibration-expand.mjs), read by posture/calibration.js calibrationFreshness(). It moves only when the counts are re-measured.';
       fs.writeFileSync(SEED_PATH, JSON.stringify(merged, null, 2) + '\n');
       console.log(`\nWritten updated seed to ${SEED_PATH}`);
@@ -170,4 +185,5 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+// Run only as a command; the test imports mergeSeed.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e); process.exit(1); });

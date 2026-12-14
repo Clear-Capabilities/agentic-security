@@ -104,6 +104,10 @@ built from the real AST, so:
   `callgraph.js` all read `fn.calls`, and an absent/empty array there means a
   function's call sites are invisible to them, same as if it called nothing.
 
+### Where the helper is found (0.228.26)
+
+`HELPER_PATH` comes from `shared/source-asset.js` `sourceAssetPath`: beside the module in the source tree, else `../src/ir/` from the bundle's `dist/`. The bundler copies no `.py` file, so before 0.228.26 every scan through the published CLI missed the helper and fell back to the regex parser (no interprocedural Python taint); the benches import the source tree and were unaffected. `test/bundle-optional-deps.test.js` scans a two-function Flask file through the BUILT bundle with `AGENTIC_SECURITY_PY_PARSER=cst` and requires the cross-function finding.
+
 ### Cost
 
 - One `python3` subprocess **per `runScan`** (NOT per file). All Python

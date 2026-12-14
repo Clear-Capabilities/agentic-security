@@ -33,9 +33,12 @@ import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { callSitesFromCfg } from './call-sites.js';
+import { sourceAssetPath } from '../shared/source-asset.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const HELPER_PATH = path.join(HERE, 'parser-py.helper.py');
+// In the built bundle this module's directory is `dist/`, where no `.py` file is copied: every published scan used to miss the
+// helper and fall back to the regex parser (the source tree, which the benches run, was unaffected). See shared/source-asset.js.
+const HELPER_PATH = sourceAssetPath(HERE, 'ir/parser-py.helper.py');
 
 // Capability probe — cached per-process. Returns:
 //   { ok: true, python: '/usr/bin/python3', version: '3.12.2' }   on success
