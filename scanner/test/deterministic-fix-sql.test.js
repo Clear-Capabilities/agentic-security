@@ -130,8 +130,8 @@ test('JavaScript: a concatenated statement and a statement held in a variable ar
   assert.equal(lineOf(r, 'a.js', 3), 'pool.query("SELECT * FROM users WHERE name = $1 AND org = $2", [req.query.name, org]);');
   r = plan('a.js', PG + 'const sql = `SELECT * FROM users WHERE id = ${id}`;\nconst rows = await pool.query(sql);', 4);
   assert.equal(r.disposition, 'proposed');
-  assert.equal(r.patch['a.js'], PG + 'const sql = `SELECT * FROM users WHERE id = $1`;\nconst rows = await pool.query(sql, [id]);');
-  assert.match(r.notes.join(' '), /assigned to `sql` was made constant/);
+  assert.equal(r.patch['a.js'], PG + 'const sql = `SELECT * FROM users WHERE id = $1`;\nconst sqlParams = [id];\nconst rows = await pool.query(sql, sqlParams);');
+  assert.match(r.notes.join(' '), /assigned to `sql` was made constant; its values are read into `sqlParams` where the text was built/);
   for (const [src, line, why] of [
     [PG + "pool.query('SELECT * FROM ' + table + ' WHERE id = 1');", 3, /does not stand where SQL takes a value/],
     [PG + "pool.query('SELECT * FROM users WHERE id = ' + a + b);", 3, /not a template literal/],
@@ -156,7 +156,7 @@ test('Python: concatenation, % and .format() statements, a triple-quoted f-strin
   r = plan('a.py', S + 'cur.execute(f"""\n    SELECT * FROM u\n    WHERE id = {uid}\n""")', 2);
   assert.equal(r.patch['a.py'], S + 'cur.execute("""\n    SELECT * FROM u\n    WHERE id = ?\n""", (uid,))');
   r = plan('a.py', S + 'def f(cur, uid):\n    sql = f"SELECT * FROM u WHERE id = {uid}"\n    cur.execute(sql)\n', 4);
-  assert.equal(r.patch['a.py'], S + 'def f(cur, uid):\n    sql = "SELECT * FROM u WHERE id = ?"\n    cur.execute(sql, (uid,))\n');
+  assert.equal(r.patch['a.py'], S + 'def f(cur, uid):\n    sql = "SELECT * FROM u WHERE id = ?"\n    sql_params = (uid,)\n    cur.execute(sql, sql_params)\n');
   for (const [src, why] of [
     [S + 'cur.execute("SELECT * FROM %s WHERE id = 1" % table)', /does not stand where SQL takes a value/],
     [S + 'cur.execute("SELECT * FROM u WHERE id = %d" % uid)', /directive other than %s/],
@@ -186,3 +186,117 @@ test('executed (Python, sqlite3): each new form returns the row for a benign val
   }
 });
 
+
+// Outside review (0.228.23): a statement built into a variable read its values where the text was built, and the first version of this
+// repair bound them at the call, so a value reassigned or mutated in between was sent instead of the one the original used. The values
+// are now snapshotted where the text is built. Each case below runs the original and the candidate and compares what they return.
+const pyRun = (prog) => spawnSync('python3', ['-I', '-c', prog], { encoding: 'utf8' });
+const SEED = 'import sqlite3\ncon = sqlite3.connect(":memory:")\ncur = con.cursor()\ncur.execute("CREATE TABLE users (id INTEGER, name TEXT)")\ncur.execute("INSERT INTO users VALUES (1, \'alice\')")\ncur.execute("INSERT INTO users VALUES (2, \'bob\')")\n';
+
+test('Python: a value reassigned or a member mutated between building the statement and running it binds the value the original used', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) { t.skip('python3 not available'); return; }
+  const cases = [
+    // the review's case: the name is reassigned after the text is built
+    ['def q(cur, name):\n    query = f"SELECT id FROM users WHERE name = \'{name}\'"\n    name = \'bob\'\n    return cur.execute(query).fetchall()\nprint(q(cur, \'alice\'))\n', 3],
+    // augmented assignment
+    ['def q(cur, name):\n    query = f"SELECT id FROM users WHERE name = \'{name}\'"\n    name += \'x\'\n    return cur.execute(query).fetchall()\nprint(q(cur, \'alice\'))\n', 3],
+    // a member value, mutated through a call in between
+    ['class U:\n    def __init__(self, n): self.name = n\n    def rename(self, n): self.name = n\ndef q(cur, user):\n    query = f"SELECT id FROM users WHERE name = \'{user.name}\'"\n    user.rename(\'bob\')\n    return cur.execute(query).fetchall()\nprint(q(cur, U(\'alice\')))\n', 6],
+    // the name deleted in between
+    ['def q(cur, name):\n    query = f"SELECT id FROM users WHERE id = {name}"\n    del name\n    return cur.execute(query).fetchall()\nprint(q(cur, 1))\n', 3],
+    // control: nothing changes in between, the ordinary case still gets a candidate with the same result
+    ['def q(cur, name):\n    query = f"SELECT id FROM users WHERE name = \'{name}\'"\n    return cur.execute(query).fetchall()\nprint(q(cur, \'alice\'))\n', 3],
+    // control: the call on the same line as the assignment
+    ['name = \'alice\'\nquery = f"SELECT id FROM users WHERE name = \'{name}\'"; name = \'bob\'; print(cur.execute(query).fetchall())\n', 2],
+  ];
+  for (const [body, assignLine] of cases) {
+    const src = SEED + body;
+    const execLine = src.split('\n').findIndex((l) => /cur\.execute\(query\)/.test(l)) + 1;
+    const r = plan('a.py', src, execLine);
+    assert.equal(r.disposition, 'proposed', `${body}\n${JSON.stringify(r.missingFacts)}`);
+    const orig = pyRun(src); const cand = pyRun(r.patch['a.py']);
+    assert.equal(orig.status, 0, orig.stderr); assert.equal(cand.status, 0, `${r.patch['a.py']}\n${cand.stderr}`);
+    assert.equal(cand.stdout, orig.stdout, `same rows as the original:\n${r.patch['a.py']}`);
+    assert.match(r.patch['a.py'], /query_params = \(/, 'the values are read where the text is built');
+    assert.ok(r.patch['a.py'].split('\n').findIndex((l) => /query_params = \(/.test(l)) + 1 <= SEED.split('\n').length + assignLine, 'the snapshot sits at the assignment, before anything in between');
+  }
+  // hostile input is still bound as one value in the snapshot form
+  const src = SEED + 'def q(cur, name):\n    query = f"SELECT id FROM users WHERE name = \'{name}\'"\n    return cur.execute(query).fetchall()\nimport sys\nprint(q(cur, sys.argv[1] if len(sys.argv) > 1 else "x\' OR \'1\'=\'1"))\n';
+  const r = plan('a.py', src, src.split('\n').findIndex((l) => /cur\.execute\(query\)/.test(l)) + 1);
+  assert.equal(pyRun(src).stdout.trim(), '[(1,), (2,)]', 'the original is injectable');
+  assert.equal(pyRun(r.patch['a.py']).stdout.trim(), '[]', 'the candidate is not');
+});
+
+test('JavaScript/TypeScript: a value reassigned or mutated between building the statement and the query binds the value the original used', async () => {
+  // The candidate is run with a recording stand-in for the driver, so what the statement would have sent is observable.
+  const run = async (src) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlfix-js-'));
+    try {
+      const prog = src.replace(PG, 'const sent = [];\nconst pool = { query: async (text, params) => { sent.push([text, params ?? null]); return { rows: [] }; } };\n') + '\nexport { sent };\n';
+      fs.writeFileSync(path.join(dir, 'm.mjs'), prog);
+      const m = await import(path.join(dir, 'm.mjs'));
+      await m.main();
+      return m.sent;
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+  // what the database would see: the text with each $n replaced by its value (a string as a quoted literal), as the original spliced it
+  const effective = (sent) => sent.map(([text, params]) => (params ? text.replace(/\$(\d+)/g, (_m, i) => (typeof params[i - 1] === 'string' ? `'${params[i - 1]}'` : String(params[i - 1]))) : text));
+  const cases = [
+    'export async function main() {\n  let name = \'alice\';\n  const sql = `SELECT id FROM users WHERE name = \'${name}\'`;\n  name = \'bob\';\n  await pool.query(sql);\n}',
+    'export async function main() {\n  const user = { name: \'alice\' };\n  const sql = `SELECT id FROM users WHERE name = \'${user.name}\'`;\n  user.name = \'bob\';\n  await pool.query(sql);\n}',
+    'export async function main() {\n  let id = 1;\n  const sql = `SELECT id FROM users WHERE id = ${id}`;\n  await Promise.resolve(); id++;\n  await pool.query(sql);\n}',
+    // control: nothing changes in between
+    'export async function main() {\n  const id = 7;\n  const sql = \'SELECT id FROM users WHERE id = \' + id;\n  await pool.query(sql);\n}',
+    // control: assignment and call on one line
+    'export async function main() {\n  let n = \'alice\'; const sql = `SELECT 1 FROM t WHERE n = \'${n}\'`; n = \'bob\'; await pool.query(sql);\n}',
+  ];
+  for (const body of cases) {
+    const src = PG + body;
+    const line = src.split('\n').findIndex((l) => /pool\.query\(sql\)/.test(l)) + 1;
+    for (const file of ['a.js', 'a.ts']) {
+      const r = plan(file, src, line);
+      assert.equal(r.disposition, 'proposed', `${body}\n${JSON.stringify(r.missingFacts)}`);
+      assert.match(r.patch[file], /const sqlParams = \[/);
+      if (file === 'a.ts') continue;   // the same text; executed once, as JavaScript
+      assert.deepEqual(effective(await run(r.patch[file])), effective(await run(src)), `same statement as the original:\n${r.patch[file]}`);
+    }
+  }
+});
+
+test('the snapshot is refused, not guessed, when its name is taken or the line goes on after the assignment', () => {
+  for (const [file, src, line, why] of [
+    ['a.js', PG + 'const sqlParams = 1;\nconst sql = `SELECT * FROM users WHERE id = ${id}`;\nawait pool.query(sql);', 5, /already used in the file/],
+    ['a.py', 'import sqlite3\nsql_params = 1\nsql = f"SELECT * FROM u WHERE id = {uid}"\ncur.execute(sql)', 4, /already used in the file/],
+    ['a.js', PG + 'const sql = `SELECT * FROM users WHERE id = ${id}`, other = 2;\nawait pool.query(sql);', 4, /what follows the statement text/],
+    ['a.py', 'import sqlite3\nsql = f"SELECT * FROM u WHERE id = {uid}" \\\n    if True else ""\ncur.execute(sql)', 4, /what follows the statement text/],
+  ]) {
+    const r = plan(file, src, line);
+    assert.equal(r.disposition, 'needs-review', src); assert.match(r.missingFacts.join(' '), why, src);
+  }
+});
+
+test('the detector that reports a statement built in a variable is silent on the snapshot patch (JavaScript and Python)', async () => {
+  const { runScan } = await import('../src/runScan.js');
+  const prev = { deep: process.env.AGENTIC_SECURITY_DEEP, inCi: process.env.AGENTIC_SECURITY_DEEP_IN_CI };
+  process.env.AGENTIC_SECURITY_DEEP = '1'; process.env.AGENTIC_SECURITY_DEEP_IN_CI = '1';
+  const sqli = async (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sqlfix-snap-'));
+    try { for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, rel), text); return (await runScan(dir)).scan.findings.filter((f) => f.cwe === 'CWE-89'); }
+    finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+  try {
+    const js = "const express = require('express');\nconst { Pool } = require('pg');\nconst pool = new Pool();\nconst app = express();\napp.get('/u', async (req, res) => {\n  const id = req.query.id;\n  const sql = `SELECT * FROM users WHERE id = ${id}`;\n  const rows = await pool.query(sql);\n  res.json(rows.rows);\n});\n";
+    const py = 'import sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\n\n@app.route("/u")\ndef u():\n    uid = request.args.get("id")\n    cur = sqlite3.connect("a.db").cursor()\n    sql = f"SELECT * FROM users WHERE id = {uid}"\n    cur.execute(sql)\n    return str(cur.fetchall())\n';
+    for (const [file, src] of [['app.js', js], ['app.py', py]]) {
+      const before = await sqli({ [file]: src });
+      const atCall = before.find((f) => /\.(?:query|execute)\(sql\)/.test(src.split('\n')[f.line - 1]));
+      assert.ok(atCall, `${file}: the call is reported`);
+      const r = planDeterministicFix(atCall, src);
+      assert.equal(r.disposition, 'proposed', `${file}: ${JSON.stringify(r.missingFacts || '')}`);
+      assert.deepEqual(await sqli({ [file]: r.patch[file] }), [], `${file}: silent on the patch`);
+    }
+  } finally {
+    if (prev.deep === undefined) delete process.env.AGENTIC_SECURITY_DEEP; else process.env.AGENTIC_SECURITY_DEEP = prev.deep;
+    if (prev.inCi === undefined) delete process.env.AGENTIC_SECURITY_DEEP_IN_CI; else process.env.AGENTIC_SECURITY_DEEP_IN_CI = prev.inCi;
+  }
+});

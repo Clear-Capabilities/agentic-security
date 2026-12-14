@@ -236,8 +236,34 @@ function variableStatement(content, callArgPos, read, declBefore) {
   const st = read(content, exprPos);
   if (!st) return { refused: 'the text assigned to `' + name + '` is not a form that can be rewritten (a template, an f-string, a concatenation or a format call)' };
   if (st.refused) return st;
-  return { ...st, exprPos, nameEnd, name };
+  return { ...st, exprPos, nameEnd, name, lineStart };
 }
+
+// WHEN THE VALUES ARE READ. A template literal or an f-string reads its values where the text is built; a bound parameter list
+// written at the call reads them where the statement runs. Between the two a value can be reassigned or the object holding it
+// mutated (`name = 'bob'`, `user.name = ...`, any call that might do either), and the repaired statement would then send other
+// values than the original did. So the values are snapshotted where the text is built: a new list right after the assignment,
+// holding exactly the interpolated expressions in order, and the call passes that list. Nothing runs between the original
+// evaluation point and the snapshot. Refused (needs-review) when the list's name is already taken or the assignment is followed
+// on its line by anything but a statement end or a comment.
+function snapshotPatch(content, st, sql, values, lang) {
+  const listName = lang === 'py' ? `${st.name}_params` : `${st.name}Params`;
+  if (new RegExp('(?<![\\w$])' + listName.replace(/[$]/g, '\\$') + '(?![\\w$])').test(content)) return { refused: 'a name for the snapshot of the values (`' + listName + '` is already used in the file); bind the values where the text is built by hand' };
+  let eol = content.indexOf('\n', st.end + 1); if (eol < 0) eol = content.length;
+  const tail = content.slice(st.end + 1, eol);
+  const indent = /^[ \t]*/.exec(content.slice(st.lineStart))[0];
+  const decl = lang === 'py' ? `${listName} = ${values}` : `const ${listName} = ${values};`;
+  let at; let insert;
+  if (lang === 'py' ? /^[ \t]*(?:#.*)?$/.test(tail) : /^[ \t]*;?[ \t]*(?:\/\/.*)?$/.test(tail)) { at = eol; insert = `\n${indent}${decl}`; }
+  else {
+    const semi = /^[ \t]*;/.exec(tail);
+    if (!semi) return { refused: 'what follows the statement text of `' + st.name + '` on its line, so the values cannot be snapshotted where the text is built' };
+    at = st.end + 1 + semi[0].length; insert = ` ${decl}${lang === 'py' ? ';' : ''}`;
+  }
+  if (at > st.nameEnd) return { refused: 'where to snapshot the values of `' + st.name + '` before the call' };
+  return { patched: content.slice(0, st.exprPos) + st.write(sql) + content.slice(st.end + 1, at) + insert + content.slice(at, st.nameEnd + 1) + ', ' + listName + content.slice(st.nameEnd + 1), listName };
+}
+const SNAPSHOT_NOTE = (name, list) => 'the statement text assigned to `' + name + '` was made constant; its values are read into `' + list + '` where the text was built, as the original read them, and the call binds that list';
 
 function jsFix(finding, content) {
   const lines = content.split('\n');
@@ -260,8 +286,9 @@ function jsFix(finding, content) {
   if (b.refused) return review(b.refused);
   const values = '[' + b.args.join(', ') + ']';
   if (viaVariable) {
-    const patched = content.slice(0, st.exprPos) + st.write(b.sql) + content.slice(st.end + 1, st.nameEnd + 1) + ', ' + values + content.slice(st.nameEnd + 1);
-    return proposal(finding, patched, b.args, style, 'the statement text assigned to `' + st.name + '` was made constant and the values were added to the call');
+    const snap = snapshotPatch(content, st, b.sql, values, 'js');
+    if (snap.refused) return review(snap.refused);
+    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
   }
   const rest = content.slice(st.end + 1);
   if (!/^\s*\)/.test(rest)) return review('the call already passes other arguments; merge the values into its existing parameter list by hand');
@@ -290,8 +317,9 @@ function pyFix(finding, content) {
   if (b.refused) return review(b.refused);
   const tuple = b.args.length === 1 ? '(' + b.args[0] + ',)' : '(' + b.args.join(', ') + ')';
   if (viaVariable) {
-    const patched = content.slice(0, st.exprPos) + st.write(b.sql) + content.slice(st.end + 1, st.nameEnd + 1) + ', ' + tuple + content.slice(st.nameEnd + 1);
-    return proposal(finding, patched, b.args, style, 'the statement text assigned to `' + st.name + '` was made constant and the values were added to the call');
+    const snap = snapshotPatch(content, st, b.sql, tuple, 'py');
+    if (snap.refused) return review(snap.refused);
+    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
   }
   const rest = content.slice(st.end + 1);
   if (!/^\s*\)/.test(rest)) return review('the call already passes other arguments; merge the values into its existing parameter list by hand');
