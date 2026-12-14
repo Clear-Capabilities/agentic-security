@@ -9,6 +9,52 @@
 > make the history less accurate, not more.
 
 
+## 0.228.22 - The rest of the review's findings: untyped handlers, Haskell wrappers, one strict profile; wider SQL repairs; tsconfig read from disk
+
+Continues 0.228.21. Every item below was reproduced first and is now a regression test; the review's probes are also
+permanent cases in the mutation gate, in both directions (`bench/mutation`: 545 of 545 correct).
+
+**A route handler's request parameter, whatever it is called, typed or not.** A function registered as a route handler
+(`app.get('/path', handler)`, a router verb, `use`, `all`) receives the request as its first parameter, or its second
+in a four-parameter error handler. The registration is the evidence: the first argument must be a string starting with
+`/`, and the handler a function written in the call or named there. Closures inside the handler that do not rebind the
+name follow it. A callback after a key that is not a route path, a function never registered, and a one-parameter callback
+are left alone.
+
+**Haskell: text in a wrapper, and functions with no signature.** A newtype or type synonym the project declares over text
+(`newtype Name = Name String`, `type Path = FilePath`, a wrapper of a wrapper) is text the caller supplies, like the type
+it wraps. An exported function with no signature has a parameter read as caller-supplied text only when it is joined to a
+string literal. A wrapper of a number, a parameter passed straight on, and a function that is not exported stay silent.
+The live Haskell precision gate, run against the pinned projects, gave the same report with and without this change.
+
+**One analysis profile for strict assurance.** Deep analysis was on by default locally and off in CI, so the same strict
+command gave a narrower answer in CI and passed it. Strict now requires the deep leg: `ci --assurance strict` turns it on
+in CI unless it is switched off, and when it is off strict fails and names the leg (`missingLeg: deep-analysis`). The
+rescan verifier follows the profile of the scan that reported the finding (the last scan's `deepAnalysis.enabled`),
+records what it compared with (`analysis: { deep, scope }`), and an explicit choice from the caller wins.
+
+**SQL repairs for more statement forms.** The deterministic fixer binds a value into a parameter when the statement is
+built by concatenation, with Python's `%` or `.format()`, as a triple-quoted f-string, or in a variable assigned once a
+few lines above the call. The refusals are the same as before (an identifier position, a LIKE pattern, an expression more
+than a name), plus mixed automatic and numbered format fields, a `%` directive other than `%s`, and a count mismatch.
+Each new Python form was executed against SQLite: the benign value returns its row, `x' OR '1'='1` returns none.
+
+**tsconfig is read from disk, follows `extends`, and is chosen per package.** A scan from disk never read
+`tsconfig.json`, so a path alias (`@lib/helper`) resolved only for a caller that passed the config in memory, and a flow
+across an aliased import was missed on real projects (verified: 0.228.21 misses a command injection through an alias that
+this release reports). Configs are now read, relative `extends` is followed (`paths` replaced whole, `baseUrl` relative
+to the declaring file), and each importing file uses the config in its own directory or the nearest one above it.
+
+**The Haskell precision baseline is re-recorded.** The live check, which hosted CI skips because the pinned projects are not
+cloned there, differed from the record on two projects. Run on 0.228.21 it differs identically, so this release did not
+cause it. One row is the splitPath rule from 0.228.12 firing on `ghcup-hs`: its `safePath` check accepts
+`../../etc/passwd` (`splitPath` keeps the trailing separator, so `..` is only rejected in last position). That was
+confirmed by running the function with GHC. Whether an attacker controls the checked paths was not established. The other row
+is an info-level path finding in `xmonad-contrib`. No label changed.
+
+Tests: `test/review-p0.test.js` (now 19), eleven JavaScript and four Haskell mutation cases, three SQL fixer tests (one
+executed), two strict-profile tests in `test/assurance-mode.test.js`.
+
 ## 0.228.21 - Three verification defects from an outside review; a local model through MLX; request aliases and two false positives
 
 An outside review of 0.228.19 reproduced the defects below with small probes. Each was reproduced again here before it was

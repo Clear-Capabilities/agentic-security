@@ -2606,11 +2606,11 @@
      }
     },
     "ghcup-hs": {
-     "rows": 42,
-     "flagged": 3,
+     "rows": 43,
+     "flagged": 4,
      "loweredToInfo": 39,
      "byStatus": {
-      "no-verdict": 2,
+      "no-verdict": 3,
       "entrypoint-reachable": 25,
       "external-api": 15
      }
@@ -2662,13 +2662,13 @@
      }
     },
     "xmonad-contrib": {
-     "rows": 15,
+     "rows": 16,
      "flagged": 3,
-     "loweredToInfo": 12,
+     "loweredToInfo": 13,
      "byStatus": {
       "no-verdict": 3,
       "entrypoint-reachable": 7,
-      "external-api": 5
+      "external-api": 6
      }
     }
    },

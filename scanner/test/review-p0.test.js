@@ -164,6 +164,7 @@ test('the deep layer reads a file-defined HTML escaper as encoding, and a weak o
   assert.equal(await xss(page(full, 'esc(req.query.name)')), 0, 'through a helper that encodes &, < and >: not reported');
   assert.ok(await xss(page("const esc = (s) => String(s).replace(/&/g, '&amp;');", 'esc(req.query.name)')) >= 1, 'a helper that encodes only &: still reported');
   assert.ok(await xss(page(full, 'esc(req.query.a) + req.query.b')) >= 1, 'one value encoded and one raw: still reported');
+});
 
 // An untyped handler: the route registration is the evidence that its first parameter is the request.
 const JS_HELPER = `const { exec } = require('child_process');\nexports.listDir = function listDir(name, cb) {\n  exec('ls ' + name, (_e, out) => cb(out));\n};\n`;
