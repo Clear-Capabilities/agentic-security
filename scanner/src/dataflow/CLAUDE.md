@@ -130,8 +130,32 @@ extension, else a whole-file vote. Order and value identity (outside review, 0.2
 the sink, so the guard is not proven (the sink is never inferred from a shared identifier to grant suppression); a guard in the branch of another
 condition (`if (x) check(u)`, or a brace-less `if (x)` on the line above) or in a block that closes before the sink (`try { check } catch {}`) does
 not dominate; and a rebinding, between guard and sink, of a name the guard reads (or a name the sink line reads that was in use at the guard) breaks
-it, the guard's own failing branch excepted. Tests: `test/guard-order-value-identity.test.js`. Known limit: polarity is not judged (`if (allowed) { return }` reads like a guard), and this is not a control-flow
-graph. A CWE-601 target guard (`IsLocalUrl`, a relative-path check, a host allow-list) joined the same pass.
+it, the guard's own failing branch excepted. Tests: `test/guard-order-value-identity.test.js`. A CWE-601 target guard (`IsLocalUrl`, a relative-path check, a host allow-list) joined the same pass.
+
+**JavaScript/TypeScript are judged on a control-flow graph (`guard-cfg.js`, `cfgGuardVerdict`).** For a `.js/.jsx/.mjs/.cjs/.ts/.tsx/.mts/.cts`
+file, after the two checks on what the guard line IS (data declaration, boolean never branched on), the file is parsed with `@babel/parser`
+(cached per lines array) and a statement-level graph is built for the guard's innermost function: if/else, loops (a do-while body runs at least
+once), labels, `switch` with fallthrough, `break`/`continue`/`return`/`throw`, `try`/`catch` with an exception edge from every node whose own
+code can throw (call, `new`, `await`, member access, destructuring), and `finally` copied once per continuation so a return through it still
+leaves. The guard dominates when the sink is unreachable from the function's entry once the guard's PASSING outcome is cut (a conditional's true
+or false edge, polarity still not judged; a straight-line check's normal completion, so its exception edge into a falling-through `catch` is a
+bypass), and no node on a path from that outcome to the sink binds a checked name: plain or compound assignment, a destructuring pattern
+(object, array, nested, default, rest), a declaration in an inner block, a `for-of`/`for-in` binding, a catch parameter, or a write to the member
+path the guard read (`opts.url = x` after a check of `opts.url`; `opts.timeout = 5` does not count; `delete` does). Nested functions are not
+entered, so an inner function's parameter of the same name is not a rebinding. A boolean computed into a name is judged through the later
+branches that read it, with nothing rebinding its inputs in between. A sink in the `else` of the check is credited only when the `then` never
+completes normally (`if (allowed(u)) { log() } else { fetch(u) }` is not, polarity being unjudged). Calls that do not return are not modelled except `process.exit(..)`: `res.status(403).send()` or `next(err)` without a
+`return` continues to the sink (the text rule's terminator words had accepted both). Verdict reasons carry a `cfg:` prefix, except
+`guard-after-sink[-on-line]`. Returns null, and the statement-order rules decide exactly as before, when: the file does not parse or exceeds
+1 MB; the guard is in a different function from the sink (a validator helper, a callback; callbacks are out of scope, including a guard that is
+later in the text but runs first through one); the sink line's calls belong to more than one function; the guard column is unknown and more
+than one node starts on its line; the guard text sits inside an object or array literal (a rule table is data, not a check); the guard and
+the sink are one statement spread over several lines; the sink line holds only the check and its own branch (column unknown); or the graph
+cannot be built (`with`, an unresolvable label). Text guard-shaped inside a branch is re-anchored
+to the conditional only when that `if` starts on the guard's line and the branch never completes normally (the `capabilities/proxy.js` shape).
+**Not CFG-backed:** Python, Ruby and every other language (statement-order rules unchanged; Python's behaviour is byte-for-byte the same). The
+brace-language fallback gained destructuring, tuple (`url, err := ..`), loop-binding, catch-parameter and member-path rebinding, and
+`statementsOf` keeps an object-literal or pattern brace (`= {`, `const {`, `return {`) inside its statement. Tests: `test/guard-cfg-dominance.test.js`.
 
 `_guardWindow` also stopped treating the `//` in `"https://"` as a comment start (it erased the allow-list check on that line and a neighbouring
 declaration stood in for it); `_stripCommentsKeepLines` is string-aware and keeps every newline so window indices are file indices.
@@ -294,7 +318,7 @@ engine at 0.218.1 against this one: Java, 21 entries (the two apache/camel entri
 - **Clean sink sites (`cleanSinkSites`, read by `engine.js`).** A catalog sink the walk matched whose argument is CLOSED (`_closedExpr`: a
   literal, a template or concatenation of closed parts, a union of closed branches such as the lowered allowlist ternary, or a variable the
   function bound to one, `callContext._constVars`, kept per walk) is recorded as `file:line:cwe`; the scan assembly drops a structural
-  `js-fw-sqli` finding at such a site. A site whose argument is a parameter or an unattributed read is NOT recorded: no source reached it,
+  `js-fw-sqli` finding at such a site (and, since the constant-return work below, the pattern flow's generic OS-command finding). A site whose argument is a parameter or an unattributed read is NOT recorded: no source reached it,
   which proves nothing, and the structural finding stands (`run(id) { db.query('..' + id) }`). Only sites the walk reached are in the set.
 - **New sources:** `py-django-view-kwarg`, `py-django-view-kwargs` (synthetic call), `py-celery-shared-task`/`py-celery-task`,
   `py-graphql-resolver-arg`, `py-strawberry-field`, `py-grpc-request`, `js-route-module-handler`, 15 h3/Nuxt helpers (`js-h3-*`).
@@ -454,9 +478,17 @@ Two shapes measured on real projects were added after the first version moved no
 
 A base the operator set is an untainted base. The engine treats the environment as a taint source, so `appUrl() + loginPath(org)` with `appUrl = () => process.env.APP_URL ?? d` had a tainted first piece and was reported. `_operatorOnlyValue` says every tainted part of a value was set by the operator and none by a request or a parameter: in place from `_originKinds`, or from a second summary bit, `returnOperatorOnly` (set at the same eight sites and compared in `_summaryEq`). Such a piece counts as the one untainted base in `_hostFixedUrl`. An operator base followed directly by the request value, and a base helper that can return its argument, are still reported. On real projects none of this applied until imports from a sibling workspace package were followed (see `../ir/CLAUDE.md`, "Workspace packages"): the helpers were never resolved.
 
-A helper that returns its argument only where a recognised check holds (`if is_safe_redirect(u): return u` then a constant) is a third way to a host-fixed value. A call with a tainted argument always reads as tainted, whatever the callee's summary says, so the checked helper was reported like a pass-through. The summary now carries `returnChecked` (`_returnChecked`): under this call's arguments no return carries taint, the function returns a value, and a recognised guard narrowed a value inside it. `_callReturnsHostFixed` accepts it, for redirects only; the call's taint is unchanged for every other sink. A helper that only returns constants has no guard evidence and changes nothing. `_hostFixedEither` covers the usual caller, `checked or fallback` (`||`, `or`, `??`): host-fixed when each side that carries taint is and at least one side is. Tests, both directions: `test/helper-returns-host-fixed.test.js`.
+A helper that returns its argument only where a recognised check holds (`if is_safe_redirect(u): return u` then a constant) is a third way to a host-fixed value. A call with a tainted argument reads as tainted whatever the callee's summary says (the one exception is `returnConstant`, below), so the checked helper was reported like a pass-through. The summary now carries `returnChecked` (`_returnChecked`): under this call's arguments no return carries taint, the function returns a value, and a recognised guard narrowed a value inside it. `_callReturnsHostFixed` accepts it, for redirects only; the call's taint is unchanged for every other sink. A helper that only returns constants has no guard evidence and changes nothing. `_hostFixedEither` covers the usual caller, `checked or fallback` (`||`, `or`, `??`): host-fixed when each side that carries taint is and at least one side is. Tests, both directions: `test/helper-returns-host-fixed.test.js`.
 
 Not done: a helper that returns the value only after checking it (a validating helper), a helper that prefixes its own argument (host-fixed only when the argument is), a method on an object the engine cannot resolve to a function, and request-forgery sinks.
+
+## A helper whose every return is a constant (`returnConstant`)
+
+`exprTaint`'s `case 'call'` ORs the call's own argument taint into its result, so a project helper that ignores its argument (`function fmt(x) { return 'constant' }`, `def fmt(x): return "constant"`) passed `req.query.a` through to `exec('run ' + fmt(a))`, within a file and across files. The summary carries `returnConstant` (`_returnConstant`, set at all eight construction sites, compared in `_summaryEq`, and persisted and restored by `incremental.js` so a warm scan answers as a cold one), and a call whose resolved callee has it does not take its arguments' taint (`_nestedCallReturnTainted`'s `out.constantReturn`). The callee's own findings are still merged and a tainted receiver still taints the result.
+
+It is positive evidence, not the absence of a tainted return, because the IR is lossy (a returned closure lowers to `unknown`, a Python comprehension's loop variable is unbound at the return): every return with a value is `_closedExpr` (literals and their compositions, a local or module-level name bound only to one), at least one was seen, the walk was not cut short (`_walkOpen`, `_walkCut`), the function is not a generator (`fn.generator` from `parser-js.js` and the Python helper's `_is_generator`, since yields are not lowered as returns), and the file is JavaScript/TypeScript or Python from the stdlib `ast` helper (the regex fallback marks its functions `approxIr`). Every other language, an unresolved callee, one without a body, a bottom summary (recursion, budget) and any helper with one non-constant return keep the conservative rule. A value computed without the parameters but not closed (`return Date.now().toString()`) is not covered. The Python helper's dict comprehension now lowers its key beside its value (`{k: 1 for k in x}` hands back `x`'s elements). Pinned in both directions, TypeScript and Python, by `test/constant-return-helper.test.js`.
+
+The same call is also CLOSED (`_closedExpr` through `_callReturnsConstant`, which reads the empty-entry summary only, the bit not depending on the entry state), so `exec('run ' + fmt(a))` and `v = fmt(a); exec('run ' + v)` record a clean sink site, and the scan assembly (`src/engine.js`, the `cleanSinkSites` loop) drops the in-file pattern flow's generic OS-command finding there (parser `REGEX`, id `<file>:<src>:<sink>:Command_Injection`, CWE-78; its line is read from `sink.line`, and the sink line must hold exactly one shell call, `_OS_COMMAND_CALL_RE`). Kept, each pinned in the same test file: an argument that also carries a parameter or an unattributed read (not closed), a line with two shell calls, and a scan where the walk never ran. Not dropped: the Python rule that reports `os.system` with any variable argument (PY-SAST), a different rule that pairs no source.
 
 ## Access paths are bounded (0.228.10)
 

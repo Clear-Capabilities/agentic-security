@@ -28,9 +28,11 @@ const opt = (n, d = null) => { const i = argv.indexOf(`--${n}`); return i >= 0 &
 const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const SETS = ['python', 'typescript'].filter((s) => fs.existsSync(path.join(SETS_DIR, `labels-${s}.json`)));
 import { stratumOf } from '../dag/dev-realcode/lib.mjs';
+import { invalidLiveRuns } from './deep-completion.mjs';
 
 function labelsOf(set) { return JSON.parse(fs.readFileSync(path.join(SETS_DIR, `labels-${set}.json`), 'utf8')).labels; }
 function digests(set) { return { labels: sha(path.join(SETS_DIR, `labels-${set}.json`)), sample: sha(path.join(SETS_DIR, `sample-${set}.json`)) }; }
+const rowsOf = (set, resultsDir) => fs.readdirSync(path.join(resultsDir, set)).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(resultsDir, set, f), 'utf8')));
 function measure(set, resultsDir) {
   // per labelled site: reported (non-info) at the same project/file/line/stratum, and the severity reported
   const now = new Map();
@@ -70,6 +72,9 @@ if (flag('update-baseline')) {
   const baseline = { recordedAt: new Date().toISOString().slice(0, 10), sets: {} };
   for (const set of SETS) {
     if (!opt('results')) { if (!clonesPresent(set)) throw new Error(`pinned clones for ${set} are absent; run bench/dag/dev-realcode/acquire.mjs --set=${set}`); scanLive(set, resultsDir); }
+    // A baseline recorded from a deep pass that stopped early would pin the machine's load as the engine's behaviour.
+    const bad = invalidLiveRuns(rowsOf(set, resultsDir));
+    if (bad.length) throw new Error(`${set}: not recording a baseline from an incomplete deep pass: ${bad.map((b) => `${b.id} (${b.why})`).join('; ')}. Re-run on an idle machine.`);
     const m = measure(set, resultsDir);
     fs.writeFileSync(path.join(HERE, 'measurements', `${set}.json`), JSON.stringify(m, null, 1) + '\n');
     baseline.sets[set] = { digests: digests(set), aggregates: aggregate(m) };
@@ -98,13 +103,21 @@ for (const set of SETS) {
     liveDir = liveDir || fs.mkdtempSync(path.join(os.tmpdir(), 'realcode-live-'));
     try {
       scanLive(set, liveDir);
-      const m = measure(set, liveDir);
-      for (const [k, s] of Object.entries(m.sites)) {
-        const o = stored.sites[k];
-        if (!o) { r.problems.push(`${k}: not in the stored measurement`); continue; }
-        if (o.reported !== s.reported || (o.reported && o.severity !== s.severity)) r.problems.push(`${k}: stored ${o.reported ? o.severity : 'not reported'}, live ${s.reported ? s.severity : 'not reported'}`);
+      // A deep pass that stopped at its deadline (a busy machine) is not a measurement, so its sites are not compared: the gate fails
+      // with that reason instead of reporting the missing findings as an engine change.
+      const bad = invalidLiveRuns(rowsOf(set, liveDir));
+      if (bad.length) {
+        r.problems.push(`live measurement invalid, sites not compared: the deep pass did not finish in ${bad.map((b) => `${b.id} (${b.why})`).join('; ')}. Re-run on an idle machine; this is not an engine change`);
+        r.live = 'invalid';
+      } else {
+        const m = measure(set, liveDir);
+        for (const [k, s] of Object.entries(m.sites)) {
+          const o = stored.sites[k];
+          if (!o) { r.problems.push(`${k}: not in the stored measurement`); continue; }
+          if (o.reported !== s.reported || (o.reported && o.severity !== s.severity)) r.problems.push(`${k}: stored ${o.reported ? o.severity : 'not reported'}, live ${s.reported ? s.severity : 'not reported'}`);
+        }
+        r.live = 'ran';
       }
-      r.live = 'ran';
     } catch (e) { r.problems.push(`live scan failed: ${e.message}`); }
   } else { r.live = 'skipped (pinned clones not present; the stored-measurement checks above still ran)'; }
   r.aggregates = agg;

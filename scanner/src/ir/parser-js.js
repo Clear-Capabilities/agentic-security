@@ -689,6 +689,8 @@ export function parseJsFile(file, code) {
       _cursor: entryId, // current node ID — next addNode() links from here
       ...(paramAnnotations.length ? { paramAnnotations } : {}),
       ...(Object.keys(paramTypes).length ? { paramTypes } : {}),
+      // `function*`: its yields are not lowered, so its returns are not all it hands back (the engine's `_returnConstant` reads this)
+      ...(node && node.generator === true ? { generator: true } : {}),
     };
     fn.cfg.nodes.set(entryId, { id: entryId, kind: 'entry', succ: [], pred: [], line });
     fn.cfg.nodes.set(exitId,  { id: exitId,  kind: 'exit',  succ: [], pred: [], line });
