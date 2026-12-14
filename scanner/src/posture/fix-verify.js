@@ -111,7 +111,7 @@ export async function verifyPatch({
     // would mass-mark the rest of the project as remediated, then
     // `reintroduced` on the next real scan. The patched content is also not
     // committed, so there is no history to resolve provenance against anyway.
-    scan = await runFullScan({ fileContents, depFileContents, scanRoot, provenance: false, ...(deep ? { deep: true } : {}) }, () => {});
+    scan = await runFullScan({ fileContents, depFileContents, scanRoot, provenance: false, ...(deep ? { deep: true, deepInCi: true } : {}) }, () => {});
   } catch (e) {
     return { ok: false, reason: 'rescan-failed', error: e.message };
   }
@@ -140,7 +140,7 @@ export async function verifyPatch({
       let bContents = orig; let bDeps = depFileContents;
       if (deep && Object.keys(orig).length) { const { withLanguageContext } = await import('../language/context.js'); const lc = withLanguageContext(scanRoot, orig, {}); bContents = lc.fileContents; bDeps = lc.depFileContents; }
       bContents = { ...untouchedRead, ...bContents };
-      const base = await runFullScan({ fileContents: bContents, depFileContents: bDeps, scanRoot, provenance: false, ...(deep ? { deep: true } : {}) }, () => {});
+      const base = await runFullScan({ fileContents: bContents, depFileContents: bDeps, scanRoot, provenance: false, ...(deep ? { deep: true, deepInCi: true } : {}) }, () => {});
       untouchedBase = untouchedBaseline(base && base.findings, patchedSet);
       if (Object.keys(orig).length) {
         const ids = new Set(((base && base.findings) || []).map((f) => f.stableId).filter(Boolean));
