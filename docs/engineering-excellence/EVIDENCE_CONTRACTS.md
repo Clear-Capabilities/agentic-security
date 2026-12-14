@@ -7,7 +7,7 @@ Each row is one kind of evidence. **Schema** and **version** are read from the r
 | Kind | Schema | Version | Identity | Snapshot binding | Signed | Exercised | Gaps |
 |---|---|---|---|---|---|---|---|
 | finding | none declared |  | present | none | none | yes | the format declares no schema or version; the format does not say which code it describes; the format is not signed on its own |
-| scan-health | agentic-security/scan-health | 1.0.0 | by content digest | none | hmac-with-last-scan | yes | the format has no identity field: it is identified by the digest of its content; the format does not say which code it describes |
+| scan-health | agentic-security/scan-health | 1.0.0 | by content digest | engine (declared none) | hmac-with-last-scan | yes | the format has no identity field: it is identified by the digest of its content; the format does not say which code it describes |
 | finding-evidence | agentic-security/finding-evidence | 1.0.0 | present | commit | ed25519 | yes | none |
 | provenance-evidence | agentic-security/provenance-evidence | 1.0.0 | present | commit | ed25519 | yes | none |
 | compliance-evidence | agentic-security/compliance-evidence | 1.0.0 | by content digest | none | ed25519 | yes | the format has no identity field: it is identified by the digest of its content; the schema is declared only inside the signature block; the format does not say which code it describes |
