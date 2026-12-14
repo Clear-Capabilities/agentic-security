@@ -10,8 +10,8 @@ that produced them.
 | Field | Value |
 | --- | --- |
 | Engine version | 0.228.24 |
-| Bundle SHA-256 | `7d6252c859193b928aa51797736c3fca27a36eca6ea6f694cdd6729eb7263f88` |
-| Commit | `8f3475daa3bc6ee00c356315a5dc6a95e112b502` |
+| Bundle SHA-256 | `5abb7ae210596a4b8eed2425a88e31062c2e29273ab0aa828af5e08f9ad68dee` |
+| Commit | `8191a43c4e4784760f1638753b70a54ee12b61f6` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-14T15:42:26.841Z |
+| Generated (UTC) | 2026-12-14T17:09:55.140Z |
 
 ## Effectiveness: the ten metrics
 
@@ -60,7 +60,7 @@ is in the second table.
 | 7 | Real-code true positives the engine could synthesize a fix for | 15/100 (15.0%) | 15/100 (15.0%) | same | committed artifact for engine 0.228.7 | `bench/fix-correctness/RESULT.json` |
 | 7 | Verifier decisions correct on labelled safe and unsafe patches | 24/24 (100.0%) | 24/24 (100.0%) | same | committed baseline, re-verified by `fix-verification-gate`; synthetic patches authored with the verifier | `bench/fix-verification/baseline.json` |
 | 8 | Findings corroborated or stronger | 2/10 (20.0%) | 2/10 (20.0%) | same | measured this run; a scan of examples/assurance-demo (network off) | `scorecard strategic metrics` |
-| 8 | Findings with a resolved introducing commit | 156/573 (27.2%) | 256/573 (44.7%) | -17.5 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
+| 8 | Findings with a resolved introducing commit | 164/573 (28.6%) | 256/573 (44.7%) | -16.1 pt | measured this run; reported, not gated: resolution runs under a time budget, so the count moves with machine load | `bench/self-scan/measure.mjs --json` |
 | 9 | Findings shown that end up fixed or confirmed, not dismissed | unmeasured | n/a | n/a | no instrument: it needs triage and remediation records from real use, which stay on the user's machine; an opt-in pilot export does not exist yet | none |
 | 10 | Time to first finding, cold cache | 8935 ms | 8935 ms | same | committed baseline, re-verified by `ttff-gate` | `bench/ttff/BASELINE.json` |
 | 10 | Peak memory while scanning | 432 MB | 432 MB | same | committed baseline, re-verified by `memory-gate` | `bench/memory/BASELINE.json` |
@@ -74,7 +74,7 @@ Compared with 0.228.23: 18 component(s) had a usable figure in both releases.
 - **Measurements lost:** none
 - **Improvements:** none
 - **Moved, reported but not gated:** 
-  - Evidence rate, Findings with a resolved introducing commit: 256/573 (44.7%) to 156/573 (27.2%)
+  - Evidence rate, Findings with a resolved introducing commit: 256/573 (44.7%) to 164/573 (28.6%)
 - **Improvements without a usable guard:** none
 
 The release check `effectiveness-regression` recomputes this comparison from `docs/scorecard.json`. A regression or a
@@ -296,7 +296,7 @@ the PRD's Release Scope table names direct dependency findings only.
 
 | P0-scoped findings — complete/uncommitted provenance |
 | --- |
-| 156/573 (27.2%) |
+| 164/573 (28.6%) |
 
 Secrets, SAST, and direct-dependency findings all resolve through the same
 git-origin resolution pipeline, so a gap in this rate reflects the clone
