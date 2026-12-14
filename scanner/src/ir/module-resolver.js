@@ -143,8 +143,15 @@ export function extractJsFacts(file, code) {
 
 export function extractPyFacts(file, code) {
   const facts = { language: 'py', imports: [], exports: [], unsupported: [] };
-  for (const raw of String(code).split('\n')) {
-    const line = raw.replace(/#.*$/, '');
+  const rawLines = String(code).split('\n');
+  for (let i = 0; i < rawLines.length; i++) {
+    let line = rawLines[i].replace(/#.*$/, '');
+    // A parenthesized import list (`from m import (\n a,\n b as c,\n)`) and a backslash continuation are one statement.
+    if (/^(?:from|import)\s/.test(line)) {
+      if (line.includes('(') && !line.includes(')')) while (i + 1 < rawLines.length && !line.includes(')')) line += ' ' + rawLines[++i].replace(/#.*$/, '');
+      while (/\\\s*$/.test(line) && i + 1 < rawLines.length) line = line.replace(/\\\s*$/, ' ') + rawLines[++i].replace(/#.*$/, '');
+      line = line.trimEnd();
+    }
     let m;
     if ((m = /^from\s+(\.+)?([\w.]*)\s+import\s+(.+)$/.exec(line))) {
       const source = `${m[1] || ''}${m[2] || ''}`;

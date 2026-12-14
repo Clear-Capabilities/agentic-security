@@ -8,7 +8,7 @@ import { parseJsFile } from './parser-js.js';
 import { parseCSharpFile } from './parser-cs.js';
 import { parseKotlinFile } from './parser-kt.js';
 import { parsePythonFile as parsePythonFileRegex } from './parser-py.js';
-import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams, canonicalizeRegisteredHandlers } from './py-module-aliases.js';
+import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams, canonicalizeRegisteredHandlers, pythonProjectModules } from './py-module-aliases.js';
 import {
   parsePythonFile as parsePythonFileCst,
   parsePythonFilesBatch as parsePythonFilesBatchCst,
@@ -118,8 +118,10 @@ function _chooseParser() {
 
 function _parsePythonFiles(pyEntries) {
   // Module aliases (`import requests as r`) are rewritten to the module name whichever parser produced the IR (py-module-aliases.js).
+  // Aliased from-imports of a library are read through to the member they name; the project's own modules are left to the resolver.
   const contentOf = new Map(pyEntries.map((e) => [e.file, e.content]));
-  return _parsePythonFilesRaw(pyEntries).map((ir) => (ir && contentOf.has(ir.file) ? canonicalizePythonModuleAliases(ir, contentOf.get(ir.file)) : ir));
+  const projectModules = pythonProjectModules(pyEntries.map((e) => e.file));
+  return _parsePythonFilesRaw(pyEntries).map((ir) => (ir && contentOf.has(ir.file) ? canonicalizePythonModuleAliases(ir, contentOf.get(ir.file), { projectModules }) : ir));
 }
 
 function _parsePythonFilesRaw(pyEntries) {
