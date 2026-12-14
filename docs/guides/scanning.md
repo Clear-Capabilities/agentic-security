@@ -6,7 +6,7 @@
 comes back.
 
 **Prerequisites:** Node.js ≥ 24. Commands are shown as bare CLI
-(`npx @clear-capabilities/agentic-security-scanner …`); in Claude Code the
+(`npx @clear-capabilities/agentic-security-scanner@latest …`); in Claude Code the
 same thing is `/agentic-security:scan …`.
 
 ---
@@ -14,7 +14,7 @@ same thing is `/agentic-security:scan …`.
 ## The one command
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan .
+npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 That runs the full 12-pillar sweep — SAST, SCA, secrets, IaC, LLM safety,
@@ -43,9 +43,9 @@ scan to files git reports as modified, which is what CI uses on a pull request.
 as a baseline and then work only against what's new:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --set-baseline
+npx @clear-capabilities/agentic-security-scanner@latest scan . --set-baseline
 # fix new code over time; each scan shows only regressions:
-npx @clear-capabilities/agentic-security-scanner scan . --since-baseline
+npx @clear-capabilities/agentic-security-scanner@latest scan . --since-baseline
 ```
 
 ---
@@ -94,7 +94,7 @@ tool broke." CI gates key off these — see [CI setup](ci-setup.md).
 ## Output formats
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --format html --output report.html
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format html --output report.html
 ```
 
 | `--format` | Use it for |

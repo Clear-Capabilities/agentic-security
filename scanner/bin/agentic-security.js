@@ -8,6 +8,16 @@ import * as crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 const __require = createRequire(import.meta.url);
 const PKG_VERSION = __require('../package.json').version;
+import { fileURLToPath as _installFileURLToPath } from 'node:url';
+import { classifyInstall as _classifyInstall, parentFolderNotice as _parentFolderNotice } from '../src/pipeline/install-origin.js';
+// Warn once when this copy runs from a node_modules in a folder above the project (plain npx runs it before checking npm).
+function _warnParentFolderInstall(prefix) {
+  try {
+    const packageDir = path.resolve(path.dirname(_installFileURLToPath(import.meta.url)), '..');
+    const note = _parentFolderNotice(_classifyInstall({ packageDir, cwd: process.cwd() }), PKG_VERSION);
+    if (note) process.stderr.write(`${prefix} note: ${note}\n`);
+  } catch { /* a diagnosis, never a reason to fail the command */ }
+}
 import { signLastScan as _signLastScan, verifyLastScan as _verifyLastScanShared } from '../src/posture/integrity.js';
 import { isProvenanceHealthy, isProvenanceSatisfied, sanitizeForTerminal } from '../src/posture/provenance/schema.js';
 import { runScan } from '../src/runScan.js';
@@ -697,6 +707,7 @@ async function cmdScan(args) {
   // `scan --help` prints the usage and scans nothing. It used to fall through and scan the current directory, which in a large
   // checkout (or a home directory) took minutes or ran out of memory before printing anything.
   if (args.flags.help || args.flags.h || args._[1] === '--help') { console.log(USAGE); return 0; }
+  _warnParentFolderInstall('[scan]');
   // NON_MUTATING_SCAN_PRD S1 — a scan is an observation; --no-state makes it one.
   if (args.flags['no-state']) {
     const { setStateWritesEnabled } = await import('../src/posture/state-dir.js');
@@ -1411,6 +1422,7 @@ async function cmdCi(args) {
 
   if (baseline) process.stderr.write(`[ci] baseline: ${baseline}\n`);
   else          process.stderr.write(`[ci] full scan (no baseline ref detected)\n`);
+  _warnParentFolderInstall('[ci]');
 
   // One analysis profile for strict assurance, wherever it runs. Deep (interprocedural) analysis is on by default for a local
   // scan and off by default in CI; under `--assurance strict` it is on in both unless the operator switched it off, in which

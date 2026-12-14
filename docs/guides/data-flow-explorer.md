@@ -9,7 +9,7 @@ every hop.
 
 **Prerequisites:** Node.js ≥ 24, and a local Chrome/Chromium install if you
 want image exports (`png`/`pdf`/`svg`). Commands are shown as bare CLI
-(`npx @clear-capabilities/agentic-security-scanner …`); in Claude Code the
+(`npx @clear-capabilities/agentic-security-scanner@latest …`); in Claude Code the
 same thing is `/agentic-security:dataflow …` (there is no `/explore` slash
 command — see [Browse it in your browser](#browse-it-in-your-browser)
 below for why). If `npx` reports `command not found` or you're tempted to
@@ -150,7 +150,7 @@ graph; runtime ones are not.
 ## Build the graph
 
 ```bash
-AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner scan .
+AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
 This is a normal scan with one extra environment variable. It writes a
@@ -168,7 +168,7 @@ then explore/export/diff as many times as you want.
 ## Browse it in your browser
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner explore .
+npx @clear-capabilities/agentic-security-scanner@latest explore .
 ```
 
 ```text
@@ -213,7 +213,7 @@ comment, a compliance packet, a slide, or a CI artifact. One command,
 several formats:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner dataflow export . --format html --output report.html
+npx @clear-capabilities/agentic-security-scanner@latest dataflow export . --format html --output report.html
 ```
 
 | I want… | `--format` | Notes |
@@ -245,7 +245,7 @@ edges, 8 flows), exported with the commands shown, nothing hand-edited.
 (no `explore` server running):
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner dataflow export . --format html --output report.html
+npx @clear-capabilities/agentic-security-scanner@latest dataflow export . --format html --output report.html
 ```
 
 ![Code Boundaries HTML export, opened standalone in a browser](../assets/dataflow-html-export.png)

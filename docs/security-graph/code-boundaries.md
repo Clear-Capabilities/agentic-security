@@ -57,8 +57,8 @@ The Runtime and Artifact rows are shipped in a bounded form, and the bounds matt
 ## Try it
 
 ```bash
-AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner scan .
-npx @clear-capabilities/agentic-security-scanner explore .
+AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
+npx @clear-capabilities/agentic-security-scanner@latest explore .
 ```
 
 `explore` starts a local, read-only, loopback-only server over the already-scanned graph. Nothing leaves your machine and it makes no model calls. It serves four linked views: the architecture graph colored by protection status, a privacy lifecycle view, a trace and evidence view, and an inventory of every source and sink, including ones nothing currently reaches.

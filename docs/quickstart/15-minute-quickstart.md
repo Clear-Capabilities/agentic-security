@@ -16,7 +16,7 @@ In Claude Code:
 In a terminal (Node.js 24 or later):
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner secure .
+npx @clear-capabilities/agentic-security-scanner@latest secure .
 ```
 
 or install once and use the short form:

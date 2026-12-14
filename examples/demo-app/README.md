@@ -22,7 +22,7 @@ at least one vulnerability class the scanner detects:
 Scan it from the repo root:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan examples/demo-app
+npx @clear-capabilities/agentic-security-scanner@latest scan examples/demo-app
 ```
 
 The expected findings are pinned by `scanner/test/demo-app.test.js` — if a

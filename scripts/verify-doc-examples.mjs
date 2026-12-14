@@ -300,7 +300,7 @@ export function parseCommandTable(binPath = BIN_PATH) {
 // Check 1: CLI-invocation validity
 // ---------------------------------------------------------------------------
 
-const TRIGGER_RE = /(?:^|[\s;&|`(])(?:agentic-security|npx(?:\s+-y)?\s+@clear-capabilities\/agentic-security-scanner)(?=\s|$)/g;
+const TRIGGER_RE = /(?:^|[\s;&|`(])(?:agentic-security|npx(?:\s+-y)?\s+@clear-capabilities\/agentic-security-scanner(?:@latest)?)(?=\s|$)/g;
 
 function tokenize(rest) {
   const noComment = rest.replace(/(^|\s)#.*$/, '');

@@ -64,8 +64,8 @@ The tool produces a patch one of three ways, in order of preference:
 carries a ready-made replacement:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner fix --finding <id> --preview --root .
-npx @clear-capabilities/agentic-security-scanner fix --finding <id> --apply   --root .
+npx @clear-capabilities/agentic-security-scanner@latest fix --finding <id> --preview --root .
+npx @clear-capabilities/agentic-security-scanner@latest fix --finding <id> --apply   --root .
 ```
 
 For findings that need a composed patch (most), run the `/agentic-security:fix`
@@ -139,8 +139,8 @@ See the real previews in [Haskell](haskell.md#fixes) and [Nix and NixOS](nix-nix
 Every applied fix is backed up and revertible:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner undo          # revert the most recent fix
-npx @clear-capabilities/agentic-security-scanner undo --list   # see the history
+npx @clear-capabilities/agentic-security-scanner@latest undo          # revert the most recent fix
+npx @clear-capabilities/agentic-security-scanner@latest undo --list   # see the history
 ```
 
 ---

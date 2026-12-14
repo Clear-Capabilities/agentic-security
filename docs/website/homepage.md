@@ -100,7 +100,7 @@ Eight cards: Developer, AppSec, CISO and security leadership, Platform engineeri
 **Licensing note:** the repository is source-available under the PolyForm Internal Use license. Do not label it "open source" on the site; the PRD's "open-source quickstart" slot means the clone-and-run path, and the license is stated beside it.
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance strict
+npx @clear-capabilities/agentic-security-scanner@latest ci examples/demo-app --assurance strict
 ```
 
 Show the real captured output from the [5-minute demo](../quickstart/5-minute-demo.md), including the failed assurance line, with a caption explaining that it is a feature.

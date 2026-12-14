@@ -69,7 +69,7 @@ them. Snapshot them once, then gate only on regressions:
 
 ```bash
 # once, committed to the repo:
-npx @clear-capabilities/agentic-security-scanner scan . --set-baseline
+npx @clear-capabilities/agentic-security-scanner@latest scan . --set-baseline
 ```
 
 With a baseline in place (or the `baseline:` input above), CI reports only what

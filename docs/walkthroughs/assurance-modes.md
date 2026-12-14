@@ -12,7 +12,7 @@ configure `strict` deliberately rather than being surprised by it.
 `--assurance` is a flag on `ci` only — there is no `scan --assurance`:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance strict
+npx @clear-capabilities/agentic-security-scanner@latest ci examples/demo-app --assurance strict
 ```
 
 (or the shorter `agentic-security ci examples/demo-app --assurance strict`, if

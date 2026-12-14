@@ -80,7 +80,7 @@ Re-scan to confirm the finding is gone from the working tree, and consider a
 history sweep for anything else that was committed-then-removed:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --secret-history
+npx @clear-capabilities/agentic-security-scanner@latest scan . --secret-history
 ```
 
 `--secret-history` walks git history for secrets that were committed and later

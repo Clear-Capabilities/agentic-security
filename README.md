@@ -63,7 +63,7 @@ The claims below are the kind this project checks mechanically:
 This repo ships a small, deliberately vulnerable [demo app](examples/demo-app/) so a first run always finds something. Clone this repo (or point the scanner at your own project once you have tried it) and run:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner ci examples/demo-app --assurance strict
+npx @clear-capabilities/agentic-security-scanner@latest ci examples/demo-app --assurance strict
 ```
 
 `ci` is the CI-shaped entry point, the same command your pipeline runs. `--assurance strict` makes it gate on whether the scan *itself* finished cleanly, not just on what it found. (`--assurance` exists only on `ci`; there is no `scan --assurance`.) Real captured output from 0.228.20 (captured with `agentic-security` on `PATH` after a global install; the `npx` form produces the identical output):
@@ -183,8 +183,8 @@ flowchart LR
 ```
 
 ```bash
-AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner scan .
-npx @clear-capabilities/agentic-security-scanner explore .
+AGENTIC_SECURITY_LINEAGE_DEEP=1 npx @clear-capabilities/agentic-security-scanner@latest scan .
+npx @clear-capabilities/agentic-security-scanner@latest explore .
 ```
 
 ```text
@@ -233,10 +233,10 @@ In **Claude Code** (recommended), two steps:
 
 The first command registers the marketplace as a source; the second actually installs the plugin. Then restart Claude Code (or `/reload-plugins`). To update later: `/plugin marketplace update clearcapabilities` followed by `/plugin install agentic-security@clearcapabilities`.
 
-In your **terminal** (no Claude Code required), every command in this README and the docs also works prefixed with `npx @clear-capabilities/agentic-security-scanner` instead of the bare `agentic-security`; the two are interchangeable, they just differ in whether npm re-resolves the package on every invocation:
+In your **terminal** (no Claude Code required), every command in this README and the docs also works prefixed with `npx @clear-capabilities/agentic-security-scanner@latest` instead of the bare `agentic-security`. Keep the `@latest`: without it, `npx` runs any older copy installed in a parent folder's `node_modules` (your home folder, for example) before it checks npm, and an old copy reports stale calibration data. Otherwise the two are interchangeable, they just differ in whether npm re-resolves the package on every invocation:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner secure .
+npx @clear-capabilities/agentic-security-scanner@latest secure .
 ```
 
 Or install once and use the shorter form (`agentic-security`, or its alias `as`) everywhere:
@@ -249,7 +249,7 @@ agentic-security secure .
 **Want a shareable report?** Any scan can export a self-contained, browser-viewable HTML page (severity charts, STRIDE breakdown, filterable findings), or JSON / Markdown / SARIF / OSCAL:
 
 ```bash
-npx @clear-capabilities/agentic-security-scanner scan . --format html --output report.html
+npx @clear-capabilities/agentic-security-scanner@latest scan . --format html --output report.html
 # open report.html   (formats: html · json · md · sarif · oscal · csv)
 ```
 
