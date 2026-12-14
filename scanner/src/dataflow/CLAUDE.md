@@ -130,8 +130,32 @@ extension, else a whole-file vote. Order and value identity (outside review, 0.2
 the sink, so the guard is not proven (the sink is never inferred from a shared identifier to grant suppression); a guard in the branch of another
 condition (`if (x) check(u)`, or a brace-less `if (x)` on the line above) or in a block that closes before the sink (`try { check } catch {}`) does
 not dominate; and a rebinding, between guard and sink, of a name the guard reads (or a name the sink line reads that was in use at the guard) breaks
-it, the guard's own failing branch excepted. Tests: `test/guard-order-value-identity.test.js`. Known limit: polarity is not judged (`if (allowed) { return }` reads like a guard), and this is not a control-flow
-graph. A CWE-601 target guard (`IsLocalUrl`, a relative-path check, a host allow-list) joined the same pass.
+it, the guard's own failing branch excepted. Tests: `test/guard-order-value-identity.test.js`. A CWE-601 target guard (`IsLocalUrl`, a relative-path check, a host allow-list) joined the same pass.
+
+**JavaScript/TypeScript are judged on a control-flow graph (`guard-cfg.js`, `cfgGuardVerdict`).** For a `.js/.jsx/.mjs/.cjs/.ts/.tsx/.mts/.cts`
+file, after the two checks on what the guard line IS (data declaration, boolean never branched on), the file is parsed with `@babel/parser`
+(cached per lines array) and a statement-level graph is built for the guard's innermost function: if/else, loops (a do-while body runs at least
+once), labels, `switch` with fallthrough, `break`/`continue`/`return`/`throw`, `try`/`catch` with an exception edge from every node whose own
+code can throw (call, `new`, `await`, member access, destructuring), and `finally` copied once per continuation so a return through it still
+leaves. The guard dominates when the sink is unreachable from the function's entry once the guard's PASSING outcome is cut (a conditional's true
+or false edge, polarity still not judged; a straight-line check's normal completion, so its exception edge into a falling-through `catch` is a
+bypass), and no node on a path from that outcome to the sink binds a checked name: plain or compound assignment, a destructuring pattern
+(object, array, nested, default, rest), a declaration in an inner block, a `for-of`/`for-in` binding, a catch parameter, or a write to the member
+path the guard read (`opts.url = x` after a check of `opts.url`; `opts.timeout = 5` does not count; `delete` does). Nested functions are not
+entered, so an inner function's parameter of the same name is not a rebinding. A boolean computed into a name is judged through the later
+branches that read it, with nothing rebinding its inputs in between. A sink in the `else` of the check is credited only when the `then` never
+completes normally (`if (allowed(u)) { log() } else { fetch(u) }` is not, polarity being unjudged). Calls that do not return are not modelled except `process.exit(..)`: `res.status(403).send()` or `next(err)` without a
+`return` continues to the sink (the text rule's terminator words had accepted both). Verdict reasons carry a `cfg:` prefix, except
+`guard-after-sink[-on-line]`. Returns null, and the statement-order rules decide exactly as before, when: the file does not parse or exceeds
+1 MB; the guard is in a different function from the sink (a validator helper, a callback; callbacks are out of scope, including a guard that is
+later in the text but runs first through one); the sink line's calls belong to more than one function; the guard column is unknown and more
+than one node starts on its line; the guard text sits inside an object or array literal (a rule table is data, not a check); the guard and
+the sink are one statement spread over several lines; the sink line holds only the check and its own branch (column unknown); or the graph
+cannot be built (`with`, an unresolvable label). Text guard-shaped inside a branch is re-anchored
+to the conditional only when that `if` starts on the guard's line and the branch never completes normally (the `capabilities/proxy.js` shape).
+**Not CFG-backed:** Python, Ruby and every other language (statement-order rules unchanged; Python's behaviour is byte-for-byte the same). The
+brace-language fallback gained destructuring, tuple (`url, err := ..`), loop-binding, catch-parameter and member-path rebinding, and
+`statementsOf` keeps an object-literal or pattern brace (`= {`, `const {`, `return {`) inside its statement. Tests: `test/guard-cfg-dominance.test.js`.
 
 `_guardWindow` also stopped treating the `//` in `"https://"` as a comment start (it erased the allow-list check on that line and a neighbouring
 declaration stood in for it); `_stripCommentsKeepLines` is string-aware and keeps every newline so window indices are file indices.

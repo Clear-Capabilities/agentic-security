@@ -13,10 +13,14 @@
 // KEEPING a finding: when it cannot establish dominance it says so, and the caller leaves the finding in place. The
 // cost of being wrong in that direction is a reviewable false positive; the other direction deletes a real defect.
 //
-// Pure: lines in, verdict out. It reads no file name beyond an extension, no label and no answer key, and works on text alone.
-// It is NOT a control-flow graph: it recognises the structured shapes real handlers use (straight-line statements,
-// early-exit checks, a sink nested in the guarded branch) and reports `unknown-shape` for anything else it cannot
-// place, which counts as "not proven".
+// Pure: lines in, verdict out. It reads no file name beyond an extension, no label and no answer key.
+// JavaScript and TypeScript are judged on a control-flow graph of the guard's function (`guard-cfg.js`). Everything else,
+// and any JS/TS case the graph cannot place (a file that does not parse, a guard in a helper or a callback, a sink in a
+// callback), uses the statement-order rules below: they recognise the structured shapes real handlers use (straight-line
+// statements, early-exit checks, a sink nested in the guarded branch) and report `unknown-shape` for anything else they
+// cannot place, which counts as "not proven".
+
+import { cfgGuardVerdict, CFG_FILE } from './guard-cfg.js';
 
 const TERMINATOR = /\b(?:return|throw|raise|continue|break|exit|abort|die|panic|halt|fail|next)\b|\b(?:sys\.exit|os\._exit|process\.exit|http\.Error|t\.Fatal|log\.Fatal)\b|\.\s*(?:status|sendStatus|abort|AbortWithStatus|AbortWithStatusJSON|Error)\s*\(/;
 const CONDITIONAL_HEAD = /^\s*(?:\}\s*)?(?:else\s+)?(?:if|unless|elif|elsif|while|until|when|guard|switch)\b/;
@@ -91,6 +95,17 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
   if (guardIdx < 0 || sinkIdx < 0 || guardIdx >= lines.length || sinkIdx >= lines.length) return result(false, 'unknown-shape');
   if (guardIdx > sinkIdx) return result(false, 'guard-after-sink');
 
+  // JavaScript/TypeScript: the control-flow graph decides whenever it can place both ends. The two checks on what the guard line
+  // IS (a data declaration, a boolean never branched on) run first, as for every language.
+  if (CFG_FILE.test(file || '')) {
+    if (guardIdx !== sinkIdx) {
+      const pre = guardLinePrecheck(lines, guardIdx, sinkIdx);
+      if (pre) return pre;
+    }
+    const v = cfgGuardVerdict({ lines, guardIdx, sinkIdx, file, guardCol, sinkCol });
+    if (v) return v;
+  }
+
   const indentStyle = looksIndented(lines, file);
   // Which named function holds the guard? A guard in a function that has ENDED before the sink protects the sink only through a call to
   // that function (a validator helper); a guard at module level does not reach into a function declared after it.
@@ -104,20 +119,10 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
   // Same line: `if (!ok(x)) return; fetch(x)` or `x = safe(x); use(x)`. The guard protects the sink only if it runs first, so
   // the statements on the line are put in order (sameLineOrder below). A line used to be accepted whatever its order, which let
   // `const r = await fetch(url); if (!allowed.has(host)) throw ...` clear the request it follows.
-  if (guardIdx === sinkIdx) return sameLineOrder(codeKeepingColumns(lines[guardIdx]), guardCol, sinkCol);
+  if (guardIdx === sinkIdx) return sameLineOrder(codeKeepingColumns(lines[guardIdx]), guardCol, sinkCol, !indentStyle);
 
-  // A line that only DEFINES the allow-list is not a check.
-  if (DATA_DECL.test(gl) && !/\.\s*(?:has|includes|contains|startsWith|startswith|StartsWith)\s*\(/.test(gl)) return result(false, 'data-declaration-not-a-check');
-
-  // A membership/equality result that is computed and never branched on protects nothing.
-  const boolAssign = BOOLEAN_ASSIGN.exec(gl);
-  if (boolAssign && !CONDITIONAL_HEAD.test(gl)) {
-    const v = boolAssign[1].replace(/[$]/g, '\\$');
-    const used = new RegExp(`(?:\\b(?:if|unless|while|assert|require|ensure|guard)\\b|&&|\\|\\||\\?|\\bnot\\b|!)[^\\n]*\\b${v}\\b|\\b${v}\\b[^\\n]*(?:&&|\\|\\||\\?)`);
-    let branched = false;
-    for (let i = guardIdx + 1; i <= sinkIdx && !branched; i++) branched = used.test(code(lines[i]));
-    if (!branched) return result(false, 'result-never-branched-on');
-  }
+  const pre = guardLinePrecheck(lines, guardIdx, sinkIdx);
+  if (pre) return pre;
 
   if (!indentStyle) {
     const placed = guardPlacementOnLine(lines, guardIdx, guardCol);
@@ -128,6 +133,21 @@ export function guardDominatesSink({ lines, guardIdx, sinkIdx, file = null, dept
   // The guard constrains a value only until the name holding it is bound again: `if (!ok(u)) throw ..; u = other; fetch(u)`.
   if (reassignedBetween(lines, guardIdx, sinkIdx, guardCol, indentStyle, verdict.reason)) return result(false, 'guarded-value-reassigned');
   return verdict;
+}
+
+/** What the guard line IS: a line that only defines the allow-list, or a membership result never branched on, is not a check. */
+function guardLinePrecheck(lines, guardIdx, sinkIdx) {
+  const gl = code(lines[guardIdx]);
+  if (DATA_DECL.test(gl) && !/\.\s*(?:has|includes|contains|startsWith|startswith|StartsWith)\s*\(/.test(gl)) return result(false, 'data-declaration-not-a-check');
+  const boolAssign = BOOLEAN_ASSIGN.exec(gl);
+  if (boolAssign && !CONDITIONAL_HEAD.test(gl)) {
+    const v = boolAssign[1].replace(/[$]/g, '\\$');
+    const used = new RegExp(`(?:\\b(?:if|unless|while|assert|require|ensure|guard)\\b|&&|\\|\\||\\?|\\bnot\\b|!)[^\\n]*\\b${v}\\b|\\b${v}\\b[^\\n]*(?:&&|\\|\\||\\?)`);
+    let branched = false;
+    for (let i = guardIdx + 1; i <= sinkIdx && !branched; i++) branched = used.test(code(lines[i]));
+    if (!branched) return result(false, 'result-never-branched-on');
+  }
+  return null;
 }
 
 // A brace-less conditional head on its own line (`if (x)`, `else`, `for (..)`): the statement on the next line runs only under it.
@@ -143,7 +163,7 @@ function guardPlacementOnLine(lines, guardIdx, guardCol) {
   while (prev >= 0 && blank(lines[prev])) prev--;
   if (prev >= 0 && BRACELESS_HEAD.test(code(lines[prev]))) return 'guard-under-condition';
   if (!Number.isInteger(guardCol)) return null;
-  const stmts = statementsOf(codeKeepingColumns(lines[guardIdx]));
+  const stmts = statementsOf(codeKeepingColumns(lines[guardIdx]), true);
   const g = stmts.findIndex((s) => guardCol >= s.from && guardCol <= s.to);
   if (g < 0) return null;
   const gs = stmts[g];
@@ -177,14 +197,14 @@ function guardPlacementOnLine(lines, guardIdx, guardCol) {
  */
 function reassignedBetween(lines, guardIdx, sinkIdx, guardCol, indentStyle, reason) {
   const gLine = codeKeepingColumns(lines[guardIdx]);
-  const gStmts = statementsOf(gLine);
+  const gStmts = statementsOf(gLine, !indentStyle);
   let gi = Number.isInteger(guardCol) ? gStmts.findIndex((s) => guardCol >= s.from && guardCol <= s.to) : -1;
   if (gi < 0) gi = 0;
   const headEnd = Math.min(sinkIdx, headEndIdx(lines, guardIdx));
   let headText = gStmts.length ? gLine.slice(gStmts[gi].from) : gLine;
   for (let i = guardIdx + 1; i <= headEnd && i < sinkIdx; i++) headText += ' ' + code(lines[i]);
   const names = guardedNames(headText);
-  const sinkStmts = statementsOf(code(lines[sinkIdx]));
+  const sinkStmts = statementsOf(code(lines[sinkIdx]), !indentStyle);
   const earlier = lines.slice(Math.max(0, guardIdx - 40), guardIdx + 1).map(code).join('\n');
   for (const s of sinkStmts) for (const n of bindingsRead(s.text)) if (new RegExp(`(?:^|[^\\w$.])${n.replace(/[$]/g, '\\$')}\\b`).test(earlier)) names.add(n);
   if (!names.size) return false;
@@ -199,16 +219,21 @@ function reassignedBetween(lines, guardIdx, sinkIdx, guardCol, indentStyle, reas
       if (block) for (let i = block.start; i <= block.end; i++) skip.add(i);
     }
   }
-  const rebinds = (text) => { const n = assignedName(text); return !!n && names.has(n); };
+  const rebinds = indentStyle
+    ? (text) => { const n = assignedName(text); return !!n && names.has(n); }
+    : (text) => assignedNames(text).some((n) => names.has(n)) || memberRebound(text, names, headText);
   // the rest of the guard's own line, after the guard's statement (unless that is the guard's branch)
   if (!skip.has(guardIdx)) for (let i = gi + 1; i < gStmts.length; i++) if (rebinds(gStmts[i].text)) return true;
   for (let i = Math.max(guardIdx + 1, headEnd + 1); i < sinkIdx; i++) {
     if (skip.has(i) || blank(lines[i])) continue;
     const c = code(lines[i]);
     if (/,\s*$/.test(c)) continue; // an argument or element line of a call spread over lines (`url=url,`), not a statement
-    for (const s of statementsOf(c)) if (rebinds(s.text)) return true;
+    for (const s of statementsOf(c, !indentStyle)) if (rebinds(s.text)) return true;
   }
   for (let i = 0; i < sinkStmts.length - 1; i++) if (rebinds(sinkStmts[i].text)) return true;
+  // A loop or catch head on the sink's own statement binds before the sink runs (`for (const url of list) fetch(url)`).
+  const lastSink = sinkStmts.length ? sinkStmts[sinkStmts.length - 1].text : '';
+  if (!indentStyle) for (const re of [FOR_BINDING, CATCH_BINDING]) { const m = re.exec(lastSink); if (m && patternNames(m[1]).some((n) => names.has(n))) return true; }
   return false;
 }
 
@@ -223,15 +248,19 @@ function codeKeepingColumns(line) {
  * The statements of one line of code (strings already blanked), nested blocks included. A `;` ends a statement, and so does a
  * `{` or `}` outside parentheses and brackets (a block opens or closes there), so `{ a(); b(); }` is two statements at block
  * depth 1, not one statement. Each statement records the block depth it starts at, relative to the line's start. A brace inside
- * parentheses (an object literal argument, a callback body) stays part of its statement.
+ * parentheses (an object literal argument, a callback body) stays part of its statement. With `exprBraces` (brace languages), so
+ * does the brace of an object literal or a destructuring pattern (`= {`, `const {`, `return {`).
  */
-function statementsOf(c) {
+function statementsOf(c, exprBraces = false) {
   const out = []; let paren = 0; let brace = 0; let from = 0; let fromDepth = 0;
   const push = (to) => { if (/\S/.test(c.slice(from, to))) out.push({ from, to, text: c.slice(from, to), depth: fromDepth }); };
   for (let i = 0; i < c.length; i++) {
     const ch = c[i];
     if (ch === '(' || ch === '[') paren++;
     else if (ch === ')' || ch === ']') paren = Math.max(0, paren - 1);
+    // A brace that opens an object literal or a destructuring pattern (`= {`, `const {`, `return {`) belongs to its statement.
+    else if (ch === '{' && exprBraces && (paren > 0 || /(?:[^=!<>]=|\b(?:const|let|var|return))\s*$/.test(c.slice(Math.max(0, i - 12), i)))) paren++;
+    else if (ch === '}' && paren > 0 && exprBraces) paren--;
     else if (paren === 0 && (ch === ';' || ch === '{' || ch === '}')) {
       push(i);
       if (ch === '{') brace++; else if (ch === '}') brace--;
@@ -259,6 +288,90 @@ function assignedName(text) {
   if (m) return m[1];
   const n = INCDEC.exec(text);
   return n ? (n[1] || n[2]) : null;
+}
+// Brace-language binding shapes beyond `x = ..` (the statement-order fallback; indentation languages keep `assignedName` alone):
+// a destructuring pattern (`({ url } = b)`, `[url] = p`, `const { a: { url } } = b`, defaults and rest elements), a tuple
+// (`url, err := f()`), a loop binding (`for (const url of l)`, `for (String url : l)`, `for _, url := range l`) and a catch parameter.
+const PATTERN_HEAD = /^\s*\(?\s*(?:(?:const|let|var|val|my|local|auto|final)\s+)?(?=[[{])/;
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+/**
+ * The left-hand side of a statement's first assignment operator (`=`, `:=`, `+=`, ...; not `==`, `=>`, `<=`, `>=`, `!=`), or null.
+ * Found by a scan, not a regex with a repeated group, so a long line costs one pass.
+ */
+function assignmentLhs(text) {
+  const t = String(text);
+  for (let i = 0; i < t.length && i < 400; i++) {
+    if (t[i] !== '=') continue;
+    const prev = t[i - 1]; const next = t[i + 1];
+    if (next === '=' || next === '>' || prev === '=' || prev === '!' || prev === '<' || prev === '>') return null;
+    let end = i;
+    if (prev === ':') end = i - 1;
+    else if (prev && '+-*/%&|^?'.includes(prev)) { end = i - 1; while (end > 0 && '*?|&<>'.includes(t[end - 1]) && end > i - 3) end--; }
+    return t.slice(0, end);
+  }
+  return null;
+}
+/** `a, b := f()` / `for _, url := range l`: the names of a tuple assignment, or []. */
+function tupleNames(text) {
+  const lhs = assignmentLhs(text);
+  if (lhs === null || !lhs.includes(',')) return [];
+  const parts = lhs.replace(/^\s*for\s/, '').split(',').map((x) => x.trim());
+  return parts.length >= 2 && parts.every((x) => IDENT.test(x)) ? parts : [];
+}
+const FOR_BINDING = /^\s*for\s*\(\s*(?:(?:const|let|var|final|auto)\s+)?(?:[\w<>\[\],.?]+\s+)?([A-Za-z_$][\w$]*|[[{].*?[\]}])\s*(?:\bof\b|\bin\b|:(?!:))/;
+const CATCH_BINDING = /^\s*catch\s*\(\s*(?:[\w.|<> ]+\s+)?([A-Za-z_$][\w$]*|[[{].*?[\]}])\s*\)/;
+/** The names a destructuring pattern binds: object keys (before `:`) and names after a `.` are not bindings. */
+function patternNames(p) {
+  const out = []; const re = /[A-Za-z_$][\w$]*/g; let m;
+  while ((m = re.exec(p))) {
+    const before = p.slice(0, m.index).replace(/\s+$/, '');
+    const after = p.slice(m.index + m[0].length);
+    if (before.endsWith('.')) continue;
+    if (/^\s*:(?!:)/.test(after)) continue;
+    out.push(m[0]);
+  }
+  return out;
+}
+/** Every plain name a brace-language statement binds or rebinds. */
+function assignedNames(text) {
+  const out = [];
+  const one = assignedName(text);
+  if (one) out.push(one);
+  const ph = PATTERN_HEAD.exec(text);
+  if (ph) {
+    const open = ph[0].length; const close = { '[': ']', '{': '}' }[text[open]];
+    let d = 0; let end = -1;
+    for (let i = open; i < text.length; i++) { if (text[i] === text[open]) d++; else if (text[i] === close) { d--; if (d === 0) { end = i; break; } } }
+    if (end > 0 && /^\s*\)?\s*(?::[^=]+)?=(?![=>])/.test(text.slice(end + 1))) out.push(...patternNames(text.slice(open, end + 1)));
+  }
+  out.push(...tupleNames(text));
+  const fb = FOR_BINDING.exec(text);
+  if (fb) out.push(...patternNames(fb[1]));
+  const cb = CATCH_BINDING.exec(text);
+  if (cb) out.push(...patternNames(cb[1]));
+  return out;
+}
+/** `opts.url = x` / `opts.url += x`: the member path written, as its parts, or null. */
+function memberAssignParts(text) {
+  const lhs = assignmentLhs(text);
+  if (lhs === null) return null;
+  const parts = lhs.replace(/^\s*\(/, '').split('.').map((x) => x.trim());
+  return parts.length >= 2 && parts.every((x) => IDENT.test(x)) ? parts : null;
+}
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * A write to a member path of a guarded object (`opts.url = x`) rebinds the checked value when the guard read that path, a prefix
+ * of it (`opts.url` when `opts.url.host` is written) or an extension of it, or read the object itself bare (`isAllowed(opts)`).
+ * A different property (`opts.timeout = 5` after a check of `opts.url`) does not.
+ */
+function memberRebound(text, names, guardText) {
+  const parts = memberAssignParts(text);
+  if (!parts) return false;
+  if (!names.has(parts[0])) return false;
+  const g = String(guardText || '');
+  if (new RegExp(`(?:^|[^\\w$.])${reEsc(parts[0])}\\b(?!\\s*\\.)`).test(g)) return true;
+  for (let k = 2; k <= parts.length; k++) if (new RegExp(`(?:^|[^\\w$.])${reEsc(parts.slice(0, k).join('.'))}(?![\\w$])`).test(g)) return true;
+  return false;
 }
 /** Plain names a piece of code READS: not a property name after `.`, not the name a leading assignment binds, not a keyword. */
 function bindingsRead(text) {
@@ -307,8 +420,8 @@ function guardedNames(stmtText) {
  * would grant the guard: any statement before the guard that calls with a value the guard names may be the sink, so the verdict is
  * "not proven"; otherwise every later statement that calls with such a value is a candidate and each must satisfy the rules above.
  */
-function sameLineOrder(lineCode, guardCol, sinkCol) {
-  const stmts = statementsOf(lineCode);
+function sameLineOrder(lineCode, guardCol, sinkCol, braceStyle = false) {
+  const stmts = statementsOf(lineCode, braceStyle);
   if (stmts.length <= 1) return result(true, 'same-line');
   const at = (col) => { const i = stmts.findIndex((s) => col >= s.from && col <= s.to); return i < 0 ? null : i; };
   let g = Number.isInteger(guardCol) ? at(guardCol) : null;
@@ -352,6 +465,10 @@ function sameLineOrder(lineCode, guardCol, sinkCol) {
     for (let i = g + 1; i <= k; i++) if (stmts[i].depth < gs.depth) return 'guard-block-closed-before-sink';
     if (!inBranch && !branchExitsHere()) return 'failing-branch-does-not-exit';
     for (let i = (inBranch ? g + 1 : branchEnd + 1); i < k; i++) {
+      if (braceStyle) {
+        if (assignedNames(stmts[i].text).some((n) => names.has(n)) || memberRebound(stmts[i].text, names, gs.text)) return 'guarded-value-reassigned';
+        continue;
+      }
       const n = assignedName(stmts[i].text);
       if (n && names.has(n)) return 'guarded-value-reassigned';
     }
