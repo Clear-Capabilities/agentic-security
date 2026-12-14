@@ -192,7 +192,14 @@ function readTsConfigs(fileContents) {
     }
     return { json: j, dir, baseUrl: typeof co.baseUrl === 'string' ? co.baseUrl : null, paths };
   };
+  const memo = new Map();
   const resolved = (f, depth) => {
+    if (memo.has(f)) return memo.get(f);
+    const out = resolvedUncached(f, depth);
+    memo.set(f, out);
+    return out;
+  };
+  const resolvedUncached = (f, depth) => {
     const me = own(f);
     let baseUrl = me.baseUrl === null ? null : { dir: me.dir, value: me.baseUrl };
     let paths = me.paths === null ? null : { dir: me.dir, list: me.paths };
@@ -243,7 +250,18 @@ export function buildModuleIndex(fileContents, perFile) {
   const files = new Set(Object.keys(fileContents || {}).map(posix));
   const tsConfigs = readTsConfigs(fileContents);
   // the config that governs an importing file: the one in its directory or the nearest above it
-  const tsConfigFor = (from) => { const d = dirOf(posix(from || '')); return tsConfigs.find((c) => c.dir === '' || d === c.dir || d.startsWith(c.dir + '/')) || null; };
+  // Found by walking up from the importing file's directory, one map lookup per level, and remembered per directory: a
+  // repository can hold thousands of configs (vendored packages, fixtures), and a scan resolves many imports per file.
+  const tsConfigByDir = new Map(tsConfigs.map((c) => [c.dir, c]));
+  const tsConfigOfDir = new Map();
+  const tsConfigFor = (from) => {
+    const start = dirOf(posix(from || ''));
+    if (tsConfigOfDir.has(start)) return tsConfigOfDir.get(start);
+    let d = start; let found = null;
+    for (;;) { if (tsConfigByDir.has(d)) { found = tsConfigByDir.get(d); break; } if (d === '') break; d = dirOf(d); }
+    tsConfigOfDir.set(start, found);
+    return found;
+  };
   const workspace = readWorkspacePackages(fileContents);
   // the stems a non-relative specifier maps to through tsconfig paths (first) and baseUrl (second), repository-relative, extension-less
   const aliasNamed = (cfg, spec) => !!cfg && cfg.paths.some((p) => (p.exact ? spec === p.prefix : spec.startsWith(p.prefix) && spec.endsWith(p.suffix)));

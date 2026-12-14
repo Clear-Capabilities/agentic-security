@@ -694,6 +694,9 @@ export function parseProvenanceFlags(argv) {
 }
 
 async function cmdScan(args) {
+  // `scan --help` prints the usage and scans nothing. It used to fall through and scan the current directory, which in a large
+  // checkout (or a home directory) took minutes or ran out of memory before printing anything.
+  if (args.flags.help || args.flags.h || args._[1] === '--help') { console.log(USAGE); return 0; }
   // NON_MUTATING_SCAN_PRD S1 — a scan is an observation; --no-state makes it one.
   if (args.flags['no-state']) {
     const { setStateWritesEnabled } = await import('../src/posture/state-dir.js');

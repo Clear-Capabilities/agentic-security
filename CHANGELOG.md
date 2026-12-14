@@ -52,8 +52,19 @@ cause it. One row is the splitPath rule from 0.228.12 firing on `ghcup-hs`: its 
 confirmed by running the function with GHC. Whether an attacker controls the checked paths was not established. The other row
 is an info-level path finding in `xmonad-contrib`. No label changed.
 
+**`scan --help` scanned instead of printing help.** It fell through to a scan of the current directory, which in a large
+checkout ran for minutes or out of memory before printing anything (0.228.19 ran out of memory in this repository). It
+prints the usage now. The determinism test that reads that usage to find unchecked output formats had therefore never seen
+the list; it now does, and found three formats it did not check (`stix`, `pbom`, `aibom`). `stix` was not reproducible:
+the bundle id was random. It is derived from the objects in the bundle, like every other STIX id. Found because the
+release step that runs each capability's tests timed out on that test.
+
+The module resolver looks a config up by walking up from the importing file and remembers the answer per directory, so a
+repository holding thousands of `tsconfig.json` files (vendored packages, fixtures) is not scanned once per import.
+
 Tests: `test/review-p0.test.js` (now 19), eleven JavaScript and four Haskell mutation cases, three SQL fixer tests (one
-executed), two strict-profile tests in `test/assurance-mode.test.js`.
+executed), two strict-profile tests in `test/assurance-mode.test.js`, four format
+determinism tests and one for `scan --help`.
 
 ## 0.228.21 - Three verification defects from an outside review; a local model through MLX; request aliases and two false positives
 
