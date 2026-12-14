@@ -9248,6 +9248,10 @@ function _gcHint(minHeapMiB) {
   _gcFn();
 }
 
+// The shell-call names of the generic OS-command pattern rule (the `OS Command` entry of the pattern table), counted per line by the
+// clean-sink-site drop below.
+const _OS_COMMAND_CALL_RE = /(?:exec|spawn|execSync|system|popen|subprocess\.(?:call|run|Popen)|child_process|shell_exec|passthru)\s*\(/g;
+
 async function _runFullScanBody({fileContents={}, depFileContents={}, scanRoot=null, resume=undefined, deep=undefined, deepInCi=undefined, provenance=true, completeScan=true, skipAnnotators=false, policyExcluded=[], sizeSkipped=[], haskellSourceMap=null, gitScope=false}, setProgress=()=>{}){
   // E6-01: local, aggregate telemetry for this scan (see pipeline/telemetry.js). Nothing is sent anywhere; the snapshot is a field of the result.
   const _tel = createTelemetry({ deterministic: isDeterministic() });
@@ -9969,7 +9973,16 @@ function _deterministicFileTimings(timings) {
         const clean = irFindings.cleanSinkSites;
         for (let i = aF.length - 1; i >= 0; i--) {
           const f = aF[i];
-          if (f && f.parser === 'JS-FW' && /^js-fw-sqli:/.test(String(f.id || '')) && clean.has(`${f.file}:${f.line}:${f.cwe}`)) aF.splice(i, 1);
+          if (!f) continue;
+          if (f.parser === 'JS-FW' && /^js-fw-sqli:/.test(String(f.id || '')) && clean.has(`${f.file}:${f.line}:${f.cwe}`)) aF.splice(i, 1);
+          // The in-file pattern flow's generic OS-command finding (`<file>:<src>:<sink>:Command_Injection`): it pairs a request read with a
+          // shell call by name, so `exec('run ' + fmt(a))` with `fmt` returning a constant read as a flow. The taint walk matched the same
+          // sink and found its argument closed (a constant, or a helper whose every return is one), which answers the question it asked.
+          // Its line is still only on the sink record at this point (`line` is filled in later from it). The site is keyed by line, so the
+          // line must hold exactly one shell call: with two, the clean one could stand in for the other.
+          else if (f.parser === 'REGEX' && f.cwe === 'CWE-78' && f.vuln === 'Command Injection' && /:Command_Injection$/.test(String(f.id || ''))
+            && f.sink && typeof f.sink.snippet === 'string' && (f.sink.snippet.match(_OS_COMMAND_CALL_RE) || []).length === 1
+            && clean.has(`${f.file}:${typeof f.line === 'number' ? f.line : f.sink.line}:${f.cwe}`)) aF.splice(i, 1);
         }
       }
       try { applyHaskellGuards(irFindings, perFile, fc); applyTrustBoundary(irFindings, perFile); try { applyHaskellReachability(irFindings, perFile); } catch (_) { /* the verdict is metadata; the finding stands without it */ } consolidateFlowSinks(irFindings, perFile); annotateUnresolvedTargets(irFindings, perFile); attachEvidenceChains(irFindings, perFile); annotateHaskellFindings(irFindings, fc); annotateHaskellLlm(irFindings, fc); } catch (_) { /* metadata only; the finding stands without it */ }

@@ -2350,6 +2350,19 @@ function _leftmostLiteral(expr, depth = 0) {
   return null;
 }
 
+// A call to a function of the scanned project whose every return is a constant (`returnConstant`, see _returnConstant) is a constant
+// whatever its arguments are. The bit does not depend on the entry state, so the empty-entry summary the pre-pass computes for every
+// function answers; the cache is only read, never computed, and an unresolved callee or a missing or bottom summary proves nothing.
+function _callReturnsConstant(expr, callContext) {
+  if (!callContext || !callContext._summaryCache || !callContext._callGraph) return false;
+  const target = _resolveCalleeForSummary(expr.callee, callContext, Array.isArray(expr.args) ? expr.args.length : undefined);
+  if (!target || !target.fn || !target.fn.cfg) return false;
+  const empty = new Set();
+  if (!callContext._summaryCache.has(target.qid, empty)) return false;
+  const sum = callContext._summaryCache.get(target.qid, empty);
+  return !!sum && sum.returnConstant === true && !sum._recursive && !sum._budgetExceeded;
+}
+
 // A CLOSED expression carries no value from outside the function's own text: a literal, a template or concatenation of closed parts,
 // a union whose every branch is closed (the allowlist ternary the front end lowers), or a variable this function bound to a closed
 // expression and never rebound (`callContext._constVars`, kept per walk). A sink site whose matched argument is closed was PROVED clean;
@@ -2371,8 +2384,9 @@ function _closedExpr(expr, callContext, depth = 0) {
     case 'call': {
       const c = expr.callee;
       const name = typeof c === 'string' ? c : (c && c.kind === 'ident' ? c.name : null);
-      return /^(?:Set|Map|frozenset|set|tuple|list)$/.test(name || '') && Array.isArray(expr.args) && expr.args.length > 0
-        && expr.args.every((a) => _closedExpr(a, callContext, depth + 1));
+      if (/^(?:Set|Map|frozenset|set|tuple|list)$/.test(name || '') && Array.isArray(expr.args) && expr.args.length > 0
+        && expr.args.every((a) => _closedExpr(a, callContext, depth + 1))) return true;
+      return _callReturnsConstant(expr, callContext);
     }
     default: return false;
   }

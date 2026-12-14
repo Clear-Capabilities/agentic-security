@@ -134,3 +134,63 @@ for (const [name, [helper, sink]] of Object.entries(PY_TAINTED)) {
     assert.deepEqual(await cmdLines({ 'app.py': src }), [`app.py:${line}`]);
   });
 }
+
+// ── The pattern layer at the same site ─────────────────────────────────────────────────────────────────────────────────────────────
+// The in-file pattern flow pairs a request read with a shell call by name (parser REGEX, id `<file>:<src>:<sink>:Command_Injection`). Where
+// the taint walk matched the same sink and found its argument closed (a constant, or the result of a helper whose every return is one),
+// that finding is dropped. A sink whose argument is a parameter or an unattributed read, a line with two shell calls, and a scan in which
+// the walk never ran keep it.
+async function allCmd(files, { deep = true } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'const-return-all-'));
+  for (const [rel, body] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), body); }
+  const keys = ['AGENTIC_SECURITY_DEEP', 'AGENTIC_SECURITY_DEEP_IN_CI', 'AGENTIC_SECURITY_NO_GIT_HISTORY'];
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  process.env.AGENTIC_SECURITY_DEEP = deep ? '1' : '0'; process.env.AGENTIC_SECURITY_DEEP_IN_CI = '1'; process.env.AGENTIC_SECURITY_NO_GIT_HISTORY = '1';
+  try {
+    const { runScan } = await import('../src/runScan.js');
+    const { scan } = await runScan(dir);
+    return scan.findings.filter((f) => f.cwe === 'CWE-78').map((f) => `${f.parser}@${path.basename(f.file)}:${f.line}`).sort();
+  } finally {
+    for (const k of keys) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+const PKG = '{"name":"c","dependencies":{"express":"4.21.2"}}';
+const CONST_FMT = ['function fmt(x: string): string {', "  return 'constant';", '}'];
+const handler = (helper, body) => [...["import express from 'express';", "import { exec, execSync } from 'child_process';"], ...helper, 'const app = express();', "app.get('/l', (req, res) => {", ...body.map((l) => '  ' + l), '  res.end();', '});', ''].join('\n');
+
+test('no finding of any layer: the local repro, assigned and in place', async () => {
+  assert.deepEqual(await allCmd({ 'package.json': PKG, 'src/a.ts': handler(CONST_FMT, ['const v = fmt(String(req.query.a));', "exec('run ' + v);"]) }), []);
+  assert.deepEqual(await allCmd({ 'package.json': PKG, 'src/a.ts': handler(CONST_FMT, ['const a = String(req.query.a);', "exec('run ' + fmt(a));"]) }), []);
+});
+test('no finding of any layer: the cross-file repro', async () => {
+  assert.deepEqual(await allCmd({ 'package.json': PKG, 'src/util.ts': "export function format(x: string): string {\n  return 'constant';\n}\n", 'src/route.ts': ROUTE('util') }), []);
+});
+test('a helper that returns its argument is still reported at the sink, locally and across files', async () => {
+  const local = await allCmd({ 'package.json': PKG, 'src/a.ts': handler(['function fmt(x: string): string {', '  return x;', '}'], ['const v = fmt(String(req.query.a));', "exec('run ' + v);"]) });
+  assert.ok(local.includes('IR-TAINT@a.ts:9'), JSON.stringify(local));
+  const cross = await allCmd({ 'package.json': PKG, 'src/util.ts': 'export function format(x: string): string {\n  return x;\n}\n', 'src/route.ts': ROUTE('util') });
+  assert.ok(cross.includes('IR-TAINT@route.ts:8'), JSON.stringify(cross));
+});
+test('the pattern finding stands where the argument is not closed: an unattributed read beside the constant', async () => {
+  const r = await allCmd({ 'package.json': PKG, 'src/a.ts': handler(CONST_FMT, ['const v = fmt(String(req.query.a));', "exec('run ' + v + res.locals.x);"]) });
+  assert.deepEqual(r, ['REGEX@a.ts:9']);
+});
+test('the pattern finding stands where the argument is not closed: a parameter beside the constant', async () => {
+  const src = ["import { exec } from 'child_process';", ...CONST_FMT, 'export function run(req: any, extra: string) {', '  const v = fmt(String(req.query.a));', "  exec('run ' + v + extra);", '}', ''].join('\n');
+  assert.deepEqual(await allCmd({ 'package.json': PKG, 'src/a.ts': src }), ['REGEX@a.ts:7']);
+});
+test('the pattern finding stands on a line with two shell calls', async () => {
+  const r = await allCmd({ 'package.json': PKG, 'src/a.ts': handler(CONST_FMT, ['const v = fmt(String(req.query.a));', "exec('run ' + v); execSync('ls');"]) });
+  assert.deepEqual(r, ['REGEX@a.ts:9']);
+});
+test('the pattern finding stands where the taint walk never ran', async () => {
+  const r = await allCmd({ 'package.json': PKG, 'src/a.ts': handler(CONST_FMT, ['const v = fmt(String(req.query.a));', "exec('run ' + v);"]) }, { deep: false });
+  assert.deepEqual(r, ['REGEX@a.ts:9']);
+});
+// Python: the taint and in-file pattern layers are silent. The Python rule that reports `os.system` with any variable argument (PY-SAST,
+// no source involved) is a different rule and is not dropped here.
+test('Python: no taint or pattern-flow finding for a constant helper', async () => {
+  const [src] = py(['def fmt(x):', '    return "constant"'], ['v = fmt(a)', 'os.system("run " + v)']);
+  assert.deepEqual((await allCmd({ 'app.py': src })).filter((s) => /^(?:IR-TAINT|REGEX)@/.test(s)), []);
+});
