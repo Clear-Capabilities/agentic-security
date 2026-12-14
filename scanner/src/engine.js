@@ -11790,7 +11790,7 @@ function _deterministicFileTimings(timings) {
   _scanHealth = applyFreshness(_scanHealth, {
     kev: kevCatalogMeta(),
     epss: epssLiveMeta(),
-    calibration: { ...calibrationFreshness(), engineVersion: _ENGINE_VERSION },
+    calibration: calibrationFreshness(),
     compliance: _complianceReport ? { stale: _complianceReport.summary?.stale || 0 } : null,
     advisories: advisoryCoverageMeta(),
   });

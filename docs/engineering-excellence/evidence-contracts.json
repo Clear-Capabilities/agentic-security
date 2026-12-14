@@ -36,8 +36,8 @@
       "schema": "agentic-security/scan-health",
       "version": "1.0.0",
       "identity": "by content digest",
-      "observedSnapshotBinding": "engine",
-      "bindingMatchesDeclaration": false,
+      "observedSnapshotBinding": "none",
+      "bindingMatchesDeclaration": true,
       "usable": true,
       "errors": [],
       "gaps": [
