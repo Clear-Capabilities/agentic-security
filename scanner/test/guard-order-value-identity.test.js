@@ -94,3 +94,22 @@ test('unit: the dominance verdicts behind the scans', () => {
   assert.equal(dom(['  if (x)', '    ' + GUARD, '  ' + FETCH], 1, 2).dominates, false, 'brace-less outer condition');
   assert.equal(dom(['  if (bad(next)) {', '    next = "/";', '  }', '  res.redirect(next);'], 0, 3).dominates, true, 'an assignment in the failing branch neutralizes, it is not a reassignment after the check');
 });
+
+test('guard text inside a same-line exiting branch is that conditional, not a block that closed (self-scan, capabilities/proxy.js)', async () => {
+  const { guardDominatesSink } = await import('../src/dataflow/guard-dominance.js');
+  const lines = [
+    'async function handle(req, res) {',
+    "  const auth = await authorize(target.hostname, port, 'http');",
+    "  if (!auth.ok) { note('deny', auth.code, target.hostname); return deny(res, auth.code); }",
+    '  const upstream = http.request({ host: auth.address, port });',
+    '}',
+  ];
+  for (const word of ['note(', 'deny(', 'auth.code', 'if']) {
+    const v = guardDominatesSink({ lines, guardIdx: 2, sinkIdx: 3, file: 'p.js', guardCol: lines[2].indexOf(word) });
+    assert.equal(v.dominates, true, `${word}: ${JSON.stringify(v)}`);
+  }
+  // a block that does not leave is still not protection
+  const open = [...lines]; open[2] = '  if (!auth.ok) { note(auth.code); }';
+  const v = guardDominatesSink({ lines: open, guardIdx: 2, sinkIdx: 3, file: 'p.js', guardCol: open[2].indexOf('note(') });
+  assert.equal(v.dominates, false, JSON.stringify(v));
+});

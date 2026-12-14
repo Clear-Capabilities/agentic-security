@@ -147,6 +147,18 @@ function guardPlacementOnLine(lines, guardIdx, guardCol) {
   const g = stmts.findIndex((s) => guardCol >= s.from && guardCol <= s.to);
   if (g < 0) return null;
   const gs = stmts[g];
+  // Guard-shaped text inside the braces of a same-line conditional whose block leaves (`if (!auth.ok) { note(..); return deny(..); }`)
+  // is that conditional's failing branch, not a guard of its own: judge the conditional itself. A block that does not leave
+  // (`if (x) { check(u) }`) is not re-anchored and is still rejected below.
+  if (gs.depth > 0) {
+    let h = g - 1;
+    while (h >= 0 && stmts[h].depth >= gs.depth) h--;
+    if (h >= 0 && stmts[h].depth === gs.depth - 1 && CONDITIONAL_STMT.test(stmts[h].text)) {
+      let exits = false;
+      for (let i = h + 1; i < stmts.length && stmts[i].depth >= gs.depth; i++) if (stmts[i].depth === gs.depth && /^\s*(?:return|throw|break|continue)\b/.test(stmts[i].text)) exits = true;
+      if (exits) return guardPlacementOnLine(lines, guardIdx, stmts[h].from + (stmts[h].text.length - stmts[h].text.trimStart().length));
+    }
+  }
   const end = conditionEnd(gs.text);
   if (CONDITIONAL_STMT.test(gs.text) && end > 0 && guardCol - gs.from >= end) return 'guard-under-condition';
   for (let i = g + 1; i < stmts.length; i++) if (stmts[i].depth < gs.depth) return 'guard-block-closed-before-sink';
