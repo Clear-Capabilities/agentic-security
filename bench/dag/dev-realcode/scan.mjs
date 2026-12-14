@@ -33,5 +33,10 @@ for (const f of scan.findings) {
 }
 rows.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : (a.line || 0) - (b.line || 0) || (a.id < b.id ? -1 : 1)));
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, `${id}.json`), JSON.stringify({ set, id, ms: Date.now() - t0, totalFindings: scan.findings.length, findings: rows }, null, 1));
+// Whether the deep pass finished: the precision gate treats a run that stopped at its wall-clock deadline as no measurement
+// (bench/realcode-precision/deep-completion.mjs), since a busy machine otherwise reads as an engine change.
+const ds = (scan.scanHealth && scan.scanHealth.deepAnalysis) || {};
+const over = scan.findings.find((f) => String(f.id || '').startsWith('ir-taint-timeout:'));
+const deep = { enabled: !!ds.enabled, failure: ds.failure || null, incomplete: ds.incomplete || [], overBudgetMs: over ? Number((/\((\d+)ms used\)/.exec(over.vuln || '') || [])[1]) || 1 : 0 };
+fs.writeFileSync(path.join(OUT, `${id}.json`), JSON.stringify({ set, id, ms: Date.now() - t0, totalFindings: scan.findings.length, deep, findings: rows }, null, 1));
 console.log(`${set}/${id}: ${rows.length} findings in ${set} files of ${scan.findings.length} (${Date.now() - t0} ms)`);
