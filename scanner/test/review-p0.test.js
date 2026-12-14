@@ -208,7 +208,7 @@ test('the rescan reports what it compared with, and follows the profile of the s
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'review-profile-'));
   try {
     fs.mkdirSync(path.join(root, 'src')); fs.writeFileSync(path.join(root, 'src/app.ts'), APP); fs.writeFileSync(path.join(root, 'src/helper.ts'), HELPER);
-    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true }, () => {});
+    const scan = await runFullScan({ fileContents: { 'src/app.ts': APP, 'src/helper.ts': HELPER }, scanRoot: root, provenance: false, deep: true, deepInCi: true }, () => {});
     const target = (scan.findings || []).find((f) => /78/.test(String(f.cwe)) && f.file === 'src/helper.ts');
     const wide = await verifyPatch({ scanRoot: root, originalFindingStableId: target.stableId, files: { 'src/helper.ts': FIXED } });
     assert.deepEqual(wide.analysis, { deep: true, scope: 'project' });
@@ -264,7 +264,7 @@ test('a scan from disk reads the project configs the module resolver needs', asy
     const tree = await readTree(root);
     assert.ok(typeof tree.depFileContents['tsconfig.json'] === 'string', 'tsconfig.json is read');
     assert.ok(typeof tree.depFileContents['tsconfig.base.json'] === 'string', 'and so is the config it extends');
-    const fs_ = (await runFullScan({ fileContents: tree.fileContents, depFileContents: tree.depFileContents, scanRoot: root, provenance: false, deep: true }, () => {})).findings || [];
+    const fs_ = (await runFullScan({ fileContents: tree.fileContents, depFileContents: tree.depFileContents, scanRoot: root, provenance: false, deep: true, deepInCi: true }, () => {})).findings || [];
     assert.ok(crossFile(fs_, 'lib/helper.ts'), 'the flow through the aliased import is found on a project read from disk');
     for (const n of ['tsconfig.json', 'jsconfig.json', 'tsconfig.base.json', 'tsconfig.app.json']) assert.equal(isDepFile(n), true, n);
     for (const n of ['tsconfig.json.bak', 'mytsconfig.json', 'config.json']) assert.equal(isDepFile(n), false, n);
