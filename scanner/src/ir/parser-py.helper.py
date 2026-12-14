@@ -163,9 +163,10 @@ def _lower_expr(node: ast.AST) -> dict[str, Any]:
             "elements": [_lower_expr(node.elt)],
         }
     if isinstance(node, ast.DictComp):
+        # The keys are part of the value as much as the values are (`{k: 1 for k in names}` hands back the names).
         return {
             "kind": "object",
-            "props": [{"value": _lower_expr(node.value)}],
+            "props": [{"value": _lower_expr(node.key)}, {"value": _lower_expr(node.value)}],
         }
     if isinstance(node, ast.Lambda):
         # Body of lambda lowered as a transparent expression; the body's
@@ -1002,6 +1003,19 @@ def _dependency_assigns(node: Any) -> list[ast.stmt]:
     return out
 
 
+def _is_generator(node: Any) -> bool:
+    """A `yield` or `yield from` in the function's own body (not in a nested function, lambda or class)."""
+    stack = list(getattr(node, "body", []) or [])
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, (ast.Yield, ast.YieldFrom)):
+            return True
+        if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            continue
+        stack.extend(ast.iter_child_nodes(cur))
+    return False
+
+
 def _function_record(node: Any, file: str, cls: "str | None", dependency_target: bool = False, bases: "list[str] | None" = None) -> dict[str, Any]:
     if True:
         params = [a.arg for a in node.args.args]
@@ -1035,6 +1049,10 @@ def _function_record(node: Any, file: str, cls: "str | None", dependency_target:
         }
         if cls:
             fn_rec["className"] = cls
+        # A generator hands values back through `yield`, which the CFG does not show as returns: the engine must not read its
+        # `return` statements as everything the function gives its caller.
+        if _is_generator(node):
+            fn_rec["generator"] = True
         ptypes = _param_types(node)
         if ptypes:
             fn_rec["paramTypes"] = ptypes
