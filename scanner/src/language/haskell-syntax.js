@@ -803,7 +803,7 @@ export function parseSyntax(src, opts = {}) {
     let eq = findTop(a, b, (x) => isRop(x, '='));
     let nameTok = null;
     for (let q = a + 1; q < (eq < 0 ? b : eq); q++) if (T[q].t === 'con') { nameTok = T[q]; break; }
-    const decl = { t: 'data', newtype: isNewtype, name: nameTok ? nameTok.v : null, constructors: [], line: T[a].line };
+    const decl = { t: 'data', newtype: isNewtype, name: nameTok ? nameTok.v : null, constructors: [], line: T[a].line, ta: a, tb: b };
     if (eq < 0) {
       // GADT syntax: `data T where { A :: Int -> T; B :: { fld :: String } -> T }`. Each item names one or more constructors, their record
       // fields when written with braces, else an arity of one per top-level arrow; the result type is not read (no type checking).

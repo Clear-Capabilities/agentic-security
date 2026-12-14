@@ -28,7 +28,7 @@ import { parseSyntax, groupDecls, patternVars } from './haskell-syntax.js';
 import { preprocessForSyntaxInfo } from './haskell-parser.js';
 import { exposedModuleIndex } from './haskell-manifests.js';
 import { deriveCppContext } from './haskell-cpp.js';
-import { isKnownApi, isSourceApi, qualifyAmbiguous, handlerFrameworkOf } from './haskell-models.js';
+import { isKnownApi, isSourceApi, qualifyAmbiguous, handlerFrameworkOf, HS_SINKS } from './haskell-models.js';
 
 export const HS_IR_LIMITS = Object.freeze({
   maxExprDepth: 200,
@@ -136,28 +136,92 @@ const TEXT_LIKE = /^\(?\s*(?:Maybe\s+)?(?:String|Text|ByteString|FilePath|URI|Ur
 // TEXT_LIKE on purpose, and used only by the partial-function rule, never as an injection source.
 const COLLECTION_LIKE = /^\(?\s*(?:Maybe\s+)?(?:\[.*\]|(?:Map|HashMap|IntMap|Set|HashSet|IntSet|Seq|Vector|Text|String|ByteString)\b.*)\)?$/;
 // A type the PROJECT declares as a wrapper of text: `newtype Name = Name String`, `newtype Path = Path { unPath :: FilePath }`,
-// `type Url = Text`. The caller still supplies the text; the wrapper only names it. Without this an exported function taking
-// `Name` had no source at all, while the same function taking `String` did. Read from the declarations of every module, a
-// wrapper of a wrapper included; a type with more than one constructor or field is not a wrapper and is left alone.
-const NEWTYPE_DECL = /^newtype[ \t]+([A-Z][\w']*)[ \t]*=[ \t]*[A-Z][\w']*[ \t]*(?:\{[ \t]*[a-z_][\w']*[ \t]*::[ \t]*([^,}\n]+?)[ \t]*\}|([^\n{]+?))[ \t]*(?:deriving\b[^\n]*)?$/gm;
-const TYPE_SYNONYM = /^type[ \t]+([A-Z][\w']*)[ \t]*=[ \t]*([^\n]+?)[ \t]*$/gm;
+// a `data` type with one constructor of one field, `type Url = Text`. The caller still supplies the text; the wrapper only names
+// it. Without this an exported function taking `Name` had no source at all, while the same function taking `String` did. Read
+// from the parsed declarations of every module, so a declaration laid out over several lines is one declaration; a wrapper of a
+// wrapper included; a type with more than one constructor or field, or with type parameters, is not a wrapper and is left
+// alone. A wrapper is known by the module that declares it: a parameter's type names it only in that module or in a module
+// that imports it (and does not hide it), never as a bare name from anywhere in the project.
+const tokText = (T, a, b) => T.slice(a, b).filter((t) => !(t.t === 'op' && (t.v === '!' || t.v === '~'))).map((t) => t.v).join(' ').trim();
+function wrapperInnerText(T, d) {
+  if (!d || d.ta == null || !Array.isArray(d.constructors) || d.constructors.length !== 1 || d.constructors[0].arity !== 1) return null;
+  let eq = -1; let derive = d.tb;
+  for (let i = d.ta + 1; i < d.tb; i++) {
+    const t = T[i];
+    if (eq < 0 && t.t === 'rop' && t.v === '=') { eq = i; continue; }
+    if (eq >= 0 && t.t === 'kw' && t.v === 'deriving') { derive = i; break; }
+  }
+  if (eq < 0) return null;
+  // `= Con inner` or `= Con { field :: inner }`; a type parameter on the head (`newtype Tagged a = ..`) is not a plain wrapper
+  for (let i = d.ta + 2; i < eq; i++) if (T[i].t === 'var') return null;
+  let i = eq + 1;
+  if (!T[i] || T[i].t !== 'con') return null;
+  i++;
+  if (T[i] && T[i].t === 'sp' && T[i].v === '{') {
+    let colon = -1; let close = -1;
+    for (let j = i + 1; j < derive; j++) { if (T[j].t === 'rop' && T[j].v === '::' && colon < 0) colon = j; if (T[j].t === 'sp' && T[j].v === '}') close = j; }
+    return colon > 0 && close > colon ? tokText(T, colon + 1, close) : null;
+  }
+  return tokText(T, i, derive);
+}
 function textWrappersOf(proj) {
   if (proj._textWrappers) return proj._textWrappers;
   const decls = [];
   for (const m of proj.modules.values()) {
-    const text = String(m.text || '');
-    for (const d of text.matchAll(NEWTYPE_DECL)) decls.push([d[1], (d[2] || d[3] || '').trim()]);
-    for (const d of text.matchAll(TYPE_SYNONYM)) decls.push([d[1], d[2].trim()]);
+    const P = m.parse; const T = (P && P.tokens) || [];
+    for (const d of (P && P.data) || []) { const inner = wrapperInnerText(T, d); if (d.name && inner) decls.push({ name: d.name, inner, mod: m }); }
+    for (const td of (P && P.typeDecls) || []) {
+      if (!T[td.a + 2] || T[td.a + 2].t !== 'rop' || T[td.a + 2].v !== '=') continue;   // `type F a = ..` takes parameters
+      const inner = tokText(T, td.a + 3, td.b);
+      if (inner) decls.push({ name: td.name, inner, mod: m });
+    }
   }
-  const wrappers = new Set();
+  const wrappers = new Map();   // type name -> names of the modules that declare it as a wrapper of text
   const bare = (t) => { const x = /^\(?\s*([A-Z][\w']*)\s*\)?$/.exec(t); return x ? x[1] : null; };
-  for (let pass = 0; pass < 3; pass++) for (const [name, inner] of decls) if (TEXT_LIKE.test(inner) || wrappers.has(bare(inner))) wrappers.add(name);
+  for (let pass = 0; pass < 3; pass++) {
+    for (const { name, inner, mod } of decls) {
+      if (TEXT_LIKE.test(inner) || wrapperVisible(wrappers, bare(inner), mod)) {
+        if (!wrappers.has(name)) wrappers.set(name, new Set());
+        wrappers.get(name).add(mod.name);
+      }
+    }
+  }
   return (proj._textWrappers = wrappers);
 }
-const isTextType = (t, wrappers) => TEXT_LIKE.test(t) || (!!wrappers && (() => { const x = /^\(?\s*(?:Maybe\s+)?([A-Z][\w']*)\s*\)?$/.exec(t); return !!x && wrappers.has(x[1]); })());
+// Is the wrapper `name` in scope in module `mod`: declared there, or declared in a module it imports with the name not left out.
+function wrapperVisible(wrappers, name, mod) {
+  const owners = name && wrappers.get(name);
+  if (!owners) return false;
+  if (!mod) return true;
+  if (owners.has(mod.name)) return true;
+  for (const imp of mod.imports || []) {
+    if (!owners.has(imp.module)) continue;
+    const listed = Array.isArray(imp.items) && imp.items.includes(name);
+    if (imp.hiding ? !listed : (!Array.isArray(imp.items) || listed)) return true;
+  }
+  return false;
+}
+const isTextType = (t, wrappers, mod) => TEXT_LIKE.test(t) || (!!wrappers && (() => { const x = /^\(?\s*(?:Maybe\s+)?([A-Z][\w']*)\s*\)?$/.exec(t); return !!x && wrapperVisible(wrappers, x[1], mod); })());
+
+// A library call that takes text for a command, a query or a path at the given argument position: `callCommand n` takes its
+// argument as a shell string whatever the caller wrote, so a parameter handed to it is text. Argument-list positions (CWE-88)
+// are not counted: a list is not a text value.
+const TEXT_SINK_FAMILIES = new Set(['cmd', 'sql', 'path']);
+const TEXT_SINK_ARGS = new Map();   // qualified name -> argument positions that take text ('all' for every one)
+for (const e of HS_SINKS) {
+  if (!TEXT_SINK_FAMILIES.has(e.family) || e.cwe === 'CWE-88') continue;
+  const k = `${e.module}.${e.name}`;
+  if (!TEXT_SINK_ARGS.has(k)) TEXT_SINK_ARGS.set(k, new Set());
+  TEXT_SINK_ARGS.get(k).add(e.argIndex);
+}
+function textSinkTakesArg(callee, index) {
+  const at = typeof callee === 'string' ? TEXT_SINK_ARGS.get(callee) : null;
+  return !!at && (at.has('all') || at.has(index));
+}
 
 // An exported function with NO signature: its parameters have no declared type to read, so the text ones are inferred from the
-// one use that leaves no doubt, a parameter joined to a string literal (`"ls " ++ name`). Nothing else is inferred: a parameter
+// uses that leave no doubt: a parameter joined to a string literal (`"ls " ++ name`), or a parameter handed directly, as the
+// argument itself, to a modelled command, query or path call that takes text there. Nothing else is inferred: a parameter
 // passed on to another function, compared or pattern-matched says nothing about being text.
 function textParamsFromUse(fn) {
   const params = new Set((fn.params || []).filter((p) => typeof p === 'string'));
@@ -170,6 +234,7 @@ function textParamsFromUse(fn) {
       const parts = chain(e, []);
       if (parts.some((p) => p && p.kind === 'literal' && typeof p.value === 'string')) for (const p of parts) if (p && p.kind === 'ident' && params.has(p.name)) found.add(p.name);
     }
+    if (e.kind === 'call' && Array.isArray(e.args)) e.args.forEach((a, i) => { if (a && a.kind === 'ident' && params.has(a.name) && textSinkTakesArg(e.callee, i)) found.add(a.name); });
     for (const k of Object.keys(e)) { if (k === 'succ' || k === 'pred' || k === 'hs') continue; const v = e[k]; if (v && typeof v === 'object') walk(v, depth + 1); }
   };
   const nodes = fn.cfg && fn.cfg.nodes;
@@ -177,13 +242,13 @@ function textParamsFromUse(fn) {
   return (fn.params || []).map((name, index) => ({ name, index })).filter((p) => found.has(p.name));
 }
 
-function inputParams(fn, sig, exported, wrappers) {
+function inputParams(fn, sig, exported, wrappers, mod) {
   if (!exported || !sig || !Array.isArray(sig.argTypes) || !Array.isArray(fn.params)) return [];
   const out = [];
-  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && (isTextType(t, wrappers) || COLLECTION_LIKE.test(t))) out.push(name); });
+  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && (isTextType(t, wrappers, mod) || COLLECTION_LIKE.test(t))) out.push(name); });
   return out;
 }
-function callerControlledParams(fn, sig, exported, imports, wrappers) {
+function callerControlledParams(fn, sig, exported, imports, wrappers, mod) {
   // No signature: only what the use of a parameter shows (textParamsFromUse), labelled as the weaker caller-controlled kind.
   if (exported && !sig && Array.isArray(fn.params)) return textParamsFromUse(fn).map((p) => ({ index: p.index, name: p.name, decorator: 'hs:caller-controlled', inferred: true }));
   if (!exported || !sig || !Array.isArray(sig.argTypes) || !Array.isArray(fn.params)) return [];
@@ -194,7 +259,7 @@ function callerControlledParams(fn, sig, exported, imports, wrappers) {
   const bare = String(fn.name || '').replace(/^.*\./, '');
   // WAI: the framework supplies no text parameter (`params: false`); Yesod: only a function the routes DSL dispatches to by name (`handlerName`)
   const decorator = handler && handler.params !== false && (!handler.handlerName || handler.handlerName.test(bare)) ? handler.decorator : 'hs:caller-controlled';
-  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && isTextType(t, wrappers)) out.push({ index: i, name, decorator, ...(TEXT_LIKE.test(t) ? {} : { wrapper: true }) }); });
+  sig.argTypes.forEach((t, i) => { const name = fn.params[i]; if (name && isTextType(t, wrappers, mod)) out.push({ index: i, name, decorator, ...(TEXT_LIKE.test(t) ? {} : { wrapper: true }) }); });
   return out;
 }
 
@@ -1833,11 +1898,11 @@ function lowerTopFunction(proj, mod, fun, def) {
   const exported = !mod.exports || mod.exports.some((x) => x.kind === 'var' && x.name === fun.name || x.kind === 'module' && x.name === mod.name);
   const fn = L.finishFn({ kind, arity: def.arity, effect: sig ? (sig.returnsIO ? 'io' : 'pure') : (L.sawIO ? 'io' : 'unknown'), sig: sig ? sig.text : null, exported, entryHandler: entryHandlerOf(mod, sig) });
   const wrappers = textWrappersOf(proj);
-  const ann = callerControlledParams(fn, sig, exported, mod.imports.map((i) => i.module), wrappers);
+  const ann = callerControlledParams(fn, sig, exported, mod.imports.map((i) => i.module), wrappers, mod);
   for (const a of servantEndpointParams(mod, fn, sig, exported)) if (!ann.some((x) => x.name === a.name)) ann.push(a);
   fn.hs.textParams = ann.map((a) => a.name);
   fn.hs.paramSources = ann.map((a) => ({ name: a.name, decorator: a.decorator }));
-  fn.hs.inputParams = inputParams(fn, sig, exported, wrappers);
+  fn.hs.inputParams = inputParams(fn, sig, exported, wrappers, mod);
   if (ann.some((a) => a.inferred)) fn.hs.paramsInferredFromUse = ann.filter((a) => a.inferred).map((a) => a.name);
   // Parameters of an exported function whose type is a record DECLARED IN THE PROJECT: the lineage view treats each such
   // parameter as a source of that record's fields (a customer record handed to an entry point), field by field.

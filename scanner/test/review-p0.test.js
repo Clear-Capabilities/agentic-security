@@ -199,9 +199,10 @@ test('Haskell: a newtype or type synonym over text carries the caller\'s text', 
   assert.equal(await hsFlows('newtype Count = Count Int\nrun :: Count -> IO ()\nrun (Count n) = callCommand ("ls " ++ show n)'), 0, 'a wrapper of a number is not text');
 });
 
-test('Haskell: with no signature, only a parameter joined to a string literal is read as text', async () => {
+test('Haskell: with no signature, only a parameter joined to a string literal or handed to a text sink is read as text', async () => {
   assert.ok(await hsFlows('run name = callCommand ("ls " ++ name)') >= 1, 'joined to a literal');
-  assert.equal(await hsFlows('run name = callCommand name'), 0, 'passed straight on: nothing shows it is text the caller chose');
+  assert.ok(await hsFlows('run name = callCommand name') >= 1, 'handed straight to a command call that takes text there');
+  assert.equal(await hsFlows('run name = print name'), 0, 'handed to a call that is not a command, query or path sink: nothing shows it is text');
   const hidden = (await scanFiles({ 'src/Lib.hs': 'module Lib (other) where\nimport System.Process (callCommand)\nother :: IO ()\nother = pure ()\nrun name = callCommand ("ls " ++ name)\n' })).filter((f) => f.parser === 'IR-TAINT' && /78/.test(String(f.cwe))).length;
   assert.equal(hidden, 0, 'not exported: no caller outside the module supplies it');
 });
