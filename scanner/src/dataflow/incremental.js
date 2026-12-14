@@ -184,6 +184,7 @@ export function seedSummaryCache(summaryCache, persisted, reusableQids) {
     // Reconstitute Set fields (JSON dropped them).
     const summary = {
       returnTainted: !!s.returnTainted,
+      returnConstant: s.returnConstant === true,
       mutatedParams: new Set(s.mutatedParams || []),
       // W5.53: mutatedThisFields is a THIRD Set-valued summary field
       // (object-instance field taint via method calls), added after this
@@ -271,6 +272,7 @@ export function serializeSummaries(summaryCache) {
     const findings = Array.isArray(summary.findings) ? summary.findings : [];
     out[qid] = {
       returnTainted: !!summary.returnTainted,
+      returnConstant: summary.returnConstant === true,
       mutatedParams: [...(summary.mutatedParams || [])],
       mutatedThisFields: [...(summary.mutatedThisFields || [])],
       taintedGlobals: [...(summary.taintedGlobals || [])],
@@ -331,6 +333,7 @@ export function serializeContexts(summaryCache) {
       entry: m.entry, stateHash: m.stateHash, recv: m.recv || null,
       summary: {
         returnTainted: !!summary.returnTainted,
+        returnConstant: summary.returnConstant === true,
         mutatedParams: [...(summary.mutatedParams || [])].sort(),
         mutatedThisFields: [...(summary.mutatedThisFields || [])].sort(),
         taintedGlobals: [...(summary.taintedGlobals || [])].sort(),
@@ -358,6 +361,7 @@ export function restoreContexts(summaryCache, persisted, qids) {
       if (!s || !Array.isArray(rec.entry) || typeof rec.stateHash !== 'string' || !Array.isArray(s.findings)) { rejected++; continue; }
       const summary = {
         returnTainted: !!s.returnTainted,
+        returnConstant: s.returnConstant === true,
         mutatedParams: new Set(s.mutatedParams || []),
         mutatedThisFields: new Set(s.mutatedThisFields || []),
         taintedGlobals: new Set(s.taintedGlobals || []),

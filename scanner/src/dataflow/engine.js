@@ -598,7 +598,7 @@ function _resolveCalleeForSummary(calleeExpr, callContext, argCount) {
 // call's OWN arguments, silently losing the callee's return-taint. Mirrors
 // the same resolve -> get-or-compute -> merge sequence step()'s two existing
 // call sites use, via the Task 3/4 shared _resolveCalleeForSummary.
-function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argTaint) {
+function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argTaint, out) {
   if (!callContext || !callContext._summaryCache) return false;
   const target = _resolveCalleeForSummary(calleeExpr, callContext, Array.isArray(argExprs) ? argExprs.length : undefined);
   if (!target) return false;
@@ -620,7 +620,7 @@ function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argT
       };
       try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
       return {
-        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
+        returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner), returnConstant: _returnConstant(inner, fn),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
         mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -631,6 +631,9 @@ function _nestedCallReturnTainted(calleeExpr, argExprs, state, callContext, argT
     });
   }
   _mergeSummaryFindings(callContext, callContext._currentFnQid, sum, 'interproc', { args: argExprs || [], state });
+  // The callee's body was read and every value it returns is a constant: its arguments' taint does not reach the result (exprTaint).
+  // A bottom summary (recursion, budget) never carries the bit.
+  if (out && sum && sum.returnConstant === true && !sum._recursive && !sum._budgetExceeded && fn && fn.cfg) out.constantReturn = true;
   // Next-gen taint capability #3: a single-field getter's return is tainted
   // whenever THIS call's own receiver already carries that field as
   // tainted, independent of `sum.returnTainted` (which reflects only the
@@ -862,8 +865,13 @@ function exprTaint(expr, state, callContext) {
         _argMemo.set(a, r);
         return r;
       };
-      const argsTainted = (expr.args || []).some((a, i) => !_isSprintfSafeArg(expr, i) && _argTaint(a));
-      const nestedTainted = _nestedCallReturnTainted(expr.callee, expr.args, state, callContext, _argTaint);
+      const _calleeFacts = {};
+      const nestedTainted = _nestedCallReturnTainted(expr.callee, expr.args, state, callContext, _argTaint, _calleeFacts);
+      // A call's arguments taint its result only when the callee could hand them back. A function of the scanned project whose every
+      // return is a constant (`returnConstant`, see _returnConstant) cannot: `fmt(req.query.a)` with `fmt` returning 'constant' is clean.
+      // An unresolved callee, one without a body, or one with any return that is not a constant keeps the conservative rule. The callee's
+      // own findings were merged above either way, and a tainted receiver (below) still taints the result.
+      const argsTainted = !_calleeFacts.constantReturn && (expr.args || []).some((a, i) => !_isSprintfSafeArg(expr, i) && _argTaint(a));
       // Taint-recall PRD (80%): a call's RECEIVER can itself be tainted
       // independent of its arguments — `tainted.toString()`, `tainted.trim()`,
       // `it.getBytes()` — and neither argsTainted (there are no/unrelated
@@ -1755,6 +1763,17 @@ function _hostFixedIdent(expr, callContext) {
 // itself still reads as tainted (a call with a tainted argument always does), so this is the one place that result is used: the value
 // counts as host-fixed for a redirect. Without the guard evidence (a helper that only returns constants) nothing changes.
 function _returnChecked(ctx) { return !!ctx && ctx._returnTainted !== true && ctx._retSeen === true && ctx._narrowed === true; }
+// Every value the function returns is a CONSTANT (`_closedExpr`: literals, compositions of literals, a local or module-level name bound
+// only to one), so its result carries none of its arguments' text whatever they are. Positive evidence, not the absence of a tainted
+// return: the walk finished (`_walkOpen`/`_walkCut`), at least one return with a value was seen and none was open, the function is not a
+// generator (its yields are values the returns do not show), and the front end is one whose returns are explicit and lowered from a
+// real syntax tree (JavaScript/TypeScript through Babel, Python through the stdlib `ast` helper). Read by exprTaint's `case 'call'`.
+const _CONST_RETURN_FILE = /\.(?:[cm]?[jt]sx?|py)$/i;
+function _returnConstant(ctx, fn) {
+  return !!ctx && !!fn && ctx._returnTainted !== true && ctx._retSeen === true && ctx._retOpen !== true
+    && ctx._walkCut !== true && !(ctx._walkOpen > 0)
+    && fn.generator !== true && fn.approxIr !== true && _CONST_RETURN_FILE.test(fn.file || '');
+}
 /** The name `x` when `expr` is an operator-set base (or nothing) followed by exactly the identifier `x`; else null. */
 function _operatorPrefixThenIdent(expr, state, callContext) {
   if (!expr || (expr.kind !== 'binary' && expr.kind !== 'tpl')) return null;
@@ -2936,7 +2955,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner), returnConstant: _returnConstant(inner, fn),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3158,7 +3177,7 @@ function step(node, stateIn, callContext) {
               };
               try { analyzeFunction(fn, _unionAnnotationTaint(fn, entry), inner); } catch {}
               return {
-                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
+                returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner), returnConstant: _returnConstant(inner, fn),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
                 mutatedParams: inner._mutatedParamsOut || new Set(),
@@ -3430,7 +3449,11 @@ function step(node, stateIn, callContext) {
           findings.push(..._nestedSinkFindings(c.args, state, callContext, c.line || node.line));
         }
       }
-      if (node.value) callContext._retSeen = true;
+      if (node.value) {
+        callContext._retSeen = true;
+        // one return that is not a constant makes `returnConstant` false for good (see _returnConstant)
+        if (!_closedExpr(node.value, callContext)) callContext._retOpen = true;
+      }
       if (exprTaint(node.value, state, callContext)) {
         callContext._returnTainted = true;
         // Every tainted value this function returns is a URL whose host the code fixed: one return that is not makes it false for good.
@@ -3617,12 +3640,15 @@ function analyzeFunction(fn, entryState, callContext) {
   const visited = 0;
   let iterations = 0;
   const ITER_BUDGET = 5000;
+  // A walk that throws never reaches the decrement at the end, and one cut short by a budget or the deadline sets `_walkCut`: either way
+  // `returnConstant` (`_returnConstant`) is not claimed for a function whose returns were not all seen.
+  if (callContext) callContext._walkOpen = (callContext._walkOpen || 0) + 1;
 
   while (work.length) {
-    if (++iterations > ITER_BUDGET) break;
+    if (++iterations > ITER_BUDGET) { if (callContext) callContext._walkCut = true; break; }
     // Check the global deadline every 100 iterations — Date.now() is cheap
     // but not free; this keeps overhead negligible on small functions.
-    if ((iterations & 0x7f) === 0 && Date.now() > deadlineMs) { _noteIncomplete('deadline', `${fn.qid} worklist`); break; }
+    if ((iterations & 0x7f) === 0 && Date.now() > deadlineMs) { _noteIncomplete('deadline', `${fn.qid} worklist`); if (callContext) callContext._walkCut = true; break; }
     const nid = work.shift();
     const node = nodes[nid];
     if (!node) continue;
@@ -3768,7 +3794,7 @@ function analyzeFunction(fn, entryState, callContext) {
     callContext._summaryCache.setCallerContext(_prevCallerCtx);
   }
   // W4.C21/C22: restore _currentFile — see the save at this function's start.
-  _currentFile = _prevFile; if (callContext) { callContext._currentFnQid = _prevFnQid; callContext._constVars = _prevConstVars; callContext._dictItems = _prevDictItems; }
+  _currentFile = _prevFile; if (callContext) { callContext._currentFnQid = _prevFnQid; callContext._constVars = _prevConstVars; callContext._dictItems = _prevDictItems; callContext._walkOpen -= 1; }
   return exit;
 }
 
@@ -3934,7 +3960,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       _collectFindings(fn, ctx._findings);
       exitStateByQid.set(fn.qid, ctx._exitState || new Set());
       const next = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx), returnConstant: _returnConstant(ctx, fn),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4141,7 +4167,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       // case where a real caller ALSO consults this exact qid+entry pair via
       // _mergeSummaryFindings — dedup in _collectFindings makes this safe.
       const fieldSummary = {
-        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
+        returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx), returnConstant: _returnConstant(ctx, fn),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
         mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4249,7 +4275,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
         try { analyzeFunction(fn, _unionAnnotationTaint(fn, qualifiedSeeds), ctx); } catch {}
         _collectFindings(fn, ctx._findings);
         summaryCache.set(fn.qid, qualifiedSeeds, {
-          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
+          returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx), returnConstant: _returnConstant(ctx, fn),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
           mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4296,7 +4322,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // now-cached (finding-less) summary and never call `compute()` (the
     // only place that used to merge findings) at all.
     summaryCache.set(fn.qid, taintedEntry, {
-      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx),
+      returnTainted: !!ctx._returnTainted, returnHostFixed: ctx._retHostFixed === true, returnOperatorOnly: ctx._retOpOnly === true, returnOpPrefixIdent: typeof ctx._retOpPrefixIdent === 'string' ? ctx._retOpPrefixIdent : null, returnChecked: _returnChecked(ctx), returnConstant: _returnConstant(ctx, fn),
       returnFields: ctx._returnFields || null,
         returnSources: ctx._returnSources || [],
       mutatedParams: ctx._mutatedParamsOut || new Set(),
@@ -4374,7 +4400,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
           };
           try { analyzeFunction(cbFn, _unionAnnotationTaint(cbFn, cbEntry), inner); } catch {}
           return {
-            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner),
+            returnTainted: !!inner._returnTainted, returnHostFixed: inner._retHostFixed === true, returnOperatorOnly: inner._retOpOnly === true, returnOpPrefixIdent: typeof inner._retOpPrefixIdent === 'string' ? inner._retOpPrefixIdent : null, returnChecked: _returnChecked(inner), returnConstant: _returnConstant(inner, cbFn),
                 returnSources: inner._returnSources || [],
                 returnFields: inner._returnFields || null,
             mutatedParams: inner._mutatedParamsOut || new Set(),

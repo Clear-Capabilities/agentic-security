@@ -321,6 +321,9 @@ export function parsePythonFile(file, raw) {
     params: fn.params,
     cfg: buildCfg(fn),
     file,
+    // The fallback parser collapses lambdas, comprehensions and yields (see ir/CLAUDE.md): its returns are not evidence of what the
+    // function hands back, so the engine's constant-return rule (`_returnConstant`) does not apply to its functions.
+    approxIr: true,
   }));
   const modBody = _moduleLevelBody(lines, consumed);
   const modCfg = buildCfg({ body: modBody });
