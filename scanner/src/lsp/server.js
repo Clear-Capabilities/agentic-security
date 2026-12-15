@@ -375,7 +375,7 @@ async function handleMessage(msg) {
 
 // Review M10: a frame's header and body are bounded before anything is buffered. A Content-Length over MAX_FRAME_BYTES is skipped
 // byte for byte without being held; a header that does not end within MAX_HEADER_BYTES is dropped. Either is written to stderr.
-export const MAX_HEADER_BYTES = 8 * 1024;
+const MAX_HEADER_BYTES = 8 * 1024;
 export const MAX_FRAME_BYTES = 32 * 1024 * 1024;
 
 export function startLspServer() {
