@@ -41,7 +41,16 @@ function hostile() {
 function assertContained({ events, status, ms }, { root, sent }) {
   assert.ok(status !== null && status <= 3, `the scan ended normally (exit ${status})`);
   assert.deepEqual(fs.readdirSync(sent), [], 'no command smuggled in a file name, git config, hook, package script or agent setting ran');
-  const spawns = events.filter((e) => e.t === 'spawn');
+  // The scanning commands restart themselves once under a larger heap ceiling (src/pipeline/heap-ceiling.js). That one start is the
+  // scanner's own Node running the scanner's own script with the same arguments plus the heap flag, never a shell, never anything the
+  // repository named; it inherits this observer (--import is in execArgv, the log path in the environment), so everything it does is in
+  // `events` too. Exactly that, at most once, is allowed; any other program still fails below.
+  const isSelfRelaunch = (e) => e.t === 'spawn' && e.file === process.execPath && !e.shell && e.via === 'spawn'
+    && e.args.some((a) => /^--max-old-space-size=\d+$/.test(a)) && e.args.includes(BIN)
+    && e.args.slice(e.args.indexOf(BIN) + 1).every((a) => !/HOSTILE|\$\(|`/.test(a) || a === root);
+  const relaunches = events.filter(isSelfRelaunch);
+  assert.ok(relaunches.length <= 1, `the scanner restarted itself at most once (${relaunches.length})`);
+  const spawns = events.filter((e) => e.t === 'spawn' && !isSelfRelaunch(e));
   assert.ok(spawns.length > 0, 'the scan did run git, so the observation is not vacuous');
   assert.deepEqual([...new Set(spawns.map((e) => e.file))].sort(), ['git'], 'the only program started is git');
   assert.deepEqual(spawns.filter((e) => e.shell || e.via === 'exec' || e.via === 'execSync'), [], 'nothing went through a shell');

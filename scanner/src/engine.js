@@ -8888,6 +8888,10 @@ async function queryRegistries(components){
   };
   const _pool=async(items,fn)=>{let next=0;const run=async()=>{while(next<items.length){const it=items[next++];await fn(it);}};await Promise.all(Array.from({length:Math.min(16,items.length)},run));};
   const npmNames=[...new Set(components.filter(c=>c.ecosystem==='npm').map(c=>c.name))];
+  // The versions of each npm package the project uses. A packument's `versions` holds every published version's full manifest; keeping
+  // it whole for every dependency held gigabytes for the rest of the scan (2 GB on a 2,000-package lockfile) and ran a 100,000-file
+  // project out of heap here. Only the used versions' `deprecated` and `license` are read later (annotatedComponents), so only they are kept.
+  const npmUsed=new Map();for(const c of components){if(c.ecosystem!=='npm')continue;if(!npmUsed.has(c.name))npmUsed.set(c.name,new Set());npmUsed.get(c.name).add(c.version);}
   const pypiNames=[...new Set(components.filter(c=>c.ecosystem==='pypi').map(c=>c.name))];
   {
     await (_pool(npmNames,async name=>{
@@ -8895,7 +8899,9 @@ async function queryRegistries(components){
         const resp=await _rfetch('npm','https://registry.npmjs.org/'+name,{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
-        const latest=d['dist-tags']?.latest||'';const lic=d.license||(latest&&d.versions?.[latest]?.license)||'';infoMap.set('npm:'+name,{latestVersion:latest,license:lic,versions:d.versions||{}});
+        const latest=d['dist-tags']?.latest||'';const lic=d.license||(latest&&d.versions?.[latest]?.license)||'';
+        const versions={};for(const v of npmUsed.get(name)||[]){const m=d.versions?.[v];if(!m||typeof m!=='object')continue;const keep={};if(m.deprecated!==undefined)keep.deprecated=m.deprecated;if(m.license!==undefined)keep.license=m.license;versions[v]=keep;}
+        infoMap.set('npm:'+name,{latestVersion:latest,license:lic,versions});
       }catch(_){}
     }));
   }

@@ -16,6 +16,32 @@ itself didn't finish) — this page is about the second kind.
 
 ---
 
+## Out of memory
+
+**What happened.** The scan stopped with `FATAL ERROR: ... JavaScript heap
+out of memory` and no report. A scan keeps the project's source, its
+analysis and its findings in memory, so the memory it needs grows with the
+project: a 23,000-file Rails application peaked at 2 GB.
+
+**What the CLI does about it (since 0.228.27).** `scan`, `ci`, `org-scan`,
+`scan-baseline`, `dataflow` and `explore` run under a heap ceiling of half
+the machine's memory instead of Node's fixed default of about 4 GB. They do
+this by starting a second Node process with the larger limit. If that
+process still runs out, the CLI prints the limit it had and the two ways
+out below.
+
+**How to fix.**
+
+- Give it more memory: `AGENTIC_SECURITY_MAX_HEAP_MB=12000 agentic-security scan .`
+  (megabytes). `AGENTIC_SECURITY_MAX_HEAP_MB=0` keeps Node's own limit and a
+  single process. A `--max-old-space-size` you set yourself, in
+  `NODE_OPTIONS` or on the `node` command line, is always used as given.
+- Scan less: a subdirectory, `--exclude-path <glob>`, `--respect-gitignore`
+  (skips build output, caches and copies that `.gitignore` lists), or
+  `--changed-since <ref>` for a pull request.
+
+---
+
 ## Analyzer timeout
 
 **What happened.** One or more files exceeded the per-file analysis
