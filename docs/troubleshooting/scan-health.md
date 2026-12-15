@@ -43,6 +43,11 @@ Since 0.228.30:
   file is read. Files past it are not read; scan health names how many and
   how much, and the scan is not reported complete.
   `AGENTIC_SECURITY_MAX_SOURCE_MB=<n>` sets the budget; `0` removes it.
+- **IR budget.** The deep analysis builds its intermediate representation
+  for at most half the heap (about 1.1 KB per control-flow node). Files
+  past it are not analysed by the deep pass, which reports
+  `ir-node-budget` as incomplete. `AGENTIC_SECURITY_IR_MAX_NODES=<n>` sets
+  it; `0` removes it.
 - **`--changed-since` reads less.** Unchanged code is no longer read at all
   (manifests, contract files and Haskell/Nix sources still are, because
   what a change affects is decided from them).

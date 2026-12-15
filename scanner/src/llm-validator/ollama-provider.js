@@ -135,7 +135,7 @@ export function ollamaEndpointConfig(env = process.env) {
  * builds prompt text itself (PRD §20: prompt construction/redaction stay
  * upstream and apply identically to every provider).
  */
-export function buildOllamaChatBody({ model, messages, maxTokens, schema, tools, think, keepAlive, temperature = 0 }) {
+export function buildOllamaChatBody({ model, messages, maxTokens, contextTokens, schema, tools, think, keepAlive, temperature = 0 }) {
   return {
     model,
     messages,
@@ -147,6 +147,9 @@ export function buildOllamaChatBody({ model, messages, maxTokens, schema, tools,
     options: {
       temperature,
       ...(Number.isFinite(maxTokens) && maxTokens > 0 ? { num_predict: maxTokens } : {}),
+      // The context the request was admitted with (review M09). Without it the server uses its own default, which can be far
+      // larger than the one memory was estimated for; the KV cache grows with it.
+      ...(Number.isFinite(contextTokens) && contextTokens > 0 ? { num_ctx: Math.floor(contextTokens) } : {}),
     },
   };
 }
@@ -220,7 +223,53 @@ async function _fetchOllama(url, init, { connectTimeoutMs, requestTimeoutMs, sig
  * that means (deterministic-only, another explicitly-configured local model,
  * or an explicit error), exactly as PRD §23.4 requires.
  */
-export async function callOllamaChat({ host, model, messages, maxTokens, schema, tools, think, keepAlive, timeouts, signal, shortAnswer = false }) {
+// ── request admission: context, concurrency and a stop after out-of-memory (review M09) ──────────────────────────────────────
+// `maxConcurrency` was parsed and never enforced; overlapping calls (several roles, a pipeline) could each load a model and a KV
+// cache. Every chat to one server now waits for a slot. A server that ran out of memory for a model at a context is not asked
+// the same thing again in this process: the call fails at once with the same code, so a caller's retry loop ends. A smaller
+// context is a different request and is allowed. A hard memory check before each request is deliberately NOT made here: the
+// size and KV-cache figures in model-capabilities.js are uncalibrated estimates, and the operating system's free-memory figure
+// (macOS especially) counts reclaimable cache as used, so such a check would refuse working setups.
+const _slots = new Map(); // host -> { active, waiting: [] }
+function _limitOf(env = process.env) {
+  const n = Number(env.AGENTIC_SECURITY_OLLAMA_MAX_CONCURRENCY);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_CONCURRENCY;
+}
+async function _acquireSlot(host, limit) {
+  let s = _slots.get(host);
+  if (!s) { s = { active: 0, waiting: [] }; _slots.set(host, s); }
+  if (s.active < limit) { s.active++; return; }
+  await new Promise((resolve) => s.waiting.push(resolve));
+}
+function _releaseSlot(host) {
+  const s = _slots.get(host);
+  if (!s) return;
+  const next = s.waiting.shift();
+  if (next) next(); else s.active = Math.max(0, s.active - 1);
+}
+const _oomRefused = new Set(); // `${host}|${model}|${numCtx}`
+const _oomKey = (host, model, ctx) => `${host}|${model}|${Number.isFinite(ctx) && ctx > 0 ? Math.floor(ctx) : 'server-default'}`;
+/** Test hook: forget the out-of-memory stops and the slots. */
+export function _resetOllamaAdmission() { _oomRefused.clear(); _slots.clear(); }
+function _requestContext(contextTokens, env = process.env) {
+  if (Number.isFinite(contextTokens) && contextTokens > 0) return Math.floor(contextTokens);
+  const n = Number(env.AGENTIC_SECURITY_OLLAMA_NUM_CTX);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined;
+}
+
+export async function callOllamaChat({ host, model, messages, maxTokens, contextTokens, schema, tools, think, keepAlive, timeouts, signal, shortAnswer = false }) {
+  const numCtx = _requestContext(contextTokens);
+  const key = _oomKey(host, model, numCtx);
+  if (_oomRefused.has(key)) {
+    return _err('ollama-model-out-of-memory', `'${model}' already ran out of memory on this server at context ${numCtx || 'the server default'} in this run; not asked again. Use a smaller context (AGENTIC_SECURITY_OLLAMA_NUM_CTX), a smaller local model, or deterministic-only analysis.`);
+  }
+  await _acquireSlot(host, _limitOf());
+  try {
+    return await _callOllamaChatAdmitted({ host, model, messages, maxTokens, numCtx, key, schema, tools, think, keepAlive, timeouts, signal, shortAnswer });
+  } finally { _releaseSlot(host); }
+}
+
+async function _callOllamaChatAdmitted({ host, model, messages, maxTokens, numCtx, key, schema, tools, think, keepAlive, timeouts, signal, shortAnswer }) {
   // A loopback host promises local inference; refuse a model the server forwards elsewhere before any prompt is sent.
   const local = await verifyLocalOllamaModel({ host, model, timeouts, signal });
   if (!local.ok) return local;
@@ -231,7 +280,7 @@ export async function callOllamaChat({ host, model, messages, maxTokens, schema,
     const caps = await _capabilitiesOf(host, model, timeouts);
     if (Array.isArray(caps) && caps.includes('thinking')) effectiveThink = false;
   }
-  const body = buildOllamaChatBody({ model, messages, maxTokens, schema, tools, think: effectiveThink, keepAlive });
+  const body = buildOllamaChatBody({ model, messages, maxTokens, contextTokens: numCtx, schema, tools, think: effectiveThink, keepAlive });
   const r = await _fetchOllama(`${host}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -256,6 +305,7 @@ export async function callOllamaChat({ host, model, messages, maxTokens, schema,
       // ESTIMATES themselves stay uncalibrated (that needs real hardware
       // variety a single machine's observed failures can't substitute for).
       recordOOMEvent(model);
+      _oomRefused.add(key);
       return _err('ollama-model-out-of-memory', detail || `HTTP ${res.status}`);
     }
     if (/context/i.test(detail)) return _err('ollama-context-overflow', detail || `HTTP ${res.status}`);

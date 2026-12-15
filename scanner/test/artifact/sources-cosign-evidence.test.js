@@ -137,3 +137,16 @@ test('cosign: a signature checked against the wrong key is invalid, not missing,
   assert.equal(JSON.parse(fs.readFileSync(log, 'utf8').trim().split('\n').pop()).argv.includes('--insecure-ignore-tlog=true'), false, 'keyless verification always needs the log');
   assert.equal(keyless.transparencyLog, undefined);
 });
+
+// Review M11: the export is written with backpressure. A fake engine streams 24 MB as fast as it can; the result must be complete
+// and byte-exact (a pause that was never resumed would hang, a dropped chunk would show here).
+test('saveFromEngine: a fast 24 MB export is written with backpressure and read back whole', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-docker-'));
+  try {
+    const bin = path.join(dir, 'docker');
+    fs.writeFileSync(bin, `#!${process.execPath}\nconst b = Buffer.alloc(1024 * 1024);\nlet i = 0;\nfunction go() { while (i < 24) { b.fill(65 + (i % 26)); i++; if (!process.stdout.write(b)) { process.stdout.once('drain', go); return; } } }\ngo();\n`, { mode: 0o755 });
+    const r = await saveFromEngine('acme/app:1', { runtime: 'docker', pathEnv: dir });
+    assert.equal(r.tar.length, 24 * 1024 * 1024);
+    for (let k = 0; k < 24; k++) assert.equal(r.tar[k * 1024 * 1024 + 7], 65 + (k % 26), `chunk ${k} intact`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

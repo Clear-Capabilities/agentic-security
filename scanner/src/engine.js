@@ -9994,6 +9994,8 @@ function _deterministicFileTimings(timings) {
         });
       }
       if (Array.isArray(irFindings.analysisIncomplete) && irFindings.analysisIncomplete.length) _deepIncomplete = irFindings.analysisIncomplete;
+      // Review M06: files the IR budget left without IR are not analysed by the deep pass either.
+      if (_sharedIR && _sharedIR.irBudget && _sharedIR.irBudget.skippedFiles) _deepIncomplete = [...(_deepIncomplete || []), { reason: 'ir-node-budget', count: _sharedIR.irBudget.skippedFiles, maxNodes: _sharedIR.irBudget.maxNodes, sample: _sharedIR.irBudget.sample }];
       if (irFindings._incrementalStats) {
         const st = irFindings._incrementalStats;
         _deepIncremental = { mode: st.mode, reason: st.reason, priorGeneration: st.priorGeneration, provenance: st.provenance, invalidation: st.invalidation, files: st.files, persisted: st.persisted && { committed: st.persisted.committed, error: st.persisted.error }, completion: st.completion };

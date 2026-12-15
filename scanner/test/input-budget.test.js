@@ -71,3 +71,14 @@ test('--changed-since with no change opens no code file; a changed file is read 
     } finally { fsp.default.readFile = orig; syncBuiltinESMExports(); }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('org-scan runs one repository at a time by default (review M10)', () => {
+  const a = project(2, 10); const b = project(2, 10);
+  try {
+    const cli = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'bin', 'agentic-security.js');
+    const r = cp.spawnSync(process.execPath, [cli, 'org-scan', '--repos', `${a},${b}`], { encoding: 'utf8', timeout: 240000, env: { ...process.env, AGENTIC_SECURITY_MAX_HEAP_MB: '0', AGENTIC_SECURITY_DEEP: '0', AGENTIC_SECURITY_OFFLINE: '1' } });
+    assert.match(r.stdout, /2 repo\(s\), 1 worker\(s\)/, r.stdout + r.stderr);
+    const r2 = cp.spawnSync(process.execPath, [cli, 'org-scan', '--repos', `${a},${b}`, '--workers', '99'], { encoding: 'utf8', timeout: 240000, env: { ...process.env, AGENTIC_SECURITY_MAX_HEAP_MB: '0', AGENTIC_SECURITY_DEEP: '0', AGENTIC_SECURITY_OFFLINE: '1' } });
+    assert.match(r2.stdout, /2 repo\(s\), 16 worker\(s\)/, 'capped');
+  } finally { fs.rmSync(a, { recursive: true, force: true }); fs.rmSync(b, { recursive: true, force: true }); }
+});

@@ -703,9 +703,13 @@ export function toJSON(scan, meta={}, opts={}){
   // Feat-5: surface root-cause bundles alongside individual findings.
   // Each child finding now has bundleId set so the fixer subagent can
   // detect "this is one of N findings that share a helper".
+  // One index over the raw findings instead of a search per finding (review M08: quadratic on a finding-heavy scan). The first
+  // raw finding with an id wins, as the search did.
+  const rawById = new Map();
+  for (const r of scan.findings || []) { const k = r.id || ''; if (!rawById.has(k)) rawById.set(k, r); }
   const { bundles } = bundleFindingsByRootCause(findings.map(f => {
     // Pull sink.usedVars off the original raw finding (lost during normalize)
-    const raw = (scan.findings || []).find(r => (r.id || '') === f.id);
+    const raw = rawById.get(f.id);
     return raw?.sink ? { ...f, sink: raw.sink } : f;
   }));
   const out = {

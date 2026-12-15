@@ -60,10 +60,13 @@ from typing import Any, Optional
 _node_id = 0
 
 
+_ID_PREFIX = ""
+
+
 def _next_id() -> str:
     global _node_id
     _node_id += 1
-    return f"pyn{_node_id}"
+    return f"pyn{_ID_PREFIX}{_node_id}"
 
 
 def _qid(file: str, name: str, line: int) -> str:
@@ -1444,18 +1447,26 @@ def main() -> int:
     except Exception as e:
         sys.stderr.write(f"parser-py.helper: bad stdin JSON: {e}\n")
         return 2
+    # A batch (review M07) is {"files": [...], "idPrefix": "b2_"}: node ids carry the prefix so batches parsed by separate
+    # processes never collide. A bare list is the single-batch form.
+    global _ID_PREFIX
+    if isinstance(payload, dict):
+        _ID_PREFIX = str(payload.get("idPrefix") or "")
+        payload = payload.get("files")
     if not isinstance(payload, list):
         sys.stderr.write("parser-py.helper: stdin must be a JSON array\n")
         return 2
     out: list[dict[str, Any]] = []
-    for entry in payload:
+    for i, entry in enumerate(payload):
         if not isinstance(entry, dict):
             continue
         file = entry.get("file") or ""
         if not file.endswith(".py"):
             continue
         content = entry.get("content") or ""
+        payload[i] = None  # the source text is not needed once lowered
         out.append(_process_one(file, content))
+        del content
     if not out:
         sys.stderr.write("parser-py.helper: no .py files in input\n")
         return 3

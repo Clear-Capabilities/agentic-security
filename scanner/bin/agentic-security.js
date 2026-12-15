@@ -1806,7 +1806,13 @@ async function cmdOrgScan(args) {
   const reposCsv = args.flags.repos;
   if (!reposCsv) { console.error('--repos <path1,path2,...> required'); return 4; }
   const repos = reposCsv.split(',').map(s => s.trim()).filter(Boolean);
-  const workers = parseInt(args.flags.workers || '4', 10);
+  // One repository at a time by default (review M10): the scans share this process's heap, and four at once multiplied the peak.
+  // With --workers N the scans run N at a time and each reads at most 1/N of the input budget, so together they stay within one.
+  const workers = Math.max(1, Math.min(16, parseInt(args.flags.workers || '1', 10) || 1));
+  const { inputBudget } = await import('../src/runScan.js');
+  const v8m = await import('node:v8');
+  const _b = inputBudget(process.env, v8m.getHeapStatistics().heap_size_limit);
+  const perScanBudget = _b ? { ..._b, codeBytes: Math.floor(_b.codeBytes / workers), depBytes: Math.floor(_b.depBytes / workers) } : null;
   const rollup = { scannedAt: new Date().toISOString(), repos: [] };
 
   console.log(`🛡  agentic-security org-scan — ${repos.length} repo(s), ${workers} worker(s)`);
@@ -1822,7 +1828,7 @@ async function cmdOrgScan(args) {
       const p = (async () => {
         const t0 = Date.now();
         try {
-          const { scan, meta } = await runScan(repo);
+          const { scan, meta } = await runScan(repo, { budget: perScanBudget });
           const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
           for (const f of scan.findings || []) counts[f.severity || 'medium']++;
           for (const f of scan.secrets || []) counts[f.severity || 'high']++;

@@ -9,11 +9,12 @@
 > make the history less accurate, not more.
 
 
-## 0.228.30 - Memory: input budget, linear taint paths, freed parse trees, container-aware heap
+## 0.228.30 - Memory: the eleven findings of an out-of-memory review
 
-An outside review of out-of-memory paths (December 15, 2026) measured five
-mechanisms that this release fixes. Each fix has a test that fails on
-0.228.29 and passes now. The review's other items are listed at the end.
+An outside review of out-of-memory paths (December 15, 2026) listed eleven
+findings (M01 to M11). This release addresses each of them. Where the
+review measured a failure, the new test reproduces it and fails on 0.228.29.
+What is not done is listed at the end.
 
 - **The scan's total input is budgeted (review M01).** Every accepted
   file's text stays in memory for the whole scan, and a per-file cap did
@@ -68,17 +69,71 @@ Also fixed: two existing tests that patched `node:fs/promises` without
 "never entered" checks passed vacuously. They now check that the probe sees
 reads.
 
-Not done in this release (the review's second group): bounded batches for
-the Python parser helper (M07), budgets while the IR is built (M06),
-streaming report output (M08), Ollama admission bound to the real request
-(M09), byte-bounded LSP and MCP queues and memory-admitted organisation
-scans (M10), and streamed container-image layers (M11). The worker cascade
-still sends each worker the whole corpus (M04, second half).
+The review's second group:
+
+- **The IR is budgeted while it is built (M06).** The IR (control-flow
+  nodes, call graph, class information) was built for every file before
+  the deep analysis applied any limit. Measured on this repository's 16 MB
+  of source: 297,292 nodes, about 1.1 KB of heap per node. The budget is
+  half the heap at that rate (about 1.95 million nodes on a 4 GB heap).
+  Files past it get no IR; the deep analysis reports `ir-node-budget` as
+  incomplete with the count and a sample.
+  `AGENTIC_SECURITY_IR_MAX_NODES=<n>` sets it, and `0` removes it.
+- **Python files are parsed in bounded batches (M07).** The whole project
+  went to one helper process, which held all of it, every syntax tree and
+  all output at once. Batches are now at most 16 MB of source each
+  (`AGENTIC_SECURITY_PY_BATCH_MB`), one process per batch, with node ids
+  that stay unique across batches. Each source text is dropped once it has
+  been processed. Cross-file analysis is unchanged (tested with one batch
+  per file). A failed batch still falls back for the whole project, as
+  before, and is recorded.
+- **The JSON report no longer searches the raw findings once per finding
+  (M08).** One index replaces a linear search for each finding.
+- **Ollama requests carry their context, and the concurrency setting is
+  enforced (M09).**
+  - `num_ctx` is sent from the caller's context or
+    `AGENTIC_SECURITY_OLLAMA_NUM_CTX`; without one, the server used its
+    own default, which can be far larger.
+  - `AGENTIC_SECURITY_OLLAMA_MAX_CONCURRENCY` (default 1) was parsed and
+    never enforced. Calls to one server now wait for a slot.
+  - After an out-of-memory reply, the same model and context are not asked
+    again in the run: the call fails at once, so a retry loop ends. A
+    smaller context is still allowed.
+  - Not done: a hard memory check before each request. The model-size
+    figures are uncalibrated estimates, and the operating system's free
+    memory figure counts reclaimable cache as used, so such a check would
+    refuse working setups.
+- **The editor server and the MCP server bound what they hold (M10).**
+  - LSP: a message header is capped at 8 KB and a body at 32 MB; a larger
+    body is skipped without being buffered. A saved file over 500 KB is not
+    read. Scans run one at a time, and a burst of saves of one file costs
+    at most two scans of it.
+  - MCP: messages are handled one at a time, in order. More than 16 MB of
+    waiting input pauses stdin until half of it has drained, and a reply
+    waits for stdout to drain.
+  - `org-scan` scans one repository at a time by default (it was four in
+    one process); `--workers N` is capped at 16, and each concurrent scan
+    gets 1/N of the input budget.
+- **Container export honours backpressure (M11).** `image scan` from a
+  local engine paused nothing when the disk was slower than the engine, so
+  the export could queue up in memory. The engine's output is now paused
+  until the file write drains.
+
+Not done (stated, not hidden):
+- Each cascade worker still receives the whole corpus (the second half of
+  M04).
+- Reports are not streamed (the rest of M08).
+- Registry image layers are still held in memory to assemble the archive
+  (the rest of M11).
 
 Tests: `test/input-budget.test.js`, `test/regex-taint-chain-memory.test.js`
 (a 128 MB child process; the previous engine ends in SIGABRT),
 `test/tree-sitter-sinks.test.js`, `test/heap-ceiling.test.js`,
-`test/cascade-worker-pool.test.js`, `test/scope/readtree-scope.test.js`.
+`test/cascade-worker-pool.test.js`, `test/scope/readtree-scope.test.js`,
+`test/ir-budget.test.js`, `test/python-batch-bound.test.js`,
+`test/ollama-admission.test.js`, `test/lsp-bounds.test.js`,
+`test/mcp-stdio-queue.test.js`, and a 24 MB fake-engine export in
+`test/artifact/sources-cosign-evidence.test.js`.
 
 ## 0.228.29 - The TypeScript type checker decides the request; Python repairs on the syntax tree
 

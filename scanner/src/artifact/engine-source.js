@@ -51,7 +51,9 @@ export function saveFromEngine(ref, { runtime = 'docker', limits = ENGINE_LIMITS
       if (settled) return;
       bytes += d.length;
       if (bytes > L.maxBytes) { fail(new EngineError(`the image export is larger than ${L.maxBytes} bytes`, 'too_large')); return; }
-      out.write(d);
+      // Backpressure (review M11): a slow disk must not let the export queue up in memory. Pause the engine's output until the
+      // file stream has drained.
+      if (!out.write(d)) { child.stdout.pause(); out.once('drain', () => { if (!settled) child.stdout.resume(); }); }
     });
     child.stderr.on('data', (d) => { if (stderr.length < 4096) stderr += d; });
     child.on('error', (e) => fail(new EngineError(`could not start ${runtime}: ${e.code ?? e.message}`, 'engine_unavailable')));
