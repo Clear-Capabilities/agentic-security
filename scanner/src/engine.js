@@ -1747,7 +1747,9 @@ function _redirectValidatedEarlier(ctx) {
 // `canonicalize` (Rust's `Path::canonicalize`, the containment check's
 // resolve-then-compare half) join the existing camelCase/PascalCase forms —
 // same guard, a different language's naming convention.
-const _PATH_GUARD_RE = /\b(?:basename|GetFileName|secure_filename|sanitize_filename|send_from_directory|safe_join)\s*\(|\b(?:startsWith|startswith|StartsWith|HasPrefix|starts_with|strip_prefix)\s*\(|\bgetCanonicalPath\b|\btoRealPath\b|\bcanonicalize\s*\(|\bfilepath\s*\.\s*(?:Clean|Base|Abs)\b|\b(?:[Ee]nsure|[Vv]alidate|[Aa]ssert|[Rr]equire|[Vv]erify|[Cc]heck)\w{1,40}\s*\(/;
+// `commonpath(` and `is_relative_to(` are the component-wise containment checks Python offers (the remediation text for these findings
+// names commonpath); a bare `commonprefix` compares characters, accepts a sibling directory, and is deliberately absent.
+const _PATH_GUARD_RE = /\b(?:basename|GetFileName|secure_filename|sanitize_filename|send_from_directory|safe_join|commonpath|is_relative_to)\s*\(|\b(?:startsWith|startswith|StartsWith|HasPrefix|starts_with|strip_prefix)\s*\(|\bgetCanonicalPath\b|\btoRealPath\b|\bcanonicalize\s*\(|\bfilepath\s*\.\s*(?:Clean|Base|Abs)\b|\b(?:[Ee]nsure|[Vv]alidate|[Aa]ssert|[Rr]equire|[Vv]erify|[Cc]heck)\w{1,40}\s*\(/;
 function _hasPathGuard(ctx) { return _guardMatchNearSinkIdentifier(ctx, _PATH_GUARD_RE); }
 
 // Reflected-XSS output-encoding guard: an HTML escaper applied near the sink.
@@ -9877,7 +9879,7 @@ function _deterministicFileTimings(timings) {
     const moduleFiles = {};
     // (a config can also arrive in the code-file map when a caller passes the project in memory; either map is read)
     for (const src of [fileContents, depFileContents]) for (const [p, t] of Object.entries(src || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|(?:tsconfig|jsconfig)(?:\.[\w-]+)?)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
-    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles }) : buildProjectIR(fc, { irCache, haskell, moduleFiles });
+    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot });
   };
   const _irStatsTarget = irStatsTarget();
   if (_irStatsTarget) {
@@ -10047,6 +10049,8 @@ function _deterministicFileTimings(timings) {
     ...(_deepIncomplete ? { incomplete: _deepIncomplete } : {}),
     // DAG-05 R05.7: which facts were reused from the cache and which were analysed afresh, and why a run was cold.
     ...(_deepIncremental ? { incremental: _deepIncremental } : {}),
+    // Review item 5: whether the TypeScript type checker decided which handler parameters are requests, and if not, why.
+    ...(_sharedIR && _sharedIR.typeChecker && _sharedIR.typeChecker.status !== 'not-applicable' ? { typeChecker: _sharedIR.typeChecker } : {}),
   };
   // Sub-project E, increment 5 — Data Flow Explorer lineage graph.
   // DELIBERATELY INDEPENDENT of AGENTIC_SECURITY_DEEP/_deepEnabled above

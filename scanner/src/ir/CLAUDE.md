@@ -446,3 +446,30 @@ does a class with any other base. Test: `test/framework-models-r5.test.js` (fail
   plain JavaScript is still not a source, and that needs the handler's registration, not its spelling.
 
 Both exist because every request source in the catalog is written against the conventional name. Pinned in `test/review-p0.test.js`.
+
+## TypeScript type-checker facts (`ts-checker.js`, review item 5, 0.228.29)
+
+Which handler parameter is the framework's request used to be decided from the parameter's type TEXT (`canonicalizeRequestTypedParams`)
+or a route registration's parameter count. `typeScriptRequestParams(fileContents, { root })` asks the TypeScript compiler instead: one
+`Program` per scan over the scanned `.ts`/`.tsx`/`.mts`/`.cts` files (served from memory; declaration files of imported packages read from
+disk), the project's `tsconfig.json` for module settings only (never emit options or plugins), and for every function-like node each
+identifier parameter's declared OR contextual type. A type is a request when a declaration of its symbol (aliases followed, unions with
+only `null`/`undefined` besides, intersections, base interfaces walked to depth 6) has a request name AND lives in that framework's
+package: express and express-serve-static-core `Request`, next `NextApiRequest`/`NextRequest`, fastify `FastifyRequest`, koa `Request`,
+Node's `IncomingMessage`/`Http2ServerRequest`, and the fetch `Request` from TypeScript's DOM library or undici types. The answer is keyed
+`"<line>:<param>"` with both start lines of the function (with and without modifiers), matched against the IR function's `line`, and
+`canonicalizeCheckerRequestParams` applies the same rewrite as the text rule (one request parameter per function, read as `req`).
+
+- **When it decides.** Only when it covered the file (`status: 'ok'`); then the text rule does not run for that file, so a project's
+  own class named `Request` is no longer a request. Otherwise the text rule decides exactly as before.
+- **Where `typescript` comes from.** The scanned project's own install first, then beside the scanner (the `typescript` 6 dev dependency,
+  which is what the tests use); it is required at run time through a variable name and never bundled. TypeScript 7 (the native
+  compiler) has no in-process program API: the reason says so and the text rule decides. `AGENTIC_SECURITY_TS_CHECKER=0` turns it off;
+  `AGENTIC_SECURITY_TS_CHECKER_MAX_FILES` (default 3000) bounds it. It runs only where the IR is built, that is in deep mode.
+- **Reported.** `scanHealth.deepAnalysis.typeChecker`: `status` (`ok`, `unavailable`, `skipped`, `error`), `reason`, `files`, `ms`,
+  `from`, `version`, `requestParams`. Absent for a scan with no TypeScript file.
+- **Not done (the rest of item 5).** The resolved declaration of a callee across files and re-exports, and the receiver type of a member
+  call, are not taken from the checker yet; `callgraph.js` and `class-hierarchy.js` still resolve by name and by the parser's types.
+
+Tests: `test/ts-type-checker.test.js` (four shapes the text rule missed are traced; a project class named `Request`, a union with a
+non-request and an unrelated object are not; the checker-off run is pinned to the old behaviour so the comparison stays meaningful).

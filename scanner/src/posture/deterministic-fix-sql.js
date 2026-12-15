@@ -10,6 +10,7 @@
 // An interpolation in an identifier position (a column, a table, ORDER BY), a LIKE pattern with wildcards in the text, an expression
 // more complex than a name, or a second argument already present is not something a placeholder can carry: the plan is
 // `needs-review` and says which fact is missing. Nothing is guessed.
+import { pythonFacts } from './python-edit.js';
 const JS_EXT = /\.(?:[cm]?js|jsx|ts|tsx)$/i;
 const PY_EXT = /\.py$/i;
 const OBLIGATIONS = ['rescan-original-absent', 'project-tests'];
@@ -25,11 +26,27 @@ function jsPlaceholder(content) {
   const question = has('mysql|mysql2|sqlite3|better-sqlite3|sqlite|@libsql\\/client');
   return numbered === question ? null : (numbered ? '$n' : '?');
 }
-function pyPlaceholder(content) {
-  const has = (names) => new RegExp(`^\\s*(?:import|from)\\s+(?:${names})\\b`, 'm').test(content);
-  const question = has('sqlite3|aiosqlite');
-  const percent = has('psycopg2|psycopg|pymysql|MySQLdb|mysql\\.connector|asyncpg_dbapi');
-  return question === percent ? null : (question ? '?' : '%s');
+// Python: the driver is read from the syntax tree (python-edit.helper.py), never from the text. First the receiver of the reported
+// execute() call is followed back through the enclosing scope (`cur = conn.cursor()`, `conn = lite.connect(...)`, `with pgc(dsn) as
+// conn:`, aliases and function-local imports resolved); when that names a driver, its placeholder is the answer even if the file imports
+// another driver too. When the chain cannot be followed (a cursor passed in as a parameter, a connection made in another function),
+// every module an import statement names, anywhere in the file, decides: exactly one placeholder style or nothing. Text in a docstring
+// or a comment is never an import. A connection made by a library this table does not know is needs-review, never a guess.
+const PY_DRIVERS = [['?', /^(?:sqlite3|aiosqlite)(?:\.|$)/], ['%s', /^(?:psycopg2|psycopg|pymysql|MySQLdb|mysql\.connector|asyncpg_dbapi)(?:\.|$)/]];
+function pyStyleOfModule(q) { for (const [style, re] of PY_DRIVERS) if (re.test(q)) return style; return null; }
+function pyPlaceholder(content, line, factsFn = pythonFacts) {
+  const f = factsFn(content, line);
+  if (!f || !f.ok) return { refused: f && f.unavailable ? `python3, to read which database driver the file uses (${f.error})` : `a file that parses, to read which database driver it uses (${(f && f.error) || 'no answer'})` };
+  const execs = (f.calls || []).filter((c) => c.line <= line && line <= c.endLine && c.attrSpan && /^execute(?:many)?$/.test(content.slice(c.attrSpan[0], c.attrSpan[1])));
+  if (execs.length === 1 && execs[0].receiverOrigin) {
+    const origin = execs[0].receiverOrigin;
+    const style = pyStyleOfModule(origin);
+    if (style) return { style, via: `the connection comes from ${origin.replace(/\._$/, '')}` };
+    return { refused: `which placeholder the connection made by ${origin.replace(/\._$/, '')} takes; it is not one of the drivers this repair knows` };
+  }
+  const styles = new Set((f.importedModules || []).map(pyStyleOfModule).filter(Boolean));
+  if (styles.size === 1) return { style: [...styles][0], via: 'the only database driver the file imports' };
+  return { refused: 'which database driver the file uses (none, or more than one placeholder style, is imported, and the connection could not be followed to one), so the placeholder form is unknown' };
 }
 
 // Inside the last VALUES( or IN( of the text so far, with that parenthesis still open.
@@ -310,8 +327,9 @@ function pyFix(finding, content) {
   }
   if (st.refused) return review(st.refused);
   if (!st.exprs.length) return na('the statement has no interpolation');
-  const style = pyPlaceholder(content);
-  if (!style) return review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
+  const driver = pyPlaceholder(content, finding.line);
+  if (driver.refused) return review(driver.refused);
+  const style = driver.style;
   if (style === '%s' && st.texts.some((x) => x.includes('%'))) return review('the statement text holds a percent sign, which this driver reads as a placeholder; double it and bind the values by hand');
   const b = bindInterpolations(st.texts.slice(), st.exprs, style);
   if (b.refused) return review(b.refused);

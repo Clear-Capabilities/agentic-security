@@ -275,3 +275,168 @@ export function pythonSha256Patch(content, loc, opts = {}) {
   if (!chk.ok) return { error: `the edited file did not pass the syntax-tree check: ${chk.reason}` };
   return { patch: patched, grammar: { version: chk.grammar, from: chk.grammarFrom } };
 }
+
+// ── Password hash to a salted KDF with a legacy verifier (syntax tree) ─────────────────────────────────────────────────────────────
+// The helper's `password` mode recognises the one module-level function the finding is in when its whole body is
+// `return hashlib.<md5|sha1>(<param>.encode()).hexdigest()` (an aliased hashlib, a name import and hashlib.new resolved, an optional
+// docstring kept), and classifies every use of that function on the tree: a one-operator `==`/`!=` comparison becomes
+// `verify_password(arg, other)` (negated for `!=`), an assignment, return, keyword or dict value is a store of a new hash and stays, and
+// anything else (a slice of the digest, the function passed as a value, a name a local scope rebinds) leaves the plan to a person.
+// The generated code names hashlib, os and hmac by the module's own bindings when it has them, and adds a plain import only for a
+// name that is free. The patched file goes through checkPythonPatch: every statement outside the edited lines must be unchanged.
+export function planPythonPasswordMigration(content, finding, opts = {}) {
+  const r = runHelper({ mode: 'password', source: content, line: finding.line });
+  if (!r.ok) return { missingFacts: [r.unavailable ? `${r.error}; Python repairs are syntax-tree edits and are not made without the parser` : r.error] };
+  const s = r.shape;
+  if (!s) return { missingFacts: [`the password hash is not the single-statement \`return hashlib.<md5|sha1>(<param>.encode()).hexdigest()\` shape the recipe can migrate exactly (${r.why}); the legacy format must be recomputed exactly to keep existing logins working`] };
+  if (s.namesTaken.length) return { missingFacts: [`the file already uses the name ${s.namesTaken.join(' and ')}; merging two verifiers needs review`] };
+  if (s.otherDefinitions) return { missingFacts: [`${s.name} is defined more than once in the file`] };
+  const bad = s.uses.filter((u) => u.kind === 'other');
+  if (bad.length) return { missingFacts: [`${s.name}() is used on line(s) ${[...new Set(bad.map((u) => u.line))].join(', ')} in a way the recipe cannot classify as storing a new hash or checking a password`] };
+  const names = {}; const imports = [];
+  for (const m of ['hashlib', 'os', 'hmac']) {
+    const b = s.modules[m];
+    if (b.local) names[m] = b.local;
+    else if (b.plainFree) { names[m] = m; imports.push(`import ${m}`); }
+    else return { missingFacts: [`the name ${m} is bound to something else in the file, so the ${m} module cannot be imported under it`] };
+  }
+  const { name, param, algo } = s;
+  const H = names.hashlib, O = names.os, M = names.hmac;
+  const enc = s.encodeArg ? `${param}.encode('utf-8')` : `${param}.encode()`;
+  const ind = ' '.repeat(s.indent); const body = ind + '    ';
+  const lines = content.split('\n');
+  const lineStart = (ln) => lines.slice(0, ln - 1).reduce((n, l) => n + l.length + 1, 0);
+  // Keep a docstring: it is everything between the def line and the return line.
+  const defText = lines.slice(s.defLine - 1, s.endLine);
+  const retIdx = defText.findIndex((l, i) => i > 0 && /^\s*return\b/.test(l));
+  const header = defText.slice(0, retIdx);
+  const repl = [
+    ...header,
+    `${body}# Password storage uses a salted, memory-hard KDF (scrypt). Stored format: scrypt$N$r$p$<salt hex>$<key hex>.`,
+    `${body}salt = ${O}.urandom(16)`,
+    `${body}key = ${H}.scrypt(${enc}, salt=salt, n=2 ** 14, r=8, p=1, dklen=32)`,
+    `${body}return 'scrypt$16384$8$1$' + salt.hex() + '$' + key.hex()`,
+    '',
+    '',
+    `${ind}def verify_password(${param}, stored):`,
+    `${body}# New format: recompute the scrypt key with the stored parameters. Legacy format: the previous unsalted ${algo} hex digest,`,
+    `${body}# still accepted so existing accounts can log in; password_needs_rehash tells the caller to store ${name}(${param}) afterwards.`,
+    `${body}if isinstance(stored, str) and stored.startswith('scrypt$'):`,
+    `${body}    try:`,
+    `${body}        _, n, r, p, salt_hex, key_hex = stored.split('$')`,
+    `${body}        key = ${H}.scrypt(${enc}, salt=bytes.fromhex(salt_hex), n=int(n), r=int(r), p=int(p), dklen=len(key_hex) // 2)`,
+    `${body}    except (ValueError, TypeError):`,
+    `${body}        return False`,
+    `${body}    return ${M}.compare_digest(key.hex(), key_hex)`,
+    `${body}return isinstance(stored, str) and ${M}.compare_digest(${H}.${algo}(${enc}).hexdigest(), stored)`,
+    '',
+    '',
+    `${ind}def password_needs_rehash(stored):`,
+    `${body}return not (isinstance(stored, str) and stored.startswith('scrypt$'))`,
+  ].join('\n');
+  const edits = [{ at: [lineStart(s.defLine), lineStart(s.endLine) + lines[s.endLine - 1].length], text: repl, lines: [s.defLine, s.endLine] }];
+  const compares = s.uses.filter((u) => u.kind === 'compare');
+  for (const u of compares) {
+    const call = `verify_password(${content.slice(u.arg[0], u.arg[1])}, ${content.slice(u.other[0], u.other[1])})`;
+    edits.push({ at: u.span, text: u.negate ? `not ${call}` : call, lines: [u.line, u.endLine] });
+  }
+  if (imports.length) {
+    const at = s.importInsertAfterLine ? lineStart(s.importInsertAfterLine) + lines[s.importInsertAfterLine - 1].length : 0;
+    edits.push({ at: [at, at], text: s.importInsertAfterLine ? '\n' + imports.join('\n') : imports.join('\n') + '\n', lines: [] });
+  }
+  // Apply in order, recording each edit's lines in the patched file for the unchanged-statements check.
+  const ordered = edits.slice().sort((a, b) => a.at[0] - b.at[0]);
+  for (let i = 1; i < ordered.length; i++) if (ordered[i].at[0] < ordered[i - 1].at[1]) return { missingFacts: ['two edits of the migration overlap; a comparison inside the hash function itself needs review'] };
+  let out = ''; let pos = 0; const linesBefore = []; const linesAfter = [];
+  for (const e of ordered) {
+    out += content.slice(pos, e.at[0]);
+    // An insertion that begins with a line break starts on the next line: the line it follows is not edited.
+    const startLine = out.split('\n').length + (e.text.startsWith('\n') ? 1 : 0);
+    out += e.text;
+    const endLine = out.split('\n').length;
+    for (let l = startLine; l <= endLine; l++) linesAfter.push(l);
+    for (let l = e.lines[0]; e.lines.length && l <= e.lines[1]; l++) linesBefore.push(l);
+    pos = e.at[1];
+  }
+  out += content.slice(pos);
+  const chk = checkPythonPatch(content, out, { linesBefore, linesAfter, target: projectPythonTarget(opts.root) });
+  if (!chk.ok) return { missingFacts: [`the edited file did not pass the syntax-tree check: ${chk.reason}`] };
+  const notes = [`${compares.length} comparison(s) of ${name}() rewritten to verify_password`];
+  if (imports.length) notes.push(`added ${imports.join(', ')}`);
+  return { patch: out, recipe: 'password-kdf-scrypt-python', edit: 'syntax-tree', grammar: { version: chk.grammar, from: chk.grammarFrom }, notes, entry: { hash: name, verify: 'verify_password', needsRehash: 'password_needs_rehash' } };
+}
+
+// ── Path containment before a file operation (CWE-22, syntax tree) ──────────────────────────────────────────────────────────────
+// The reported call takes, as its first argument, `os.path.join(BASE, ...)` or a name assigned exactly once from such a join in the
+// same scope. The repair inserts, immediately before the statement holding the call, the component-wise containment check:
+//   _base_real = os.path.realpath(BASE)
+//   if os.path.commonpath([_base_real, os.path.realpath(<path>)]) != _base_real:
+//       raise PermissionError(...)
+// and leaves the call itself unchanged, so a path inside the base reaches the same file as before. A path that resolves outside the
+// base (`..`, an absolute part, a link pointing out) raises instead of being opened. Refused: a join whose arguments are not names,
+// attributes or constants (the check evaluates them again), a name assigned more than once or from something other than a join,
+// more than one candidate call on the line, a statement that does not start its own line, and a taken `_base_real`.
+const JOINS = new Set(['os.path.join', 'posixpath.join', 'ntpath.join']);
+export function planPythonPathContainment(finding, content, opts = {}) {
+  const id = 'path-containment-check';
+  const review = (m) => ({ disposition: 'needs-review', ruleId: id, edit: 'syntax-tree', missingFacts: [m] });
+  if (!Number.isInteger(finding.line) || finding.line < 1) return review('the line of the file operation');
+  const facts = pythonFacts(content, finding.line);
+  if (!facts.ok) return review(facts.unavailable ? `${facts.error}; Python repairs are syntax-tree edits and are not made without the parser` : facts.error);
+  const cands = [];
+  for (const c of facts.calls) {
+    if (!(c.line <= finding.line && finding.line <= c.endLine) || !c.args.length || !c.stmt) continue;
+    const a = c.args[0];
+    if (a.call && JOINS.has(a.call.qname)) cands.push({ c, join: a.call, expr: null });
+    else if (a.nameOrigin && a.nameOrigin.call && JOINS.has(a.nameOrigin.call.qname)) cands.push({ c, join: a.nameOrigin.call, expr: a.name });
+    else if (a.nameOrigin && a.nameOrigin.assignments > 1) cands.push({ c, refused: `${a.name} is assigned ${a.nameOrigin.assignments} times before the call; which value reaches it is not decided here` });
+  }
+  if (!cands.length) return { disposition: 'not-applicable', ruleId: id, reason: 'no call on the line takes a path built by os.path.join, directly or through one assignment' };
+  if (cands.length > 1) return review(`which of ${cands.length} file operations on line ${finding.line} the finding names`);
+  const k = cands[0];
+  if (k.refused) return review(k.refused);
+  if (k.join.nargs < 2 || k.join.keywords) return review('the join does not take a base and at least one further part');
+  if (!k.join.simpleArgs) return review('the joined parts are not plain names, attributes or constants, so the check cannot evaluate them again without repeating their side effects');
+  const taken = new Set([...facts.shadowed, ...Object.keys(facts.bindings)]);
+  if (taken.has('_base_real')) return review('the name _base_real is already used in this scope');
+  let O = Object.entries(facts.bindings).find(([, q]) => q === 'os')?.[0];
+  let importLine = null;
+  if (!O) {
+    if ('os' in facts.bindings || facts.shadowed.includes('os')) return review('the name os is bound to something else here, so the os module cannot be named');
+    O = 'os'; importLine = 'import os';
+  }
+  const lines = content.split('\n');
+  const stmtLine = k.c.stmt.line;
+  const indent = /^[ \t]*/.exec(lines[stmtLine - 1])[0];
+  if (indent.length !== k.c.stmt.col) return review('the statement holding the call does not start its own line, so no check can be placed before it');
+  const base = content.slice(k.join.args[0][0], k.join.args[0][1]);
+  const pathExpr = k.expr || content.slice(k.join.span[0], k.join.span[1]);
+  const guard = [
+    `${indent}_base_real = ${O}.path.realpath(${base})`,
+    `${indent}if ${O}.path.commonpath([_base_real, ${O}.path.realpath(${pathExpr})]) != _base_real:`,
+    `${indent}    raise PermissionError("the requested path is outside its base directory")`,
+  ];
+  const lineStart = (ln) => lines.slice(0, ln - 1).reduce((n, l) => n + l.length + 1, 0);
+  let out = content.slice(0, lineStart(stmtLine)) + guard.join('\n') + '\n' + content.slice(lineStart(stmtLine));
+  const linesAfter = [stmtLine, stmtLine + 1, stmtLine + 2, stmtLine + 3];
+  let shift = 0;
+  if (importLine) {
+    const after = facts.importInsertAfterLine;
+    const at = after ? lineStart(after) + lines[after - 1].length : 0;
+    out = out.slice(0, at) + (after ? '\n' + importLine : importLine + '\n') + out.slice(at);
+    shift = 1;
+    for (let i = 0; i < linesAfter.length; i++) linesAfter[i] += (after < stmtLine ? 1 : 0);
+    linesAfter.push(after + 1);
+  }
+  const chk = checkPythonPatch(content, out, { linesBefore: [stmtLine], linesAfter, target: projectPythonTarget(opts.root) });
+  if (!chk.ok) return review(`the edited file did not pass the syntax-tree check: ${chk.reason}`);
+  return {
+    disposition: 'proposed', ruleId: id, edit: 'syntax-tree', purpose: 'path-containment', patch: { [finding.file]: out },
+    scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, grammar: { version: chk.grammar, from: chk.grammarFrom },
+    requiredObligations: ['rescan-original-absent', 'project-tests'],
+    notes: [
+      `the file operation on line ${finding.line} is unchanged; a containment check under ${base} runs before it${shift ? ', and os is imported' : ''}`,
+      'a path that resolves outside the base directory now raises PermissionError; a caller that turned errors into responses may need to answer it (for example with 404)',
+    ],
+  };
+}
