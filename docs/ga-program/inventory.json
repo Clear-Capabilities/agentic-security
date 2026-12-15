@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 253
+    "environmentVariables": 255
   },
   "surfaces": [
     {
@@ -1295,6 +1295,8 @@
     "AGENTIC_SECURITY_HACKAGE_ADVISORIES",
     "AGENTIC_SECURITY_HACKAGE_ADVISORIES_LIVE",
     "AGENTIC_SECURITY_HACKAGE_ADVISORIES_SHA256",
+    "AGENTIC_SECURITY_HASKELL_HIE",
+    "AGENTIC_SECURITY_HASKELL_HIE_DIR",
     "AGENTIC_SECURITY_HASKELL_PARSE_BUDGETS",
     "AGENTIC_SECURITY_HEAP_RELAUNCHED",
     "AGENTIC_SECURITY_HMAC_KEY",

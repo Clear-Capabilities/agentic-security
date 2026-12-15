@@ -245,6 +245,7 @@ import { applyOidcTrust, resolveOwnRepository } from './sast/oidc-trust.js';
 import { readProjectModelFile, loadProjectModels, projectFileExists } from './language/haskell-project-models.js';
 import { parseBudgetOverrides as parseHaskellBudgetOverrides } from './language/haskell-budget-state.js';
 import { registerProjectCatalogEntries, unregisterProjectCatalogEntries, scanOwner } from './dataflow/catalog.js';
+import { withHaskellEvidenceScope, setScanHaskellEvidence, loadHaskellEvidence, currentHaskellEvidenceStatus } from './language/haskell-compiler-evidence.js';
 import { MODEL_STATUS, stageSummaryFromModelStatus } from './llm-validator/model-status.js';
 import { resolveProvider as resolveLlmProvider, otherRemoteRoles as llmOtherRemoteRoles, NO_CLOUD_FALLBACK } from './llm-validator/providers.js';
 import { scanCrossLangOpenAPI } from './posture/cross-lang-openapi.js';
@@ -9286,6 +9287,8 @@ async function _runFullScanBody({fileContents={}, depFileContents={}, scanRoot=n
   // The feed metadata is module state: reset it so one scan cannot inherit another's catalog freshness in the same process (0.195.22).
   _kevCatalogMeta = { source: 'not-loaded', fetchedAt: null, ageDays: null, stale: null, entries: 0 };
   _epssLiveMeta = { source: 'not-loaded', ageDays: null, stale: null, cvesChecked: 0 };
+  // Review item 6: the compiler's own name resolution for Haskell, from an hie-export the operator built (none: the static analysis, stated).
+  try { setScanHaskellEvidence(loadHaskellEvidence(scanRoot, fileContents)); } catch (_) { /* evidence is optional; the static analysis stands */ }
   // PRD FR 03: reviewed project models for Haskell wrappers. Registered for this scan only; a model without provenance or paired tests is rejected and reported.
   let _projectModels = { present: false, accepted: [], rejected: [], catalog: [] };
   try {
@@ -10081,6 +10084,8 @@ function _deterministicFileTimings(timings) {
     ...(_deepIncremental ? { incremental: _deepIncremental } : {}),
     // Review item 5: whether the TypeScript type checker decided which handler parameters are requests, and if not, why.
     ...(_sharedIR && _sharedIR.typeChecker && _sharedIR.typeChecker.status !== 'not-applicable' ? { typeChecker: _sharedIR.typeChecker } : {}),
+    // Review item 6: whether GHC's own name resolution (an hie-export the operator built) answered calls the static resolver left unknown.
+    ...(() => { const st = currentHaskellEvidenceStatus(); return st && (st.status !== 'off' || st.reason) ? { haskellCompilerEvidence: st } : {}; })(),
   };
   // Sub-project E, increment 5 — Data Flow Explorer lineage graph.
   // DELIBERATELY INDEPENDENT of AGENTIC_SECURITY_DEEP/_deepEnabled above
@@ -11861,10 +11866,10 @@ function _deterministicFileTimings(timings) {
 // root, even when scans overlap in one process, and are removed on every exit, including a thrown error.
 async function runFullScan(args = {}, setProgress) {
   const owner = args.scanRoot ?? null;
-  return scanOwner.run(owner, async () => {
+  return scanOwner.run(owner, () => withHaskellEvidenceScope(async () => {
     try { return await _runFullScanBody(args, setProgress); }
     finally { try { unregisterProjectCatalogEntries(owner); } catch (_) {} }
-  });
+  }));
 }
 
 // Post-aggregation classification: every source becomes "unsafe"|"safe"; every sink becomes "confirmed"|"safe".

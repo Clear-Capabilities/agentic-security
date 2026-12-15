@@ -23,6 +23,7 @@
 // instances visible in the analysed files. An unresolved target is recorded as
 // `status: 'unknown'` and is NEVER treated as unreachable (see `reachability`).
 
+import { currentHaskellEvidence } from './haskell-compiler-evidence.js';
 import { createHash } from 'node:crypto';
 import { parseSyntax, groupDecls, patternVars } from './haskell-syntax.js';
 import { preprocessForSyntaxInfo } from './haskell-parser.js';
@@ -887,6 +888,21 @@ class FnLowerer {
     return { kind: 'ident', name: lib.name, hs: { resolution: r.kind, ...viaReg } };
   }
 
+  // The project function the compiler says a call of `name` on line `ln` reaches, as a resolution record, or null. Not inside an inlined
+  // body (its lines belong to another file), and only for a function the project defines in the module the compiler names.
+  compilerResolve(name, ln) {
+    const ev = this.proj.compilerEvidence;
+    if (!ev || this.inlineDepth || !this.mod || !/^[A-Za-z_]/.test(String(name))) return null;
+    const t = ev.targetAt(this.mod.file, ln, name);
+    if (!t) return null;
+    for (const m of this.proj.modules.values()) {
+      if (m.name !== t.module || (t.toFile && m.file !== t.toFile)) continue;
+      const def = m.defs.get(name);
+      if (def && def.kind === 'fun') return { kind: 'def', def, qid: def.qid, mod: m.name, name };
+    }
+    return null;
+  }
+
   canonical(r) {
     if (r.kind === 'def') return `${r.mod}.${r.name}`;
     if (r.kind === 'localfn') return r.canonical;
@@ -1088,6 +1104,18 @@ class FnLowerer {
       callee = libraryName(r, f.name, f.qual).name;
       hs.status = 'builtin'; hs.effect = IO_NAMES.has(f.name) ? 'io' : 'pure';
       if (IO_NAMES.has(f.name)) this.sawIO = true;
+    } else if (this.compilerResolve(f.name, ln)) {
+      // The static resolver could not name the function; the compiler did (scripts/hie-export, haskell-compiler-evidence.js). Only here,
+      // never for a call the resolver answered. Lowered as a resolved project call, without inlining, and marked with what decided it.
+      const cr = this.compilerResolve(f.name, ln);
+      callee = this.canonical(cr);
+      hs.status = 'resolved'; hs.target = cr.qid; hs.resolvedBy = 'compiler'; hs.staticReason = r.reason || 'unresolved';
+      this.proj.compilerEvidence.counters.resolvedCalls++;
+      if (cr.def.arity > args.length) {
+        this.noteRef(cr.qid, 'partial', ln);
+        return { kind: 'array', elements: args, hs: { partial: { target: cr.qid, name: callee, remaining: cr.def.arity - args.length } } };
+      }
+      hs.effect = cr.def.sig ? (cr.def.sig.returnsIO ? 'io' : 'pure') : 'unknown';
     } else {
       hs.status = 'unknown'; hs.reason = r.reason || 'unresolved'; hs.effect = 'unknown';
       // An import that two modules both satisfy (the Posix and Windows variants of one module behind a CPP conditional, two re-exports of
@@ -1965,12 +1993,14 @@ function reachContextKey(ctx) {
 export function buildHaskellIR(fileContents, opts = {}) {
   const names = Object.keys(fileContents || {}).filter((f) => /\.hs$/i.test(f)).sort();
   const keyed = Object.assign(names.slice(), { __src: fileContents });
-  const key = irKey(keyed);
+  // The compiler evidence of the current scan (haskell-compiler-evidence.js) changes how unresolved calls lower, so it is part of the key.
+  const evidence = currentHaskellEvidence();
+  const key = `${irKey(keyed)}|hie:${evidence ? evidence.key : ''}`;
   const hit = IR_CACHE.find((e) => e.key === key);
   let ir;
   if (hit) ir = hit.ir;
   else {
-    ir = buildHaskellIRUncached(fileContents);
+    ir = buildHaskellIRUncached(fileContents, evidence);
     IR_CACHE.unshift({ key, ir });
     if (IR_CACHE.length > 2) IR_CACHE.length = 2;
   }
@@ -1984,8 +2014,9 @@ export function buildHaskellIR(fileContents, opts = {}) {
   return ir;
 }
 
-function buildHaskellIRUncached(fileContents) {
+function buildHaskellIRUncached(fileContents, evidence = null) {
   const proj = new Project();
+  proj.compilerEvidence = evidence;
   const files = Object.keys(fileContents || {}).filter((f) => /\.hs$/i.test(f)).sort();
   const cppCtx = deriveCppContext(fileContents || {});
   for (const file of files) {
