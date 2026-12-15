@@ -1,7 +1,7 @@
 {
   "_doc": "Seed calibration corpus for P1.3 / FR-UX-1. Each entry is (family, tp, fp) from running the engine against labeled benchmarks. The runtime merges this with the customer's .agentic-security/validator-metrics.json. Customer counts override when their n is higher.",
-  "_source": "OWASP Benchmark v1.2 (Java) + Juliet Java + Juliet C/C++ + synthetic-bench fixtures + curated NodeGoat — counts as-of v0.48.0. ~30 samples per family minimum for calibrated emit. + OWASP Benchmark v1.2 re-measured on 2026-11-15 with the engine at 0.195.39 (calibration-expand.mjs)",
-  "_generatedAt": "2026-11-15T02:50:05.702Z",
+  "_source": "OWASP Benchmark v1.2 (Java) + Juliet Java + Juliet C/C++ + synthetic-bench fixtures + curated NodeGoat — counts as-of v0.48.0. ~30 samples per family minimum for calibrated emit. + OWASP Benchmark v1.2 re-measured on 2026-12-14 with the engine at 0.228.25 (calibration-expand.mjs)",
+  "_generatedAt": "2026-12-14T23:49:39.548Z",
   "_generatedAtNote": "FR-207: the time of the measurement that produced the family counts (written by scripts/calibration-expand.mjs), read by posture/calibration.js calibrationFreshness(). It moves only when the counts are re-measured.",
   "_caveat": "This is a SEED corpus, not a held-out test set. The PRD G1 target (Brier ≤ 0.10) requires a separate held-out labeled set; that work is queued for Phase 5 finalization. Calibrated values shipped now are honest empirical TP rates from this seed, with their Wilson 95% CI and N visible so consumers can judge.",
   "families": {
@@ -14,7 +14,7 @@
       "fp": 18
     },
     "xss": {
-      "tp": 231,
+      "tp": 222,
       "fp": 43
     },
     "path-traversal": {
@@ -93,5 +93,36 @@
       "tp": 14,
       "fp": 1
     }
-  }
+  },
+  "_owaspCounts": {
+    "path-traversal": {
+      "tp": 111,
+      "fp": 28
+    },
+    "weak-crypto": {
+      "tp": 259,
+      "fp": 0
+    },
+    "command-injection": {
+      "tp": 106,
+      "fp": 16
+    },
+    "sql-injection": {
+      "tp": 259,
+      "fp": 57
+    },
+    "ldap-injection": {
+      "tp": 27,
+      "fp": 10
+    },
+    "xss": {
+      "tp": 186,
+      "fp": 37
+    },
+    "xpath-injection": {
+      "tp": 14,
+      "fp": 1
+    }
+  },
+  "_owaspCountsNote": "The OWASP Benchmark counts the 2026-12-14 run of calibration-expand.mjs added to families; the next run subtracts them before adding its own, so a re-measure replaces them instead of counting the benchmark twice."
 }
