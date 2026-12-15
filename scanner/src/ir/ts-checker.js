@@ -81,6 +81,72 @@ function isFrameworkRequestType(ts, checker, type, depth = 0, seen = new Set()) 
   return false;
 }
 
+// The name a call is keyed by: the method name of `a.b.find(x)`, `makeRepo().find(x)`, `this.repo.find(x)`, or the bare `find(x)`.
+// This is the last segment of the callee in every form the JavaScript IR writes it in.
+function calleeName(ts, call) {
+  const e = call.expression;
+  if (ts.isIdentifier(e)) return e.text;
+  if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name)) return e.name.text;
+  return null;
+}
+
+// The lines a call may be looked up from: where the call starts, and where its statement starts (the IR places a call nested in a
+// statement on the statement's line).
+function callLines(ts, sf, call) {
+  const lines = new Set([sf.getLineAndCharacterOfPosition(call.getStart(sf)).line + 1]);
+  let p = call.parent;
+  while (p && !ts.isSourceFile(p) && !(ts.isStatement && ts.isStatement(p)) && !ts.isFunctionLike(p)) p = p.parent;
+  if (p && !ts.isSourceFile(p) && !ts.isFunctionLike(p)) lines.add(sf.getLineAndCharacterOfPosition(p.getStart(sf)).line + 1);
+  return lines;
+}
+
+// The function a declaration names, when it has a body: a function, a method, or a function or arrow bound to a variable or a property.
+function functionOf(ts, d) {
+  if (!d) return null;
+  if (ts.isVariableDeclaration(d) || ts.isPropertyAssignment(d) || ts.isPropertyDeclaration(d)) {
+    const init = d.initializer;
+    return init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) ? init : null;
+  }
+  return ts.isFunctionLike(d) && d.body ? d : null;
+}
+
+function declaredName(ts, fn) {
+  if (fn.name && ts.isIdentifier(fn.name)) return fn.name.text;
+  const p = fn.parent;
+  if (p && (ts.isVariableDeclaration(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.name && ts.isIdentifier(p.name)) return p.name.text;
+  return null;
+}
+
+// The declaration a call resolves to, when it is a function with a body in one of the scanned files: `{ file, lines, name }`.
+// Imports, re-exports (`export *`, renamed, default), namespace imports, the return type of another call and a variable's inferred
+// type are all followed by the compiler. An interface method, an overload set with more than one body, a declaration file or a
+// library function is no answer, and the name-based resolution decides as before.
+function calleeTarget(ts, checker, call, abs) {
+  let decl = null;
+  try {
+    const sig = checker.getResolvedSignature(call);
+    decl = sig && sig.declaration;
+  } catch { return null; }
+  let fn = functionOf(ts, decl);
+  if (!fn && decl) {
+    // An overload signature: the implementation is the one sibling declaration with a body.
+    let sym = null;
+    try { sym = decl.symbol || (decl.name && checker.getSymbolAtLocation(decl.name)); } catch { sym = null; }
+    const bodies = ((sym && sym.declarations) || []).map((d) => functionOf(ts, d)).filter(Boolean);
+    if (bodies.length === 1) fn = bodies[0];
+  }
+  if (!fn) return null;
+  const sf = fn.getSourceFile();
+  const rel = abs.get(path.resolve(sf.fileName));
+  if (rel === undefined) return null;
+  // The IR places a function on the line it starts on, with or without its modifiers, or on its variable's line.
+  const lines = [sf.getLineAndCharacterOfPosition(fn.getStart(sf)).line + 1];
+  const bare = fn.modifiers && fn.modifiers.length ? fn.modifiers[fn.modifiers.length - 1].end : null;
+  if (bare !== null) lines.push(sf.getLineAndCharacterOfPosition(ts.skipTrivia(sf.text, bare)).line + 1);
+  if (fn.parent && !ts.isSourceFile(fn.parent) && (ts.isVariableDeclaration(fn.parent) || ts.isPropertyAssignment(fn.parent))) lines.push(sf.getLineAndCharacterOfPosition(fn.parent.getStart(sf)).line + 1);
+  return { file: rel, lines: [...new Set(lines)], name: declaredName(ts, fn) };
+}
+
 function compilerOptions(ts, root) {
   const base = { noEmit: true, skipLibCheck: true, allowJs: false, jsx: ts.JsxEmit && ts.JsxEmit.Preserve, target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.CommonJS, moduleResolution: ts.ModuleResolutionKind.Node10 ?? ts.ModuleResolutionKind.NodeJs, esModuleInterop: true, strict: false, types: [] };
@@ -124,6 +190,11 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
     };
     const fileExists = host.fileExists.bind(host);
     host.fileExists = (name) => abs.has(path.resolve(name)) || fileExists(name);
+    // Module resolution asks whether a directory exists before looking inside it; a directory holding a file served from memory does.
+    const dirs = new Set();
+    for (const a of abs.keys()) { let d = path.dirname(a); while (!dirs.has(d)) { dirs.add(d); const up = path.dirname(d); if (up === d) break; d = up; } }
+    const directoryExists = host.directoryExists ? host.directoryExists.bind(host) : null;
+    host.directoryExists = (name) => dirs.has(path.resolve(name)) || (directoryExists ? directoryExists(name) : false);
     const readFile = host.readFile.bind(host);
     host.readFile = (name) => { const rel = abs.get(path.resolve(name)); return rel !== undefined ? fileContents[rel] : readFile(name); };
     host.writeFile = () => {};
@@ -131,14 +202,35 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
     const checker = program.getTypeChecker();
     const byFile = new Map();
     const unresolvedByFile = new Map();
+    const calleesByFile = new Map();
     const covered = new Set();
+    let resolvedCalls = 0;
+    // `AGENTIC_SECURITY_TS_CHECKER_CALLEES=0` keeps the request-parameter answers and turns the callee answers off.
+    const wantCallees = process.env.AGENTIC_SECURITY_TS_CHECKER_CALLEES !== '0';
     for (const [absName, rel] of abs) {
       const sf = program.getSourceFile(absName);
       if (!sf) continue;
       covered.add(rel);
       const keys = new Set();
       const unknown = new Set();
+      const callees = new Map();
       const visit = (node) => {
+        if (wantCallees && ts.isCallExpression(node)) {
+          const target = calleeTarget(ts, checker, node, abs);
+          if (target) {
+            const name = calleeName(ts, node);
+            if (name) {
+              resolvedCalls++;
+              for (const l of callLines(ts, sf, node)) {
+                const k = `${l}:${name}`;
+                const prev = callees.get(k);
+                // Two calls of one name on one line that resolve to different declarations: no answer for that key.
+                if (prev === undefined) callees.set(k, target);
+                else if (prev && (prev.file !== target.file || prev.lines[0] !== target.lines[0])) callees.set(k, null);
+              }
+            }
+          }
+        }
         if (ts.isFunctionLike(node) && node.parameters) {
           const lines = new Set([sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1]);
           const bare = node.modifiers && node.modifiers.length ? node.modifiers[node.modifiers.length - 1].end : null;
@@ -158,8 +250,9 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
       visit(sf);
       if (keys.size) byFile.set(rel, keys);
       if (unknown.size) unresolvedByFile.set(rel, unknown);
+      if (callees.size) calleesByFile.set(rel, callees);
     }
-    return { status: 'ok', files: covered.size, ms: Date.now() - t0, from: L.from, version: L.version, byFile, unresolvedByFile, covered };
+    return { status: 'ok', files: covered.size, ms: Date.now() - t0, from: L.from, version: L.version, byFile, unresolvedByFile, calleesByFile, resolvedCalls, covered };
   } catch (e) {
     return { status: 'error', reason: `the type checker failed: ${String(e && e.message || e).slice(0, 200)}`, ms: Date.now() - t0 };
   }

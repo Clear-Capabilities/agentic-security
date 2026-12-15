@@ -213,8 +213,32 @@ export function makeIrBudget(opts = {}, env = process.env, heapLimitBytes = v8.g
 // What the type checker did, for scan health: never the per-file facts.
 function typeCheckerSummary(f) {
   if (!f) return { status: 'off' };
-  const { byFile, unresolvedByFile, covered, ...rest } = f;
+  const { byFile, unresolvedByFile, calleesByFile, covered, ...rest } = f;
   return byFile ? { ...rest, requestParams: [...byFile.values()].reduce((n, s) => n + s.size, 0) } : rest;
+}
+
+// The type checker's callee answers (ir/ts-checker.js `calleesByFile`) as IR function ids: `file -> "<line>:<name>" -> qid`. A
+// declaration is matched to the IR function of its file that starts on one of its lines and carries its name (a class method's IR
+// name may be qualified); no match, or more than one, is no answer.
+function checkerCalleeQids(perFile, tsFacts) {
+  if (!tsFacts || tsFacts.status !== 'ok' || !tsFacts.calleesByFile || !tsFacts.calleesByFile.size) return null;
+  const memo = new Map();
+  const qidOf = (t) => {
+    const key = `${t.file}|${t.lines.join(',')}|${t.name}`;
+    if (memo.has(key)) return memo.get(key);
+    const fns = ((perFile[t.file] && perFile[t.file].functions) || []).filter((fn) => fn && t.lines.includes(fn.line)
+      && (!t.name || fn.name === t.name || String(fn.name || '').endsWith('.' + t.name)));
+    const q = fns.length === 1 ? fns[0].qid : null;
+    memo.set(key, q);
+    return q;
+  };
+  const out = new Map();
+  for (const [file, m] of tsFacts.calleesByFile) {
+    const per = new Map();
+    for (const [k, t] of m) { if (!t) continue; const q = qidOf(t); if (q) per.set(k, q); }
+    if (per.size) out.set(file, per);
+  }
+  return out.size ? out : null;
 }
 
 // Which parameters of a TypeScript file's functions are the framework request: the type checker's answer when it covered the file
@@ -300,7 +324,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
-  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
+  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents, { checkerCallees: checkerCalleeQids(perFile, tsFacts) }), hsCg);
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
@@ -329,8 +353,8 @@ function withHaskellCallGraph(cg, hsCg) {
   const callersOf = new Map(cg.callersOf || []);
   for (const [k, v] of hsCg.callersOf || []) callersOf.set(k, [...(callersOf.get(k) || []), ...v]);
   const isHs = (f) => typeof f === 'string' && /\.hs$/i.test(f);
-  const resolve = (name, callerFile) => (isHs(callerFile) ? hsCg.resolve(name) : cg.resolve(name, callerFile));
-  const resolveKnownCallee = (name, callerFile) => (isHs(callerFile) ? hsCg.resolveKnownCallee(name) : cg.resolveKnownCallee(name, callerFile));
+  const resolve = (name, callerFile, argCount) => (isHs(callerFile) ? hsCg.resolve(name) : cg.resolve(name, callerFile, argCount));
+  const resolveKnownCallee = (name, callerFile, argCount) => (isHs(callerFile) ? hsCg.resolveKnownCallee(name) : cg.resolveKnownCallee(name, callerFile, argCount));
   return { ...cg, functions, edges, callersOf, resolve, resolveKnownCallee, haskell: hsCg, haskellReachability: hsCg.haskellReachability || null };
 }
 
@@ -411,7 +435,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
-  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
+  const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents, { checkerCallees: checkerCalleeQids(perFile, tsFacts) }), hsCg);
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
