@@ -148,8 +148,8 @@ __webpack_require__.r(__webpack_exports__);
 var external_node_path_ = __webpack_require__(75663);
 // EXTERNAL MODULE: external "node:fs"
 var external_node_fs_ = __webpack_require__(9627);
-// EXTERNAL MODULE: ./src/context-intelligence/build.js + 3 modules
-var build = __webpack_require__(70123);
+// EXTERNAL MODULE: ./src/context-intelligence/build.js + 2 modules
+var build = __webpack_require__(63116);
 // EXTERNAL MODULE: ./src/context-intelligence/config.js
 var context_intelligence_config = __webpack_require__(33238);
 // EXTERNAL MODULE: ./src/context-intelligence/store.js
