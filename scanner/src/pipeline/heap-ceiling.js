@@ -6,12 +6,18 @@
 // was written). A 100,000-file project passed the default limit and Node aborted with "JavaScript heap out of memory",
 // after fifteen minutes, with nothing written.
 //
-// So the scanning commands start a second Node with a ceiling sized to the machine (half of its memory), unless the user
-// chose one. The decision is a pure function (decideHeapCeiling) so it can be tested without spawning; relaunchWithHeap
+// So the scanning commands start a second Node with a ceiling sized to the memory the process may really use, unless the
+// user chose one. The decision is a pure function (decideHeapCeiling) so it can be tested without spawning; relaunchWithHeap
 // does the spawning. A child that ends with SIGABRT is reported as running out of memory, with the limit it had and the
 // two ways out: a larger limit, or scanning less.
 //
-//   AGENTIC_SECURITY_MAX_HEAP_MB=<n>   use n MB (relaunches when n is above the current limit)
+// Capacity is the machine's memory, or the container's limit when it is lower (process.constrainedMemory(), the cgroup
+// limit on Linux): half of a 64 GB host is not affordable inside a 2 GB container. Half of capacity goes to the heap; the
+// rest is left for native buffers, Python helpers, worker threads and everything else on the host. Inside a container
+// whose limit is below Node's own default, the heap is LOWERED, so running short ends as a reported heap limit rather
+// than the container killing the process without a word.
+//
+//   AGENTIC_SECURITY_MAX_HEAP_MB=<n>   use n MB, raising OR lowering the current limit (n >= 256)
 //   AGENTIC_SECURITY_MAX_HEAP_MB=0     never relaunch (keep Node's own limit)
 //   --max-old-space-size in NODE_OPTIONS or the node command line: the user's choice, never overridden
 import * as cp from 'node:child_process';
@@ -21,33 +27,51 @@ export const RELAUNCH_MARKER = 'AGENTIC_SECURITY_HEAP_RELAUNCHED';
 const MIN_GAIN_MB = 512;
 const FLAG_RE = /--max[-_]old[-_]space[-_]size(?:=|\s|$)/;
 
-export function decideHeapCeiling({ totalMemBytes, currentLimitBytes, execArgv = [], nodeOptions = '', env = {} }) {
+// The smallest explicit setting accepted: below it a scan of any real project cannot finish, so it is a typo, not a choice.
+export const MIN_SETTING_MB = 256;
+
+/** The memory this process may use: the container's limit when one is set below the machine's memory, else the machine's. */
+export function effectiveCapacityBytes(totalMemBytes, constrainedMemBytes) {
+  const c = Number(constrainedMemBytes);
+  // constrainedMemory() is 0 (or undefined) without a limit, and a huge number when the cgroup says "max".
+  return Number.isFinite(c) && c > 0 && c < totalMemBytes ? c : totalMemBytes;
+}
+
+export function decideHeapCeiling({ totalMemBytes, constrainedMemBytes = 0, currentLimitBytes, execArgv = [], nodeOptions = '', env = {} }) {
   const currentMb = Math.floor(currentLimitBytes / 1048576);
-  const totalMb = Math.floor(totalMemBytes / 1048576);
-  if (env[RELAUNCH_MARKER] === '1') return { relaunch: false, reason: 'already-relaunched', currentMb };
+  const capacityBytes = effectiveCapacityBytes(totalMemBytes, constrainedMemBytes);
+  const capacityMb = Math.floor(capacityBytes / 1048576);
+  const contained = capacityBytes < totalMemBytes;
+  if (env[RELAUNCH_MARKER] === '1') return { relaunch: false, reason: 'already-relaunched', currentMb, capacityMb };
   if (execArgv.some((a) => FLAG_RE.test(a)) || FLAG_RE.test(String(nodeOptions || ''))) {
-    return { relaunch: false, reason: 'user-set-limit', currentMb };
+    return { relaunch: false, reason: 'user-set-limit', currentMb, capacityMb };
   }
   const raw = env.AGENTIC_SECURITY_MAX_HEAP_MB;
   let targetMb;
   if (raw !== undefined && String(raw).trim() !== '') {
     const n = Number(raw);
-    if (!Number.isFinite(n) || n < 0) return { relaunch: false, reason: 'invalid-setting', currentMb };
-    if (n === 0) return { relaunch: false, reason: 'disabled', currentMb };
+    if (!Number.isFinite(n) || n < 0) return { relaunch: false, reason: 'invalid-setting', currentMb, capacityMb };
+    if (n === 0) return { relaunch: false, reason: 'disabled', currentMb, capacityMb };
     targetMb = Math.floor(n);
-    if (targetMb <= currentMb) return { relaunch: false, reason: 'setting-not-above-current', currentMb, targetMb };
-    return { relaunch: true, reason: 'setting', currentMb, targetMb };
+    if (targetMb < MIN_SETTING_MB) return { relaunch: false, reason: 'invalid-setting', currentMb, capacityMb, targetMb };
+    if (targetMb === currentMb) return { relaunch: false, reason: 'setting-equals-current', currentMb, capacityMb, targetMb };
+    return { relaunch: true, reason: targetMb > currentMb ? 'setting' : 'setting-lower', currentMb, capacityMb, targetMb };
   }
-  targetMb = Math.floor(totalMb / 2);
-  if (targetMb < currentMb + MIN_GAIN_MB) return { relaunch: false, reason: 'default-sufficient', currentMb, targetMb };
-  return { relaunch: true, reason: 'machine-memory', currentMb, targetMb };
+  targetMb = Math.floor(capacityMb / 2);
+  // Inside a container, a current limit above three quarters of its memory can only end in the container killing the process;
+  // lowering it turns that into a reported heap limit. Outside one, Node's default is never lowered.
+  if (contained && currentMb > Math.floor(capacityMb * 0.75)) {
+    return { relaunch: true, reason: 'container-memory-lower', currentMb, capacityMb, targetMb: Math.max(MIN_SETTING_MB, targetMb) };
+  }
+  if (targetMb < currentMb + MIN_GAIN_MB) return { relaunch: false, reason: 'default-sufficient', currentMb, capacityMb, targetMb };
+  return { relaunch: true, reason: contained ? 'container-memory' : 'machine-memory', currentMb, capacityMb, targetMb };
 }
 
-export function outOfMemoryMessage({ heapMb, totalMemBytes }) {
-  const totalMb = Math.floor(totalMemBytes / 1048576);
+export function outOfMemoryMessage({ heapMb, totalMemBytes, constrainedMemBytes = 0 }) {
+  const totalMb = Math.floor(effectiveCapacityBytes(totalMemBytes, constrainedMemBytes) / 1048576);
   const larger = Math.min(Math.floor(totalMb * 0.75), heapMb * 2);
   const lines = [
-    `agentic-security: the scan ran out of memory (JavaScript heap limit ${heapMb} MB; this machine has ${totalMb} MB).`,
+    `agentic-security: the scan ran out of memory (JavaScript heap limit ${heapMb} MB; ${constrainedMemBytes && totalMb < Math.floor(totalMemBytes / 1048576) ? 'this container may use' : 'this machine has'} ${totalMb} MB).`,
     larger >= heapMb + 1024
       ? `  Raise the limit:  AGENTIC_SECURITY_MAX_HEAP_MB=${larger} <same command>`
       : '  The limit is already most of this machine\'s memory.',
@@ -59,7 +83,7 @@ export function outOfMemoryMessage({ heapMb, totalMemBytes }) {
 // Runs `script` again under a new Node with --max-old-space-size=heapMb and resolves to the exit code to use.
 // stdio is inherited, so output, colour and progress behave exactly as in one process. A terminal Ctrl-C reaches both
 // processes (same process group); this one waits for the child instead of exiting first. SIGTERM and SIGHUP are passed on.
-export function relaunchWithHeap({ execPath = process.execPath, execArgv = process.execArgv, script, args, heapMb, env = process.env, totalMemBytes, stderr = process.stderr, spawn = cp.spawn }) {
+export function relaunchWithHeap({ execPath = process.execPath, execArgv = process.execArgv, script, args, heapMb, env = process.env, totalMemBytes, constrainedMemBytes = 0, stderr = process.stderr, spawn = cp.spawn }) {
   return new Promise((resolve) => {
     const child = spawn(execPath, [...execArgv, `--max-old-space-size=${heapMb}`, script, ...args], {
       stdio: 'inherit',
@@ -81,10 +105,16 @@ export function relaunchWithHeap({ execPath = process.execPath, execArgv = proce
     child.on('exit', (code, signal) => {
       if (signal === 'SIGABRT' || code === 134) {
         // V8 aborts the process when the heap is exhausted; its own "FATAL ERROR ... heap out of memory" is above this.
-        stderr.write(outOfMemoryMessage({ heapMb, totalMemBytes }));
+        stderr.write(outOfMemoryMessage({ heapMb, totalMemBytes, constrainedMemBytes }));
         return done(134);
       }
-      if (signal) return done(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1, SIGKILL: 9 }[signal] || 1));
+      if (signal === 'SIGKILL' || code === 137) {
+        // A kill nobody here sent. Often the operating system or the container ending a process that used too much memory,
+        // but a SIGKILL alone does not prove it.
+        stderr.write(`agentic-security: the scan was killed (SIGKILL) with a JavaScript heap limit of ${heapMb} MB. That is often the system or container running out of memory; if so, lower the limit (AGENTIC_SECURITY_MAX_HEAP_MB) or scan less.\n`);
+        return done(137);
+      }
+      if (signal) return done(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 }[signal] || 1));
       done(code ?? 1);
     });
   });

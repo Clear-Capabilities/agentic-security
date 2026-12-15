@@ -8161,15 +8161,18 @@ async function relaunchWithHeapCeilingIfNeeded(cmd) {
   const os = await import('node:os');
   const v8 = await import('node:v8');
   const totalMemBytes = os.totalmem();
+  // The container's limit (cgroup), when it is below the machine's memory. 0 when there is none.
+  const constrainedMemBytes = typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0;
   const d = decideHeapCeiling({
     totalMemBytes,
+    constrainedMemBytes,
     currentLimitBytes: v8.getHeapStatistics().heap_size_limit,
     execArgv: process.execArgv,
     nodeOptions: process.env.NODE_OPTIONS,
     env: process.env,
   });
   if (!d.relaunch) return null;
-  return relaunchWithHeap({ script: process.argv[1], args: process.argv.slice(2), heapMb: d.targetMb, totalMemBytes });
+  return relaunchWithHeap({ script: process.argv[1], args: process.argv.slice(2), heapMb: d.targetMb, totalMemBytes, constrainedMemBytes });
 }
 
 async function main() {

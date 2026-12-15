@@ -1804,6 +1804,24 @@ function _hasXssOutputEncoding(ctx) {
 // detector produced them, using the same comment-stripped window guards.
 // Recall-safe: a genuinely-unguarded sink has no guard in its window (the
 // cve-replay vulnerable-tier TP count is the invariant that proves this).
+// Review M02: a tainted variable of the in-file pattern flow is a node {step, prev}, not a copy of the whole path. Copying gave
+// n(n+1)/2 retained steps for a chain of n assignments (a 205 KB file of 5,000 assignments exhausted a 128 MB heap); a node
+// is one step. The path is built only when a sink is paired with the variable (`path`, a getter), and one longer than
+// WITNESS_MAX_STEPS keeps its first and last steps with the number omitted stated between them: the finding is never dropped
+// because its evidence is long.
+const WITNESS_MAX_STEPS = 64;
+function _taintNode(source, step, prev, sanitized, sanitizerType) {
+  const node = { source, step, prev, lastLine: step.line, sanitized, sanitizerType, depth: prev ? prev.depth + 1 : 1 };
+  Object.defineProperty(node, 'path', { enumerable: false, get() {
+    const steps = []; for (let n = node; n; n = n.prev) steps.push(n.step); steps.reverse();
+    if (steps.length <= WITNESS_MAX_STEPS) return steps;
+    const head = steps.slice(0, 1); const tail = steps.slice(-(WITNESS_MAX_STEPS - 2));
+    const omitted = steps.length - head.length - tail.length;
+    return [...head, { type: 'propagation', label: `${omitted} further assignments omitted from this witness (${steps.length} steps in all)`, line: tail[0].line, snippet: '', truncated: true, omitted }, ...tail];
+  } });
+  return node;
+}
+
 export function dropGuardedFindings(findings, fileContents, onDrop = null) {
   if (!Array.isArray(findings)) return findings;
   const cache = new Map();
@@ -2129,8 +2147,8 @@ function performRegexAnalysis(fp,raw){if(_INTENTIONAL_VULN_PATH_RE.test(fp.repla
     if(/=\s*$/.test(m[0])){const rhs=(raw.substring(m.index+m[0].length).match(/^[^;\n]*/)||[""])[0];if(/^\s*(?:'[^'\\\n]*'|"[^"\\\n]*"|`[^`\\$]*`)\s*$/.test(rhs))args=rhs;}
     const uv=_usedIdentifiers(_dropKeywordArgNames(args)).filter(v=>!["true","false","null","undefined","const","let","var","function","return","if","else","new","this","async","await","typeof","instanceof","void"].includes(v)&&v.length>1);const safeShape=_detectSafeSinkShape(sp.vuln,args,{lines,line});sinks.push({type:sp.type,severity:sp.severity,vuln:sp.vuln,cwe:sp.cwe,stride:sp.stride,line,file:fp,snippet:lt.trim(),usedVars:uv,args:args.trim(),safeShape});}}
   for(const sp of SANITIZER_PATTERNS){const re=new RegExp(sp.regex.source,sp.regex.flags);let m;while((m=re.exec(cleaned))){const line=lineAt(cleaned,m.index);const lt=lines[line-1]||"";const am=lt.match(/(?:const|let|var|)\s*(\w+)\s*=/)||lt.match(/(\w+)\s*=/);sanitizers.push({type:sp.type,line,file:fp,snippet:lt.trim(),outputVar:am?am[1]:null});}}
-  const tv=new Map();for(const src of sources)if(src.variable)tv.set(src.variable,{source:src,path:[{type:"source",label:"Input: "+src.label,line:src.line,snippet:src.snippet}],sanitized:false,sanitizerType:null});
-  for(let i=0;i<lines.length;i++){const lt=lines[i];const am=lt.match(/\b(?:const|let|var)\s+(\w+)(?:\s*:[^=]+?)?\s*=\s*(.+)/)||lt.match(/(?:const|let|var|)\s*(\w+)\s*=(?!=)\s*(.+)/);if(!am)continue;const[,dv,rhs]=am;if(tv.has(dv))continue;for(const[tn,ti]of tv){if(!new RegExp(`\\b${tn}\\b`).test(rhs))continue;/* flow order: an assignment ABOVE the step that tainted `tn` cannot carry its value (a source at line 765 tainting `const node = ..` at line 88 paired unrelated code); the sink pairing below already requires sink.line>=src.line */if(i+1<ti.path[ti.path.length-1].line)continue;let san=false,st=null;for(const s of sanitizers)if(s.line===i+1){san=true;st=s.type;break;}if(!san)for(const sp of SANITIZER_PATTERNS)if(new RegExp(sp.regex.source,sp.regex.flags).test(rhs)){san=true;st=sp.type;break;}tv.set(dv,{source:ti.source,path:[...ti.path,{type:san?"sanitizer":"propagation",label:san?`${st} on ${dv}`:`Assigned to "${dv}"`,line:i+1,snippet:lt.trim(),sanitized:san,sanitizerType:st}],sanitized:san,sanitizerType:st});break;}}
+  const tv=new Map();const tvOrder=new Map();const tvSet=(k,v)=>{if(!tvOrder.has(k))tvOrder.set(k,tvOrder.size);tv.set(k,v);};for(const src of sources)if(src.variable)tvSet(src.variable,_taintNode(src,{type:"source",label:"Input: "+src.label,line:src.line,snippet:src.snippet},null,false,null));
+  for(let i=0;i<lines.length;i++){const lt=lines[i];const am=lt.match(/\b(?:const|let|var)\s+(\w+)(?:\s*:[^=]+?)?\s*=\s*(.+)/)||lt.match(/(?:const|let|var|)\s*(\w+)\s*=(?!=)\s*(.+)/);if(!am)continue;const[,dv,rhs]=am;if(tv.has(dv))continue;/* review M02: the tainted names on the right-hand side, tokenized once, in the order they were first tainted (the order the map was walked in before) */const _cand=[...new Set(rhs.match(/[A-Za-z_]\w*/g)||[])].filter(n=>tv.has(n)).sort((a,b)=>tvOrder.get(a)-tvOrder.get(b));for(const tn of _cand){const ti=tv.get(tn);/* flow order: an assignment ABOVE the step that tainted `tn` cannot carry its value (a source at line 765 tainting `const node = ..` at line 88 paired unrelated code); the sink pairing below already requires sink.line>=src.line */if(i+1<ti.lastLine)continue;let san=false,st=null;for(const s of sanitizers)if(s.line===i+1){san=true;st=s.type;break;}if(!san)for(const sp of SANITIZER_PATTERNS)if(new RegExp(sp.regex.source,sp.regex.flags).test(rhs)){san=true;st=sp.type;break;}tvSet(dv,_taintNode(ti.source,{type:san?"sanitizer":"propagation",label:san?`${st} on ${dv}`:`Assigned to "${dv}"`,line:i+1,snippet:lt.trim(),sanitized:san,sanitizerType:st},ti,san,st));break;}}
   for(const sink of sinks){const safeShapeDowngrade=sink.safeShape?{isSan:true,sanType:sink.safeShape}:null;for(const src of sources){const sv=src.variable;let reached=false,pp=[],isSan=false,st=null;if(sv&&sink.usedVars.includes(sv)){const ti=tv.get(sv);if(ti){reached=true;pp=ti.path;isSan=!!ti.sanitized;st=ti.sanitizerType;}}if(!reached)for(const uv of sink.usedVars)if(tv.has(uv)){const ti=tv.get(uv);if(ti.source===src||ti.source.label.includes(src.label)){reached=true;pp=ti.path;isSan=!!ti.sanitized;st=ti.sanitizerType;break;}}if(!reached&&sv&&sink.line>=src.line&&sink.line-src.line<200&&((sink.args&&sink.usedVars.includes(sv))||lines.slice(Math.max(0,sink.line-10),sink.line+5).some(l=>{if(!_usedIdentifiers(l).includes(sv))return false;/* skip re-declarations: different binding, not a use */if(new RegExp(`\\b(?:const|let|var|function|def)\\s+${sv}\\b`).test(l))return false;return true;}))){reached=true;pp=[{type:"source",label:"Input: "+src.label,line:src.line,snippet:src.snippet}];
 // FP-3: only credit a sanitizer here if it has a captured outputVar AND that var
 // is what reaches the sink. A bare `escape(s);` (return discarded) does NOT count.
@@ -9260,7 +9278,7 @@ function _gcHint(minHeapMiB) {
 // clean-sink-site drop below.
 const _OS_COMMAND_CALL_RE = /(?:exec|spawn|execSync|system|popen|subprocess\.(?:call|run|Popen)|child_process|shell_exec|passthru)\s*\(/g;
 
-async function _runFullScanBody({fileContents={}, depFileContents={}, scanRoot=null, resume=undefined, deep=undefined, deepInCi=undefined, provenance=true, completeScan=true, skipAnnotators=false, policyExcluded=[], sizeSkipped=[], haskellSourceMap=null, gitScope=false}, setProgress=()=>{}){
+async function _runFullScanBody({fileContents={}, depFileContents={}, scanRoot=null, resume=undefined, deep=undefined, deepInCi=undefined, provenance=true, completeScan=true, skipAnnotators=false, policyExcluded=[], sizeSkipped=[], inputBudget=null, haskellSourceMap=null, gitScope=false}, setProgress=()=>{}){
   // E6-01: local, aggregate telemetry for this scan (see pipeline/telemetry.js). Nothing is sent anywhere; the snapshot is a field of the result.
   const _tel = createTelemetry({ deterministic: isDeterministic() });
   setDetectorTimingSink((name, ms) => _tel.detector(name, ms));
@@ -9406,11 +9424,21 @@ function _deterministicFileTimings(timings) {
   const _useWorkerCascade = process.env.AGENTIC_SECURITY_WORKER_CASCADE === '1';
   let _cascadePool = null;
   if (_useWorkerCascade) {
-    const { createCascadePool } = await import('./pipeline/cascade-worker-pool.js');
+    const { createCascadePool, admittedPoolSize } = await import('./pipeline/cascade-worker-pool.js');
+    const { effectiveCapacityBytes } = await import('./pipeline/heap-ceiling.js');
+    // One worker by default (the loop below dispatches one file at a time), at most MAX_POOL_SIZE, and only as many as fit in
+    // memory: each worker clones the whole corpus. Review M04.
+    let _corpusChars = 0; for (const v of Object.values(fileContents || {})) if (typeof v === 'string') _corpusChars += v.length;
+    const _admitted = admittedPoolSize({
+      requested: Number(process.env.AGENTIC_SECURITY_WORKER_POOL_SIZE) || 1,
+      corpusChars: _corpusChars,
+      capacityBytes: effectiveCapacityBytes(os.totalmem(), typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0),
+    });
+    if (_admitted.reason) process.stderr.write(`[agentic-security] worker cascade: ${_admitted.size} worker(s) (${_admitted.reason})\n`);
     _cascadePool = createCascadePool({
       fileContents, scanRoot,
       modulePath: _resolveEngineModulePathForWorkers(),
-      poolSize: Number(process.env.AGENTIC_SECURITY_WORKER_POOL_SIZE) || 4,
+      poolSize: _admitted.size,
     });
   }
   let i=0;
@@ -11375,7 +11403,7 @@ function _deterministicFileTimings(timings) {
   // seen when only N-of-those-candidates were actually analyzed.
   // checkpoint.total intentionally keeps files.length — that field means the
   // full candidate set for resume bookkeeping, a different, correct meaning.
-  _scanMeta={filesScanned:Object.keys(fc).length,filesSkipped:_filesSkipped,filesOversizeSkipped:_filesOversizeSkipped,filesDenseSkipped:_filesDenseSkipped,filesTimedOut:_filesTimedOut,analysisTier:_analysisTier,unmodeledSinkCandidates:_unmodeledSinks,fileTimings:_deterministicFileTimings(_fileTimings),findingsBySeverity:{critical:finalFindings.filter(f=>f.severity==='critical').length,high:finalFindings.filter(f=>f.severity==='high').length,medium:finalFindings.filter(f=>f.severity==='medium').length,low:finalFindings.filter(f=>f.severity==='low').length,info:finalFindings.filter(f=>f.severity==='info').length},checkpoint:{enabled:!!(_ckpt&&_ckpt.enabled),...(_cacheEnabled?{kind:'analysis-cache',secretSkips:_cacheSecretSkips}:{}),resumed:_ckptResumed,total:files.length,discarded:!!(_ckpt&&_ckpt.discarded),discardReason:(_ckpt&&_ckpt.discarded)?(_ckpt.reason||null):null,invalidatedFileCount:_ckptInvalidated.length,invalidatedFiles:_ckptInvalidated.slice(0,20),invalidatedFilesTruncated:_ckptInvalidated.length>20}};
+  _scanMeta={filesScanned:Object.keys(fc).length,...(inputBudget&&inputBudget.skippedFiles?{filesOverInputBudget:inputBudget.skippedFiles,bytesOverInputBudget:inputBudget.skippedBytes,inputBudgetLimitBytes:inputBudget.limitBytes}:{}),filesSkipped:_filesSkipped,filesOversizeSkipped:_filesOversizeSkipped,filesDenseSkipped:_filesDenseSkipped,filesTimedOut:_filesTimedOut,analysisTier:_analysisTier,unmodeledSinkCandidates:_unmodeledSinks,fileTimings:_deterministicFileTimings(_fileTimings),findingsBySeverity:{critical:finalFindings.filter(f=>f.severity==='critical').length,high:finalFindings.filter(f=>f.severity==='high').length,medium:finalFindings.filter(f=>f.severity==='medium').length,low:finalFindings.filter(f=>f.severity==='low').length,info:finalFindings.filter(f=>f.severity==='info').length},checkpoint:{enabled:!!(_ckpt&&_ckpt.enabled),...(_cacheEnabled?{kind:'analysis-cache',secretSkips:_cacheSecretSkips}:{}),resumed:_ckptResumed,total:files.length,discarded:!!(_ckpt&&_ckpt.discarded),discardReason:(_ckpt&&_ckpt.discarded)?(_ckpt.reason||null):null,invalidatedFileCount:_ckptInvalidated.length,invalidatedFiles:_ckptInvalidated.slice(0,20),invalidatedFilesTruncated:_ckptInvalidated.length>20}};
   // R8: the scan completed, so the checkpoint has been fully consumed — remove
   // it. Anything that threw before this point leaves it in place to resume from.
   try { closeCheckpoint(_ckpt, { complete: true }); } catch (_) {}

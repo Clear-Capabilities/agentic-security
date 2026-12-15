@@ -74,6 +74,10 @@ export function computeScanHealth({ scanMeta = null, annotatorErrors = [], engin
   if (unanalysed > 0) {
     conditions.push(`${unanalysed} file(s) were not analysed because they are over the size limit or too dense to be source (minified or generated)`);
   }
+  // Review M01: files the input budget left unread. A resource limit is never a clean result.
+  if (Number(scanMeta?.filesOverInputBudget) > 0) {
+    conditions.push(`${scanMeta.filesOverInputBudget} file(s) (${Math.round(Number(scanMeta.bytesOverInputBudget) / 1048576)} MB) were not read because the scan's input budget (${Math.round(Number(scanMeta.inputBudgetLimitBytes) / 1048576)} MB of source) was reached; raise AGENTIC_SECURITY_MAX_SOURCE_MB or the heap limit, or scan a subdirectory`);
+  }
   if (engineErrors?.cppDataflowParseErrors > 0) {
     conditions.push(`${engineErrors.cppDataflowParseErrors} C/C++ dataflow parse error(s)`);
   }

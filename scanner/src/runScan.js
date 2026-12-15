@@ -2,6 +2,7 @@
 // maps the engine expects, and invokes runFullScan.
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import v8 from 'node:v8';
 import * as cp from 'node:child_process';
 import * as fsSync from 'node:fs';
 import { listFiles } from './util/glob.js';
@@ -92,7 +93,23 @@ const DEFAULT_IGNORE = [
 // not discarded because of its folder name (PRD FR 01).
 const GIT_SCOPE_SAFETY_IGNORE = ['**/node_modules/**', '**/.git/**'];
 
-export async function readTree(root, { ignore = [], gitScope = process.env.AGENTIC_SECURITY_GIT_SCOPE === '1', scope = {}, respectGitignore = process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE !== '0' } = {}) {
+// Review M01: what a scan may read in total. Every accepted file's text stays in memory for the whole scan and the analysis
+// builds several times that from it, so a per-file cap does not bound the scan: many individually allowed files exhausted a
+// small heap inside readTree before any detector ran. The budget is a share of the heap the process actually has (an eighth for
+// code, a sixteenth for manifests and lock files), checked against each file's size BEFORE it is read. Files past it are not
+// read; they are counted exactly (with a sample) and the scan is marked incomplete, never clean.
+//   AGENTIC_SECURITY_MAX_SOURCE_MB=<n>  the code budget in MB (manifests get half of it); 0 = no budget
+export function inputBudget(env = process.env, heapLimitBytes = v8.getHeapStatistics().heap_size_limit) {
+  const raw = env.AGENTIC_SECURITY_MAX_SOURCE_MB;
+  if (raw !== undefined && String(raw).trim() !== '') {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n === 0) return null;
+    if (Number.isFinite(n) && n > 0) return { codeBytes: Math.floor(n * 1048576), depBytes: Math.floor(n * 1048576 / 2), from: 'AGENTIC_SECURITY_MAX_SOURCE_MB' };
+  }
+  return { codeBytes: Math.floor(heapLimitBytes / 8), depBytes: Math.floor(heapLimitBytes / 16), from: 'heap-limit' };
+}
+
+export async function readTree(root, { ignore = [], gitScope = process.env.AGENTIC_SECURITY_GIT_SCOPE === '1', scope = {}, respectGitignore = process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE !== '0', budget = inputBudget(), onlyCode = null } = {}) {
   let entries;
   let inventory = null;
   let gitIgnored = null;
@@ -118,17 +135,28 @@ export async function readTree(root, { ignore = [], gitScope = process.env.AGENT
   const fileContents = {};
   const depFileContents = {};
   const oversize = [];
+  let codeBytes = 0, depBytes = 0;
+  const overBudget = { files: 0, bytes: 0, sample: [] };
   for (const rel of entries) {
     const abs = path.join(root, rel);
+    const dep = isDepFile(rel);
+    // --changed-since: a code file outside the set the caller needs is never opened (manifests and Haskell/Nix sources are,
+    // because what a change affects is decided from them).
+    if (onlyCode && !dep && !onlyCode(rel)) continue;
     let stat;
     try { stat = await fs.stat(abs); } catch { continue; }
-    const dep = isDepFile(rel);
     if (stat.size > (dep ? MAX_DEP_BYTES : MAX_CODE_BYTES)) {
       // A Haskell/Nix source or manifest over the read cap is not analysed. That is a coverage gap a reader must be told about,
       // not a quiet omission: it is listed (path, size, cap) and reaches scan health as a condition.
       if (isLanguageSource(rel) || isLanguageManifest(rel)) oversize.push({ file: rel, bytes: stat.size, cap: dep ? MAX_DEP_BYTES : MAX_CODE_BYTES });
       continue;
     }
+    if (budget && (dep ? depBytes + stat.size > budget.depBytes : codeBytes + stat.size > budget.codeBytes)) {
+      overBudget.files++; overBudget.bytes += stat.size;
+      if (overBudget.sample.length < 20) overBudget.sample.push(rel);
+      continue;
+    }
+    if (dep) depBytes += stat.size; else codeBytes += stat.size;
     let content;
     try { content = await fs.readFile(abs, 'utf8'); } catch { continue; }
     const base = path.basename(rel);
@@ -164,7 +192,9 @@ export async function readTree(root, { ignore = [], gitScope = process.env.AGENT
     const { contents } = readExplicitExports(root, manifests);
     for (const [rel, text] of Object.entries(contents)) depFileContents[rel] = text;
   } catch { /* exports are best-effort evidence */ }
-  return { fileContents, depFileContents, oversize, inventory, gitIgnored };
+  const inputBudgetRecord = budget ? { limitBytes: budget.codeBytes, depLimitBytes: budget.depBytes, from: budget.from, readBytes: codeBytes, depReadBytes: depBytes,
+    ...(overBudget.files ? { skippedFiles: overBudget.files, skippedBytes: overBudget.bytes, sample: overBudget.sample } : {}) } : null;
+  return { fileContents, depFileContents, oversize, inventory, gitIgnored, inputBudget: inputBudgetRecord };
 }
 
 // Feat-10: incremental scan via `--changed-since <git-ref>`. Returns the set of
@@ -251,6 +281,8 @@ export async function runScan(rootDir, opts = {}) {
   let sizeSkipped = [];
   let scopeInventory = null;
   let gitIgnored = null;
+  let inputBudgetRecord = null;
+  let preChanged;
   if (opts.fileContents) {
     // Caller-supplied file list (MCP `scan_diff`, the LSP's on-save scan): by
     // construction a subset of the tree, not a scan of it.
@@ -258,7 +290,15 @@ export async function runScan(rootDir, opts = {}) {
     depFileContents = opts.depFileContents || {};
     completeScan = false;
   } else {
-    ({ fileContents, depFileContents, oversize: sizeSkipped, inventory: scopeInventory, gitIgnored } = await readTree(root, opts));
+    // Review M01: the changed set is known before anything is read, so a --changed-since scan does not load the code it will
+    // not scan. Language sources (Haskell, Nix) and manifests are still read in full: the import closure decides which of them
+    // a change affects.
+    preChanged = opts.changedSince ? changedSince(root, opts.changedSince) : null;
+    // Contract files readTree keeps beside the manifests (OpenAPI, protobuf, GraphQL, Terraform, Buck) are cross-file context too.
+    const isContext = (rel) => { const b = path.basename(rel); return /(?:openapi|swagger)\.(?:ya?ml|json)$/i.test(b) || /\.(?:proto|graphql|gql|tf)$/i.test(b) || /^(?:BUCK|TARGETS)(?:\.v2)?$/.test(b); };
+    const onlyCode = preChanged ? ((keepSet) => (rel) => keepSet.has(rel) || isLanguageSource(rel) || isContext(rel))(new Set(preChanged)) : null;
+    ({ fileContents, depFileContents, oversize: sizeSkipped, inventory: scopeInventory, gitIgnored, inputBudget: inputBudgetRecord } = await readTree(root, { ...opts, onlyCode }));
+    if (inputBudgetRecord && inputBudgetRecord.skippedFiles) completeScan = false;
   }
 
   // Haskell/Nix sources under a default-ignored directory (tests, specs, mocks, bin, build, dist, vendor) are not
@@ -271,7 +311,7 @@ export async function runScan(rootDir, opts = {}) {
 
   // Feat-10: incremental mode — restrict the scan to files changed since a git ref
   if (opts.changedSince) {
-    const changed = changedSince(root, opts.changedSince);
+    const changed = preChanged !== undefined ? preChanged : changedSince(root, opts.changedSince);
     if (changed) {
       const keep = new Set(changed);
       // Haskell and Nix results depend on more than the file that changed: a module that imports a changed module
@@ -303,12 +343,14 @@ export async function runScan(rootDir, opts = {}) {
 
   // R8: `resume` is opt-in. Left undefined here, runFullScan falls back to the
   // AGENTIC_SECURITY_RESUME=1 env var, which is off by default.
-  const scan = await runFullScan({ fileContents, depFileContents, scanRoot: root, resume: opts.resume, deep: opts.deep, deepInCi: opts.deepInCi, completeScan, policyExcluded, sizeSkipped, haskellSourceMap: loadHaskellSourceMap(opts.haskellSourceMap, root), gitScope: !!scopeInventory }, opts.onProgress || (()=>{}));
+  const scan = await runFullScan({ fileContents, depFileContents, scanRoot: root, resume: opts.resume, deep: opts.deep, deepInCi: opts.deepInCi, completeScan, policyExcluded, sizeSkipped, inputBudget: inputBudgetRecord, haskellSourceMap: loadHaskellSourceMap(opts.haskellSourceMap, root), gitScope: !!scopeInventory }, opts.onProgress || (()=>{}));
   // Premortem 2R4.2: stamp ruleset version + source on the scan result, and
   // notify if the operator pinned a different version than what's installed.
   try { stampScan(root, scan); } catch {}
   // What the default walk left out because Git ignores it: counts are exact, the paths a sample.
   if (gitIgnored) scan.gitIgnored = gitIgnored;
+  // What the input budget admitted and, when it bit, what it left unread (review M01).
+  if (inputBudgetRecord) scan.inputBudget = inputBudgetRecord;
   // FR 01: additive scope record (never replaces an existing field). Skipped paths are
   // capped; the counts are exact.
   if (scopeInventory) {

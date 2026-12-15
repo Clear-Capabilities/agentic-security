@@ -28,6 +28,30 @@ function _resolveDefaultWorkerScript() {
 const DEFAULT_WORKER_SCRIPT = _resolveDefaultWorkerScript();
 export const DEFAULT_GRACE_MS = 500;
 
+// Review M04: every worker receives the whole corpus (structured clone into its own isolate) and builds its own project indexes,
+// so each one costs roughly the corpus several times over (measured: 32 MB of source, one worker 344 MB peak, four 1,105 MB).
+// The engine dispatches one file at a time, so more than one worker buys deadline isolation, not throughput.
+export const MAX_POOL_SIZE = 8;
+// Bytes one worker is assumed to hold per byte of source: the cloned strings (two bytes per character) plus its indexes.
+const WORKER_BYTES_PER_SOURCE_CHAR = 6;
+
+/**
+ * How many workers to start: the request (default 1), never above MAX_POOL_SIZE, and no more than fit in a quarter of the
+ * memory the process may use. At least one, so the opt-in mode still runs; the reason says when the request was cut.
+ */
+export function admittedPoolSize({ requested, corpusChars, capacityBytes }) {
+  const want = Number.isInteger(requested) && requested > 0 ? requested : 1;
+  let size = Math.min(want, MAX_POOL_SIZE);
+  let reason = want > MAX_POOL_SIZE ? `requested ${want}, capped at ${MAX_POOL_SIZE}` : null;
+  const perWorker = Math.max(1, corpusChars * WORKER_BYTES_PER_SOURCE_CHAR);
+  const fit = Math.max(1, Math.floor((capacityBytes * 0.25) / perWorker));
+  if (Number.isFinite(capacityBytes) && capacityBytes > 0 && fit < size) {
+    reason = `requested ${want}; ${fit} fit in a quarter of ${Math.floor(capacityBytes / 1048576)} MB for a ${Math.ceil(corpusChars / 1048576)} M-character corpus`;
+    size = fit;
+  }
+  return { size, reason };
+}
+
 function spawnReadyWorker({ workerScript, modulePath, fileContents, scanRoot }) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -63,13 +87,14 @@ export function createCascadePool(opts = {}) {
   const {
     fileContents = {},
     scanRoot = null,
-    poolSize = 4,
+    poolSize = 1,
     workerScript = DEFAULT_WORKER_SCRIPT,
     modulePath,
     graceMs = DEFAULT_GRACE_MS,
   } = opts;
   if (!modulePath) throw new Error('createCascadePool requires opts.modulePath');
   if (!(Number.isInteger(poolSize) && poolSize > 0)) throw new Error('createCascadePool requires opts.poolSize to be a positive integer');
+  if (poolSize > MAX_POOL_SIZE) throw new Error(`createCascadePool: opts.poolSize ${poolSize} is above the maximum of ${MAX_POOL_SIZE}`);
 
   const idle = [];
   const pendingIdle = [];

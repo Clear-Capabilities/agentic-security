@@ -29,6 +29,10 @@ export async function scanTreeSitterRust(fp, raw) {
   let tree;
   try { tree = parser.parse(raw); } catch { return []; }
 
+  // The tree lives in the WebAssembly heap, which JavaScript garbage collection never frees: it must be deleted, on every exit,
+  // or each parsed file leaks its whole syntax tree (measured: 500 parses of a 12 KB file grew resident memory by about 270 MB).
+  // Only copied strings and numbers leave this block.
+  try {
   const findings = [];
   const seen = new Set();
   walkNamed(tree.rootNode, (n) => {
@@ -48,6 +52,9 @@ export async function scanTreeSitterRust(fp, raw) {
     });
   });
   return findings;
+  } finally {
+    try { tree.delete(); } catch { /* already released */ }
+  }
 }
 
 // Convenience: run every tree-sitter sink detector over a file-content map.

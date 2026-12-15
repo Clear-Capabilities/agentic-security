@@ -9,6 +9,77 @@
 > make the history less accurate, not more.
 
 
+## 0.228.30 - Memory: input budget, linear taint paths, freed parse trees, container-aware heap
+
+An outside review of out-of-memory paths (December 15, 2026) measured five
+mechanisms that this release fixes. Each fix has a test that fails on
+0.228.29 and passes now. The review's other items are listed at the end.
+
+- **The scan's total input is budgeted (review M01).** Every accepted
+  file's text stays in memory for the whole scan, and a per-file cap did
+  not bound the total. In the review, 1,536 files of 64 KB each exhausted
+  a 128 MB heap inside the file reader, before any detector ran. A scan now
+  reads at most an eighth of its heap limit in source (a sixteenth in
+  manifests and lock files). Each file's size is checked before it is
+  read. Files past the budget are not read; scan health names how many and
+  how much, and the scan is not reported complete.
+  `AGENTIC_SECURITY_MAX_SOURCE_MB=<n>` sets the budget, and `0` removes it.
+- **`--changed-since` no longer reads code it will not scan (M01).** The
+  changed set is computed before anything is read. Manifests, contract
+  files (OpenAPI, protobuf, GraphQL, Terraform) and Haskell/Nix sources are
+  still read, because what a change affects is decided from them. With no
+  change, no unchanged source file is opened (before: all of them).
+- **Taint paths grow linearly (M02).** The pattern flow (used for every
+  JavaScript file over 150,000 characters, and for other languages) copied
+  the whole path at each assignment, so a chain of n assignments kept about
+  n²/2 steps. A 5,000-assignment, 193 KB file aborted a 128 MB heap. Each
+  variable now holds one step and a link to the previous one, and the path
+  is built only for a reported sink. A path over 64 steps keeps its first
+  and last steps and states how many were omitted. The finding is never
+  dropped. The right-hand side of an assignment is read once instead of
+  through a new regular expression per tainted variable, and the variable
+  it is attributed to is the same as before.
+- **Rust syntax trees are freed (M03).** The optional Tree-sitter Rust
+  detector (`AGENTIC_SECURITY_TREE_SITTER=1`) never deleted its trees. They
+  live in the WebAssembly heap, which garbage collection does not free (the
+  review measured about 270 MB of growth over 500 parses). Each tree is now
+  deleted in `finally`, including when walking it throws. The universal-IR
+  builder, which has no production caller, gained `dispose()` so a future
+  caller cannot leak by omission.
+- **The heap follows the container, and can be lowered (M05).** The
+  automatic heap was half the machine's memory, so on a 64 GB host it chose
+  32 GB inside a 2 GB container. It is now half of the container's limit
+  when that is lower. Inside a container smaller than Node's own default,
+  the heap is lowered, so running short is a reported heap limit rather
+  than the container killing the process. `AGENTIC_SECURITY_MAX_HEAP_MB`
+  below the current limit now lowers it (it was ignored), and a value
+  under 256 is refused. A scan ended by SIGKILL is reported as possibly out
+  of memory.
+- **The opt-in worker cascade starts one worker (M04).**
+  `AGENTIC_SECURITY_WORKER_CASCADE=1` started four workers, each cloning the
+  whole corpus (the review measured 344 MB of peak memory with one worker
+  and 1,105 MB with four), while the engine runs one file at a time. It now
+  starts one worker by default. `AGENTIC_SECURITY_WORKER_POOL_SIZE` is
+  capped at 8 and admitted only while each worker's copy fits in a quarter
+  of the memory the process may use; the scan says when it cut the request.
+
+Also fixed: two existing tests that patched `node:fs/promises` without
+`syncBuiltinESMExports()` observed nothing, so their "never read" and
+"never entered" checks passed vacuously. They now check that the probe sees
+reads.
+
+Not done in this release (the review's second group): bounded batches for
+the Python parser helper (M07), budgets while the IR is built (M06),
+streaming report output (M08), Ollama admission bound to the real request
+(M09), byte-bounded LSP and MCP queues and memory-admitted organisation
+scans (M10), and streamed container-image layers (M11). The worker cascade
+still sends each worker the whole corpus (M04, second half).
+
+Tests: `test/input-budget.test.js`, `test/regex-taint-chain-memory.test.js`
+(a 128 MB child process; the previous engine ends in SIGABRT),
+`test/tree-sitter-sinks.test.js`, `test/heap-ceiling.test.js`,
+`test/cascade-worker-pool.test.js`, `test/scope/readtree-scope.test.js`.
+
 ## 0.228.29 - The TypeScript type checker decides the request; Python repairs on the syntax tree
 
 ### The TypeScript type checker decides which parameter is the request
