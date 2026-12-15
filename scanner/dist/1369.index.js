@@ -64,7 +64,7 @@ function outOfMemoryMessage({ heapMb, totalMemBytes }) {
     larger >= heapMb + 1024
       ? `  Raise the limit:  AGENTIC_SECURITY_MAX_HEAP_MB=${larger} <same command>`
       : '  The limit is already most of this machine\'s memory.',
-    '  Or scan less:     a subdirectory, --exclude-path <glob>, --respect-gitignore, or --changed-since <ref>.',
+    '  Or scan less:     a subdirectory, --exclude-path <glob>, or --changed-since <ref>.',
   ];
   return lines.join('\n') + '\n';
 }
