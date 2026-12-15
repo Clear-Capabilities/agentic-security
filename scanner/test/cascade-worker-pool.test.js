@@ -112,3 +112,24 @@ test('createCascadePool: shutdown terminates all workers and further calls are r
   const res = await pool.runFile('b.js', 'ok', null, []);
   assert.equal(res.ok, false);
 });
+
+// Review M04: the pool defaults to one worker, has a hard maximum, and admits no more workers than fit in memory, because every
+// worker clones the whole corpus.
+test('admittedPoolSize: default one, hard cap, memory admission, at least one', async () => {
+  const { admittedPoolSize, MAX_POOL_SIZE } = await import('../src/pipeline/cascade-worker-pool.js');
+  const GB = 1024 ** 3;
+  assert.deepEqual(admittedPoolSize({ requested: undefined, corpusChars: 1e6, capacityBytes: 16 * GB }), { size: 1, reason: null });
+  assert.equal(admittedPoolSize({ requested: 4, corpusChars: 1e6, capacityBytes: 16 * GB }).size, 4);
+  const capped = admittedPoolSize({ requested: 64, corpusChars: 1, capacityBytes: 64 * GB });
+  assert.equal(capped.size, MAX_POOL_SIZE); assert.match(capped.reason, /capped at/);
+  // 100 M characters is about 600 MB per worker: a quarter of 2 GB holds none, so one (the opt-in mode still runs) with a reason.
+  const tight = admittedPoolSize({ requested: 4, corpusChars: 100e6, capacityBytes: 2 * GB });
+  assert.equal(tight.size, 1); assert.match(tight.reason, /fit in a quarter of 2048 MB/);
+  // 32 M characters on 8 GB: a quarter holds 10, so the request of 4 stands.
+  assert.equal(admittedPoolSize({ requested: 4, corpusChars: 32e6, capacityBytes: 8 * GB }).size, 4);
+});
+
+test('createCascadePool refuses a pool above the maximum', async () => {
+  const { createCascadePool, MAX_POOL_SIZE } = await import('../src/pipeline/cascade-worker-pool.js');
+  assert.throws(() => createCascadePool({ modulePath: 'x', poolSize: MAX_POOL_SIZE + 1 }), /above the maximum/);
+});

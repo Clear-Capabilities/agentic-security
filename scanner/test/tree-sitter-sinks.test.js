@@ -43,3 +43,32 @@ test('flag on: AST-accurate Rust shell-spawn detection (degrades if dep absent)'
     delete process.env.AGENTIC_SECURITY_TREE_SITTER;
   }
 });
+
+// Review M03: every syntax tree the detector parses is deleted once, on success and when walking it throws. The tree lives in the
+// WebAssembly heap, which JavaScript garbage collection does not free.
+test('every parsed Rust tree is deleted exactly once, including when the walk throws', async (t) => {
+  process.env.AGENTIC_SECURITY_TREE_SITTER = '1';
+  try {
+    const { getParserFor } = await import('../src/ir/tree-sitter-loader.js');
+    const parser = await getParserFor('rust');
+    if (!parser) { t.skip('optional tree-sitter dependency absent'); return; }
+    const realParse = parser.parse.bind(parser);
+    let created = 0; let deleted = 0; let throwOnWalk = false;
+    const setParse = (fn) => Object.defineProperty(parser, 'parse', { value: fn, configurable: true, writable: true });
+    setParse((src) => {
+      const tree = realParse(src); created++;
+      const realDelete = tree.delete.bind(tree);
+      let once = false;
+      tree.delete = () => { assert.equal(once, false, 'deleted twice'); once = true; deleted++; realDelete(); };
+      if (!throwOnWalk) return tree;
+      return new Proxy(tree, { get(target, prop) { if (prop === 'rootNode') throw new Error('walk failed'); const v = target[prop]; return typeof v === 'function' ? v.bind(target) : v; } });
+    });
+    try {
+      for (let i = 0; i < 20; i++) assert.equal((await scanTreeSitterRust('a.rs', VULN)).length, 1);
+      assert.equal(created, 20); assert.equal(deleted, 20);
+      throwOnWalk = true;
+      await assert.rejects(scanTreeSitterRust('a.rs', VULN), /walk failed/);
+      assert.equal(created, 21); assert.equal(deleted, 21, 'the tree is deleted on the exceptional exit too');
+    } finally { setParse(realParse); }
+  } finally { delete process.env.AGENTIC_SECURITY_TREE_SITTER; }
+});

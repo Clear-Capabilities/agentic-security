@@ -126,8 +126,31 @@ export function parsePythonFilesBatch(entries) {
     typeof e.content === 'string' && e.content.length <= 1_000_000
   );
   if (filtered.length === 0) return [];
+  // Review M07: one helper process per byte-bounded batch, not one for the whole project. The helper holds its whole input, every
+  // AST it builds and its whole output at once, and the parent holds the payload, the captured output and the parsed result, so
+  // a single batch grows with the project. Node ids carry a per-batch prefix (they restart in each process). Any failed batch
+  // falls back to the regex parser for the whole project, as one failed batch did before, and is recorded.
+  const mb = Number(process.env.AGENTIC_SECURITY_PY_BATCH_MB);
+  const batchChars = Math.max(1, Math.floor((Number.isFinite(mb) && mb > 0 ? mb : 16) * 1048576));
+  const batches = [];
+  let cur = [], curChars = 0;
+  for (const e of filtered) {
+    if (cur.length && curChars + e.content.length > batchChars) { batches.push(cur); cur = []; curChars = 0; }
+    cur.push(e); curChars += e.content.length;
+  }
+  if (cur.length) batches.push(cur);
+  const all = [];
+  for (let b = 0; b < batches.length; b++) {
+    const one = _parseBatch(cap, batches[b], batches.length === 1 ? '' : `b${b}_`);
+    if (!one) return null;
+    for (const x of one) all.push(x);
+  }
+  return _annotateCalls(all);
+}
+
+function _parseBatch(cap, filtered, idPrefix) {
   let payload;
-  try { payload = JSON.stringify(filtered); }
+  try { payload = JSON.stringify(idPrefix ? { files: filtered, idPrefix } : filtered); }
   catch { noteParserDegradation('payload-serialize-failed'); return null; }
   let r;
   try {
@@ -167,7 +190,7 @@ export function parsePythonFilesBatch(entries) {
     noteParserDegradation('helper-output-not-json');
     return null;
   }
-  return _annotateCalls(out);
+  return out;
 }
 
 // Populate `fn.calls` (post-parse, from the CFG) on every function of every

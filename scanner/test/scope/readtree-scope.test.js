@@ -28,6 +28,7 @@ test('git scope: ignored file is never opened', async () => {
   const fsp = await import('node:fs/promises');
   const patch = (k, o) => { fsp.default[k] = async (p, ...a) => { opened.push(String(p)); return o(p, ...a); }; };
   patch('readFile', orig); patch('stat', origStat);
+  const { syncBuiltinESMExports: sync1 } = await import('node:module'); sync1(); // the named bindings follow only after this
   try {
     const { fileContents, inventory } = await readTree(dir, { gitScope: true });
     assert.ok('src/App.js' in fileContents);
@@ -36,7 +37,8 @@ test('git scope: ignored file is never opened', async () => {
     assert.ok(inventory.included.includes('test/keep.js'), 'inventory does not drop code by folder name');
     assert.ok(inventory.included.includes('.github/workflows/buck2.yml'));
     assert.ok(!('buck-out/gen/Gen.js' in fileContents));
-  } finally { fsp.default.readFile = orig; fsp.default.stat = origStat; }
+  } finally { fsp.default.readFile = orig; fsp.default.stat = origStat; sync1(); }
+  assert.ok(opened.some((p) => p.includes('App.js')), 'the probe sees reads');
   assert.ok(!opened.some((p) => p === target || p.includes('buck-out')), 'zero reads of ignored source');
 });
 
@@ -116,8 +118,10 @@ test('default walk: Git-ignored directory is never entered and ignored files are
   const origReaddir = fsp.default.readdir;
   const entered = [];
   fsp.default.readdir = async (p, ...a) => { entered.push(String(p)); return origReaddir(p, ...a); };
+  const { syncBuiltinESMExports: sync2 } = await import('node:module'); sync2();
   let r;
-  try { r = await readTree(dir); } finally { fsp.default.readdir = origReaddir; }
+  try { r = await readTree(dir); } finally { fsp.default.readdir = origReaddir; sync2(); }
+  assert.ok(entered.length > 0, 'the probe sees the walk');
   assert.ok('src/App.js' in r.fileContents);
   assert.ok(!('cache/copy/App.js' in r.fileContents));
   assert.ok(!('src/out.gen.js' in r.fileContents));

@@ -25,15 +25,38 @@ project: a 23,000-file Rails application peaked at 2 GB.
 
 **What the CLI does about it (since 0.228.27).** `scan`, `ci`, `org-scan`,
 `scan-baseline`, `dataflow` and `explore` run under a heap ceiling of half
-the machine's memory instead of Node's fixed default of about 4 GB. They do
-this by starting a second Node process with the larger limit. If that
-process still runs out, the CLI prints the limit it had and the two ways
-out below.
+the memory the process may use instead of Node's fixed default of about
+4 GB. They do this by starting a second Node process with that limit. If
+that process still runs out, the CLI prints the limit it had and the two
+ways out below.
+
+Since 0.228.30:
+
+- **Containers.** The memory the process may use is the container's limit
+  when it is below the machine's (the cgroup limit Node reports). Inside a
+  container smaller than Node's own default, the heap is lowered, so
+  running short ends with this message instead of the container killing
+  the process. A scan that is killed (SIGKILL, exit 137) is reported as
+  possibly out of memory; a kill alone does not prove it.
+- **Input budget.** A scan reads at most an eighth of its heap limit in
+  source (a sixteenth in manifests and lock files), checked before each
+  file is read. Files past it are not read; scan health names how many and
+  how much, and the scan is not reported complete.
+  `AGENTIC_SECURITY_MAX_SOURCE_MB=<n>` sets the budget; `0` removes it.
+- **IR budget.** The deep analysis builds its intermediate representation
+  for at most half the heap (about 1.1 KB per control-flow node). Files
+  past it are not analysed by the deep pass, which reports
+  `ir-node-budget` as incomplete. `AGENTIC_SECURITY_IR_MAX_NODES=<n>` sets
+  it; `0` removes it.
+- **`--changed-since` reads less.** Unchanged code is no longer read at all
+  (manifests, contract files and Haskell/Nix sources still are, because
+  what a change affects is decided from them).
 
 **How to fix.**
 
-- Give it more memory: `AGENTIC_SECURITY_MAX_HEAP_MB=12000 agentic-security scan .`
-  (megabytes). `AGENTIC_SECURITY_MAX_HEAP_MB=0` keeps Node's own limit and a
+- Give it more memory, or less: `AGENTIC_SECURITY_MAX_HEAP_MB=12000 agentic-security scan .`
+  (megabytes, at least 256; a value below the current limit lowers it).
+  `AGENTIC_SECURITY_MAX_HEAP_MB=0` keeps Node's own limit and a
   single process. A `--max-old-space-size` you set yourself, in
   `NODE_OPTIONS` or on the `node` command line, is always used as given.
 - Scan less: a subdirectory, `--exclude-path <glob>`, or

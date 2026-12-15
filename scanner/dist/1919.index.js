@@ -9,7 +9,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   startLspServer: () => (/* binding */ startLspServer)
 /* harmony export */ });
-/* unused harmony export _internals */
+/* unused harmony exports scheduleScan, MAX_FRAME_BYTES, _internals */
 /* harmony import */ var _language_discovery_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(30951);
 /* harmony import */ var _language_context_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(52603);
 /* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9627);
@@ -176,6 +176,25 @@ function _loadDepFileContents(rootDir) {
   return out;
 }
 
+// One scan at a time (review M10). Opens and saves enqueue their document; a document already waiting is not queued twice, and
+// one saved again while it is being scanned is scanned once more afterwards, so a burst of saves costs at most two scans of it.
+const _scanQueue = new Set();
+let _scanRunning = false;
+function scheduleScan(uri, run = scanFile) {
+  _scanQueue.add(uri);
+  if (_scanRunning) return;
+  _scanRunning = true;
+  (async () => {
+    try {
+      while (_scanQueue.size) {
+        const next = _scanQueue.values().next().value;
+        _scanQueue.delete(next);
+        try { await run(next); } catch { /* a failed scan is reported by scanFile itself */ }
+      }
+    } finally { _scanRunning = false; }
+  })();
+}
+
 async function scanFile(uri) {
   const filePath = uriToPath(uri);
   if (!filePath || !node_fs__WEBPACK_IMPORTED_MODULE_2__.existsSync(filePath)) return;
@@ -186,6 +205,9 @@ async function scanFile(uri) {
   // findings on the saved file.
   try {
     const rel = node_path__WEBPACK_IMPORTED_MODULE_3__.relative(_rootDir, filePath);
+    // The size is checked before the read (review M10): a saved file over the scan's own per-file limit is not analysed by a
+    // scan either, and reading it whole first only costs memory.
+    if (node_fs__WEBPACK_IMPORTED_MODULE_2__.statSync(filePath).size > 500_000) { process.stderr.write(`agentic-security-lsp: ${rel} is over 500 KB, not scanned\n`); return; }
     const content = node_fs__WEBPACK_IMPORTED_MODULE_2__.readFileSync(filePath, 'utf8');
     let fileContents = { [rel]: content };
     let depFileContents = _loadDepFileContents(_rootDir);
@@ -327,7 +349,7 @@ async function handleMessage(msg) {
   }
   if (msg.method === 'textDocument/didOpen') {
     const uri = msg.params?.textDocument?.uri;
-    if (uri) scanFile(uri);
+    if (uri) scheduleScan(uri);
     return null;
   }
   if (msg.method === 'textDocument/didSave') {
@@ -359,7 +381,7 @@ async function handleMessage(msg) {
           }
         }
       }
-      scanFile(uri);
+      scheduleScan(uri);
     }
     return null;
   }
@@ -375,15 +397,25 @@ async function handleMessage(msg) {
   return null;
 }
 
+// Review M10: a frame's header and body are bounded before anything is buffered. A Content-Length over MAX_FRAME_BYTES is skipped
+// byte for byte without being held; a header that does not end within MAX_HEADER_BYTES is dropped. Either is written to stderr.
+const MAX_HEADER_BYTES = 8 * 1024;
+const MAX_FRAME_BYTES = 32 * 1024 * 1024;
+
 function startLspServer() {
   let buffer = Buffer.alloc(0);
   let expected = -1;
+  let discard = 0;
   process.stdin.on('data', async (chunk) => {
-    buffer = Buffer.concat([buffer, chunk]);
+    if (discard > 0) { const n = Math.min(discard, chunk.length); discard -= n; chunk = chunk.subarray(n); if (!chunk.length) return; }
+    buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
     while (true) {
       if (expected < 0) {
         const headerEnd = buffer.indexOf('\r\n\r\n');
-        if (headerEnd < 0) break;
+        if (headerEnd < 0) {
+          if (buffer.length > MAX_HEADER_BYTES) { process.stderr.write('agentic-security-lsp: header longer than 8 KB, dropped\n'); buffer = Buffer.alloc(0); }
+          break;
+        }
         const headers = buffer.slice(0, headerEnd).toString('utf8');
         const m = headers.match(/Content-Length:\s*(\d+)/i);
         if (!m) {
@@ -393,6 +425,13 @@ function startLspServer() {
         }
         expected = parseInt(m[1], 10);
         buffer = buffer.slice(headerEnd + 4);
+        if (expected > MAX_FRAME_BYTES) {
+          process.stderr.write(`agentic-security-lsp: message of ${expected} bytes is over the ${MAX_FRAME_BYTES}-byte limit, skipped\n`);
+          const n = Math.min(expected, buffer.length);
+          discard = expected - n; buffer = buffer.subarray(n); expected = -1;
+          if (discard > 0) break;
+          continue;
+        }
       }
       if (buffer.length < expected) break;
       const body = buffer.slice(0, expected).toString('utf8');

@@ -168,6 +168,10 @@ export async function buildUniversalIR(filePath, content, opts = {}) {
     attrs: [], imports: [], functions: [], classes: [],
     _content: content,
   };
+  // The syntax tree lives in the WebAssembly heap and is never freed by garbage collection. The caller owns it through `ir.ast`
+  // and must call `ir.dispose()` once the last consumer is done (no production caller holds one today; the method exists so the
+  // first one cannot leak by omission).
+  Object.defineProperty(ir, 'dispose', { enumerable: false, value: () => { if (ir.ast) { try { ir.ast.delete(); } catch { /* released */ } ir.ast = null; } } });
   const normalize = NORMALIZERS[lang] || _normalizeGeneric;
   try { normalize(tree.rootNode, ir, content); }
   catch (e) { ir._normalizerError = String(e && e.message || e); }

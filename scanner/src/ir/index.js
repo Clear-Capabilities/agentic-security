@@ -10,6 +10,7 @@ import { parseKotlinFile } from './parser-kt.js';
 import { parsePythonFile as parsePythonFileRegex } from './parser-py.js';
 import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams, canonicalizeCheckerRequestParams, canonicalizeRegisteredHandlers, pythonProjectModules } from './py-module-aliases.js';
 import { typeScriptRequestParams } from './ts-checker.js';
+import v8 from 'node:v8';
 import {
   parsePythonFile as parsePythonFileCst,
   parsePythonFilesBatch as parsePythonFilesBatchCst,
@@ -191,6 +192,24 @@ export function linkDjangoUrlCaptures(perFile) {
   }
 }
 
+// Review M06: a budget on the IR while it is built. The IR (control-flow nodes, call graph, class information) was built for every
+// file before the deep analysis applied any limit, so lowering the function limit did not bound it. Measured on this repository's
+// own 16 MB of source: 297,292 nodes and about 1.1 KB of heap per node held. The default budget is half the heap at that rate;
+// once a file takes the total past it, no further file gets IR. The files left out are counted and the deep analysis reports
+// `ir-node-budget` as incomplete, so the scan is never read as complete. Haskell has its own per-file limits and is not counted.
+//   AGENTIC_SECURITY_IR_MAX_NODES=<n>  the budget in nodes; 0 = none
+const IR_BYTES_PER_NODE = 1100;
+export function makeIrBudget(opts = {}, env = process.env, heapLimitBytes = v8.getHeapStatistics().heap_size_limit) {
+  const raw = opts.irMaxNodes !== undefined ? opts.irMaxNodes : env.AGENTIC_SECURITY_IR_MAX_NODES;
+  let max = Math.floor((heapLimitBytes * 0.5) / IR_BYTES_PER_NODE);
+  if (raw !== undefined && String(raw).trim() !== '') { const n = Number(raw); if (Number.isFinite(n) && n >= 0) max = n === 0 ? Infinity : Math.floor(n); }
+  const b = { max, nodes: 0, exhausted: false, skipped: 0, sample: [] };
+  b.add = (ir) => { for (const fn of (ir && ir.functions) || []) { const ns = fn.cfg && fn.cfg.nodes; b.nodes += ns ? (typeof ns.size === 'number' ? ns.size : Object.keys(ns).length) : 0; } if (b.nodes >= b.max) b.exhausted = true; };
+  b.skip = (file) => { b.skipped++; if (b.sample.length < 20) b.sample.push(file); };
+  b.summary = () => ({ maxNodes: b.max, nodes: b.nodes, skippedFiles: b.skipped, sample: b.sample });
+  return b;
+}
+
 // What the type checker did, for scan health: never the per-file facts.
 function typeCheckerSummary(f) {
   if (!f) return { status: 'off' };
@@ -206,12 +225,14 @@ function requestTyped(ir, file, tsFacts) {
 }
 
 export function buildProjectIR(fileContents, opts = {}) {
+  const irBudget = makeIrBudget(opts);
   const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
   const hsFiles = {};
   for (const [file, code] of Object.entries(fileContents || {})) {
+    if (irBudget.exhausted && !/\.(?:hs|lhs)$/i.test(file)) { irBudget.skip(file); continue; }
     // Each branch is wrapped so one pathological file (e.g. a deeply nested
     // expression tree that blows the regex-parser's recursive descent, seen
     // in practice on real-world C# under Godot's proof-corpus run) can never
@@ -250,10 +271,12 @@ export function buildProjectIR(fileContents, opts = {}) {
         if (ir) perFile[file] = ir;
       }
     } catch (err) { _noteParseFailure(file, err); /* skip this file; never abort the batch */ }
+    if (perFile[file]) irBudget.add(perFile[file]);
   }
+  if (pyBatch.length && irBudget.exhausted) { for (const e of pyBatch) irBudget.skip(e.file); pyBatch.length = 0; }
   if (pyBatch.length) {
     for (const ir of _parsePythonFiles(pyBatch)) {
-      if (ir && ir.file) perFile[ir.file] = ir;
+      if (ir && ir.file) { perFile[ir.file] = ir; irBudget.add(ir); }
     }
   }
   // SARD_80_F1 W5.7 — merge PHP include/require targets' top-level
@@ -279,7 +302,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   // not just an imprecise one.
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
-  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts) };
+  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
 
 // Haskell is lowered as one project (module resolution crosses files), then its
@@ -313,12 +336,14 @@ function withHaskellCallGraph(cg, hsCg) {
 
 // Async variant — includes Java IR via java-parser.
 export async function buildProjectIRAsync(fileContents, opts = {}) {
+  const irBudget = makeIrBudget(opts);
   const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
   const hsFiles = {};
   for (const [file, code] of Object.entries(fileContents || {})) {
+    if (irBudget.exhausted && !/\.(?:hs|lhs)$/i.test(file)) { irBudget.skip(file); continue; }
     // See buildProjectIR's comment: per-file try/catch so one pathological
     // file can't abort IR construction for the whole project.
     try {
@@ -357,10 +382,12 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
         if (ir) perFile[file] = ir;
       }
     } catch (err) { _noteParseFailure(file, err); /* skip this file; never abort the batch */ }
+    if (perFile[file]) irBudget.add(perFile[file]);
   }
+  if (pyBatch.length && irBudget.exhausted) { for (const e of pyBatch) irBudget.skip(e.file); pyBatch.length = 0; }
   if (pyBatch.length) {
     for (const ir of _parsePythonFiles(pyBatch)) {
-      if (ir && ir.file) perFile[ir.file] = ir;
+      if (ir && ir.file) { perFile[ir.file] = ir; irBudget.add(ir); }
     }
   }
   // SARD_80_F1 W5.7 — merge PHP include/require targets' top-level
@@ -386,7 +413,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // not just an imprecise one.
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
-  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts) };
+  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
 
 // `parsePythonFile` is the single-file shim. We re-export the dispatcher

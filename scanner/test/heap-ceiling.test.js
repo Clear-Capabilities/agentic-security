@@ -41,7 +41,29 @@ test('decideHeapCeiling: AGENTIC_SECURITY_MAX_HEAP_MB sets, disables, and is che
   assert.deepEqual([set.relaunch, set.targetMb], [true, 6000]);
   assert.equal(decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: '0' } }).reason, 'disabled');
   assert.equal(decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: 'lots' } }).reason, 'invalid-setting');
-  assert.equal(decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: '2000' } }).reason, 'setting-not-above-current');
+  // Review M05: an explicit setting below the current limit lowers it (it was ignored); a nonsensical one is refused.
+  const lower = decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: '2000' } });
+  assert.deepEqual([lower.relaunch, lower.reason, lower.targetMb], [true, 'setting-lower', 2000]);
+  assert.equal(decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: '100' } }).reason, 'invalid-setting');
+  assert.equal(decideHeapCeiling({ ...base, env: { AGENTIC_SECURITY_MAX_HEAP_MB: String(Math.floor(base.currentLimitBytes / 1048576)) } }).reason, 'setting-equals-current');
+});
+
+test('decideHeapCeiling: a container\'s memory limit, not the host\'s, sizes the heap (review M05)', () => {
+  const GB = 1024 ** 3;
+  // 64 GB host, 2 GB container, 1 GB current limit: the old rule chose 32 GB.
+  const small = decideHeapCeiling({ totalMemBytes: 64 * GB, constrainedMemBytes: 2 * GB, currentLimitBytes: 1 * GB, env: {} });
+  assert.equal(small.capacityMb, 2048);
+  assert.equal(small.relaunch, false, 'half of 2 GB is not more than the 1 GB already set');
+  // Node's default (about 4 GB) inside the same 2 GB container is lowered, so running short is a reported heap limit, not a kill.
+  const lowered = decideHeapCeiling({ totalMemBytes: 64 * GB, constrainedMemBytes: 2 * GB, currentLimitBytes: 4 * GB, env: {} });
+  assert.deepEqual([lowered.relaunch, lowered.reason, lowered.targetMb], [true, 'container-memory-lower', 1024]);
+  // A 16 GB container on the 64 GB host: 8 GB, labelled as the container's.
+  const big = decideHeapCeiling({ totalMemBytes: 64 * GB, constrainedMemBytes: 16 * GB, currentLimitBytes: 4 * GB, env: {} });
+  assert.deepEqual([big.relaunch, big.reason, big.targetMb], [true, 'container-memory', 8192]);
+  // No limit (0) or a cgroup "max" (a value above the host's memory) is the host.
+  for (const c of [0, undefined, 2 ** 62]) assert.equal(decideHeapCeiling({ totalMemBytes: 16 * GB, constrainedMemBytes: c, currentLimitBytes: 4 * GB, env: {} }).targetMb, 8192);
+  // Outside a container Node's default is never lowered automatically.
+  assert.equal(decideHeapCeiling({ totalMemBytes: 4 * GB, currentLimitBytes: 4 * GB, env: {} }).relaunch, false);
 });
 
 function tmpScript(body) {
