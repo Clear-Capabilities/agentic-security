@@ -15,9 +15,10 @@
 //     answers, and the IR cache key carries the export's hash.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { loadHieMetadata } from '../context-intelligence/adapters/haskell-hie.js';
+import { statePath } from '../posture/state-dir.js';
 
-export const DEFAULT_HIE_DIR = '.agentic-security/hie';
 const store = new AsyncLocalStorage();
 
 /** Run `fn` in a scope that can hold one scan's evidence (set later with `setScanHaskellEvidence`). */
@@ -32,10 +33,10 @@ export function currentHaskellEvidence() { const s = store.getStore(); return s 
 export function currentHaskellEvidenceStatus() { const s = store.getStore(); return s && s.evidence ? s.evidence.summary() : null; }
 
 /**
- * Load the export for a scan. `dir` is repository-relative (`AGENTIC_SECURITY_HASKELL_HIE_DIR`, default `.agentic-security/hie`).
+ * Load the export for a scan. `dir` is repository-relative (`AGENTIC_SECURITY_HASKELL_HIE_DIR`, default the state directory's `hie`).
  * Returns an evidence object whose `status` is `ok`, `off` (no Haskell, no export) or `degraded` (an export that failed validation).
  */
-export function loadHaskellEvidence(scanRoot, fileContents, { dir = process.env.AGENTIC_SECURITY_HASKELL_HIE_DIR || DEFAULT_HIE_DIR } = {}) {
+export function loadHaskellEvidence(scanRoot, fileContents, { dir = process.env.AGENTIC_SECURITY_HASKELL_HIE_DIR || null } = {}) {
   const hs = Object.keys(fileContents || {}).filter((f) => /\.l?hs$/i.test(f));
   const counters = { resolvedCalls: 0 };
   const make = (status, reason, extra = {}) => ({ status, reason: reason || null, ...extra, counters, summary() { return { status, ...(reason ? { reason } : {}), ...(extra.files ? { files: extra.files, references: extra.references, compiler: extra.compiler } : {}), resolvedCalls: counters.resolvedCalls }; } });
@@ -43,6 +44,8 @@ export function loadHaskellEvidence(scanRoot, fileContents, { dir = process.env.
   if (process.env.AGENTIC_SECURITY_HASKELL_HIE === '0') return make('off', 'turned off (AGENTIC_SECURITY_HASKELL_HIE=0)');
   let rootReal;
   try { rootReal = fs.realpathSync.native(scanRoot); } catch { return make('off', 'no-scan-root'); }
+  // The default is the state directory's `hie` (where scripts/hie-export writes), named through the state-dir seam.
+  if (!dir) dir = path.relative(rootReal, statePath(rootReal, 'hie')).split(path.sep).join('/');
   const meta = loadHieMetadata(rootReal, dir, { fileContents });
   if (meta.status !== 'ok') return make(meta.reason === 'export-not-found' ? 'off' : 'degraded', meta.reason === 'export-not-found' ? 'no export (build one with scripts/hie-export/build.mjs)' : `${meta.reason}${meta.detail ? `: ${meta.detail}` : ''}`);
   const byLine = new Map();
