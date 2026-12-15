@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import * as cp from 'node:child_process';
 import * as fsSync from 'node:fs';
 import { listFiles } from './util/glob.js';
-import { buildScanInventory } from './scope/inventory.js';
+import { buildScanInventory, gitIgnoredPaths } from './scope/inventory.js';
 import { hardenGitArgs, hardenGitEnv } from './util/git-hardening.js';
 import { runFullScan, shouldScan, isKubernetesManifest, isCloudFormationTemplate, isInstructionFile } from './engine.js';
 import { appendScanSnapshot } from './posture/security-trend.js';
@@ -92,16 +92,28 @@ const DEFAULT_IGNORE = [
 // not discarded because of its folder name (PRD FR 01).
 const GIT_SCOPE_SAFETY_IGNORE = ['**/node_modules/**', '**/.git/**'];
 
-export async function readTree(root, { ignore = [], gitScope = process.env.AGENTIC_SECURITY_GIT_SCOPE === '1', scope = {} } = {}) {
+export async function readTree(root, { ignore = [], gitScope = process.env.AGENTIC_SECURITY_GIT_SCOPE === '1', scope = {}, respectGitignore = process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE !== '0' } = {}) {
   let entries;
   let inventory = null;
+  let gitIgnored = null;
   if (gitScope) {
     // One inventory decides eligibility before any content is read.
     inventory = buildScanInventory(root, scope);
     const drop = [...GIT_SCOPE_SAFETY_IGNORE, ...ignore];
     entries = inventory.included.filter((rel) => !drop.some((g) => path.matchesGlob(rel, g)));
   } else {
-    entries = await listFiles(root, { ignore: [...DEFAULT_IGNORE, ...ignore] });
+    // The default walk skips what Git ignores (0.228.28). Gitignored trees are
+    // build output, caches, copies and worktrees: on a large project they were
+    // most of what the scan read and held in memory. Ignored directories are
+    // pruned from the walk, never entered. Tracked files always stay; a root
+    // that is itself ignored, or not in a Git work tree, is walked as before.
+    // Opt out with --no-respect-gitignore or AGENTIC_SECURITY_RESPECT_GITIGNORE=0.
+    const ign = respectGitignore ? gitIgnoredPaths(root) : null;
+    entries = await listFiles(root, { ignore: [...DEFAULT_IGNORE, ...ignore], skipDirs: ign ? ign.dirs : null });
+    if (ign) {
+      if (ign.files.size) entries = entries.filter((rel) => !ign.files.has(rel));
+      gitIgnored = { directories: ign.dirs.size, files: ign.files.size, sample: [...ign.dirs].map((d) => d + '/').concat([...ign.files]).sort().slice(0, 20) };
+    }
   }
   const fileContents = {};
   const depFileContents = {};
@@ -152,7 +164,7 @@ export async function readTree(root, { ignore = [], gitScope = process.env.AGENT
     const { contents } = readExplicitExports(root, manifests);
     for (const [rel, text] of Object.entries(contents)) depFileContents[rel] = text;
   } catch { /* exports are best-effort evidence */ }
-  return { fileContents, depFileContents, oversize, inventory };
+  return { fileContents, depFileContents, oversize, inventory, gitIgnored };
 }
 
 // Feat-10: incremental scan via `--changed-since <git-ref>`. Returns the set of
@@ -238,6 +250,7 @@ export async function runScan(rootDir, opts = {}) {
   let completeScan = true;
   let sizeSkipped = [];
   let scopeInventory = null;
+  let gitIgnored = null;
   if (opts.fileContents) {
     // Caller-supplied file list (MCP `scan_diff`, the LSP's on-save scan): by
     // construction a subset of the tree, not a scan of it.
@@ -245,7 +258,7 @@ export async function runScan(rootDir, opts = {}) {
     depFileContents = opts.depFileContents || {};
     completeScan = false;
   } else {
-    ({ fileContents, depFileContents, oversize: sizeSkipped, inventory: scopeInventory } = await readTree(root, opts));
+    ({ fileContents, depFileContents, oversize: sizeSkipped, inventory: scopeInventory, gitIgnored } = await readTree(root, opts));
   }
 
   // Haskell/Nix sources under a default-ignored directory (tests, specs, mocks, bin, build, dist, vendor) are not
@@ -294,6 +307,8 @@ export async function runScan(rootDir, opts = {}) {
   // Premortem 2R4.2: stamp ruleset version + source on the scan result, and
   // notify if the operator pinned a different version than what's installed.
   try { stampScan(root, scan); } catch {}
+  // What the default walk left out because Git ignores it: counts are exact, the paths a sample.
+  if (gitIgnored) scan.gitIgnored = gitIgnored;
   // FR 01: additive scope record (never replaces an existing field). Skipped paths are
   // capped; the counts are exact.
   if (scopeInventory) {

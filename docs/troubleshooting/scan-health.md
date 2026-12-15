@@ -36,9 +36,12 @@ out below.
   (megabytes). `AGENTIC_SECURITY_MAX_HEAP_MB=0` keeps Node's own limit and a
   single process. A `--max-old-space-size` you set yourself, in
   `NODE_OPTIONS` or on the `node` command line, is always used as given.
-- Scan less: a subdirectory, `--exclude-path <glob>`, `--respect-gitignore`
-  (skips build output, caches and copies that `.gitignore` lists), or
-  `--changed-since <ref>` for a pull request.
+- Scan less: a subdirectory, `--exclude-path <glob>`, or
+  `--changed-since <ref>` for a pull request. Since 0.228.28 a scan inside a
+  Git work tree already skips what `.gitignore` lists (build output, caches,
+  copies, worktrees); the report's `gitIgnored` field counts what was
+  skipped. If a scan was run with `--no-respect-gitignore` or
+  `AGENTIC_SECURITY_RESPECT_GITIGNORE=0`, drop that first.
 
 ---
 

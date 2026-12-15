@@ -791,6 +791,7 @@ export function toJSON(scan, meta={}, opts={}){
      // bounded samples) whenever the scan computed one. Absent for a legacy (non-Git-scoped) scan, which therefore cannot satisfy a
      // strict scope gate.
      ...(scan.scope ? { scope: scan.scope } : {}),
+     ...(scan.gitIgnored ? { gitIgnored: scan.gitIgnored } : {}),
      ...(scan.reportView ? { reportView: scan.reportView } : {}),
      ...(scan.dispositionCounts ? { dispositionCounts: scan.dispositionCounts } : {}),
      // PRD FR 05: every candidate stays discoverable. Equivalent claims grouped under a primary are listed here, and the

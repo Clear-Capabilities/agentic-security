@@ -9,6 +9,43 @@
 > make the history less accurate, not more.
 
 
+## 0.228.28 - A scan skips what .gitignore lists, by default
+
+A scan inside a Git work tree no longer reads files that Git ignores. Before,
+this needed `--respect-gitignore`, and without it a scan read build output,
+caches, dependency copies and old worktrees along with the code. On a large
+project that was most of what the scan read and held in memory.
+
+- **What is skipped.** Exactly what Git reports as ignored (nested
+  `.gitignore` files, `.git/info/exclude` and the global excludes file, with
+  Git's own rules). An ignored directory is skipped as a whole and never
+  walked. A tracked file always stays in the scan, even when a pattern
+  matches it. The folder defaults the scan already applied are unchanged.
+- **When nothing changes.** Outside a Git work tree, when the scanned folder
+  is itself ignored (pointing at it is taken as asking for it), or when Git
+  fails, the scan reads files as before.
+- **How to turn it off.** `--no-respect-gitignore`, or
+  `AGENTIC_SECURITY_RESPECT_GITIGNORE=0`. On its own the flag now only turns
+  the filter off; together with another scope flag it keeps its scoped
+  meaning. `--respect-gitignore` and the other scope flags work as before.
+- **What the report says.** The JSON report has a new `gitIgnored` field:
+  exact counts of the ignored directories and files that were skipped, and
+  up to 20 of them as a sample.
+
+Measured on this repository, reading the files only: 2,525 files, 19 MB of
+text, 1 second and 249 MB of memory with the filter on, against 926,807
+files, 6.2 GB of text, 318 seconds and 5.4 GB of memory with it off. Most of
+the difference is local worktrees and benchmark caches that `.gitignore`
+lists. The out-of-memory message from 0.228.27 no longer suggests
+`--respect-gitignore`, since it is now the default.
+
+Tests: `test/scope/readtree-scope.test.js` (an ignored directory is never
+entered, ignored files are skipped, a tracked file matching a pattern stays,
+the opt-out by option and by environment, an ignored root and a folder
+outside Git are scanned in full; four of these fail on 0.228.27) and
+`test/scope/cli-scope.test.js` (what the flag means alone and with other
+scope flags).
+
 ## 0.228.27 - Large projects no longer run the scan out of memory
 
 A 100,000-file project's `scan --format html` stopped after fifteen minutes with `FATAL ERROR: JavaScript heap out of memory` and no report. Two causes, both fixed.

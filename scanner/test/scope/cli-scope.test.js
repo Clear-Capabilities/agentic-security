@@ -47,3 +47,15 @@ test('runScan with gitScope records scope and never reports ignored-subtree find
   const all = JSON.stringify(scan.findings || []);
   assert.ok(!all.includes('buck-out'));
 });
+
+test('--no-respect-gitignore alone keeps the default walk and only turns the Git ignore filter off', () => {
+  const alone = parseScopeFlags(['--no-respect-gitignore']);
+  assert.equal(alone.active, false);
+  assert.equal(alone.gitignoreOffOnly, true);
+  const withOther = parseScopeFlags(['--no-respect-gitignore', '--exclude-path', 'x']);
+  assert.equal(withOther.active, true);
+  assert.equal(withOther.gitignoreOffOnly, false);
+  assert.equal(withOther.scope.respectGitignore, false);
+  assert.equal(parseScopeFlags(['--respect-gitignore']).active, true);
+  assert.equal(parseScopeFlags([]).gitignoreOffOnly, false);
+});
