@@ -107,3 +107,23 @@ test('without a usable compiler, over the file limit, or with no TypeScript file
     assert.equal(r.status, 'skipped'); assert.match(r.reason, /over the type checker's limit of 1/);
   }
 });
+
+test('a type the checker cannot resolve (the package is not installed) is left to the text rule, never read as "not a request"', { skip }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-checker-noinstall-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"p","private":true}\n');
+    const files = {
+      'src/a.ts': "import { Request } from 'express';\nimport { exec } from 'child_process';\nexport function handle(r: Request) {\n  exec('ls ' + r.query.dir);\n}\n",
+      'src/own.ts': "import { exec } from 'child_process';\nclass Request { query = { dir: '/tmp' }; }\nexport function handle(r: Request) {\n  exec('ls ' + r.query.dir);\n}\n",
+    };
+    for (const [rel, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); }
+    const r = typeScriptRequestParams(files, { root: dir });
+    assert.equal(r.status, 'ok', r.reason);
+    assert.ok([...(r.unresolvedByFile.get('src/a.ts') || [])].some((k) => k.endsWith(':r')), 'unresolved, not "not a request"');
+    assert.equal(r.unresolvedByFile.has('src/own.ts'), false, 'the project class resolves');
+    const { scan } = await runScan(dir, { deep: true, deepInCi: true });
+    const traced = new Set(scan.findings.filter((f) => f.parser === 'IR-TAINT' && /CWE-78\b/.test(String(f.cwe))).map((f) => f.file));
+    assert.ok(traced.has('src/a.ts'), 'the text rule still reads the unresolved Request as the request');
+    assert.ok(!traced.has('src/own.ts'), 'the resolved project class is still not the request');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

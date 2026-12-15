@@ -34,7 +34,7 @@ function jsPlaceholder(content) {
 // or a comment is never an import. A connection made by a library this table does not know is needs-review, never a guess.
 const PY_DRIVERS = [['?', /^(?:sqlite3|aiosqlite)(?:\.|$)/], ['%s', /^(?:psycopg2|psycopg|pymysql|MySQLdb|mysql\.connector|asyncpg_dbapi)(?:\.|$)/]];
 function pyStyleOfModule(q) { for (const [style, re] of PY_DRIVERS) if (re.test(q)) return style; return null; }
-export function pyPlaceholder(content, line, factsFn = pythonFacts) {
+function pyPlaceholder(content, line, factsFn = pythonFacts) {
   const f = factsFn(content, line);
   if (!f || !f.ok) return { refused: f && f.unavailable ? `python3, to read which database driver the file uses (${f.error})` : `a file that parses, to read which database driver it uses (${(f && f.error) || 'no answer'})` };
   const execs = (f.calls || []).filter((c) => c.line <= line && line <= c.endLine && c.attrSpan && /^execute(?:many)?$/.test(content.slice(c.attrSpan[0], c.attrSpan[1])));

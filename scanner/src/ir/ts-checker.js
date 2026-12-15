@@ -99,8 +99,9 @@ function compilerOptions(ts, root) {
 /**
  * The parameters each function of each scanned TypeScript file receives as a framework request, by type. Never throws.
  * @returns {{ status: 'ok'|'not-applicable'|'unavailable'|'skipped'|'error', reason?: string, files?: number, ms?: number, from?: string,
- *   version?: string, byFile?: Map<string, Set<string>>, covered?: Set<string> }}
- *   `byFile` maps a file to `"<line>:<param>"` keys, `<line>` being a line the function starts on (with or without its modifiers).
+ *   version?: string, byFile?: Map<string, Set<string>>, unresolvedByFile?: Map<string, Set<string>>, covered?: Set<string> }}
+ *   `byFile` maps a file to `"<line>:<param>"` keys, `<line>` being a line the function starts on (with or without its modifiers);
+ *   `unresolvedByFile` holds the parameters whose type the checker could not resolve (it reads as `any`), left to the text rule.
  */
 export function typeScriptRequestParams(fileContents, { root = null, maxFiles = Number(process.env.AGENTIC_SECURITY_TS_CHECKER_MAX_FILES || 3000) } = {}) {
   const t0 = Date.now();
@@ -129,12 +130,14 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
     const program = ts.createProgram({ rootNames: [...abs.keys()], options, host });
     const checker = program.getTypeChecker();
     const byFile = new Map();
+    const unresolvedByFile = new Map();
     const covered = new Set();
     for (const [absName, rel] of abs) {
       const sf = program.getSourceFile(absName);
       if (!sf) continue;
       covered.add(rel);
       const keys = new Set();
+      const unknown = new Set();
       const visit = (node) => {
         if (ts.isFunctionLike(node) && node.parameters) {
           const lines = new Set([sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1]);
@@ -144,6 +147,8 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
             if (!ts.isIdentifier(p.name)) continue;
             let type;
             try { type = checker.getTypeAtLocation(p); } catch { continue; }
+            // An unresolved type (an import from a package that is not installed reads as `any`) is no answer: the text rule decides it.
+            if (type && (type.flags & ts.TypeFlags.Any)) { for (const l of lines) unknown.add(`${l}:${p.name.text}`); continue; }
             if (!isFrameworkRequestType(ts, checker, type)) continue;
             for (const l of lines) keys.add(`${l}:${p.name.text}`);
           }
@@ -152,8 +157,9 @@ export function typeScriptRequestParams(fileContents, { root = null, maxFiles = 
       };
       visit(sf);
       if (keys.size) byFile.set(rel, keys);
+      if (unknown.size) unresolvedByFile.set(rel, unknown);
     }
-    return { status: 'ok', files: covered.size, ms: Date.now() - t0, from: L.from, version: L.version, byFile, covered };
+    return { status: 'ok', files: covered.size, ms: Date.now() - t0, from: L.from, version: L.version, byFile, unresolvedByFile, covered };
   } catch (e) {
     return { status: 'error', reason: `the type checker failed: ${String(e && e.message || e).slice(0, 200)}`, ms: Date.now() - t0 };
   }

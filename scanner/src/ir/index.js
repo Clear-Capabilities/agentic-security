@@ -194,14 +194,14 @@ export function linkDjangoUrlCaptures(perFile) {
 // What the type checker did, for scan health: never the per-file facts.
 function typeCheckerSummary(f) {
   if (!f) return { status: 'off' };
-  const { byFile, covered, ...rest } = f;
+  const { byFile, unresolvedByFile, covered, ...rest } = f;
   return byFile ? { ...rest, requestParams: [...byFile.values()].reduce((n, s) => n + s.size, 0) } : rest;
 }
 
 // Which parameters of a TypeScript file's functions are the framework request: the type checker's answer when it covered the file
 // (ir/ts-checker.js), else the type-text rule.
 function requestTyped(ir, file, tsFacts) {
-  if (tsFacts && tsFacts.status === 'ok' && tsFacts.covered.has(file)) return canonicalizeCheckerRequestParams(ir, tsFacts.byFile.get(file));
+  if (tsFacts && tsFacts.status === 'ok' && tsFacts.covered.has(file)) return canonicalizeCheckerRequestParams(ir, tsFacts.byFile.get(file), tsFacts.unresolvedByFile.get(file));
   return canonicalizeRequestTypedParams(ir);
 }
 
