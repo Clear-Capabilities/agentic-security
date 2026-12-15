@@ -36,6 +36,18 @@ declaration it resolves to, and the call graph and the taint engine take that an
   its implementations. The resolvers without a line (`resolve`, `resolveKnownCallee`, used by tabulation, IFDS and demand queries) do
   not use the checker yet.
 
+Also in this release, the registry half of review M11 (left open in 0.228.30):
+
+- **A registry image is held once while it downloads.** Each blob was collected in pieces, joined into one buffer, kept in a list of
+  layers, and then copied again into the assembled archive. The archive is now laid out at its final size from the manifest's declared
+  sizes (`oci-layout.js` `planOciArchive`), and each distinct layer is downloaded straight into its slot and hashed as it arrives. A
+  blob longer or shorter than declared is refused without writing past its slot, a layer listed twice is downloaded once, and an image
+  whose declared layers exceed the total limit is refused before any layer is requested. Measured with three 128 MB layers: peak
+  memory above the baseline went from 1,152 MB to 422 MB for the 384 MB archive. The archive is byte-identical to the one assembled
+  before.
+- **Not done.** The archive is still parsed in memory, and every layer is held decompressed while the scan reads it (`image-archive.js`,
+  `filesystem.js`); a local archive file is read whole, as before.
+
 ## 0.228.30 - Memory: the eleven findings of an out-of-memory review
 
 An outside review of out-of-memory paths (December 15, 2026) listed eleven

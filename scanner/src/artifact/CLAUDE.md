@@ -102,3 +102,13 @@ tar, via `safe-tar.js`) — mirrors `build-git-fixture.js`'s role for the lineag
 ## Image sources, cosign and evidence (PRD 5 gap closure)
 
 `registry.js` (explicit remote OCI fetch; builds an OCI layout via `oci-layout.js`), `engine-source.js` (`docker|podman save`), `cosign.js` (delegated verification, digest-bound, `unavailable` is never `verified`) and `artifact-evidence.js` (Ed25519 bundle, top-level-key allowlist). All three sources end in the same `parseImageArchive`. Registry credentials live in a class that refuses to serialize; never log or put them in an error.
+
+## Registry downloads are laid out before they arrive (0.228.31, review M11)
+
+`fetchImage` no longer collects blobs and assembles the archive afterwards. `planOciArchive` allocates one buffer of the archive's final
+size from the manifest's declared layer sizes, writes the small entries, and reserves a slot per distinct layer; `request(..., { into })`
+writes the body into the slot and hashes it as it arrives. A body of the wrong length is `digest_mismatch` and never writes past its
+slot; the declared total is checked against `maxTotalBytes` before the allocation. `buildOciArchive` stays as the reference layout (the
+test compares the two byte for byte). Still in memory: the parsed archive and every decompressed layer (`image-archive.js`,
+`filesystem.js`).
+

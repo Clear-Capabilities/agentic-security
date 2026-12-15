@@ -16,7 +16,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { sha256Hex, buildOciArchive } from './oci-layout.js';
+import crypto from 'node:crypto';
+import { sha256Hex, planOciArchive } from './oci-layout.js';
 
 export class RegistryError extends Error {
   constructor(message, code) { super(message); this.name = 'RegistryError'; this.code = code; }
@@ -94,7 +95,9 @@ export async function fetchImage(input, { platform = 'linux/amd64', credentials 
   let authHeader = null; let total = 0;
   const allowedUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' || (x.protocol === 'http:' && LOOPBACK_HOST.test(x.hostname)); } catch { return false; } };
 
-  async function request(url, { accept, auth = true, maxBytes, expectDigest = null } = {}) {
+  // `into` ({ buffer, offset, size }) writes the body straight into a reserved slot of the archive and hashes it as it arrives (review
+  // M11): nothing is accumulated. Without it the body is collected and returned, as for a manifest or a config.
+  async function request(url, { accept, auth = true, maxBytes, expectDigest = null, into = null } = {}) {
     let current = url; let sendAuth = auth;
     for (let hop = 0; hop <= L.maxRedirects; hop++) {
       if (!allowedUrl(current)) throw new RegistryError(`refusing a non-HTTPS target: ${scrubUrl(current)}`, 'insecure_transport');
@@ -121,11 +124,22 @@ export async function fetchImage(input, { platform = 'linux/amd64', credentials 
       if (!res.ok) throw new RegistryError(`the registry answered ${res.status}`, 'registry_error');
       const declared = Number(res.headers.get('content-length'));
       if (Number.isFinite(declared) && declared > maxBytes) throw new RegistryError(`a response larger than the ${maxBytes}-byte limit`, 'too_large');
-      const chunks = []; let got = 0;
+      const chunks = into ? null : []; let got = 0;
+      const hash = into ? crypto.createHash('sha256') : null;
+      const limit = into ? Math.min(maxBytes, into.size) : maxBytes;
       for await (const c of res.body) {
         got += c.length; total += c.length;
-        if (got > maxBytes || total > L.maxTotalBytes) { try { await res.body.cancel(); } catch { /* closing */ } throw new RegistryError('the response exceeded its size limit', 'too_large'); }
-        chunks.push(c);
+        if (got > limit || total > L.maxTotalBytes) {
+          try { await res.body.cancel(); } catch { /* closing */ }
+          if (into && got > into.size && got <= maxBytes) throw new RegistryError('a blob is not the size its manifest declared', 'digest_mismatch');
+          throw new RegistryError('the response exceeded its size limit', 'too_large');
+        }
+        if (into) { Buffer.from(c.buffer, c.byteOffset, c.length).copy(into.buffer, into.offset + got - c.length); hash.update(c); } else chunks.push(c);
+      }
+      if (into) {
+        if (got !== into.size) throw new RegistryError('a blob is not the size its manifest declared', 'digest_mismatch');
+        if (expectDigest && `sha256:${hash.digest('hex')}` !== expectDigest) throw new RegistryError('a downloaded blob does not match its digest', 'digest_mismatch');
+        return { status: res.status, body: into.buffer.subarray(into.offset, into.offset + got), headers: res.headers };
       }
       const body = Buffer.concat(chunks);
       if (expectDigest && `sha256:${sha256Hex(body)}` !== expectDigest) throw new RegistryError('a downloaded blob does not match its digest', 'digest_mismatch');
@@ -199,11 +213,17 @@ export async function fetchImage(input, { platform = 'linux/amd64', credentials 
     return r.body;
   };
   const config = await blob(doc.config, L.maxConfigBytes);
-  const layers = [];
-  for (const l of doc.layers) layers.push(await blob(l, L.maxLayerBytes));
-  const built = buildOciArchive({ manifest: manifestBytes, config, layers, mediaType: MANIFEST_TYPES.has(mediaType) ? mediaType : 'application/vnd.oci.image.manifest.v1+json' });
+  // The archive is laid out once at its final size and each distinct layer is downloaded into its slot (review M11). The declared sizes
+  // are checked against the total limit before anything is allocated.
+  const distinct = new Map(doc.layers.map((l) => [l.digest, l.size]));
+  const declared = [...distinct.values()].reduce((n, s) => n + s, 0);
+  if (declared + total > L.maxTotalBytes) throw new RegistryError('the image is larger than the total size limit', 'too_large');
+  const built = planOciArchive({ manifest: manifestBytes, config, layers: doc.layers, mediaType: MANIFEST_TYPES.has(mediaType) ? mediaType : 'application/vnd.oci.image.manifest.v1+json' });
+  for (const [digest, slot] of built.slots) {
+    await authed(`${base}/blobs/${digest}`, { maxBytes: L.maxLayerBytes, expectDigest: digest, into: { buffer: built.buffer, offset: slot.offset, size: slot.size } });
+  }
   return {
-    tar: built.tar, manifestDigest: built.manifestDigest,
+    tar: built.buffer, manifestDigest: built.manifestDigest,
     source: { kind: 'registry', registry: ref.registry, repository: ref.repository, reference: ref.reference, platform: selected ? `${selected.platform.os}/${selected.platform.architecture}` : null, indexDigest: selected ? topDigest : null, bytes: total, authenticated: creds.present },
   };
 }
