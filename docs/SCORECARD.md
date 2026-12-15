@@ -11,7 +11,7 @@ that produced them.
 | --- | --- |
 | Engine version | 0.228.29 |
 | Bundle SHA-256 | `e70148bd3a21a6d05b3523b463481e85b7571042041dd529087dc6905ddd08a8` |
-| Commit | `dad39e6cf44c8f941fb0a36ae6785e6cd5be99ba` |
+| Commit | `dd87d0cded62dc8547a44b1c9ae7375b007c6ec7` |
 | Worktree at measurement time | clean |
 | Measurement identity | clean measurement: the commit and bundle above identify the measured tree |
 | Independent accuracy of THIS engine | unmeasured (no real-code run of this engine exists; see the historical record below, if present) |
@@ -20,7 +20,7 @@ that produced them.
 | Corpus entries | 229 (229 scored) |
 | Corpus version | `8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0` |
 | Scope | bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run) |
-| Generated (UTC) | 2026-12-15T17:08:49.281Z |
+| Generated (UTC) | 2026-12-15T17:37:44.502Z |
 
 ## Effectiveness: the ten metrics
 
