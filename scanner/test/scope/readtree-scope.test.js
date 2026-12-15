@@ -95,3 +95,62 @@ test('a Git-ignored file is never opened by the scan, whatever opens files (PRD 
   assert.deepEqual(touched, [], 'an ignored path was opened');
   assert.ok(opened.some((p) => p.endsWith('ok.js')), 'the instrumentation sees ordinary reads');
 });
+
+// 0.228.28: the default (non-scoped) walk skips what Git ignores.
+function mkDefault() {
+  const dir = mkTestTmp('as-rt-def-');
+  cp.execFileSync('git', ['init', '-q'], { cwd: dir });
+  const w = (rel, c) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), c); };
+  w('.gitignore', 'cache/\n*.gen.js\ntracked-but-ignored.js\n');
+  w('src/App.js', 'x');
+  w('cache/copy/App.js', 'x');
+  w('src/out.gen.js', 'x');
+  w('tracked-but-ignored.js', 'x');
+  cp.execFileSync('git', ['add', '-f', 'tracked-but-ignored.js'], { cwd: dir });
+  return dir;
+}
+
+test('default walk: Git-ignored directory is never entered and ignored files are skipped', async () => {
+  const dir = mkDefault();
+  const fsp = await import('node:fs/promises');
+  const origReaddir = fsp.default.readdir;
+  const entered = [];
+  fsp.default.readdir = async (p, ...a) => { entered.push(String(p)); return origReaddir(p, ...a); };
+  let r;
+  try { r = await readTree(dir); } finally { fsp.default.readdir = origReaddir; }
+  assert.ok('src/App.js' in r.fileContents);
+  assert.ok(!('cache/copy/App.js' in r.fileContents));
+  assert.ok(!('src/out.gen.js' in r.fileContents));
+  assert.ok('tracked-but-ignored.js' in r.fileContents, 'a tracked file stays even when a pattern matches it');
+  assert.ok(!entered.some((p) => p.includes(`${path.sep}cache`)), 'ignored directory not walked');
+  assert.deepEqual({ d: r.gitIgnored.directories, f: r.gitIgnored.files }, { d: 1, f: 1 });
+  assert.deepEqual(r.gitIgnored.sample, ['cache/', 'src/out.gen.js']);
+});
+
+test('default walk: opting out reads ignored paths again', async () => {
+  const dir = mkDefault();
+  const r = await readTree(dir, { respectGitignore: false });
+  assert.ok('cache/copy/App.js' in r.fileContents);
+  assert.ok('src/out.gen.js' in r.fileContents);
+  assert.equal(r.gitIgnored, null);
+  const prev = process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE;
+  process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE = '0';
+  try { assert.ok('cache/copy/App.js' in (await readTree(dir)).fileContents); }
+  finally { if (prev === undefined) delete process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE; else process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE = prev; }
+});
+
+test('default walk: a root that Git itself ignores is scanned in full', async () => {
+  const dir = mkDefault();
+  const r = await readTree(path.join(dir, 'cache'));
+  assert.ok('copy/App.js' in r.fileContents, 'pointing at an ignored folder scans it');
+  assert.equal(r.gitIgnored, null);
+});
+
+test('default walk: outside a Git work tree nothing changes', async () => {
+  const dir = mkTestTmp('as-rt-nogit-');
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'a.js\n');
+  fs.writeFileSync(path.join(dir, 'a.js'), 'x');
+  const r = await readTree(dir);
+  assert.ok('a.js' in r.fileContents);
+  assert.equal(r.gitIgnored, null);
+});

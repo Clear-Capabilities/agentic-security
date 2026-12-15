@@ -114,7 +114,7 @@ function prepare(patterns) {
  * Hidden entries included; directories and symlinks excluded; unreadable
  * directories skipped; `ignore` globs applied to each file path.
  */
-export async function listFiles(root, { ignore = [] } = {}) {
+export async function listFiles(root, { ignore = [], skipDirs = null } = {}) {
   const prepared = prepare(ignore);
   const out = [];
   let level = [''];
@@ -131,6 +131,7 @@ export async function listFiles(root, { ignore = [] } = {}) {
         const rel = dir ? `${dir}/${e.name}` : e.name;
         const subject = prepared.length ? prepPath(rel, true) : '';
         if (e.isDirectory()) {
+          if (skipDirs && skipDirs.has(rel)) continue;
           if (!prunable(subject, prepared)) next.push(rel);
         } else if (e.isFile()) {
           let skip = false;

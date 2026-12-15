@@ -362,6 +362,7 @@ Options:
   --deterministic              Reproducible scan: stable sort, no-network, lockfile-checked
   --incremental                Reuse taint summaries from prior scans (speeds up deep mode in CI)
   --explain-scope              Preview included/skipped paths and ignore reasons, then exit (also --include-path, --exclude-path, --include-ignored-path, --ignore-source all|repository, --no-respect-gitignore)
+  --no-respect-gitignore       Also scan paths .gitignore lists (skipped by default in a Git work tree; AGENTIC_SECURITY_RESPECT_GITIGNORE=0)
   --exclude-kind <k[,k]>       Hide sca, generated, secrets or logic findings from the report view only (still stored; not marked assessed)
   --view-category/-language/-package/-path/-disposition <v>, --view-min-confidence <n>   Filter the report view
   --set-baseline               Save current findings as baseline (suppresses pre-existing issues)
@@ -725,6 +726,8 @@ async function cmdScan(args) {
   // --explain-scope previews it and exits before any analysis or file read.
   const scopeFlags = parseScopeFlags(process.argv.slice(2));
   if (scopeFlags.errors.length) { for (const e of scopeFlags.errors) process.stderr.write(`agentic-security scan: ${e}\n`); return 2; }
+  // The default walk skips Git-ignored paths; --no-respect-gitignore alone turns that off for every read this scan makes.
+  if (scopeFlags.gitignoreOffOnly) process.env.AGENTIC_SECURITY_RESPECT_GITIGNORE = '0';
   if (scopeFlags.explain) {
     process.stdout.write(renderScopePreview(buildScanInventory(targetAbs, scopeFlags.scope)));
     return 0;

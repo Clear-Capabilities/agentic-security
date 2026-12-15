@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 245
+    "environmentVariables": 246
   },
   "surfaces": [
     {
@@ -1438,6 +1438,7 @@
     "AGENTIC_SECURITY_REGISTRY_PASSWORD",
     "AGENTIC_SECURITY_REGISTRY_TOKEN",
     "AGENTIC_SECURITY_REGISTRY_USER",
+    "AGENTIC_SECURITY_RESPECT_GITIGNORE",
     "AGENTIC_SECURITY_RESUME",
     "AGENTIC_SECURITY_RHS",
     "AGENTIC_SECURITY_ROUTING",

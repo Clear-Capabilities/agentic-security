@@ -106,6 +106,32 @@ function gitSelection(root, mode) {
   };
 }
 
+/**
+ * What Git ignores under `root`, for the default (non-scoped) walk. Returns
+ * null when there is nothing to apply: not a Git work tree, the root itself
+ * ignored (the operator pointed at it explicitly), or Git failing. Otherwise
+ * `dirs` holds ignored directories collapsed to one entry each (so the walk
+ * never descends into them) and `files` the ignored files outside those.
+ * Paths are relative to `root`, '/'-separated. Tracked files are never
+ * reported: `--others` lists only untracked paths, so a tracked file that a
+ * later pattern matches stays in the scan.
+ */
+export function gitIgnoredPaths(root) {
+  if (!isGitWorkTree(root)) return null;
+  const rootIgnored = cp.spawnSync('git', hardenGitArgs(['check-ignore', '-q', '.']), { cwd: root, env: hardenGitEnv({}) });
+  if (rootIgnored.status === 0) return null;
+  const out = git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory']);
+  if (!out) return null;
+  const dirs = new Set();
+  const files = new Set();
+  for (const e of nulList(out)) {
+    const p = e.replace(/^\.\//, '');
+    if (p.endsWith('/')) dirs.add(p.replace(/\/+$/, ''));
+    else files.add(p);
+  }
+  return { dirs, files };
+}
+
 function unitKind(abs, isGitlink) {
   if (isGitlink) return 'submodule';
   try { if (fs.lstatSync(abs).isDirectory() && fs.existsSync(path.join(abs, '.git'))) return 'nested-repository'; } catch { /* gone */ }

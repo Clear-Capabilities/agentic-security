@@ -10,7 +10,11 @@ export function parseScopeFlags(argv) {
   for (let i = 0; i < argv.length; i++) {
     let [k, v] = argv[i].startsWith('--') ? argv[i].split(/=(.*)/s, 2) : [argv[i]];
     if (BOOL_FLAGS.has(k)) {
-      out.active = true;
+      // --no-respect-gitignore on its own does not switch to the Git-scoped
+      // inventory: it only turns off the default walk's Git ignore filter
+      // (gitignoreOffOnly below). With any other scope flag it keeps its
+      // scoped meaning.
+      if (k !== '--no-respect-gitignore') out.active = true;
       if (k === '--explain-scope') out.explain = true;
       else out.scope.respectGitignore = k === '--respect-gitignore';
     } else if (VALUE_FLAGS.has(k)) {
@@ -26,6 +30,7 @@ export function parseScopeFlags(argv) {
       else out.scope.includeIgnoredPaths.push(v);
     }
   }
+  out.gitignoreOffOnly = !out.active && out.scope.respectGitignore === false;
   return out;
 }
 
