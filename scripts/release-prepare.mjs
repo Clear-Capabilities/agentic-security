@@ -78,8 +78,10 @@ export function planSteps({ tests = true } = {}) {
   const steps = [
     { name: 'sync the scanner changelog', ...node('scripts/sync-scanner-changelog.mjs') },
     { name: 'build the bundle', ...npm('build') },
-    { name: 'render the language docs', ...npm('docs:render-language') },
+    // Capture first: the rendered pages quote the captured outputs, so a capture that changes (0.228.26: the bundle began parsing
+    // Python with the syntax tree and the polyglot example gained a node) left the page stale when rendering ran first.
     { name: 'capture the language examples', ...npm('docs:capture-language') },
+    { name: 'render the language docs', ...npm('docs:render-language') },
     { name: 'regenerate the assurance docs', ...npm('docs:assurance') },
     { name: 'regenerate the shipped-surface inventory', ...node('scripts/ga-program/inventory.mjs', '--write') },
     { name: 'render the GA programme status', ...node('scripts/ga-program/ledger.mjs', '--render') },

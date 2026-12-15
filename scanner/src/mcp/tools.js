@@ -1244,10 +1244,10 @@ export const synthesize_fix = {
     if (!hasReplacement) {
       try {
         const abs = _confine(ctx.sessionRoot, f.file, 'finding.file');
-        const plan = planDeterministicFix(f, fs.readFileSync(abs, 'utf8'));
+        const plan = planDeterministicFix(f, fs.readFileSync(abs, 'utf8'), { root: ctx.sessionRoot });
         // FR-01: the decision is returned whatever it is, so a needs-review case names the facts a person must supply
         if (plan.disposition !== 'not-applicable') autofixDecision = { disposition: plan.disposition, ruleId: plan.ruleId, purpose: plan.purpose || null, missingFacts: plan.missingFacts || [], requiredObligations: plan.requiredObligations || [], scope: plan.scope || null, compatibility: plan.compatibility || null };
-        if (plan.disposition === 'proposed' && plan.patch) autofix = { deterministic: true, ruleId: plan.ruleId, patch: plan.patch, purpose: plan.purpose, requiredObligations: plan.requiredObligations, ...(plan.recipe ? { recipe: plan.recipe } : {}) };
+        if (plan.disposition === 'proposed' && plan.patch) autofix = { deterministic: true, ruleId: plan.ruleId, patch: plan.patch, purpose: plan.purpose, requiredObligations: plan.requiredObligations, ...(plan.recipe ? { recipe: plan.recipe } : {}), ...(plan.edit ? { edit: plan.edit } : {}), ...(plan.grammar ? { grammar: plan.grammar } : {}), ...(plan.notes ? { notes: plan.notes } : {}) };
       } catch { /* best-effort — no file / no rule → no autofix */ }
       // Haskell and Nix: a read-only preview from the language fixer, with the verification gates' verdict and the
       // FULL / MITIGATION / WORKAROUND tier. It writes nothing; apply_fix re-verifies before anything lands.

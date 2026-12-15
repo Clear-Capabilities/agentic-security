@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "engineVersion": "0.228.25",
-  "bundleSha256": "62e76a62af9b4073adbcbd2b09f6d99b84f8d1b32afcaf0a08cc92b9d99b3ad0",
+  "engineVersion": "0.228.26",
+  "bundleSha256": "a5ba837b8de3dbe4248763050a28fabcca5ae985eaea8857de5573d65577ddea",
   "examples": {
     "haskell-app/vulnerable": {
       "exitCode": 3,
@@ -617,7 +617,7 @@
       },
       "dataflow": {
         "schemaVersion": "1.0.0",
-        "nodeCount": 6,
+        "nodeCount": 7,
         "edgeCount": 4,
         "coverage": {
           "languages": [
@@ -641,10 +641,14 @@
           "destinationResolutionStatus": "not-attempted",
           "pathBudgetTruncation": false,
           "sources": {
-            "matched": 3,
+            "matched": 4,
             "unseedable": 0,
-            "dataElements": 2,
+            "dataElements": 3,
             "byCategory": {
+              "env-value": {
+                "sites": 1,
+                "coverageStatus": "candidate"
+              },
               "user-input": {
                 "sites": 3,
                 "coverageStatus": "candidate"
@@ -686,9 +690,9 @@
             "maxDepth": 64
           },
           "provenance": {
-            "hops": 32,
-            "pnodes": 11,
-            "pedges": 8
+            "hops": 35,
+            "pnodes": 13,
+            "pedges": 9
           }
         }
       }

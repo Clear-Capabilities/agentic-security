@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 242
+    "environmentVariables": 243
   },
   "surfaces": [
     {
@@ -1427,6 +1427,7 @@
     "AGENTIC_SECURITY_PSEUDONYMIZE_AUTHORS",
     "AGENTIC_SECURITY_PUSH_GATE",
     "AGENTIC_SECURITY_PY_BATCH_TIMEOUT_MS",
+    "AGENTIC_SECURITY_PY_EDIT_TIMEOUT_MS",
     "AGENTIC_SECURITY_PY_PARSER",
     "AGENTIC_SECURITY_PY_PARSER_DEBUG",
     "AGENTIC_SECURITY_PY_PROBE_TIMEOUT_MS",

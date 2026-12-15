@@ -26,6 +26,7 @@ import { jsSymbols, pySymbols, heuristicSymbols } from '../fix/patch-scope.js';
 import { planEncodeFix } from './deterministic-fix-encode.js';
 import { planApiPitfallFix } from './deterministic-fix-api.js';
 import { planSqlFix } from './deterministic-fix-sql.js';
+import { planPythonShellFix, planPythonTlsFix, locatePythonWeakHash, pythonSha256Patch } from './python-edit.js';
 
 const JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
 const PY_EXT = /\.py$/i;
@@ -247,13 +248,16 @@ const OBLIGATIONS = {
  *   signals?:string[], missingFacts?:string[], scope?:{line:number, otherOccurrencesLeftAlone:number}, recipe?:string,
  *   requiredObligations?:string[], notes?:string[]}}
  */
-export function planDeterministicFix(finding, fileContent) {
+export function planDeterministicFix(finding, fileContent, opts = {}) {
   if (!finding || typeof fileContent !== 'string' || !finding.file) return { disposition: 'not-applicable', ruleId: null };
   const cwe = String(finding.cwe || '');
   const fam = String(finding.family || '');
   const weakHash = /CWE-(?:327|328|916|759|760)\b/.test(cwe) || /weak.?(?:hash|crypto)|password.?hash/i.test(fam);
   if (weakHash) {
-    const loc = locateWeakCall(fileContent, finding.file, finding.line);
+    // Python: the call is found on the syntax tree (aliases and from-imports included) and the swap is a span edit (python-edit.js).
+    const pyLoc = langOf(finding.file) === 'py' ? locatePythonWeakHash(fileContent, finding.line) : null;
+    if (pyLoc && pyLoc.unavailable) return { disposition: 'needs-review', ruleId: 'weak-hash', edit: 'syntax-tree', missingFacts: [`${pyLoc.error}; Python repairs are syntax-tree edits and are not made without the parser`] };
+    const loc = pyLoc ? (pyLoc.call ? { hit: { line: pyLoc.call.line }, lang: 'py', others: 0 } : { error: pyLoc.error, ambiguous: pyLoc.ambiguous }) : locateWeakCall(fileContent, finding.file, finding.line);
     if (loc.error && !loc.ambiguous) return { disposition: 'not-applicable', ruleId: 'weak-hash', reason: loc.error };
     if (loc.error) return { disposition: 'needs-review', ruleId: 'weak-hash', missingFacts: [`which weak hash call the finding names (${loc.error})`] };
     const cls = classifyHashPurpose(fileContent, finding.file, loc.hit.line);
@@ -264,6 +268,11 @@ export function planDeterministicFix(finding, fileContent) {
     }
     // CWE-916 is a password claim: if the code does not bear it out, no fast-hash swap is a completed password repair.
     if (/CWE-(?:916|759|760)\b/.test(cwe)) return { disposition: 'needs-review', ruleId: 'weak-hash', purpose: cls.purpose, signals: cls.signals, missingFacts: ['the finding says this hash stores a password (CWE-916) but the code does not show which value is the password; a fast hash is never a password repair', ...cls.missingFacts] };
+    if (cls.purpose === 'non-password-integrity' && pyLoc) {
+      const sw = pythonSha256Patch(fileContent, pyLoc, opts);
+      if (sw.error) return { disposition: 'needs-review', ruleId: 'weak-hash-sha256', edit: 'syntax-tree', purpose: cls.purpose, signals: cls.signals, missingFacts: [sw.error] };
+      return { disposition: 'proposed', ruleId: 'weak-hash-sha256', edit: 'syntax-tree', purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: sw.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: 0 }, grammar: sw.grammar, requiredObligations: OBLIGATIONS['non-password-integrity'] };
+    }
     if (cls.purpose === 'non-password-integrity') {
       return { disposition: 'proposed', ruleId: 'weak-hash-sha256', purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: swapAt(fileContent, loc.hit, sha256Call(loc.hit, loc.lang)) }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: OBLIGATIONS['non-password-integrity'] };
     }
@@ -272,6 +281,7 @@ export function planDeterministicFix(finding, fileContent) {
   const tls = /CWE-295\b/.test(cwe) || /tls.?no.?verify|cert.?(?:none|verify)/i.test(fam);
   if (tls) {
     const lang = langOf(finding.file);
+    if (lang === 'py') return planPythonTlsFix(finding, fileContent, opts);
     const re = lang === 'js' ? /(\brejectUnauthorized\s*:\s*)false\b/g : lang === 'py' ? /(\bverify\s*=\s*)False\b/g : null;
     if (!re) return { disposition: 'not-applicable', ruleId: 'tls-verify-on', reason: 'no TLS transformation for this file type' };
     const hits = [...fileContent.matchAll(re)].map((m) => ({ index: m.index, text: m[0], line: fileContent.slice(0, m.index).split('\n').length }));
@@ -285,6 +295,11 @@ export function planDeterministicFix(finding, fileContent) {
     const near = lines.slice(Math.max(0, h.line - 6), h.line + 5).join('\n');
     const declaresCa = /\bca\s*:|\bcafile\b|\bcapath\b|NODE_EXTRA_CA_CERTS|REQUESTS_CA_BUNDLE|SSL_CERT_FILE/.test(near);
     return { disposition: 'proposed', ruleId: 'tls-verify-on', purpose: 'transport-authentication', patch: { [finding.file]: fileContent.slice(0, h.index) + on + fileContent.slice(h.index + h.text.length) }, scope: { line: h.line, otherOccurrencesLeftAlone: hits.length - 1 }, requiredObligations: OBLIGATIONS.tls, compatibility: declaresCa ? 'the declared CA next to the setting is preserved' : 'no private CA is declared next to the setting: an endpoint that relied on an unverified private certificate needs its CA declared (ca / verify=<bundle>), or the handshake obligation fails' };
+  }
+  // OS command through a shell in Python (CWE-78): the command becomes an argument list where the shell only split words.
+  if ((/CWE-78\b/.test(cwe) || /command.?injection/i.test(fam)) && langOf(finding.file) === 'py') {
+    const sh = planPythonShellFix(finding, fileContent, opts);
+    if (sh.disposition !== 'not-applicable') return sh;
   }
   // Prototype pollution where the key enters through a loop (CWE-1321): refuse the three keys that reach the prototype, at the top of
   // the loop body. Decidable only when the finding names a block-bodied `for (const k in o) {` or `for (const k of Object.keys(o)) {`
@@ -323,9 +338,9 @@ export function planDeterministicFix(finding, fileContent) {
 }
 
 /** Legacy entry point: the patch when the plan is a proposal, else null. A needs-review plan never reads as a fix. */
-export function synthesizeDeterministicPatch(finding, fileContent) {
+export function synthesizeDeterministicPatch(finding, fileContent, opts = {}) {
   try {
-    const plan = planDeterministicFix(finding, fileContent);
+    const plan = planDeterministicFix(finding, fileContent, opts);
     if (plan.disposition !== 'proposed' || !plan.patch) return null;
     return { patch: plan.patch, ruleId: plan.ruleId, purpose: plan.purpose, scope: plan.scope, requiredObligations: plan.requiredObligations, ...(plan.recipe ? { recipe: plan.recipe } : {}) };
   } catch { return null; }
