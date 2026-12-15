@@ -3104,6 +3104,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   runStdio: () => (/* binding */ runStdio)
 /* harmony export */ });
+/* unused harmony export MAX_PENDING_BYTES */
 /* harmony import */ var _server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(27438);
 var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_server_js__WEBPACK_IMPORTED_MODULE_0__]);
 var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
@@ -3125,14 +3126,19 @@ _server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[
 
 const MAX_LINE_BYTES = 4 * 1024 * 1024;        // 4 MB per JSON-RPC message
 const MAX_BUFFER_BYTES = 8 * 1024 * 1024;      // 8 MB sliding buffer
+// Review M10: messages are handled one at a time, in arrival order. The data handler used to await each tool call itself, so a
+// second chunk started its own calls while the first were still running: nothing bounded the work in flight. Complete lines now
+// wait in a queue; past MAX_PENDING_BYTES of waiting input stdin is paused until half of it has drained, and a reply waits for
+// stdout to drain before the next message is handled.
+const MAX_PENDING_BYTES = 16 * 1024 * 1024;
 
 function runStdio({
   stdin = process.stdin,
   stdout = process.stdout,
   stderr = process.stderr,
   sessionRoot = process.cwd(),
+  server = (0,_server_js__WEBPACK_IMPORTED_MODULE_0__/* .createServer */ .sA)({ sessionRoot }),
 } = {}) {
-  const server = (0,_server_js__WEBPACK_IMPORTED_MODULE_0__/* .createServer */ .sA)({ sessionRoot });
   let buf = '';
   let overflowSkip = false; // true while we are dropping bytes until the next newline
 
@@ -3164,30 +3170,47 @@ function runStdio({
       const line = buf.slice(0, nl).trim();
       buf = buf.slice(nl + 1);
       if (!line) continue;
-      if (line.length > MAX_LINE_BYTES) {
-        stderr.write(`mcp: dropped oversize line (${line.length} > ${MAX_LINE_BYTES} bytes)\n`);
-        const errResponse = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: line too large' } };
-        stdout.write(JSON.stringify(errResponse) + '\n');
-        continue;
-      }
-      let msg;
-      try { msg = JSON.parse(line); }
-      catch (e) {
-        stderr.write(`mcp: failed to parse line as JSON: ${e.message}\n`);
-        const errResponse = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } };
-        stdout.write(JSON.stringify(errResponse) + '\n');
-        continue;
-      }
-      try {
-        const response = await server.handleRequest(msg);
-        if (response !== null) stdout.write(JSON.stringify(response) + '\n');
-      } catch (e) {
-        stderr.write(`mcp: handler threw: ${e.message}\n`);
-        const errResponse = { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32603, message: 'Internal error', data: e.message } };
-        stdout.write(JSON.stringify(errResponse) + '\n');
-      }
+      pending.push(line); pendingBytes += line.length;
     }
+    if (pendingBytes > MAX_PENDING_BYTES && !paused) { paused = true; stdin.pause(); }
+    drain();
   });
+
+  const pending = [];
+  let pendingBytes = 0;
+  let paused = false;
+  let draining = false;
+  const write = (obj) => new Promise((resolve) => { if (stdout.write(JSON.stringify(obj) + '\n')) resolve(); else stdout.once('drain', resolve); });
+  async function handleLine(line) {
+    if (line.length > MAX_LINE_BYTES) {
+      stderr.write(`mcp: dropped oversize line (${line.length} > ${MAX_LINE_BYTES} bytes)\n`);
+      return write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: line too large' } });
+    }
+    let msg;
+    try { msg = JSON.parse(line); }
+    catch (e) {
+      stderr.write(`mcp: failed to parse line as JSON: ${e.message}\n`);
+      return write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+    }
+    try {
+      const response = await server.handleRequest(msg);
+      if (response !== null) await write(response);
+    } catch (e) {
+      stderr.write(`mcp: handler threw: ${e.message}\n`);
+      await write({ jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32603, message: 'Internal error', data: e.message } });
+    }
+  }
+  async function drain() {
+    if (draining) return;
+    draining = true;
+    try {
+      while (pending.length) {
+        const line = pending.shift(); pendingBytes -= line.length;
+        if (paused && pendingBytes <= MAX_PENDING_BYTES / 2) { paused = false; stdin.resume(); }
+        await handleLine(line);
+      }
+    } finally { draining = false; }
+  }
 
   stdin.on('end', () => { process.exit(0); });
 }
