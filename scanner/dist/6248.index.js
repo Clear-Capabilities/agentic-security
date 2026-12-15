@@ -11,8 +11,8 @@ __webpack_require__.d(__webpack_exports__, {
   g: () => (/* binding */ buildContext)
 });
 
-// EXTERNAL MODULE: ./src/ir/index.js + 12 modules
-var ir = __webpack_require__(5210);
+// EXTERNAL MODULE: ./src/ir/index.js + 13 modules
+var ir = __webpack_require__(52053);
 // EXTERNAL MODULE: ./src/context-intelligence/graph-schema.js
 var graph_schema = __webpack_require__(50152);
 ;// ./src/context-intelligence/adapters/existing-ir.js

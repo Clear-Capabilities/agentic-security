@@ -6021,345 +6021,6 @@ function planApiPitfallFix(finding, content) {
   return null;
 }
 
-;// ./src/posture/deterministic-fix-sql.js
-// SQL built by putting values into the statement text (CWE-89): move each value into a bound parameter.
-//
-// Designed from what the weakness is, not from particular reports: a statement whose text contains a request value is repaired by
-// keeping the text constant and passing the values beside it. That is decidable only when
-//   - the driver's placeholder form is known from the file's own imports (`$1` for pg, `?` for the mysql and sqlite drivers, `%s`
-//     for the Python DB-API drivers that use it);
-//   - the reported call takes the statement as its ONLY argument, as a JavaScript template literal or a Python f-string;
-//   - every interpolation is a plain name or member path standing where SQL takes a VALUE: quoted (`'${x}'`), after a comparison,
-//     or inside a VALUES(...) / IN(...) list.
-// An interpolation in an identifier position (a column, a table, ORDER BY), a LIKE pattern with wildcards in the text, an expression
-// more complex than a name, or a second argument already present is not something a placeholder can carry: the plan is
-// `needs-review` and says which fact is missing. Nothing is guessed.
-const deterministic_fix_sql_JS_EXT = /\.(?:[cm]?js|jsx|ts|tsx)$/i;
-const deterministic_fix_sql_PY_EXT = /\.py$/i;
-const deterministic_fix_sql_OBLIGATIONS = ['rescan-original-absent', 'project-tests'];
-const RULE = 'sql-bind-parameters';
-
-const deterministic_fix_sql_review = (...missingFacts) => ({ disposition: 'needs-review', ruleId: RULE, missingFacts });
-const na = (reason) => ({ disposition: 'not-applicable', ruleId: RULE, reason });
-
-// Which placeholder the file's driver takes; null when no driver or two kinds are imported.
-function jsPlaceholder(content) {
-  const has = (names) => new RegExp(`(?:from\\s*|require\\(\\s*)['"\`](?:${names})(?:\\/[\\w./-]*)?['"\`]`).test(content);
-  const numbered = has('pg|pg-promise|pg-pool|@neondatabase\\/serverless');
-  const question = has('mysql|mysql2|sqlite3|better-sqlite3|sqlite|@libsql\\/client');
-  return numbered === question ? null : (numbered ? '$n' : '?');
-}
-function pyPlaceholder(content) {
-  const has = (names) => new RegExp(`^\\s*(?:import|from)\\s+(?:${names})\\b`, 'm').test(content);
-  const question = has('sqlite3|aiosqlite');
-  const percent = has('psycopg2|psycopg|pymysql|MySQLdb|mysql\\.connector|asyncpg_dbapi');
-  return question === percent ? null : (question ? '?' : '%s');
-}
-
-// Inside the last VALUES( or IN( of the text so far, with that parenthesis still open.
-function inValueList(sql) {
-  let at = -1;
-  for (const m of sql.matchAll(/\b(?:VALUES|IN)\s*\(/gi)) at = m.index + m[0].length;
-  if (at < 0) return false;
-  let depth = 1;
-  for (const c of sql.slice(at)) { if (c === '(') depth++; else if (c === ')') depth--; if (depth === 0) return false; }
-  return true;
-}
-const AFTER_COMPARISON = /(?:=|<>|!=|<=|>=|<|>|\bLIMIT|\bOFFSET)\s*$/i;
-const VALUE_ENDS = /^\s*(?:$|[),;]|(?:AND|OR|ORDER|GROUP|LIMIT|OFFSET|RETURNING|WHERE|HAVING|FOR)\b)/i;
-
-// A plain name or member path (`a`, `req.body.id`, `row[0]`), checked one segment at a time.
-const SEGMENT = /^[A-Za-z_$][\w$]*$/;
-const INDEX = /^\[\d+\]$/;
-function isNamePath(e) {
-  const parts = e.split('.');
-  return parts.every((p) => {
-    const at = p.indexOf('[');
-    const name = at < 0 ? p : p.slice(0, at);
-    const idx = at < 0 ? [] : p.slice(at).split(/(?=\[)/);
-    return SEGMENT.test(name) && idx.every((x) => INDEX.test(x));
-  });
-}
-
-/**
- * Turn the pieces of an interpolated statement into constant text plus the list of bound expressions.
- * @param {string[]} texts  the literal pieces, one more than `exprs`
- * @param {string[]} exprs  the interpolated expressions
- * @returns {{sql:string, args:string[]} | {refused:string}}
- */
-function bindInterpolations(texts, exprs, style) {
-  let sql = ''; const args = [];
-  for (let k = 0; k < exprs.length; k++) {
-    const e = exprs[k].trim();
-    if (!isNamePath(e)) return { refused: `\`${e.slice(0, 40)}\` is more than a name or a member path; bind it through a variable first` };
-    let before = sql + texts[k]; let after = texts[k + 1];
-    const quoted = /'$/.test(before) && /^'/.test(after);
-    if (quoted) { before = before.slice(0, -1); texts[k + 1] = after = after.slice(1); }
-    else if (/['%_]$/.test(before) || /^['%_]/.test(after)) return { refused: `\`${e}\` is part of a longer quoted text (a LIKE pattern or a concatenated literal); build that text in a variable and bind the variable` };
-    else if (!((AFTER_COMPARISON.test(before) || (/[,(]\s*$/.test(before) && inValueList(before))) && VALUE_ENDS.test(after))) {
-      return { refused: `\`${e}\` does not stand where SQL takes a value (a column, a table or a sort key cannot be a bound parameter); check it against a fixed list of names` };
-    }
-    args.push(e);
-    sql = before + (style === '$n' ? `$${args.length}` : style);
-  }
-  sql += texts[exprs.length];
-  return { sql, args };
-}
-
-// Read a JavaScript template literal starting at the backtick at `tick`. Null when it nests a string or another template.
-function readTemplate(text, tick) {
-  const texts = []; const exprs = []; let cur = ''; let i = tick + 1;
-  while (i < text.length) {
-    const c = text[i];
-    if (c === '\\') return null;
-    if (c === '`') { texts.push(cur); return { end: i, texts, exprs }; }
-    if (c === '$' && text[i + 1] === '{') {
-      const close = text.indexOf('}', i + 2);
-      if (close < 0) return null;
-      const e = text.slice(i + 2, close);
-      if (/[`'"{]/.test(e)) return null;
-      texts.push(cur); exprs.push(e); cur = ''; i = close + 1; continue;
-    }
-    cur += c; i++;
-  }
-  return null;
-}
-
-// ── Reading a statement expression ──────────────────────────────────────────────────────────────────────────────────────
-// A statement can be written four ways besides a template literal or an f-string passed straight to the call: joined with
-// "+", built with Python's "%" or ".format()", or held in a variable that the call then names. Each reader returns the same
-// thing, the literal pieces and the expressions between them, or null when the text is not exactly that form. Nothing is
-// evaluated, and an escape, a nested quote or an expression more complex than a name is a refusal, as before.
-const skipWs = (text, i) => { while (i < text.length && /[ \t]/.test(text[i])) i++; return i; };
-const skipWsNl = (text, i) => { while (i < text.length && /\s/.test(text[i])) i++; return i; };
-
-// A plain quoted string at "pos" (' or ", or a Python triple quote when "triple" is allowed). Null on an escape.
-function readQuoted(text, pos, triple) {
-  const q = text[pos];
-  if (q !== '"' && q !== "'") return null;
-  const tq = triple && text.startsWith(q.repeat(3), pos) ? q.repeat(3) : q;
-  const from = pos + tq.length; const end = text.indexOf(tq, from);
-  if (end < 0) return null;
-  const value = text.slice(from, end);
-  if (value.includes('\\') || (tq.length === 1 && value.includes('\n'))) return null;
-  return { value, end: end + tq.length - 1, quote: tq };
-}
-// A name or member path at "pos": returns where it ends, or -1.
-function readName(text, pos) {
-  const m = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d+\])*/.exec(text.slice(pos, pos + 200));
-  return m ? pos + m[0].length - 1 : -1;
-}
-// "<string> + <name> + <string> ..." starting at pos. At least one string and one name, never two names in a row.
-function readConcat(text, pos, triple) {
-  const texts = ['']; const exprs = []; let i = pos; let lastWas = null; let quote = null; let strings = 0;
-  for (;;) {
-    const s = readQuoted(text, i, triple);
-    if (s) { if (lastWas === 'str') return null; texts[texts.length - 1] += s.value; quote = quote || s.quote; strings++; lastWas = 'str'; i = s.end + 1; }
-    else { const e = readName(text, i); if (e < 0 || lastWas === 'name') return null; exprs.push(text.slice(i, e + 1)); texts.push(''); lastWas = 'name'; i = e + 1; }
-    const j = skipWsNl(text, i);
-    if (text[j] !== '+' || text[j + 1] === '+' || text[j + 1] === '=') { return strings && exprs.length ? { texts, exprs, end: i - 1, quote } : null; }
-    i = skipWsNl(text, j + 1);
-  }
-}
-// The top-level, comma-separated names of "(a, b.c)" or a single bare name, starting at pos. Returns { exprs, end }.
-function readNameList(text, pos) {
-  if (text[pos] !== '(') { const e = readName(text, pos); return e < 0 ? null : { exprs: [text.slice(pos, e + 1)], end: e }; }
-  const exprs = []; let i = skipWsNl(text, pos + 1);
-  while (text[i] !== ')') {
-    const e = readName(text, i); if (e < 0) return null;
-    exprs.push(text.slice(i, e + 1)); i = skipWsNl(text, e + 1);
-    if (text[i] === ',') i = skipWsNl(text, i + 1); else if (text[i] !== ')') return null;
-  }
-  return exprs.length ? { exprs, end: i } : null;
-}
-function splitOn(value, marker) { const texts = value.split(marker); return texts; }
-
-// The statement expression that starts at "pos" in JavaScript: a template literal or a concatenation.
-function readJsStatement(text, pos) {
-  if (text[pos] === '`') { const tpl = readTemplate(text, pos); return tpl ? { texts: tpl.texts, exprs: tpl.exprs, end: tpl.end, write: (sql) => '`' + sql + '`' } : { refused: 'the statement text nests a string, a template or an escape that cannot be rewritten safely' }; }
-  const c = readConcat(text, pos, false);
-  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => (sql.includes(c.quote) ? '`' + sql + '`' : c.quote + sql + c.quote) };
-  return null;
-}
-// The same in Python: an f-string (one line or triple-quoted), a concatenation, "text" % values, or "text".format(values).
-function readPyStatement(text, pos) {
-  if ((text[pos] === 'f' || text[pos] === 'F') && (text[pos + 1] === '"' || text[pos + 1] === "'")) {
-    const s = readQuoted(text, pos + 1, true);
-    if (!s || /\{\{|\}\}/.test(s.value) || (s.quote.length === 1 && s.value.includes(s.quote))) return { refused: 'the f-string holds an escape, a doubled brace or its own quote character and cannot be rewritten safely' };
-    const texts = []; const exprs = []; let cur = '';
-    for (let i = 0; i < s.value.length; i++) {
-      if (s.value[i] === '{') {
-        const close = s.value.indexOf('}', i);
-        if (close < 0) return { refused: 'an unbalanced brace in the f-string' };
-        const e = s.value.slice(i + 1, close);
-        if (/[!:{'"]/.test(e)) return { refused: '`' + e.slice(0, 40) + '` carries a conversion, a format or a nested string; bind it through a variable first' };
-        texts.push(cur); exprs.push(e); cur = ''; i = close; continue;
-      }
-      cur += s.value[i];
-    }
-    texts.push(cur);
-    return { texts, exprs, end: s.end, write: (sql) => s.quote + sql + s.quote };
-  }
-  const s = readQuoted(text, pos, true);
-  if (!s) return null;
-  const after = skipWs(text, s.end + 1);
-  // "text" % name  /  "text" % (a, b)
-  if (text[after] === '%' && text[after + 1] !== '=') {
-    const list = readNameList(text, skipWs(text, after + 1));
-    if (!list || text[list.end + 1] === '(' || text[list.end + 1] === '[') return { refused: 'the values after % are more than names; bind them through variables first' };
-    const texts = splitOn(s.value, '%s');
-    if (texts.some((x) => x.includes('%'))) return { refused: 'the statement uses a % directive other than %s, which cannot be turned into a placeholder safely' };
-    if (texts.length - 1 !== list.exprs.length) return { refused: 'the number of %s directives does not match the number of values' };
-    return { texts, exprs: list.exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
-  }
-  // "text".format(a, b) with {} or {0} fields only
-  if (text.startsWith('.format(', s.end + 1)) {
-    const list = readNameList(text, s.end + '.format'.length + 1);
-    if (!list) return { refused: 'the arguments of .format() are more than positional names; bind them through variables first' };
-    const texts = []; const exprs = []; let cur = ''; let auto = 0; let numbered = false;
-    for (let i = 0; i < s.value.length; i++) {
-      if (s.value[i] === '{') {
-        const close = s.value.indexOf('}', i); if (close < 0) return { refused: 'an unbalanced brace in the format string' };
-        const field = s.value.slice(i + 1, close);
-        if (field === '' ? numbered : (/^\d+$/.test(field) && auto > 0)) return { refused: 'the format string mixes automatic and numbered fields, which Python itself rejects' };
-        if (/^\d+$/.test(field)) numbered = true;
-        const idx = field === '' ? auto++ : /^\d+$/.test(field) ? Number(field) : -1;
-        if (idx < 0 || idx >= list.exprs.length) return { refused: 'the format string uses a named or out-of-range field; bind the values through variables first' };
-        texts.push(cur); exprs.push(list.exprs[idx]); cur = ''; i = close; continue;
-      }
-      if (s.value[i] === '}') return { refused: 'an unbalanced brace in the format string' };
-      cur += s.value[i];
-    }
-    texts.push(cur);
-    return { texts, exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
-  }
-  const c = readConcat(text, pos, true);
-  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => c.quote + sql + c.quote };
-  return null;
-}
-
-const proposal = (finding, patched, args, style, extraNote) => ({ disposition: 'proposed', ruleId: RULE, purpose: 'sql-parameter-binding', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_sql_OBLIGATIONS,
-  notes: [`${args.length} value(s) moved into bound parameters (${style === '$n' ? '$1..' : style} placeholders)`, ...(extraNote ? [extraNote] : [])],
-  compatibility: 'a value that was spliced in as SQL text (a list, a fragment) is now sent as one value; check callers that relied on that' });
-
-// A statement held in a variable: "const sql = <statement>; db.query(sql)". Decidable only when the name is assigned once, a
-// few lines above the call, and used nowhere else: then the assignment becomes the constant text and the call gets the values.
-function variableStatement(content, callArgPos, read, declBefore) {
-  const nameEnd = readName(content, callArgPos);
-  if (nameEnd < 0) return null;
-  const name = content.slice(callArgPos, nameEnd + 1);
-  if (!/^[A-Za-z_$][\w$]*$/.test(name) || content[skipWsNl(content, nameEnd + 1)] !== ')') return null;
-  const uses = [...content.matchAll(new RegExp('(?<![\\w$.])' + name.replace(/[$]/g, '\\$') + '(?![\\w$])', 'g'))];
-  if (uses.length !== 2) return { refused: 'the statement is held in `' + name + '`, which is assigned or used in more than one other place; bind the values where the text is built' };
-  const at = uses[0].index;
-  const lineStart = content.lastIndexOf('\n', at - 1) + 1;
-  const eq = /^[ \t]*=(?!=)[ \t]*/.exec(content.slice(at + name.length, at + name.length + 40));
-  if (at >= callArgPos || !declBefore.test(content.slice(lineStart, at)) || !eq) return { refused: 'where `' + name + '` is assigned its statement text' };
-  if (content.slice(at, callArgPos).split('\n').length > 25) return { refused: 'the statement text of `' + name + '` is built too far from the call to be sure nothing changes it in between' };
-  const exprPos = at + name.length + eq[0].length;
-  const st = read(content, exprPos);
-  if (!st) return { refused: 'the text assigned to `' + name + '` is not a form that can be rewritten (a template, an f-string, a concatenation or a format call)' };
-  if (st.refused) return st;
-  return { ...st, exprPos, nameEnd, name, lineStart };
-}
-
-// WHEN THE VALUES ARE READ. A template literal or an f-string reads its values where the text is built; a bound parameter list
-// written at the call reads them where the statement runs. Between the two a value can be reassigned or the object holding it
-// mutated (`name = 'bob'`, `user.name = ...`, any call that might do either), and the repaired statement would then send other
-// values than the original did. So the values are snapshotted where the text is built: a new list right after the assignment,
-// holding exactly the interpolated expressions in order, and the call passes that list. Nothing runs between the original
-// evaluation point and the snapshot. Refused (needs-review) when the list's name is already taken or the assignment is followed
-// on its line by anything but a statement end or a comment.
-function snapshotPatch(content, st, sql, values, lang) {
-  const listName = lang === 'py' ? `${st.name}_params` : `${st.name}Params`;
-  if (new RegExp('(?<![\\w$])' + listName.replace(/[$]/g, '\\$') + '(?![\\w$])').test(content)) return { refused: 'a name for the snapshot of the values (`' + listName + '` is already used in the file); bind the values where the text is built by hand' };
-  let eol = content.indexOf('\n', st.end + 1); if (eol < 0) eol = content.length;
-  const tail = content.slice(st.end + 1, eol);
-  const indent = /^[ \t]*/.exec(content.slice(st.lineStart))[0];
-  const decl = lang === 'py' ? `${listName} = ${values}` : `const ${listName} = ${values};`;
-  let at; let insert;
-  if (lang === 'py' ? /^[ \t]*(?:#.*)?$/.test(tail) : /^[ \t]*;?[ \t]*(?:\/\/.*)?$/.test(tail)) { at = eol; insert = `\n${indent}${decl}`; }
-  else {
-    const semi = /^[ \t]*;/.exec(tail);
-    if (!semi) return { refused: 'what follows the statement text of `' + st.name + '` on its line, so the values cannot be snapshotted where the text is built' };
-    at = st.end + 1 + semi[0].length; insert = ` ${decl}${lang === 'py' ? ';' : ''}`;
-  }
-  if (at > st.nameEnd) return { refused: 'where to snapshot the values of `' + st.name + '` before the call' };
-  return { patched: content.slice(0, st.exprPos) + st.write(sql) + content.slice(st.end + 1, at) + insert + content.slice(at, st.nameEnd + 1) + ', ' + listName + content.slice(st.nameEnd + 1), listName };
-}
-const SNAPSHOT_NOTE = (name, list) => 'the statement text assigned to `' + name + '` was made constant; its values are read into `' + list + '` where the text was built, as the original read them, and the call binds that list';
-
-function jsFix(finding, content) {
-  const lines = content.split('\n');
-  const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
-  const lineText = lines[finding.line - 1] || '';
-  const calls = [...lineText.matchAll(/\.\s*(?:query|execute|all|get|run|each)\s*\(\s*/g)];
-  if (calls.length !== 1) return deterministic_fix_sql_review(calls.length ? 'which of the statement calls on the line the finding names' : 'the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
-  const argPos = start + calls[0].index + calls[0][0].length;
-  const style = jsPlaceholder(content);
-  let st = readJsStatement(content, argPos); let viaVariable = null;
-  if (!st) {
-    viaVariable = variableStatement(content, argPos, readJsStatement, /(?:^|[;{}\s])(?:const|let|var)\s+$/);
-    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
-    st = viaVariable;
-  }
-  if (st.refused) return deterministic_fix_sql_review(st.refused);
-  if (!st.exprs.length) return na('the statement has no interpolation');
-  if (!style) return deterministic_fix_sql_review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
-  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
-  if (b.refused) return deterministic_fix_sql_review(b.refused);
-  const values = '[' + b.args.join(', ') + ']';
-  if (viaVariable) {
-    const snap = snapshotPatch(content, st, b.sql, values, 'js');
-    if (snap.refused) return deterministic_fix_sql_review(snap.refused);
-    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
-  }
-  const rest = content.slice(st.end + 1);
-  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
-  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + values + rest, b.args, style);
-}
-
-function pyFix(finding, content) {
-  const lines = content.split('\n');
-  const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
-  const lineText = lines[finding.line - 1] || '';
-  const calls = [...lineText.matchAll(/\.\s*execute\s*\(\s*/g)];
-  if (calls.length !== 1) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
-  const argPos = start + calls[0].index + calls[0][0].length;
-  let st = readPyStatement(content, argPos); let viaVariable = null;
-  if (!st) {
-    viaVariable = variableStatement(content, argPos, readPyStatement, /^[ \t]*$/);
-    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
-    st = viaVariable;
-  }
-  if (st.refused) return deterministic_fix_sql_review(st.refused);
-  if (!st.exprs.length) return na('the statement has no interpolation');
-  const style = pyPlaceholder(content);
-  if (!style) return deterministic_fix_sql_review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
-  if (style === '%s' && st.texts.some((x) => x.includes('%'))) return deterministic_fix_sql_review('the statement text holds a percent sign, which this driver reads as a placeholder; double it and bind the values by hand');
-  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
-  if (b.refused) return deterministic_fix_sql_review(b.refused);
-  const tuple = b.args.length === 1 ? '(' + b.args[0] + ',)' : '(' + b.args.join(', ') + ')';
-  if (viaVariable) {
-    const snap = snapshotPatch(content, st, b.sql, tuple, 'py');
-    if (snap.refused) return deterministic_fix_sql_review(snap.refused);
-    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
-  }
-  const rest = content.slice(st.end + 1);
-  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
-  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + tuple + rest, b.args, style);
-}
-
-/** The plan for a SQL-injection finding, or null when the finding is not one or the file is not JavaScript, TypeScript or Python. */
-function planSqlFix(finding, content) {
-  const cwe = String(finding.cwe || ''), fam = String(finding.family || '');
-  if (!/CWE-89\b/.test(cwe) && !/^sql.?injection/i.test(fam)) return null;
-  const js = deterministic_fix_sql_JS_EXT.test(finding.file), py = deterministic_fix_sql_PY_EXT.test(finding.file);
-  if (!js && !py) return null;
-  if (!Number.isInteger(finding.line) || finding.line < 1) return deterministic_fix_sql_review('the line of the statement call');
-  return js ? jsFix(finding, content) : pyFix(finding, content);
-}
-
 // EXTERNAL MODULE: external "node:child_process"
 var external_node_child_process_ = __webpack_require__(86564);
 // EXTERNAL MODULE: external "node:fs"
@@ -6651,6 +6312,528 @@ function pythonSha256Patch(content, loc, opts = {}) {
   return { patch: patched, grammar: { version: chk.grammar, from: chk.grammarFrom } };
 }
 
+// ── Password hash to a salted KDF with a legacy verifier (syntax tree) ─────────────────────────────────────────────────────────────
+// The helper's `password` mode recognises the one module-level function the finding is in when its whole body is
+// `return hashlib.<md5|sha1>(<param>.encode()).hexdigest()` (an aliased hashlib, a name import and hashlib.new resolved, an optional
+// docstring kept), and classifies every use of that function on the tree: a one-operator `==`/`!=` comparison becomes
+// `verify_password(arg, other)` (negated for `!=`), an assignment, return, keyword or dict value is a store of a new hash and stays, and
+// anything else (a slice of the digest, the function passed as a value, a name a local scope rebinds) leaves the plan to a person.
+// The generated code names hashlib, os and hmac by the module's own bindings when it has them, and adds a plain import only for a
+// name that is free. The patched file goes through checkPythonPatch: every statement outside the edited lines must be unchanged.
+function planPythonPasswordMigration(content, finding, opts = {}) {
+  const r = runHelper({ mode: 'password', source: content, line: finding.line });
+  if (!r.ok) return { missingFacts: [r.unavailable ? `${r.error}; Python repairs are syntax-tree edits and are not made without the parser` : r.error] };
+  const s = r.shape;
+  if (!s) return { missingFacts: [`the password hash is not the single-statement \`return hashlib.<md5|sha1>(<param>.encode()).hexdigest()\` shape the recipe can migrate exactly (${r.why}); the legacy format must be recomputed exactly to keep existing logins working`] };
+  if (s.namesTaken.length) return { missingFacts: [`the file already uses the name ${s.namesTaken.join(' and ')}; merging two verifiers needs review`] };
+  if (s.otherDefinitions) return { missingFacts: [`${s.name} is defined more than once in the file`] };
+  const bad = s.uses.filter((u) => u.kind === 'other');
+  if (bad.length) return { missingFacts: [`${s.name}() is used on line(s) ${[...new Set(bad.map((u) => u.line))].join(', ')} in a way the recipe cannot classify as storing a new hash or checking a password`] };
+  const names = {}; const imports = [];
+  for (const m of ['hashlib', 'os', 'hmac']) {
+    const b = s.modules[m];
+    if (b.local) names[m] = b.local;
+    else if (b.plainFree) { names[m] = m; imports.push(`import ${m}`); }
+    else return { missingFacts: [`the name ${m} is bound to something else in the file, so the ${m} module cannot be imported under it`] };
+  }
+  const { name, param, algo } = s;
+  const H = names.hashlib, O = names.os, M = names.hmac;
+  const enc = s.encodeArg ? `${param}.encode('utf-8')` : `${param}.encode()`;
+  const ind = ' '.repeat(s.indent); const body = ind + '    ';
+  const lines = content.split('\n');
+  const lineStart = (ln) => lines.slice(0, ln - 1).reduce((n, l) => n + l.length + 1, 0);
+  // Keep a docstring: it is everything between the def line and the return line.
+  const defText = lines.slice(s.defLine - 1, s.endLine);
+  const retIdx = defText.findIndex((l, i) => i > 0 && /^\s*return\b/.test(l));
+  const header = defText.slice(0, retIdx);
+  const repl = [
+    ...header,
+    `${body}# Password storage uses a salted, memory-hard KDF (scrypt). Stored format: scrypt$N$r$p$<salt hex>$<key hex>.`,
+    `${body}salt = ${O}.urandom(16)`,
+    `${body}key = ${H}.scrypt(${enc}, salt=salt, n=2 ** 14, r=8, p=1, dklen=32)`,
+    `${body}return 'scrypt$16384$8$1$' + salt.hex() + '$' + key.hex()`,
+    '',
+    '',
+    `${ind}def verify_password(${param}, stored):`,
+    `${body}# New format: recompute the scrypt key with the stored parameters. Legacy format: the previous unsalted ${algo} hex digest,`,
+    `${body}# still accepted so existing accounts can log in; password_needs_rehash tells the caller to store ${name}(${param}) afterwards.`,
+    `${body}if isinstance(stored, str) and stored.startswith('scrypt$'):`,
+    `${body}    try:`,
+    `${body}        _, n, r, p, salt_hex, key_hex = stored.split('$')`,
+    `${body}        key = ${H}.scrypt(${enc}, salt=bytes.fromhex(salt_hex), n=int(n), r=int(r), p=int(p), dklen=len(key_hex) // 2)`,
+    `${body}    except (ValueError, TypeError):`,
+    `${body}        return False`,
+    `${body}    return ${M}.compare_digest(key.hex(), key_hex)`,
+    `${body}return isinstance(stored, str) and ${M}.compare_digest(${H}.${algo}(${enc}).hexdigest(), stored)`,
+    '',
+    '',
+    `${ind}def password_needs_rehash(stored):`,
+    `${body}return not (isinstance(stored, str) and stored.startswith('scrypt$'))`,
+  ].join('\n');
+  const edits = [{ at: [lineStart(s.defLine), lineStart(s.endLine) + lines[s.endLine - 1].length], text: repl, lines: [s.defLine, s.endLine] }];
+  const compares = s.uses.filter((u) => u.kind === 'compare');
+  for (const u of compares) {
+    const call = `verify_password(${content.slice(u.arg[0], u.arg[1])}, ${content.slice(u.other[0], u.other[1])})`;
+    edits.push({ at: u.span, text: u.negate ? `not ${call}` : call, lines: [u.line, u.endLine] });
+  }
+  if (imports.length) {
+    const at = s.importInsertAfterLine ? lineStart(s.importInsertAfterLine) + lines[s.importInsertAfterLine - 1].length : 0;
+    edits.push({ at: [at, at], text: s.importInsertAfterLine ? '\n' + imports.join('\n') : imports.join('\n') + '\n', lines: [] });
+  }
+  // Apply in order, recording each edit's lines in the patched file for the unchanged-statements check.
+  const ordered = edits.slice().sort((a, b) => a.at[0] - b.at[0]);
+  for (let i = 1; i < ordered.length; i++) if (ordered[i].at[0] < ordered[i - 1].at[1]) return { missingFacts: ['two edits of the migration overlap; a comparison inside the hash function itself needs review'] };
+  let out = ''; let pos = 0; const linesBefore = []; const linesAfter = [];
+  for (const e of ordered) {
+    out += content.slice(pos, e.at[0]);
+    // An insertion that begins with a line break starts on the next line: the line it follows is not edited.
+    const startLine = out.split('\n').length + (e.text.startsWith('\n') ? 1 : 0);
+    out += e.text;
+    const endLine = out.split('\n').length;
+    for (let l = startLine; l <= endLine; l++) linesAfter.push(l);
+    for (let l = e.lines[0]; e.lines.length && l <= e.lines[1]; l++) linesBefore.push(l);
+    pos = e.at[1];
+  }
+  out += content.slice(pos);
+  const chk = checkPythonPatch(content, out, { linesBefore, linesAfter, target: projectPythonTarget(opts.root) });
+  if (!chk.ok) return { missingFacts: [`the edited file did not pass the syntax-tree check: ${chk.reason}`] };
+  const notes = [`${compares.length} comparison(s) of ${name}() rewritten to verify_password`];
+  if (imports.length) notes.push(`added ${imports.join(', ')}`);
+  return { patch: out, recipe: 'password-kdf-scrypt-python', edit: 'syntax-tree', grammar: { version: chk.grammar, from: chk.grammarFrom }, notes, entry: { hash: name, verify: 'verify_password', needsRehash: 'password_needs_rehash' } };
+}
+
+// ── Path containment before a file operation (CWE-22, syntax tree) ──────────────────────────────────────────────────────────────
+// The reported call takes, as its first argument, `os.path.join(BASE, ...)` or a name assigned exactly once from such a join in the
+// same scope. The repair inserts, immediately before the statement holding the call, the component-wise containment check:
+//   _base_real = os.path.realpath(BASE)
+//   if os.path.commonpath([_base_real, os.path.realpath(<path>)]) != _base_real:
+//       raise PermissionError(...)
+// and leaves the call itself unchanged, so a path inside the base reaches the same file as before. A path that resolves outside the
+// base (`..`, an absolute part, a link pointing out) raises instead of being opened. Refused: a join whose arguments are not names,
+// attributes or constants (the check evaluates them again), a name assigned more than once or from something other than a join,
+// more than one candidate call on the line, a statement that does not start its own line, and a taken `_base_real`.
+const JOINS = new Set(['os.path.join', 'posixpath.join', 'ntpath.join']);
+function planPythonPathContainment(finding, content, opts = {}) {
+  const id = 'path-containment-check';
+  const review = (m) => ({ disposition: 'needs-review', ruleId: id, edit: 'syntax-tree', missingFacts: [m] });
+  if (!Number.isInteger(finding.line) || finding.line < 1) return review('the line of the file operation');
+  const facts = pythonFacts(content, finding.line);
+  if (!facts.ok) return review(facts.unavailable ? `${facts.error}; Python repairs are syntax-tree edits and are not made without the parser` : facts.error);
+  const cands = [];
+  for (const c of facts.calls) {
+    if (!(c.line <= finding.line && finding.line <= c.endLine) || !c.args.length || !c.stmt) continue;
+    const a = c.args[0];
+    if (a.call && JOINS.has(a.call.qname)) cands.push({ c, join: a.call, expr: null });
+    else if (a.nameOrigin && a.nameOrigin.call && JOINS.has(a.nameOrigin.call.qname)) cands.push({ c, join: a.nameOrigin.call, expr: a.name });
+    else if (a.nameOrigin && a.nameOrigin.assignments > 1) cands.push({ c, refused: `${a.name} is assigned ${a.nameOrigin.assignments} times before the call; which value reaches it is not decided here` });
+  }
+  if (!cands.length) return { disposition: 'not-applicable', ruleId: id, reason: 'no call on the line takes a path built by os.path.join, directly or through one assignment' };
+  if (cands.length > 1) return review(`which of ${cands.length} file operations on line ${finding.line} the finding names`);
+  const k = cands[0];
+  if (k.refused) return review(k.refused);
+  if (k.join.nargs < 2 || k.join.keywords) return review('the join does not take a base and at least one further part');
+  if (!k.join.simpleArgs) return review('the joined parts are not plain names, attributes or constants, so the check cannot evaluate them again without repeating their side effects');
+  const taken = new Set([...facts.shadowed, ...Object.keys(facts.bindings)]);
+  if (taken.has('_base_real')) return review('the name _base_real is already used in this scope');
+  let O = Object.entries(facts.bindings).find(([, q]) => q === 'os')?.[0];
+  let importLine = null;
+  if (!O) {
+    if ('os' in facts.bindings || facts.shadowed.includes('os')) return review('the name os is bound to something else here, so the os module cannot be named');
+    O = 'os'; importLine = 'import os';
+  }
+  const lines = content.split('\n');
+  const stmtLine = k.c.stmt.line;
+  const indent = /^[ \t]*/.exec(lines[stmtLine - 1])[0];
+  if (indent.length !== k.c.stmt.col) return review('the statement holding the call does not start its own line, so no check can be placed before it');
+  const base = content.slice(k.join.args[0][0], k.join.args[0][1]);
+  const pathExpr = k.expr || content.slice(k.join.span[0], k.join.span[1]);
+  const guard = [
+    `${indent}_base_real = ${O}.path.realpath(${base})`,
+    `${indent}if ${O}.path.commonpath([_base_real, ${O}.path.realpath(${pathExpr})]) != _base_real:`,
+    `${indent}    raise PermissionError("the requested path is outside its base directory")`,
+  ];
+  const lineStart = (ln) => lines.slice(0, ln - 1).reduce((n, l) => n + l.length + 1, 0);
+  let out = content.slice(0, lineStart(stmtLine)) + guard.join('\n') + '\n' + content.slice(lineStart(stmtLine));
+  const linesAfter = [stmtLine, stmtLine + 1, stmtLine + 2, stmtLine + 3];
+  let shift = 0;
+  if (importLine) {
+    const after = facts.importInsertAfterLine;
+    const at = after ? lineStart(after) + lines[after - 1].length : 0;
+    out = out.slice(0, at) + (after ? '\n' + importLine : importLine + '\n') + out.slice(at);
+    shift = 1;
+    for (let i = 0; i < linesAfter.length; i++) linesAfter[i] += (after < stmtLine ? 1 : 0);
+    linesAfter.push(after + 1);
+  }
+  const chk = checkPythonPatch(content, out, { linesBefore: [stmtLine], linesAfter, target: projectPythonTarget(opts.root) });
+  if (!chk.ok) return review(`the edited file did not pass the syntax-tree check: ${chk.reason}`);
+  return {
+    disposition: 'proposed', ruleId: id, edit: 'syntax-tree', purpose: 'path-containment', patch: { [finding.file]: out },
+    scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, grammar: { version: chk.grammar, from: chk.grammarFrom },
+    requiredObligations: ['rescan-original-absent', 'project-tests'],
+    notes: [
+      `the file operation on line ${finding.line} is unchanged; a containment check under ${base} runs before it${shift ? ', and os is imported' : ''}`,
+      'a path that resolves outside the base directory now raises PermissionError; a caller that turned errors into responses may need to answer it (for example with 404)',
+    ],
+  };
+}
+
+;// ./src/posture/deterministic-fix-sql.js
+// SQL built by putting values into the statement text (CWE-89): move each value into a bound parameter.
+//
+// Designed from what the weakness is, not from particular reports: a statement whose text contains a request value is repaired by
+// keeping the text constant and passing the values beside it. That is decidable only when
+//   - the driver's placeholder form is known from the file's own imports (`$1` for pg, `?` for the mysql and sqlite drivers, `%s`
+//     for the Python DB-API drivers that use it);
+//   - the reported call takes the statement as its ONLY argument, as a JavaScript template literal or a Python f-string;
+//   - every interpolation is a plain name or member path standing where SQL takes a VALUE: quoted (`'${x}'`), after a comparison,
+//     or inside a VALUES(...) / IN(...) list.
+// An interpolation in an identifier position (a column, a table, ORDER BY), a LIKE pattern with wildcards in the text, an expression
+// more complex than a name, or a second argument already present is not something a placeholder can carry: the plan is
+// `needs-review` and says which fact is missing. Nothing is guessed.
+
+const deterministic_fix_sql_JS_EXT = /\.(?:[cm]?js|jsx|ts|tsx)$/i;
+const deterministic_fix_sql_PY_EXT = /\.py$/i;
+const deterministic_fix_sql_OBLIGATIONS = ['rescan-original-absent', 'project-tests'];
+const RULE = 'sql-bind-parameters';
+
+const deterministic_fix_sql_review = (...missingFacts) => ({ disposition: 'needs-review', ruleId: RULE, missingFacts });
+const na = (reason) => ({ disposition: 'not-applicable', ruleId: RULE, reason });
+
+// Which placeholder the file's driver takes; null when no driver or two kinds are imported.
+function jsPlaceholder(content) {
+  const has = (names) => new RegExp(`(?:from\\s*|require\\(\\s*)['"\`](?:${names})(?:\\/[\\w./-]*)?['"\`]`).test(content);
+  const numbered = has('pg|pg-promise|pg-pool|@neondatabase\\/serverless');
+  const question = has('mysql|mysql2|sqlite3|better-sqlite3|sqlite|@libsql\\/client');
+  return numbered === question ? null : (numbered ? '$n' : '?');
+}
+// Python: the driver is read from the syntax tree (python-edit.helper.py), never from the text. First the receiver of the reported
+// execute() call is followed back through the enclosing scope (`cur = conn.cursor()`, `conn = lite.connect(...)`, `with pgc(dsn) as
+// conn:`, aliases and function-local imports resolved); when that names a driver, its placeholder is the answer even if the file imports
+// another driver too. When the chain cannot be followed (a cursor passed in as a parameter, a connection made in another function),
+// every module an import statement names, anywhere in the file, decides: exactly one placeholder style or nothing. Text in a docstring
+// or a comment is never an import. A connection made by a library this table does not know is needs-review, never a guess.
+const PY_DRIVERS = [['?', /^(?:sqlite3|aiosqlite)(?:\.|$)/], ['%s', /^(?:psycopg2|psycopg|pymysql|MySQLdb|mysql\.connector|asyncpg_dbapi)(?:\.|$)/]];
+function pyStyleOfModule(q) { for (const [style, re] of PY_DRIVERS) if (re.test(q)) return style; return null; }
+function pyPlaceholder(content, line, factsFn = pythonFacts) {
+  const f = factsFn(content, line);
+  if (!f || !f.ok) return { refused: f && f.unavailable ? `python3, to read which database driver the file uses (${f.error})` : `a file that parses, to read which database driver it uses (${(f && f.error) || 'no answer'})` };
+  const execs = (f.calls || []).filter((c) => c.line <= line && line <= c.endLine && c.attrSpan && /^execute(?:many)?$/.test(content.slice(c.attrSpan[0], c.attrSpan[1])));
+  if (execs.length === 1 && execs[0].receiverOrigin) {
+    const origin = execs[0].receiverOrigin;
+    const style = pyStyleOfModule(origin);
+    if (style) return { style, via: `the connection comes from ${origin.replace(/\._$/, '')}` };
+    return { refused: `which placeholder the connection made by ${origin.replace(/\._$/, '')} takes; it is not one of the drivers this repair knows` };
+  }
+  const styles = new Set((f.importedModules || []).map(pyStyleOfModule).filter(Boolean));
+  if (styles.size === 1) return { style: [...styles][0], via: 'the only database driver the file imports' };
+  return { refused: 'which database driver the file uses (none, or more than one placeholder style, is imported, and the connection could not be followed to one), so the placeholder form is unknown' };
+}
+
+// Inside the last VALUES( or IN( of the text so far, with that parenthesis still open.
+function inValueList(sql) {
+  let at = -1;
+  for (const m of sql.matchAll(/\b(?:VALUES|IN)\s*\(/gi)) at = m.index + m[0].length;
+  if (at < 0) return false;
+  let depth = 1;
+  for (const c of sql.slice(at)) { if (c === '(') depth++; else if (c === ')') depth--; if (depth === 0) return false; }
+  return true;
+}
+const AFTER_COMPARISON = /(?:=|<>|!=|<=|>=|<|>|\bLIMIT|\bOFFSET)\s*$/i;
+const VALUE_ENDS = /^\s*(?:$|[),;]|(?:AND|OR|ORDER|GROUP|LIMIT|OFFSET|RETURNING|WHERE|HAVING|FOR)\b)/i;
+
+// A plain name or member path (`a`, `req.body.id`, `row[0]`), checked one segment at a time.
+const SEGMENT = /^[A-Za-z_$][\w$]*$/;
+const INDEX = /^\[\d+\]$/;
+function isNamePath(e) {
+  const parts = e.split('.');
+  return parts.every((p) => {
+    const at = p.indexOf('[');
+    const name = at < 0 ? p : p.slice(0, at);
+    const idx = at < 0 ? [] : p.slice(at).split(/(?=\[)/);
+    return SEGMENT.test(name) && idx.every((x) => INDEX.test(x));
+  });
+}
+
+/**
+ * Turn the pieces of an interpolated statement into constant text plus the list of bound expressions.
+ * @param {string[]} texts  the literal pieces, one more than `exprs`
+ * @param {string[]} exprs  the interpolated expressions
+ * @returns {{sql:string, args:string[]} | {refused:string}}
+ */
+function bindInterpolations(texts, exprs, style) {
+  let sql = ''; const args = [];
+  for (let k = 0; k < exprs.length; k++) {
+    const e = exprs[k].trim();
+    if (!isNamePath(e)) return { refused: `\`${e.slice(0, 40)}\` is more than a name or a member path; bind it through a variable first` };
+    let before = sql + texts[k]; let after = texts[k + 1];
+    const quoted = /'$/.test(before) && /^'/.test(after);
+    if (quoted) { before = before.slice(0, -1); texts[k + 1] = after = after.slice(1); }
+    else if (/['%_]$/.test(before) || /^['%_]/.test(after)) return { refused: `\`${e}\` is part of a longer quoted text (a LIKE pattern or a concatenated literal); build that text in a variable and bind the variable` };
+    else if (!((AFTER_COMPARISON.test(before) || (/[,(]\s*$/.test(before) && inValueList(before))) && VALUE_ENDS.test(after))) {
+      return { refused: `\`${e}\` does not stand where SQL takes a value (a column, a table or a sort key cannot be a bound parameter); check it against a fixed list of names` };
+    }
+    args.push(e);
+    sql = before + (style === '$n' ? `$${args.length}` : style);
+  }
+  sql += texts[exprs.length];
+  return { sql, args };
+}
+
+// Read a JavaScript template literal starting at the backtick at `tick`. Null when it nests a string or another template.
+function readTemplate(text, tick) {
+  const texts = []; const exprs = []; let cur = ''; let i = tick + 1;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '\\') return null;
+    if (c === '`') { texts.push(cur); return { end: i, texts, exprs }; }
+    if (c === '$' && text[i + 1] === '{') {
+      const close = text.indexOf('}', i + 2);
+      if (close < 0) return null;
+      const e = text.slice(i + 2, close);
+      if (/[`'"{]/.test(e)) return null;
+      texts.push(cur); exprs.push(e); cur = ''; i = close + 1; continue;
+    }
+    cur += c; i++;
+  }
+  return null;
+}
+
+// ── Reading a statement expression ──────────────────────────────────────────────────────────────────────────────────────
+// A statement can be written four ways besides a template literal or an f-string passed straight to the call: joined with
+// "+", built with Python's "%" or ".format()", or held in a variable that the call then names. Each reader returns the same
+// thing, the literal pieces and the expressions between them, or null when the text is not exactly that form. Nothing is
+// evaluated, and an escape, a nested quote or an expression more complex than a name is a refusal, as before.
+const skipWs = (text, i) => { while (i < text.length && /[ \t]/.test(text[i])) i++; return i; };
+const skipWsNl = (text, i) => { while (i < text.length && /\s/.test(text[i])) i++; return i; };
+
+// A plain quoted string at "pos" (' or ", or a Python triple quote when "triple" is allowed). Null on an escape.
+function readQuoted(text, pos, triple) {
+  const q = text[pos];
+  if (q !== '"' && q !== "'") return null;
+  const tq = triple && text.startsWith(q.repeat(3), pos) ? q.repeat(3) : q;
+  const from = pos + tq.length; const end = text.indexOf(tq, from);
+  if (end < 0) return null;
+  const value = text.slice(from, end);
+  if (value.includes('\\') || (tq.length === 1 && value.includes('\n'))) return null;
+  return { value, end: end + tq.length - 1, quote: tq };
+}
+// A name or member path at "pos": returns where it ends, or -1.
+function readName(text, pos) {
+  const m = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d+\])*/.exec(text.slice(pos, pos + 200));
+  return m ? pos + m[0].length - 1 : -1;
+}
+// "<string> + <name> + <string> ..." starting at pos. At least one string and one name, never two names in a row.
+function readConcat(text, pos, triple) {
+  const texts = ['']; const exprs = []; let i = pos; let lastWas = null; let quote = null; let strings = 0;
+  for (;;) {
+    const s = readQuoted(text, i, triple);
+    if (s) { if (lastWas === 'str') return null; texts[texts.length - 1] += s.value; quote = quote || s.quote; strings++; lastWas = 'str'; i = s.end + 1; }
+    else { const e = readName(text, i); if (e < 0 || lastWas === 'name') return null; exprs.push(text.slice(i, e + 1)); texts.push(''); lastWas = 'name'; i = e + 1; }
+    const j = skipWsNl(text, i);
+    if (text[j] !== '+' || text[j + 1] === '+' || text[j + 1] === '=') { return strings && exprs.length ? { texts, exprs, end: i - 1, quote } : null; }
+    i = skipWsNl(text, j + 1);
+  }
+}
+// The top-level, comma-separated names of "(a, b.c)" or a single bare name, starting at pos. Returns { exprs, end }.
+function readNameList(text, pos) {
+  if (text[pos] !== '(') { const e = readName(text, pos); return e < 0 ? null : { exprs: [text.slice(pos, e + 1)], end: e }; }
+  const exprs = []; let i = skipWsNl(text, pos + 1);
+  while (text[i] !== ')') {
+    const e = readName(text, i); if (e < 0) return null;
+    exprs.push(text.slice(i, e + 1)); i = skipWsNl(text, e + 1);
+    if (text[i] === ',') i = skipWsNl(text, i + 1); else if (text[i] !== ')') return null;
+  }
+  return exprs.length ? { exprs, end: i } : null;
+}
+function splitOn(value, marker) { const texts = value.split(marker); return texts; }
+
+// The statement expression that starts at "pos" in JavaScript: a template literal or a concatenation.
+function readJsStatement(text, pos) {
+  if (text[pos] === '`') { const tpl = readTemplate(text, pos); return tpl ? { texts: tpl.texts, exprs: tpl.exprs, end: tpl.end, write: (sql) => '`' + sql + '`' } : { refused: 'the statement text nests a string, a template or an escape that cannot be rewritten safely' }; }
+  const c = readConcat(text, pos, false);
+  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => (sql.includes(c.quote) ? '`' + sql + '`' : c.quote + sql + c.quote) };
+  return null;
+}
+// The same in Python: an f-string (one line or triple-quoted), a concatenation, "text" % values, or "text".format(values).
+function readPyStatement(text, pos) {
+  if ((text[pos] === 'f' || text[pos] === 'F') && (text[pos + 1] === '"' || text[pos + 1] === "'")) {
+    const s = readQuoted(text, pos + 1, true);
+    if (!s || /\{\{|\}\}/.test(s.value) || (s.quote.length === 1 && s.value.includes(s.quote))) return { refused: 'the f-string holds an escape, a doubled brace or its own quote character and cannot be rewritten safely' };
+    const texts = []; const exprs = []; let cur = '';
+    for (let i = 0; i < s.value.length; i++) {
+      if (s.value[i] === '{') {
+        const close = s.value.indexOf('}', i);
+        if (close < 0) return { refused: 'an unbalanced brace in the f-string' };
+        const e = s.value.slice(i + 1, close);
+        if (/[!:{'"]/.test(e)) return { refused: '`' + e.slice(0, 40) + '` carries a conversion, a format or a nested string; bind it through a variable first' };
+        texts.push(cur); exprs.push(e); cur = ''; i = close; continue;
+      }
+      cur += s.value[i];
+    }
+    texts.push(cur);
+    return { texts, exprs, end: s.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  const s = readQuoted(text, pos, true);
+  if (!s) return null;
+  const after = skipWs(text, s.end + 1);
+  // "text" % name  /  "text" % (a, b)
+  if (text[after] === '%' && text[after + 1] !== '=') {
+    const list = readNameList(text, skipWs(text, after + 1));
+    if (!list || text[list.end + 1] === '(' || text[list.end + 1] === '[') return { refused: 'the values after % are more than names; bind them through variables first' };
+    const texts = splitOn(s.value, '%s');
+    if (texts.some((x) => x.includes('%'))) return { refused: 'the statement uses a % directive other than %s, which cannot be turned into a placeholder safely' };
+    if (texts.length - 1 !== list.exprs.length) return { refused: 'the number of %s directives does not match the number of values' };
+    return { texts, exprs: list.exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  // "text".format(a, b) with {} or {0} fields only
+  if (text.startsWith('.format(', s.end + 1)) {
+    const list = readNameList(text, s.end + '.format'.length + 1);
+    if (!list) return { refused: 'the arguments of .format() are more than positional names; bind them through variables first' };
+    const texts = []; const exprs = []; let cur = ''; let auto = 0; let numbered = false;
+    for (let i = 0; i < s.value.length; i++) {
+      if (s.value[i] === '{') {
+        const close = s.value.indexOf('}', i); if (close < 0) return { refused: 'an unbalanced brace in the format string' };
+        const field = s.value.slice(i + 1, close);
+        if (field === '' ? numbered : (/^\d+$/.test(field) && auto > 0)) return { refused: 'the format string mixes automatic and numbered fields, which Python itself rejects' };
+        if (/^\d+$/.test(field)) numbered = true;
+        const idx = field === '' ? auto++ : /^\d+$/.test(field) ? Number(field) : -1;
+        if (idx < 0 || idx >= list.exprs.length) return { refused: 'the format string uses a named or out-of-range field; bind the values through variables first' };
+        texts.push(cur); exprs.push(list.exprs[idx]); cur = ''; i = close; continue;
+      }
+      if (s.value[i] === '}') return { refused: 'an unbalanced brace in the format string' };
+      cur += s.value[i];
+    }
+    texts.push(cur);
+    return { texts, exprs, end: list.end, write: (sql) => s.quote + sql + s.quote };
+  }
+  const c = readConcat(text, pos, true);
+  if (c) return { texts: c.texts, exprs: c.exprs, end: c.end, write: (sql) => c.quote + sql + c.quote };
+  return null;
+}
+
+const proposal = (finding, patched, args, style, extraNote) => ({ disposition: 'proposed', ruleId: RULE, purpose: 'sql-parameter-binding', patch: { [finding.file]: patched }, scope: { line: finding.line, otherOccurrencesLeftAlone: 0 }, requiredObligations: deterministic_fix_sql_OBLIGATIONS,
+  notes: [`${args.length} value(s) moved into bound parameters (${style === '$n' ? '$1..' : style} placeholders)`, ...(extraNote ? [extraNote] : [])],
+  compatibility: 'a value that was spliced in as SQL text (a list, a fragment) is now sent as one value; check callers that relied on that' });
+
+// A statement held in a variable: "const sql = <statement>; db.query(sql)". Decidable only when the name is assigned once, a
+// few lines above the call, and used nowhere else: then the assignment becomes the constant text and the call gets the values.
+function variableStatement(content, callArgPos, read, declBefore) {
+  const nameEnd = readName(content, callArgPos);
+  if (nameEnd < 0) return null;
+  const name = content.slice(callArgPos, nameEnd + 1);
+  if (!/^[A-Za-z_$][\w$]*$/.test(name) || content[skipWsNl(content, nameEnd + 1)] !== ')') return null;
+  const uses = [...content.matchAll(new RegExp('(?<![\\w$.])' + name.replace(/[$]/g, '\\$') + '(?![\\w$])', 'g'))];
+  if (uses.length !== 2) return { refused: 'the statement is held in `' + name + '`, which is assigned or used in more than one other place; bind the values where the text is built' };
+  const at = uses[0].index;
+  const lineStart = content.lastIndexOf('\n', at - 1) + 1;
+  const eq = /^[ \t]*=(?!=)[ \t]*/.exec(content.slice(at + name.length, at + name.length + 40));
+  if (at >= callArgPos || !declBefore.test(content.slice(lineStart, at)) || !eq) return { refused: 'where `' + name + '` is assigned its statement text' };
+  if (content.slice(at, callArgPos).split('\n').length > 25) return { refused: 'the statement text of `' + name + '` is built too far from the call to be sure nothing changes it in between' };
+  const exprPos = at + name.length + eq[0].length;
+  const st = read(content, exprPos);
+  if (!st) return { refused: 'the text assigned to `' + name + '` is not a form that can be rewritten (a template, an f-string, a concatenation or a format call)' };
+  if (st.refused) return st;
+  return { ...st, exprPos, nameEnd, name, lineStart };
+}
+
+// WHEN THE VALUES ARE READ. A template literal or an f-string reads its values where the text is built; a bound parameter list
+// written at the call reads them where the statement runs. Between the two a value can be reassigned or the object holding it
+// mutated (`name = 'bob'`, `user.name = ...`, any call that might do either), and the repaired statement would then send other
+// values than the original did. So the values are snapshotted where the text is built: a new list right after the assignment,
+// holding exactly the interpolated expressions in order, and the call passes that list. Nothing runs between the original
+// evaluation point and the snapshot. Refused (needs-review) when the list's name is already taken or the assignment is followed
+// on its line by anything but a statement end or a comment.
+function snapshotPatch(content, st, sql, values, lang) {
+  const listName = lang === 'py' ? `${st.name}_params` : `${st.name}Params`;
+  if (new RegExp('(?<![\\w$])' + listName.replace(/[$]/g, '\\$') + '(?![\\w$])').test(content)) return { refused: 'a name for the snapshot of the values (`' + listName + '` is already used in the file); bind the values where the text is built by hand' };
+  let eol = content.indexOf('\n', st.end + 1); if (eol < 0) eol = content.length;
+  const tail = content.slice(st.end + 1, eol);
+  const indent = /^[ \t]*/.exec(content.slice(st.lineStart))[0];
+  const decl = lang === 'py' ? `${listName} = ${values}` : `const ${listName} = ${values};`;
+  let at; let insert;
+  if (lang === 'py' ? /^[ \t]*(?:#.*)?$/.test(tail) : /^[ \t]*;?[ \t]*(?:\/\/.*)?$/.test(tail)) { at = eol; insert = `\n${indent}${decl}`; }
+  else {
+    const semi = /^[ \t]*;/.exec(tail);
+    if (!semi) return { refused: 'what follows the statement text of `' + st.name + '` on its line, so the values cannot be snapshotted where the text is built' };
+    at = st.end + 1 + semi[0].length; insert = ` ${decl}${lang === 'py' ? ';' : ''}`;
+  }
+  if (at > st.nameEnd) return { refused: 'where to snapshot the values of `' + st.name + '` before the call' };
+  return { patched: content.slice(0, st.exprPos) + st.write(sql) + content.slice(st.end + 1, at) + insert + content.slice(at, st.nameEnd + 1) + ', ' + listName + content.slice(st.nameEnd + 1), listName };
+}
+const SNAPSHOT_NOTE = (name, list) => 'the statement text assigned to `' + name + '` was made constant; its values are read into `' + list + '` where the text was built, as the original read them, and the call binds that list';
+
+function jsFix(finding, content) {
+  const lines = content.split('\n');
+  const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
+  const lineText = lines[finding.line - 1] || '';
+  const calls = [...lineText.matchAll(/\.\s*(?:query|execute|all|get|run|each)\s*\(\s*/g)];
+  if (calls.length !== 1) return deterministic_fix_sql_review(calls.length ? 'which of the statement calls on the line the finding names' : 'the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
+  const argPos = start + calls[0].index + calls[0][0].length;
+  const style = jsPlaceholder(content);
+  let st = readJsStatement(content, argPos); let viaVariable = null;
+  if (!st) {
+    viaVariable = variableStatement(content, argPos, readJsStatement, /(?:^|[;{}\s])(?:const|let|var)\s+$/);
+    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a template literal passed directly to query/execute/all/get/run/each on the reported line');
+    st = viaVariable;
+  }
+  if (st.refused) return deterministic_fix_sql_review(st.refused);
+  if (!st.exprs.length) return na('the statement has no interpolation');
+  if (!style) return deterministic_fix_sql_review('which database driver the file uses (none, or more than one placeholder style, is imported), so the placeholder form is unknown');
+  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
+  if (b.refused) return deterministic_fix_sql_review(b.refused);
+  const values = '[' + b.args.join(', ') + ']';
+  if (viaVariable) {
+    const snap = snapshotPatch(content, st, b.sql, values, 'js');
+    if (snap.refused) return deterministic_fix_sql_review(snap.refused);
+    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
+  }
+  const rest = content.slice(st.end + 1);
+  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
+  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + values + rest, b.args, style);
+}
+
+function pyFix(finding, content) {
+  const lines = content.split('\n');
+  const start = lines.slice(0, finding.line - 1).join('\n').length + (finding.line > 1 ? 1 : 0);
+  const lineText = lines[finding.line - 1] || '';
+  const calls = [...lineText.matchAll(/\.\s*execute\s*\(\s*/g)];
+  if (calls.length !== 1) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
+  const argPos = start + calls[0].index + calls[0][0].length;
+  let st = readPyStatement(content, argPos); let viaVariable = null;
+  if (!st) {
+    viaVariable = variableStatement(content, argPos, readPyStatement, /^[ \t]*$/);
+    if (!viaVariable) return deterministic_fix_sql_review('the statement is not a single-line f-string passed as the only argument of execute() on the reported line');
+    st = viaVariable;
+  }
+  if (st.refused) return deterministic_fix_sql_review(st.refused);
+  if (!st.exprs.length) return na('the statement has no interpolation');
+  const driver = pyPlaceholder(content, finding.line);
+  if (driver.refused) return deterministic_fix_sql_review(driver.refused);
+  const style = driver.style;
+  if (style === '%s' && st.texts.some((x) => x.includes('%'))) return deterministic_fix_sql_review('the statement text holds a percent sign, which this driver reads as a placeholder; double it and bind the values by hand');
+  const b = bindInterpolations(st.texts.slice(), st.exprs, style);
+  if (b.refused) return deterministic_fix_sql_review(b.refused);
+  const tuple = b.args.length === 1 ? '(' + b.args[0] + ',)' : '(' + b.args.join(', ') + ')';
+  if (viaVariable) {
+    const snap = snapshotPatch(content, st, b.sql, tuple, 'py');
+    if (snap.refused) return deterministic_fix_sql_review(snap.refused);
+    return proposal(finding, snap.patched, b.args, style, SNAPSHOT_NOTE(st.name, snap.listName));
+  }
+  const rest = content.slice(st.end + 1);
+  if (!/^\s*\)/.test(rest)) return deterministic_fix_sql_review('the call already passes other arguments; merge the values into its existing parameter list by hand');
+  return proposal(finding, content.slice(0, argPos) + st.write(b.sql) + ', ' + tuple + rest, b.args, style);
+}
+
+/** The plan for a SQL-injection finding, or null when the finding is not one or the file is not JavaScript, TypeScript or Python. */
+function planSqlFix(finding, content) {
+  const cwe = String(finding.cwe || ''), fam = String(finding.family || '');
+  if (!/CWE-89\b/.test(cwe) && !/^sql.?injection/i.test(fam)) return null;
+  const js = deterministic_fix_sql_JS_EXT.test(finding.file), py = deterministic_fix_sql_PY_EXT.test(finding.file);
+  if (!js && !py) return null;
+  if (!Number.isInteger(finding.line) || finding.line < 1) return deterministic_fix_sql_review('the line of the statement call');
+  return js ? jsFix(finding, content) : pyFix(finding, content);
+}
+
 ;// ./src/posture/deterministic-fix.js
 // Deterministic fix synthesis: for the narrow set of cases where the right transformation is decidable from the code itself, produce a
 // full-file replacement from the current file content. No LLM, no guessing. Every patch is still gated by the central verifier before
@@ -6760,11 +6943,11 @@ function sha256Call(hit, lang) {
 }
 
 // ── Password-storage recipes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Recognised shape (Python): `def NAME(PARAM):` whose body is a single `return hashlib.md5(PARAM.encode(...)).hexdigest()`.
+// Recognised shape (Python): `def NAME(PARAM):` whose body is a single `return hashlib.md5(PARAM.encode(...)).hexdigest()`, found and
+// rewritten on the syntax tree (python-edit.js planPythonPasswordMigration).
 // Recognised shape (JS): `function NAME(PARAM) { return crypto.createHash('md5').update(PARAM).digest('hex'); }`, or the arrow/assigned
 // equivalent. Anything else (a salt or pepper composed into the input, several statements, bytes output) is needs-review: the legacy
 // verifier must recompute the old value EXACTLY, and the recipe only does that for the shape it understands.
-const PY_SHAPE = /^([ \t]*)def\s+([A-Za-z_]\w*)\s*\(\s*([A-Za-z_]\w*)\s*\)\s*(?:->\s*\w+\s*)?:\s*\n\1[ \t]+return\s+hashlib\s*\.\s*(md5|sha1)\s*\(\s*\3\s*\.\s*encode\s*\(\s*(?:(['"])[\w-]+\5)?\s*\)\s*\)\s*\.\s*hexdigest\s*\(\s*\)[ \t]*\n/m;
 const JS_SHAPE = /^([ \t]*)(?:(?:export\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*return\s+|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*(?:\{\s*return\s+)?)([A-Za-z_$][\w$]*)\s*\.\s*createHash\s*\(\s*(['"`])(md5|sha1)\7\s*\)\s*\.\s*update\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*(['"`])utf-?8\10\s*)?\)\s*\.\s*digest\s*\(\s*(['"`])hex\11\s*\)\s*;?\s*(\}\s*;?)?[ \t]*\n/m;
 
 function rewriteComparisons(content, name, verify, lang) {
@@ -6791,51 +6974,10 @@ function unrecognisedUses(content, name, lang) {
   return bad;
 }
 
-function passwordRecipe(content, file, finding) {
+function passwordRecipe(content, file, finding, opts = {}) {
   const lang = langOf(file);
   const facts = [];
-  if (lang === 'py') {
-    const m = content.match(PY_SHAPE);
-    if (!m) return { missingFacts: ['the password hash is not the single-statement `return hashlib.<md5|sha1>(<param>.encode()).hexdigest()` shape the recipe can migrate exactly; the legacy format must be recomputed exactly to keep existing logins working'] };
-    const [whole, ind, name, param, algo, q] = m;
-    const enc = q ? `${param}.encode(${q}utf-8${q})` : `${param}.encode()`;
-    const body = `${ind}    `;
-    const repl = [
-      `${ind}def ${name}(${param}):`,
-      `${body}# Password storage uses a salted, memory-hard KDF (scrypt). Stored format: scrypt$N$r$p$<salt hex>$<key hex>.`,
-      `${body}salt = os.urandom(16)`,
-      `${body}key = hashlib.scrypt(${enc}, salt=salt, n=2 ** 14, r=8, p=1, dklen=32)`,
-      `${body}return 'scrypt$16384$8$1$' + salt.hex() + '$' + key.hex()`,
-      '',
-      '',
-      `${ind}def verify_password(${param}, stored):`,
-      `${body}# New format: recompute the scrypt key with the stored parameters. Legacy format: the previous unsalted ${algo} hex digest,`,
-      `${body}# still accepted so existing accounts can log in; password_needs_rehash tells the caller to store ${name}(${param}) afterwards.`,
-      `${body}if isinstance(stored, str) and stored.startswith('scrypt$'):`,
-      `${body}    try:`,
-      `${body}        _, n, r, p, salt_hex, key_hex = stored.split('$')`,
-      `${body}        key = hashlib.scrypt(${enc}, salt=bytes.fromhex(salt_hex), n=int(n), r=int(r), p=int(p), dklen=len(key_hex) // 2)`,
-      `${body}    except (ValueError, TypeError):`,
-      `${body}        return False`,
-      `${body}    return hmac.compare_digest(key.hex(), key_hex)`,
-      `${body}return isinstance(stored, str) and hmac.compare_digest(hashlib.${algo}(${enc}).hexdigest(), stored)`,
-      '',
-      '',
-      `${ind}def password_needs_rehash(stored):`,
-      `${body}return not (isinstance(stored, str) and stored.startswith('scrypt$'))`,
-      '',
-    ].join('\n');
-    if (/\bdef\s+verify_password\b|\bdef\s+password_needs_rehash\b/.test(content)) return { missingFacts: ['the file already defines verify_password or password_needs_rehash; merging two verifiers needs review'] };
-    const MARK = '\u0000AS_RECIPE\u0000';
-    const cmp = rewriteComparisons(content.replace(whole, MARK), name, 'verify_password', 'py');
-    const bad = unrecognisedUses(cmp.out, name, 'py');
-    let out = cmp.out.replace(MARK, () => repl + '\n');
-    if (bad.length) return { missingFacts: [`${name}() is used on line(s) ${bad.join(', ')} in a way the recipe cannot classify as storing a new hash or checking a password`] };
-    for (const mod of ['hmac', 'os']) if (!new RegExp(`^\\s*import\\s+(?:[\\w, ]*\\b)?${mod}\\b`, 'm').test(out)) out = out.replace(/^(\s*import\s+hashlib\b[^\n]*\n)/m, `$1import ${mod}\n`);
-    if (!/^\s*import\s+(?:[\w, ]*\b)?os\b/m.test(out) || !/^\s*import\s+(?:[\w, ]*\b)?hmac\b/m.test(out)) return { missingFacts: ['could not place the os/hmac imports next to `import hashlib`'] };
-    facts.push(`${cmp.n} comparison(s) of ${name}() rewritten to verify_password`);
-    return { patch: out, recipe: 'password-kdf-scrypt-python', notes: facts, entry: { hash: name, verify: 'verify_password', needsRehash: 'password_needs_rehash' } };
-  }
+  if (lang === 'py') return planPythonPasswordMigration(content, finding, opts);
   if (lang === 'js') {
     const m = content.match(JS_SHAPE);
     if (!m) return { missingFacts: ['the password hash is not the single-statement `return crypto.createHash(<md5|sha1>).update(<param>).digest(\'hex\')` shape the recipe can migrate exactly'] };
@@ -6916,9 +7058,9 @@ function planDeterministicFix(finding, fileContent, opts = {}) {
     if (loc.error) return { disposition: 'needs-review', ruleId: 'weak-hash', missingFacts: [`which weak hash call the finding names (${loc.error})`] };
     const cls = classifyHashPurpose(fileContent, finding.file, loc.hit.line);
     if (cls.purpose === 'password-storage') {
-      const r = passwordRecipe(fileContent, finding.file, finding);
-      if (!r.patch) return { disposition: 'needs-review', ruleId: 'weak-hash-password-kdf', purpose: cls.purpose, signals: cls.signals, missingFacts: r.missingFacts };
-      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: deterministic_fix_OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes };
+      const r = passwordRecipe(fileContent, finding.file, finding, opts);
+      if (!r.patch) return { disposition: 'needs-review', ruleId: 'weak-hash-password-kdf', purpose: cls.purpose, signals: cls.signals, missingFacts: r.missingFacts, ...(langOf(finding.file) === 'py' ? { edit: 'syntax-tree' } : {}) };
+      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: deterministic_fix_OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes, ...(r.edit ? { edit: r.edit, grammar: r.grammar } : {}) };
     }
     // CWE-916 is a password claim: if the code does not bear it out, no fast-hash swap is a completed password repair.
     if (/CWE-(?:916|759|760)\b/.test(cwe)) return { disposition: 'needs-review', ruleId: 'weak-hash', purpose: cls.purpose, signals: cls.signals, missingFacts: ['the finding says this hash stores a password (CWE-916) but the code does not show which value is the password; a fast hash is never a password repair', ...cls.missingFacts] };
@@ -6988,6 +7130,11 @@ function planDeterministicFix(finding, fileContent, opts = {}) {
   // SQL text built from values (deterministic-fix-sql.js): bind them, where the driver and the positions are decidable.
   const sql = planSqlFix(finding, fileContent);
   if (sql) return sql;
+  // A Python file operation on a joined path (python-edit.js): a component-wise containment check before it.
+  if (langOf(finding.file) === 'py' && (/CWE-22\b/.test(cwe) || /path.?traversal/i.test(fam))) {
+    const pc = planPythonPathContainment(finding, fileContent, opts);
+    if (pc.disposition !== 'not-applicable') return pc;
+  }
   return { disposition: 'not-applicable', ruleId: null };
 }
 
