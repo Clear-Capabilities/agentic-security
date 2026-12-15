@@ -9,7 +9,9 @@
 > make the history less accurate, not more.
 
 
-## 0.229.0 - The TypeScript type checker decides which parameter is the request
+## 0.228.29 - The TypeScript type checker decides the request; Python repairs on the syntax tree
+
+### The TypeScript type checker decides which parameter is the request
 
 Which handler parameter is the framework's request object was decided
 from the parameter's type as written, or from how many parameters a
@@ -51,7 +53,7 @@ Tests: `test/ts-type-checker.test.js` (the checker's answer for each shape,
 then a deep scan with the checker on and off; the off run is pinned to the
 previous behaviour, so each difference above is measured, not asserted).
 
-## 0.228.29 - Python repairs: driver, password and path decisions on the syntax tree
+### Python repairs: driver, password and path decisions on the syntax tree
 
 Three Python repairs that still read text now read the syntax tree, and
 one new repair class ships.

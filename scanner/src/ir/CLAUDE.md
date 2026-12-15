@@ -447,7 +447,7 @@ does a class with any other base. Test: `test/framework-models-r5.test.js` (fail
 
 Both exist because every request source in the catalog is written against the conventional name. Pinned in `test/review-p0.test.js`.
 
-## TypeScript type-checker facts (`ts-checker.js`, review item 5, 0.229.0)
+## TypeScript type-checker facts (`ts-checker.js`, review item 5, 0.228.29)
 
 Which handler parameter is the framework's request used to be decided from the parameter's type TEXT (`canonicalizeRequestTypedParams`)
 or a route registration's parameter count. `typeScriptRequestParams(fileContents, { root })` asks the TypeScript compiler instead: one
