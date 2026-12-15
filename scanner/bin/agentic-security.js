@@ -18,7 +18,8 @@ function _warnParentFolderInstall(prefix) {
     if (note) process.stderr.write(`${prefix} note: ${note}\n`);
   } catch { /* a diagnosis, never a reason to fail the command */ }
 }
-import { signLastScan as _signLastScan, verifyLastScan as _verifyLastScanShared } from '../src/posture/integrity.js';
+import { signLastScan as _signLastScan, verifyLastScan as _verifyLastScanShared, lastScanHmac as _lastScanHmac } from '../src/posture/integrity.js';
+import { writeJsonFile as _writeJsonFile, jsonBatches as _jsonBatches } from '../src/report/json-stream.js';
 import { isProvenanceHealthy, isProvenanceSatisfied, sanitizeForTerminal } from '../src/posture/provenance/schema.js';
 import { runScan } from '../src/runScan.js';
 import { parseScopeFlags, renderScopePreview } from '../src/scope/flags.js';
@@ -116,6 +117,13 @@ const _NOFOLLOW_FLAGS = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.consta
 async function _writeStateNoFollow(file, body) {
   if (!fs.constants.O_NOFOLLOW) { try { if ((await fsp.lstat(file)).isSymbolicLink()) return false; } catch { /* absent */ } }
   try { await fsp.writeFile(file, body, { flag: _NOFOLLOW_FLAGS, mode: 0o644 }); return true; }
+  catch (e) { if (e && (e.code === 'ELOOP' || e.code === 'EMLINK')) return false; throw e; }
+}
+// The same, for a JSON document written as it is serialised (review M08): the text is never one string, so a report past V8's string
+// limit is written instead of failing. `hmac` is updated with exactly the bytes written. Returns false when the target is a link.
+async function _writeStateJsonNoFollow(file, value, { hmac = null } = {}) {
+  if (!fs.constants.O_NOFOLLOW) { try { if ((await fsp.lstat(file)).isSymbolicLink()) return false; } catch { /* absent */ } }
+  try { _writeJsonFile(file, value, { flags: _NOFOLLOW_FLAGS, mode: 0o644, hmac }); return true; }
   catch (e) { if (e && (e.code === 'ELOOP' || e.code === 'EMLINK')) return false; throw e; }
 }
 import { listGeneratedArtifacts } from '../src/posture/artifact-registry.js';
@@ -569,8 +577,7 @@ async function writeMachineOutput(targetAbs, scan, meta, profile, args) {
   }
   await fsp.mkdir(stateDirPath, { recursive: true });
   // Always JSON (used by /security-fix and /security-report).
-  await _writeStateNoFollow(path.join(stateDirPath, 'findings.json'),
-    JSON.stringify(toJSON(scan, meta), null, 2));
+  await _writeStateJsonNoFollow(path.join(stateDirPath, 'findings.json'), toJSON(scan, meta));
   if (profile.profile === 'pro' || profile.machineOutput || (args && args.flags['machine-output'])) {
     await _writeStateNoFollow(path.join(stateDirPath, 'findings.sarif'),
       JSON.stringify(toSARIF(scan, meta), null, 2));
@@ -1150,7 +1157,9 @@ async function cmdScan(args) {
 
   const includeSuppressed = !!args.flags['include-suppressed'];
   let body;
-  if (format === 'json') body = JSON.stringify(toJSON(scan, meta, { includeSuppressed }), null, 2);
+  // JSON is written as it is serialised (review M08), never held as one string; `body` stays null for it.
+  let jsonReport = null;
+  if (format === 'json') jsonReport = toJSON(scan, meta, { includeSuppressed });
   else if (format === 'md' || format === 'markdown') body = toMarkdown(scan, meta);
   else if (format === 'sarif') body = JSON.stringify(toSARIF(scan, meta), null, 2);
   // OSCAL assessment-results. Observations and risks only, never findings — an
@@ -1202,7 +1211,11 @@ async function cmdScan(args) {
     body += renderV3Blocks(scan, args.flags);
   }
 
-  if (output) await fsp.writeFile(output, body);
+  if (jsonReport) {
+    if (output) _writeJsonFile(output, jsonReport);
+    else for (const b of _jsonBatches(jsonReport, { suffix: '\n' })) writeStdout(b);
+    jsonReport = null;
+  } else if (output) await fsp.writeFile(output, body);
   else writeStdout(body + '\n');
 
   // Persist last scan for /security-fix and /security-report
@@ -1312,10 +1325,11 @@ async function cmdScan(args) {
         if (live > 0) process.stderr.write(`🔴 agentic-security: ${live} LIVE secret(s) validated — rotate immediately (even if already removed from HEAD).\n`);
       } catch { /* best-effort, offline-degrading — never block a scan */ }
     }
-    const lastScanBody = JSON.stringify(persistedScan, null, 2);
-    await _writeStateNoFollow(path.join(stateDirPath, 'last-scan.json'), lastScanBody);
+    // Written as it is serialised and signed over the same bytes (review M08): the signature is the HMAC of the file's text, as before.
+    const lastScanMac = _lastScanHmac();
+    const lastScanWritten = await _writeStateJsonNoFollow(path.join(stateDirPath, 'last-scan.json'), persistedScan, { hmac: lastScanMac });
     try {
-      await _writeStateNoFollow(path.join(stateDirPath, 'last-scan.json.sig'), _signLastScan(lastScanBody));
+      if (lastScanWritten) await _writeStateNoFollow(path.join(stateDirPath, 'last-scan.json.sig'), lastScanMac.digest('hex'));
     } catch { /* non-fatal — sig file is best-effort */ }
     // X-016: Haskell/Nix analysis metadata and BOM as registered, signed artifacts. Written only when the scan has
     // Haskell or Nix content, so every other project's state directory is unchanged.

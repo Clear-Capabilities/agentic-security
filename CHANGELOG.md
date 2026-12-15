@@ -9,6 +9,23 @@
 > make the history less accurate, not more.
 
 
+## 0.228.32 - A scan report is written as it is serialised
+
+The rest of review M08 (0.228.30 indexed the raw findings; the report was still one string). `findings.json`, `last-scan.json` and
+`scan --format json` were each produced with `JSON.stringify(report, null, 2)` and then written, so the whole text sat in memory beside
+the report object, and a report whose text passes V8's string limit (about 512 M characters) failed with "Invalid string length"
+instead of being written.
+
+- **Written in pieces.** `src/report/json-stream.js` yields the text a piece at a time and writes it in batches of about a million
+  characters. Its output is byte-for-byte what `JSON.stringify(value, null, 2)` gives, pinned on 2,000 generated values in five
+  indent forms, on the built-in's edge cases (`toJSON` with its key, boxed primitives, skipped members, a cycle) and on a real scan
+  report (`test/json-stream.test.js`).
+- **The signature is unchanged in meaning.** `last-scan.json.sig` is the HMAC of the file's bytes, now updated as they are written
+  (`integrity.js` `lastScanHmac`), so no second copy of the text is needed to sign it; it is no longer written when the state file
+  was refused as a link.
+- **Measured.** A 592 MB report: `JSON.stringify` throws `RangeError: Invalid string length`; the streamed writer writes it in 1.2 s.
+- **Not done.** The SARIF, CycloneDX, SPDX and other formats are still one string, and readers of `last-scan.json` still parse it whole.
+
 ## 0.228.31 - The TypeScript type checker names the function a call reaches
 
 The second half of review item 5. Until now a TypeScript call was resolved by name: the same file first, then an import binding, then

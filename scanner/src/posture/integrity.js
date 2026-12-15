@@ -167,6 +167,11 @@ function _key() {
   return _cachedKey;
 }
 
+/** An HMAC under the same key, to be updated with a body as it is written (report/json-stream.js); `.digest('hex')` is the signature. */
+export function lastScanHmac() {
+  return crypto.createHmac('sha256', _key());
+}
+
 export function signLastScan(body) {
   return crypto.createHmac('sha256', _key()).update(body).digest('hex');
 }
