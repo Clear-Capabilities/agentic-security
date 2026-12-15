@@ -559,6 +559,13 @@ function _callParams(fn) {
 function _resolveCalleeForSummary(calleeExpr, callContext, argCount) {
   if (!callContext || !callContext._callGraph || !callContext._callGraph.resolveKnownCallee) return null;
   const _callerFile = (callContext._currentFnQid || '').split('::')[0] || undefined;
+  // The TypeScript type checker resolved the call on this line to a declaration in the scanned project (ir/ts-checker.js): exact, so it
+  // is taken before any name-based rule. Keyed by the callee's last name, which is what every IR form of the callee ends in.
+  if (callContext._callGraph.checkerCallee && _callerFile && Number.isInteger(callContext._stepLine)) {
+    const nm = calleeExpr && (calleeExpr.kind === 'member' ? calleeExpr.prop : calleeExpr.kind === 'ident' ? calleeExpr.name : typeof calleeExpr === 'string' ? calleeExpr : null);
+    const q = typeof nm === 'string' ? callContext._callGraph.checkerCallee(_callerFile, callContext._stepLine, nm) : null;
+    if (q) { const fn = functionRecord(callContext._callGraph, q); if (fn) return { qid: q, fn }; }
+  }
   // E2-02: a member call through an IMPORTED MODULE (`const svc = require('./service'); svc.run(x)`) is resolved by following the import,
   // not by name. This is exact (the binding names the module), so it does not reopen the guessed-edge problem described above: only a
   // callee whose head identifier is an import binding of this very file is eligible, and the answer is the module's own export.

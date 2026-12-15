@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 252
+    "environmentVariables": 253
   },
   "surfaces": [
     {
@@ -1479,6 +1479,7 @@
     "AGENTIC_SECURITY_TEST_SHARD",
     "AGENTIC_SECURITY_TREE_SITTER",
     "AGENTIC_SECURITY_TS_CHECKER",
+    "AGENTIC_SECURITY_TS_CHECKER_CALLEES",
     "AGENTIC_SECURITY_TS_CHECKER_MAX_FILES",
     "AGENTIC_SECURITY_TYPE_STUBS",
     "AGENTIC_SECURITY_TYPE_STUBS_BUDGET_MS",

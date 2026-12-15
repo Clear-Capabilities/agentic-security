@@ -30,7 +30,15 @@ export function functionRecord(callGraph, resolved) {
 
 import { buildModuleIndex } from './module-resolver.js';
 
-export function buildCallGraph(perFileIR, fileContents) {
+export function buildCallGraph(perFileIR, fileContents, opts = {}) {
+  // The TypeScript type checker's answer for a call, by file, line and callee name (ir/index.js `checkerCalleeQids`): exact where present.
+  const checkerCallees = opts && opts.checkerCallees instanceof Map ? opts.checkerCallees : null;
+  const checkerCallee = (file, line, name) => {
+    if (!checkerCallees || !file || !name || typeof name !== 'string') return null;
+    const per = checkerCallees.get(file);
+    if (!per) return null;
+    return per.get(`${line}:${name.split('.').pop()}`) || null;
+  };
   const functions = new Map();
   const byNameInFile = new Map();
   const classMethods = new Map();
@@ -216,6 +224,9 @@ export function buildCallGraph(perFileIR, fileContents) {
   for (const fn of functions.values()) {
     for (const c of (fn.calls || [])) {
       if (!c.callee) { edges.push({ caller: fn.qid, site: c.site, callee: null, line: c.line }); continue; }
+      // -1. The type checker resolved this call to a declaration in the scanned project (TypeScript; review item 5).
+      const viaChecker = checkerCallee(fn.file, c.line, c.callee);
+      if (viaChecker && functions.has(viaChecker)) { edges.push({ caller: fn.qid, site: c.site, callee: viaChecker, calleeName: c.callee, line: c.line, via: 'type-checker' }); continue; }
       // 0. Import binding (E2-02): explicit evidence beats every name-based rule below. A binding to an external package or builtin resolves
       // to nothing, so a same-named function elsewhere in the project can no longer be taken for it.
       const imp = viaImport(fn.file, c.callee);
@@ -449,5 +460,5 @@ export function buildCallGraph(perFileIR, fileContents) {
   function resolveKnownCallee(name, callerFile, argCount) {
     return _resolveImpl(name, callerFile, false, argCount);
   }
-  return { functions, edges, callersOf, resolve, resolveKnownCallee, moduleIndex };
+  return { functions, edges, callersOf, resolve, resolveKnownCallee, moduleIndex, checkerCallee };
 }

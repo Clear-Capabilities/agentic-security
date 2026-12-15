@@ -468,8 +468,25 @@ Node's `IncomingMessage`/`Http2ServerRequest`, and the fetch `Request` from Type
   `AGENTIC_SECURITY_TS_CHECKER_MAX_FILES` (default 3000) bounds it. It runs only where the IR is built, that is in deep mode.
 - **Reported.** `scanHealth.deepAnalysis.typeChecker`: `status` (`ok`, `unavailable`, `skipped`, `error`), `reason`, `files`, `ms`,
   `from`, `version`, `requestParams`. Absent for a scan with no TypeScript file.
-- **Not done (the rest of item 5).** The resolved declaration of a callee across files and re-exports, and the receiver type of a member
-  call, are not taken from the checker yet; `callgraph.js` and `class-hierarchy.js` still resolve by name and by the parser's types.
+- **Callees (0.228.31).** The same compiler run names the function each call reaches: `calleesByFile` maps a file to
+  `"<line>:<name>"` keys (the call's line and its statement's line; the name is the last segment of the callee, which is what every
+  IR form of it ends in, `makeRepo().find(x)` and `this.repo.find(x)` included) and the declaration's file, lines and name. The
+  compiler follows imports, `export *` and renamed re-exports, default exports, namespace imports, the return type of another call
+  and a variable's inferred type. Only a function with a body in a scanned file is an answer: an interface or abstract method, an
+  overload set with more than one body, a declaration file and a library function are not. Two calls of one name on one line that
+  reach different declarations give that key no answer. `ir/index.js` `checkerCalleeQids` matches each declaration to the IR
+  function of its file that starts on one of its lines and carries its name (exactly one, or no answer); `buildCallGraph(perFile,
+  fileContents, { checkerCallees })` takes it before every name-based rule when it builds the edges and exposes `checkerCallee(file,
+  line, name)`, which `dataflow/engine.js` `_resolveCalleeForSummary` asks first with the walk's current line. The other resolvers
+  (`resolve`, `resolveKnownCallee`, used by tabulation, IFDS and demand queries) have no line and are unchanged.
+  `AGENTIC_SECURITY_TS_CHECKER_CALLEES=0` turns this half off and keeps the request answers. Measured on nest (2,077 TypeScript
+  files): the checker's time 1.8 s to 2.7 s and its heap 390 MB to 528 MB, 11,765 calls resolved, one ambiguous key, and the same
+  57 traced findings in a deep scan with the answers off and on. Files served
+  from memory resolve their imports too (`directoryExists` answers for their directories).
+- **Not done.** The receiver type of a member call is still taken from the parser's types in `class-hierarchy.js`, and an interface
+  method is not resolved to its implementations.
 
 Tests: `test/ts-type-checker.test.js` (four shapes the text rule missed are traced; a project class named `Request`, a union with a
-non-request and an unrelated object are not; the checker-off run is pinned to the old behaviour so the comparison stays meaningful).
+non-request and an unrelated object are not; the checker-off run is pinned to the old behaviour so the comparison stays meaningful) and
+`test/ts-checker-callees.test.js` (five cross-file shapes the name-based resolution missed are traced and are not with the checker off;
+a same-named method of another class, an interface method and an ambiguous line are no answer).

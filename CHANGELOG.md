@@ -9,6 +9,45 @@
 > make the history less accurate, not more.
 
 
+## 0.228.31 - The TypeScript type checker names the function a call reaches
+
+The second half of review item 5. Until now a TypeScript call was resolved by name: the same file first, then an import binding, then
+a class method of that name. A call whose function is reached only through a type was not resolved at all, so a request value handed
+to it never reached the sink inside it. The compiler run the type checker already makes now records, for every call, the function
+declaration it resolves to, and the call graph and the taint engine take that answer before any name-based rule.
+
+- **Traced now, and not before** (each pinned in `test/ts-checker-callees.test.js`, with the checker-off run of the same project
+  pinned to the old result): a factory re-exported through a barrel `export *`, a method on a returned object (`makeRepo().find(x)`),
+  an object-literal service (`userService.find(x)`), a default-exported instance (`import repo from './repo'`), and a namespace import
+  (`db.makeRepo().find(x)`).
+- **Not an answer.** A same-named method of another class is not taken for the vulnerable one; an interface or abstract method, an
+  overload set with more than one body, a declaration file and a library function give no answer; two calls of one name on one line
+  that reach different functions give that line no answer. The name-based rules then decide exactly as before.
+- **Measured on a real project** (nest, 2,077 TypeScript files): the checker's time went from 1.8 s to 2.7 s and its heap from 390 MB
+  to 528 MB; it resolved 11,765 calls with one ambiguous key. A deep scan found the same 57 traced findings with the callee answers
+  off and on: no finding added or removed. Nest is a framework, so this shows the answers add no noise there; it does not show a
+  recall gain on real code.
+- **Turning it off.** `AGENTIC_SECURITY_TS_CHECKER_CALLEES=0` keeps the request-parameter answers and turns the callee answers off;
+  `AGENTIC_SECURITY_TS_CHECKER=0` still turns the whole checker off.
+- **Two fixes found on the way.** Files served from memory could not resolve their imports (the compiler asks whether a directory
+  exists before looking in it). And the call graph of a scan that also held Haskell files dropped the argument count, so an overload
+  could not be chosen by arity there.
+- **Not done.** The receiver type of a member call is still taken from the parser's types, and an interface method is not resolved to
+  its implementations. The resolvers without a line (`resolve`, `resolveKnownCallee`, used by tabulation, IFDS and demand queries) do
+  not use the checker yet.
+
+Also in this release, the registry half of review M11 (left open in 0.228.30):
+
+- **A registry image is held once while it downloads.** Each blob was collected in pieces, joined into one buffer, kept in a list of
+  layers, and then copied again into the assembled archive. The archive is now laid out at its final size from the manifest's declared
+  sizes (`oci-layout.js` `planOciArchive`), and each distinct layer is downloaded straight into its slot and hashed as it arrives. A
+  blob longer or shorter than declared is refused without writing past its slot, a layer listed twice is downloaded once, and an image
+  whose declared layers exceed the total limit is refused before any layer is requested. Measured with three 128 MB layers: peak
+  memory above the baseline went from 1,152 MB to 422 MB for the 384 MB archive. The archive is byte-identical to the one assembled
+  before.
+- **Not done.** The archive is still parsed in memory, and every layer is held decompressed while the scan reads it (`image-archive.js`,
+  `filesystem.js`); a local archive file is read whole, as before.
+
 ## 0.228.30 - Memory: the eleven findings of an out-of-memory review
 
 An outside review of out-of-memory paths (December 15, 2026) listed eleven

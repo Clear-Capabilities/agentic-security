@@ -197,3 +197,39 @@ test('the OCI layout the client builds round-trips through the shared archive pa
   assert.equal(manifestDigest, sha(img.manifest));
   assert.equal(parseImageArchive(tar).digest, manifestDigest);
 });
+
+// Review M11: the archive is laid out at its final size before the layers arrive, and each distinct layer is downloaded into its slot,
+// so a layer is held once. The layout must be byte-identical to the assembled one, a blob of the wrong length must never write past its
+// slot, and an image whose declared layers exceed the total limit is refused before any layer is requested.
+test('the archive laid out before the layers arrive is byte-identical to the assembled one', async () => {
+  const a = makeImage([{ name: 'a.txt', content: 'one' }]); const b = makeImage([{ name: 'b.txt', content: 'two'.repeat(400) }]);
+  const manifest = Buffer.from(JSON.stringify({ schemaVersion: 2, mediaType: 'application/vnd.oci.image.manifest.v1+json', config: { mediaType: 'application/vnd.oci.image.config.v1+json', digest: sha(a.config), size: a.config.length }, layers: [a.layer, b.layer, a.layer].map((l) => ({ mediaType: 'application/vnd.oci.image.layer.v1.tar+gzip', digest: sha(l), size: l.length })) }));
+  const reg = await registry(serve({ manifests: { latest: manifest }, blobs: { [sha(a.config)]: a.config, [sha(a.layer)]: a.layer, [sha(b.layer)]: b.layer } }));
+  try {
+    const r = await fetchImage(`${reg.host}/acme/app:latest`, opts);
+    const expected = buildOciArchive({ manifest, config: a.config, layers: [a.layer, b.layer, a.layer] }).tar;
+    assert.ok(r.tar.equals(expected), 'same bytes as the assembled archive');
+    assert.equal(reg.seen.filter((s) => s.url.endsWith(sha(a.layer))).length, 1, 'a layer listed twice is downloaded once');
+    assert.equal(parseImageArchive(r.tar).layers.length, 3);
+  } finally { await reg.close(); }
+});
+
+test('a layer longer or shorter than its manifest declares is refused and never writes past its slot', async () => {
+  for (const delta of [+700, -5]) {
+    const img = makeImage();
+    const served = delta > 0 ? Buffer.concat([img.layer, Buffer.alloc(delta, 7)]) : img.layer.subarray(0, img.layer.length + delta);
+    const reg = await registry(serve({ manifests: { latest: img.manifest }, blobs: { [sha(img.config)]: img.config, [sha(img.layer)]: served } }));
+    try {
+      await assert.rejects(() => fetchImage(`${reg.host}/acme/app:latest`, opts), (e) => e instanceof RegistryError && e.code === 'digest_mismatch', `delta ${delta}`);
+    } finally { await reg.close(); }
+  }
+});
+
+test('an image whose declared layers exceed the total limit is refused before any layer is requested', async () => {
+  const img = makeImage();
+  const reg = await registry(serve({ manifests: { latest: img.manifest }, blobs: { [sha(img.config)]: img.config, [sha(img.layer)]: img.layer } }));
+  try {
+    await assert.rejects(() => fetchImage(`${reg.host}/acme/app:latest`, { ...opts, limits: { maxTotalBytes: img.manifest.length + img.config.length + 10 } }), (e) => e.code === 'too_large');
+    assert.equal(reg.seen.filter((s) => s.url.endsWith(sha(img.layer))).length, 0, 'no layer was requested');
+  } finally { await reg.close(); }
+});
