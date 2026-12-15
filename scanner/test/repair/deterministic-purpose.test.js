@@ -118,3 +118,46 @@ test('AC-01.6: house-style examples are labelled candidates and never offer a fa
     assert.ok(findStyleExamples(dir, { family: 'crypto-weak-hash', cwe: 'CWE-328', file: 't.js' }).every((e) => e.establishesSafety === false));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// The Python migration runs on the syntax tree (python-edit.js planPythonPasswordMigration), so the shapes a text match could not
+// read are migrated, and every use is classified on the tree.
+const PY_ALIASED = 'import hashlib as hl\nimport os as _os\n\n\ndef hash_password(password):\n    """Hash a password for storage."""\n    return hl.new("sha1", password.encode("utf8")).hexdigest()\n\n\ndef login(user, password):\n    if user["pw"] != hash_password(password):\n        return False\n    return True\n\n\ndef register(store, name, password):\n    store[name] = {"pw": hash_password(password)}\n';
+
+test('Python password migration on the tree: an aliased hashlib, hashlib.new, a docstring and a reversed != comparison (executed)', { skip: hasPython ? false : 'python3 with hashlib.scrypt is not available on this host' }, () => {
+  const plan = planDeterministicFix({ file: 'auth.py', line: 7, cwe: 'CWE-916' }, PY_ALIASED);
+  assert.equal(plan.disposition, 'proposed', JSON.stringify(plan.missingFacts));
+  assert.equal(plan.edit, 'syntax-tree');
+  const out = plan.patch['auth.py'];
+  assert.match(out, /"""Hash a password for storage\."""/, 'the docstring stays');
+  assert.match(out, /salt = _os\.urandom\(16\)/, 'the module\'s own os alias is used');
+  assert.match(out, /hl\.scrypt\(/, 'the module\'s own hashlib alias is used');
+  assert.match(out, /^import hmac$/m, 'hmac is imported because nothing binds it');
+  assert.match(out, /if not verify_password\(password, user\["pw"\]\):/, 'the != comparison is negated with its operands in order');
+  const sha1 = (s) => createHash('sha1').update(s).digest('hex');
+  const dir = tmp();
+  try {
+    fs.writeFileSync(path.join(dir, 'auth.py'), out);
+    const check = `import sys; sys.path.insert(0, ${JSON.stringify(dir)})\nimport auth\nlegacy = {"pw": ${JSON.stringify(sha1('hunter2'))}}\nassert auth.login(legacy, "hunter2") is True\nassert auth.login(legacy, "wrong") is False\nstore = {}\nauth.register(store, "ann", "s3cret")\nassert store["ann"]["pw"].startswith("scrypt$")\nassert auth.login(store["ann"], "s3cret") is True\nassert auth.login(store["ann"], "nope") is False\nprint("ok")\n`;
+    const r = spawnSync('python3', ['-I', '-c', check], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Python password migration on the tree: uses the tree cannot classify, and a taken name, are needs-review', { skip: hasPython ? false : 'python3 is not available' }, () => {
+  const base = 'import hashlib\n\n\ndef hash_password(password):\n    return hashlib.md5(password.encode()).hexdigest()\n';
+  for (const [tail, why] of [
+    ['\n\nHASHERS = [hash_password]\n', /line\(s\) 8/],
+    ['\n\ndef login(u, p):\n    return hash_password(p).upper() == u\n', /line\(s\) 9/],
+    ['\n\ndef verify_password(p, s):\n    return False\n', /verify_password/],
+    ['\n\ndef other(hash_password):\n    return hash_password("x") == 1\n', /line\(s\) 9/],
+  ]) {
+    const plan = planDeterministicFix({ file: 'auth.py', line: 5, cwe: 'CWE-916' }, base + tail);
+    assert.equal(plan.disposition, 'needs-review', tail);
+    assert.match(plan.missingFacts.join(' '), why, tail);
+  }
+  // A comparison written in a comment or a string is not a use; the text recipe used to count it.
+  const plan = planDeterministicFix({ file: 'auth.py', line: 5, cwe: 'CWE-916' }, base + '\n\n# hash_password(x) == stored is how login used to work\nDOC = "hash_password(a) == b"\n');
+  assert.equal(plan.disposition, 'proposed');
+  assert.match(plan.patch['auth.py'], /# hash_password\(x\) == stored is how login used to work/);
+  assert.match(plan.patch['auth.py'], /DOC = "hash_password\(a\) == b"/);
+});

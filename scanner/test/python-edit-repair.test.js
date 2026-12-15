@@ -174,3 +174,73 @@ test('without python3 a Python repair is needs-review, never a text rewrite', as
     assert.match(plan.missingFacts.join(' '), /python3 is not available/);
   } finally { process.env.PATH = saved; mod._resetCapabilityCacheForTests(); }
 });
+
+// ── Path containment (CWE-22) ────────────────────────────────────────────────────────────────────────────────────────────────
+const pathFinding = (line, file = 'app.py') => ({ file, line, cwe: 'CWE-22', family: 'path-traversal' });
+
+test('path containment: a file inside the base reads as before; .., an absolute part and a link out raise (executed)', { skip }, () => {
+  const src = ['import os', '', '', 'def f(name):', '    base = os.environ["BASE"]', '    path = os.path.join(base, name)', '    with open(path) as fh:', '        return fh.read()', ''].join('\n');
+  const plan = planDeterministicFix(pathFinding(7, 'm.py'), src);
+  assert.equal(plan.disposition, 'proposed', JSON.stringify(plan));
+  assert.equal(plan.edit, 'syntax-tree');
+  const out = plan.patch['m.py'];
+  assert.equal(out.split('\n').filter((l) => !src.split('\n').includes(l)).length, 3, 'three lines added, nothing else changed');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pyedit-path-'));
+  try {
+    const base = path.join(dir, 'files'); fs.mkdirSync(path.join(base, 'sub'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'sub', 'ok.txt'), 'inside');
+    fs.writeFileSync(path.join(dir, 'secret.txt'), 'outside');
+    fs.symlinkSync(path.join(dir, 'secret.txt'), path.join(base, 'link.txt'));
+    fs.writeFileSync(path.join(dir, 'm.py'), out);
+    const run = (arg) => spawnSync('python3', ['-c', 'import sys, m; sys.stdout.write(m.f(sys.argv[1]))', arg], { cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH, PYTHONPATH: dir, BASE: base } });
+    assert.equal(run('sub/ok.txt').stdout, 'inside');
+    for (const hostile of ['../secret.txt', path.join(dir, 'secret.txt'), 'link.txt', 'sub/../../secret.txt']) {
+      const r = run(hostile);
+      assert.notEqual(r.status, 0, hostile); assert.match(r.stderr, /PermissionError/, hostile); assert.doesNotMatch(r.stdout, /outside/, hostile);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('path containment: the join written in the call, and a module that only imports join, get the check and an os import', { skip }, () => {
+  const src = ['from os.path import join', 'from flask import send_file', 'BASE = "/srv"', '', '', 'def g(name):', '    return send_file(join(BASE, name))', ''].join('\n');
+  const plan = planDeterministicFix(pathFinding(7), src);
+  assert.equal(plan.disposition, 'proposed', JSON.stringify(plan));
+  const out = plan.patch['app.py'];
+  assert.match(out, /^from flask import send_file\nimport os$/m, 'os imported after the existing imports');
+  assert.match(out, /if os\.path\.commonpath\(\[_base_real, os\.path\.realpath\(join\(BASE, name\)\)\]\) != _base_real:/);
+  assert.match(out, /\n    return send_file\(join\(BASE, name\)\)\n/, 'the call itself is unchanged');
+});
+
+test('path containment refusals name the missing fact', { skip }, () => {
+  for (const [src, line, why] of [
+    [['import os', 'def f(req):', '    return open(os.path.join("/srv", req.args.get("n"))).read()', ''].join('\n'), 3, /plain names/],
+    [['import os', 'def f(a, b):', '    p = os.path.join("/srv", a)', '    p = os.path.join("/srv", b)', '    return open(p).read()', ''].join('\n'), 5, /assigned 2 times/],
+    [['import os', 'def f(n, x):', '    if x: return open(os.path.join("/srv", n)).read()', ''].join('\n'), 3, /does not start its own line/],
+    [['import os', 'def f(n):', '    _base_real = 1', '    return open(os.path.join("/srv", n)).read()', ''].join('\n'), 4, /_base_real/],
+    [['import os', 'def f(n):', '    return open(os.path.join("/srv", n)).read() + open(os.path.join("/tmp", n)).read()', ''].join('\n'), 3, /which of 2/],
+  ]) {
+    const plan = planDeterministicFix(pathFinding(line), src);
+    assert.equal(plan.disposition, 'needs-review', src);
+    assert.match(plan.missingFacts.join(' '), why, src);
+  }
+  const none = planDeterministicFix(pathFinding(3), ['import os', 'def f(p):', '    return open(p).read()', ''].join('\n'));
+  assert.equal(none.disposition, 'not-applicable', 'a path not built by a join is not this repair');
+});
+
+test('path containment: the detector is silent on the patched file, and reports the original', { skip }, async () => {
+  const { runScan } = await import('../src/runScan.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pyedit-pscan-'));
+  try {
+    const src = ['import os', 'from flask import Flask, request', 'app = Flask(__name__)', 'BASE = "/srv/files"', '', '@app.route("/read")', 'def read():',
+      '    name = request.args.get("name")', '    path = os.path.join(BASE, name)', '    with open(path) as f:', '        return f.read()', ''].join('\n');
+    fs.writeFileSync(path.join(dir, 'app.py'), src);
+    const cwe22 = async () => (await runScan(dir, { deep: true, deepInCi: true })).scan.findings.filter((f) => /CWE-22\b/.test(String(f.cwe)));
+    const before = await cwe22();
+    assert.ok(before.some((f) => f.line === 10), 'the original is reported (precondition)');
+    const plan = planDeterministicFix({ ...before.find((f) => f.line === 10), file: 'app.py' }, src, { root: dir });
+    assert.equal(plan.disposition, 'proposed', JSON.stringify(plan));
+    fs.writeFileSync(path.join(dir, 'app.py'), plan.patch['app.py']);
+    fs.rmSync(path.join(dir, '.agentic-security'), { recursive: true, force: true });
+    assert.deepEqual((await cwe22()).map((f) => `${f.line} ${f.id}`), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

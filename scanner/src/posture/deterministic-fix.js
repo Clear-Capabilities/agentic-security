@@ -26,7 +26,7 @@ import { jsSymbols, pySymbols, heuristicSymbols } from '../fix/patch-scope.js';
 import { planEncodeFix } from './deterministic-fix-encode.js';
 import { planApiPitfallFix } from './deterministic-fix-api.js';
 import { planSqlFix } from './deterministic-fix-sql.js';
-import { planPythonShellFix, planPythonTlsFix, locatePythonWeakHash, pythonSha256Patch } from './python-edit.js';
+import { planPythonShellFix, planPythonTlsFix, locatePythonWeakHash, pythonSha256Patch, planPythonPasswordMigration, planPythonPathContainment } from './python-edit.js';
 
 const JS_EXT = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
 const PY_EXT = /\.py$/i;
@@ -106,11 +106,11 @@ function sha256Call(hit, lang) {
 }
 
 // ── Password-storage recipes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Recognised shape (Python): `def NAME(PARAM):` whose body is a single `return hashlib.md5(PARAM.encode(...)).hexdigest()`.
+// Recognised shape (Python): `def NAME(PARAM):` whose body is a single `return hashlib.md5(PARAM.encode(...)).hexdigest()`, found and
+// rewritten on the syntax tree (python-edit.js planPythonPasswordMigration).
 // Recognised shape (JS): `function NAME(PARAM) { return crypto.createHash('md5').update(PARAM).digest('hex'); }`, or the arrow/assigned
 // equivalent. Anything else (a salt or pepper composed into the input, several statements, bytes output) is needs-review: the legacy
 // verifier must recompute the old value EXACTLY, and the recipe only does that for the shape it understands.
-const PY_SHAPE = /^([ \t]*)def\s+([A-Za-z_]\w*)\s*\(\s*([A-Za-z_]\w*)\s*\)\s*(?:->\s*\w+\s*)?:\s*\n\1[ \t]+return\s+hashlib\s*\.\s*(md5|sha1)\s*\(\s*\3\s*\.\s*encode\s*\(\s*(?:(['"])[\w-]+\5)?\s*\)\s*\)\s*\.\s*hexdigest\s*\(\s*\)[ \t]*\n/m;
 const JS_SHAPE = /^([ \t]*)(?:(?:export\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*return\s+|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*(?:\{\s*return\s+)?)([A-Za-z_$][\w$]*)\s*\.\s*createHash\s*\(\s*(['"`])(md5|sha1)\7\s*\)\s*\.\s*update\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*(['"`])utf-?8\10\s*)?\)\s*\.\s*digest\s*\(\s*(['"`])hex\11\s*\)\s*;?\s*(\}\s*;?)?[ \t]*\n/m;
 
 function rewriteComparisons(content, name, verify, lang) {
@@ -137,51 +137,10 @@ function unrecognisedUses(content, name, lang) {
   return bad;
 }
 
-function passwordRecipe(content, file, finding) {
+function passwordRecipe(content, file, finding, opts = {}) {
   const lang = langOf(file);
   const facts = [];
-  if (lang === 'py') {
-    const m = content.match(PY_SHAPE);
-    if (!m) return { missingFacts: ['the password hash is not the single-statement `return hashlib.<md5|sha1>(<param>.encode()).hexdigest()` shape the recipe can migrate exactly; the legacy format must be recomputed exactly to keep existing logins working'] };
-    const [whole, ind, name, param, algo, q] = m;
-    const enc = q ? `${param}.encode(${q}utf-8${q})` : `${param}.encode()`;
-    const body = `${ind}    `;
-    const repl = [
-      `${ind}def ${name}(${param}):`,
-      `${body}# Password storage uses a salted, memory-hard KDF (scrypt). Stored format: scrypt$N$r$p$<salt hex>$<key hex>.`,
-      `${body}salt = os.urandom(16)`,
-      `${body}key = hashlib.scrypt(${enc}, salt=salt, n=2 ** 14, r=8, p=1, dklen=32)`,
-      `${body}return 'scrypt$16384$8$1$' + salt.hex() + '$' + key.hex()`,
-      '',
-      '',
-      `${ind}def verify_password(${param}, stored):`,
-      `${body}# New format: recompute the scrypt key with the stored parameters. Legacy format: the previous unsalted ${algo} hex digest,`,
-      `${body}# still accepted so existing accounts can log in; password_needs_rehash tells the caller to store ${name}(${param}) afterwards.`,
-      `${body}if isinstance(stored, str) and stored.startswith('scrypt$'):`,
-      `${body}    try:`,
-      `${body}        _, n, r, p, salt_hex, key_hex = stored.split('$')`,
-      `${body}        key = hashlib.scrypt(${enc}, salt=bytes.fromhex(salt_hex), n=int(n), r=int(r), p=int(p), dklen=len(key_hex) // 2)`,
-      `${body}    except (ValueError, TypeError):`,
-      `${body}        return False`,
-      `${body}    return hmac.compare_digest(key.hex(), key_hex)`,
-      `${body}return isinstance(stored, str) and hmac.compare_digest(hashlib.${algo}(${enc}).hexdigest(), stored)`,
-      '',
-      '',
-      `${ind}def password_needs_rehash(stored):`,
-      `${body}return not (isinstance(stored, str) and stored.startswith('scrypt$'))`,
-      '',
-    ].join('\n');
-    if (/\bdef\s+verify_password\b|\bdef\s+password_needs_rehash\b/.test(content)) return { missingFacts: ['the file already defines verify_password or password_needs_rehash; merging two verifiers needs review'] };
-    const MARK = '\u0000AS_RECIPE\u0000';
-    const cmp = rewriteComparisons(content.replace(whole, MARK), name, 'verify_password', 'py');
-    const bad = unrecognisedUses(cmp.out, name, 'py');
-    let out = cmp.out.replace(MARK, () => repl + '\n');
-    if (bad.length) return { missingFacts: [`${name}() is used on line(s) ${bad.join(', ')} in a way the recipe cannot classify as storing a new hash or checking a password`] };
-    for (const mod of ['hmac', 'os']) if (!new RegExp(`^\\s*import\\s+(?:[\\w, ]*\\b)?${mod}\\b`, 'm').test(out)) out = out.replace(/^(\s*import\s+hashlib\b[^\n]*\n)/m, `$1import ${mod}\n`);
-    if (!/^\s*import\s+(?:[\w, ]*\b)?os\b/m.test(out) || !/^\s*import\s+(?:[\w, ]*\b)?hmac\b/m.test(out)) return { missingFacts: ['could not place the os/hmac imports next to `import hashlib`'] };
-    facts.push(`${cmp.n} comparison(s) of ${name}() rewritten to verify_password`);
-    return { patch: out, recipe: 'password-kdf-scrypt-python', notes: facts, entry: { hash: name, verify: 'verify_password', needsRehash: 'password_needs_rehash' } };
-  }
+  if (lang === 'py') return planPythonPasswordMigration(content, finding, opts);
   if (lang === 'js') {
     const m = content.match(JS_SHAPE);
     if (!m) return { missingFacts: ['the password hash is not the single-statement `return crypto.createHash(<md5|sha1>).update(<param>).digest(\'hex\')` shape the recipe can migrate exactly'] };
@@ -262,9 +221,9 @@ export function planDeterministicFix(finding, fileContent, opts = {}) {
     if (loc.error) return { disposition: 'needs-review', ruleId: 'weak-hash', missingFacts: [`which weak hash call the finding names (${loc.error})`] };
     const cls = classifyHashPurpose(fileContent, finding.file, loc.hit.line);
     if (cls.purpose === 'password-storage') {
-      const r = passwordRecipe(fileContent, finding.file, finding);
-      if (!r.patch) return { disposition: 'needs-review', ruleId: 'weak-hash-password-kdf', purpose: cls.purpose, signals: cls.signals, missingFacts: r.missingFacts };
-      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes };
+      const r = passwordRecipe(fileContent, finding.file, finding, opts);
+      if (!r.patch) return { disposition: 'needs-review', ruleId: 'weak-hash-password-kdf', purpose: cls.purpose, signals: cls.signals, missingFacts: r.missingFacts, ...(langOf(finding.file) === 'py' ? { edit: 'syntax-tree' } : {}) };
+      return { disposition: 'proposed', ruleId: 'weak-hash-password-kdf', recipe: r.recipe, purpose: cls.purpose, signals: cls.signals, patch: { [finding.file]: r.patch }, scope: { line: loc.hit.line, otherOccurrencesLeftAlone: loc.others }, requiredObligations: OBLIGATIONS['password-storage'], entry: r.entry, notes: r.notes, ...(r.edit ? { edit: r.edit, grammar: r.grammar } : {}) };
     }
     // CWE-916 is a password claim: if the code does not bear it out, no fast-hash swap is a completed password repair.
     if (/CWE-(?:916|759|760)\b/.test(cwe)) return { disposition: 'needs-review', ruleId: 'weak-hash', purpose: cls.purpose, signals: cls.signals, missingFacts: ['the finding says this hash stores a password (CWE-916) but the code does not show which value is the password; a fast hash is never a password repair', ...cls.missingFacts] };
@@ -334,6 +293,11 @@ export function planDeterministicFix(finding, fileContent, opts = {}) {
   // SQL text built from values (deterministic-fix-sql.js): bind them, where the driver and the positions are decidable.
   const sql = planSqlFix(finding, fileContent);
   if (sql) return sql;
+  // A Python file operation on a joined path (python-edit.js): a component-wise containment check before it.
+  if (langOf(finding.file) === 'py' && (/CWE-22\b/.test(cwe) || /path.?traversal/i.test(fam))) {
+    const pc = planPythonPathContainment(finding, fileContent, opts);
+    if (pc.disposition !== 'not-applicable') return pc;
+  }
   return { disposition: 'not-applicable', ruleId: null };
 }
 

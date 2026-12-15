@@ -56,8 +56,8 @@ test('JavaScript: what a placeholder cannot carry, or what is not known, is need
 test('Python: an f-string statement is bound with the driver\'s placeholder, and the undecidable forms are needs-review', () => {
   let r = plan('a.py', 'import sqlite3\ncur.execute(f"SELECT * FROM u WHERE id = {uid} AND n = \'{name}\'")', 2);
   assert.equal(lineOf(r, 'a.py', 2), 'cur.execute("SELECT * FROM u WHERE id = ? AND n = ?", (uid, name))');
-  r = plan('a.py', 'import psycopg2\n    cur.execute(f"DELETE FROM u WHERE id = {user.id}")  # remove', 2);
-  assert.equal(lineOf(r, 'a.py', 2), '    cur.execute("DELETE FROM u WHERE id = %s", (user.id,))  # remove');
+  r = plan('a.py', 'import psycopg2\ndef f(cur, user):\n    cur.execute(f"DELETE FROM u WHERE id = {user.id}")  # remove', 3);
+  assert.equal(lineOf(r, 'a.py', 3), '    cur.execute("DELETE FROM u WHERE id = %s", (user.id,))  # remove');
   for (const [src, why] of [
     ['import psycopg2\ncur.execute(f"SELECT * FROM {table} WHERE id = 1")', /does not stand where SQL takes a value/],
     ['import psycopg2\ncur.execute(f"SELECT * FROM u WHERE n LIKE \'%{q}%\'")', /percent sign/],
@@ -298,5 +298,40 @@ test('the detector that reports a statement built in a variable is silent on the
   } finally {
     if (prev.deep === undefined) delete process.env.AGENTIC_SECURITY_DEEP; else process.env.AGENTIC_SECURITY_DEEP = prev.deep;
     if (prev.inCi === undefined) delete process.env.AGENTIC_SECURITY_DEEP_IN_CI; else process.env.AGENTIC_SECURITY_DEEP_IN_CI = prev.inCi;
+  }
+});
+
+// The driver comes from the syntax tree: the connection the cursor was made from, then the file's real import statements.
+test('Python: the driver is the one the connection was made with, through aliases, with-blocks and local imports', (t) => {
+  if (spawnSync('python3', ['--version']).status !== 0) { t.skip('python3 not available'); return; }
+  const cases = [
+    // two drivers imported (one in a try/except fallback); the cursor was made from the aliased sqlite3 connection
+    ['"""import psycopg2"""\nimport os, sqlite3 as lite\ntry:\n    import psycopg2\nexcept ImportError:\n    psycopg2 = None\n\ndef f(q):\n    conn = lite.connect("x")\n    cur = conn.cursor()\n    cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', '?'],
+    // a renamed name import, nested with-blocks
+    ['from psycopg2 import connect as pgc\nimport sqlite3\n\ndef f(q):\n    with pgc("dsn") as conn:\n        with conn.cursor() as cur:\n            cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', '%s'],
+    // an import inside the function, a chained call
+    ['def f(q):\n    import sqlite3\n    sqlite3.connect("x").execute(f"SELECT * FROM t WHERE id = {q}")\n', '?'],
+    // one driver, imported in a function body only
+    ['def g():\n    import pymysql\n    return pymysql.connect()\n\ndef f(cur, q):\n    cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', '%s'],
+  ];
+  for (const [src, ph] of cases) {
+    const line = src.split('\n').findIndex((l) => l.includes('execute(')) + 1;
+    const r = plan('a.py', src, line);
+    assert.equal(r.disposition, 'proposed', src);
+    assert.ok(lineOf(r, 'a.py', line).includes('id = ' + ph + '"'), lineOf(r, 'a.py', line));
+  }
+  for (const [src, why] of [
+    // a cursor passed in, two drivers imported: no guess
+    ['import sqlite3\nimport pymysql\n\ndef f(cur, q):\n    cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', /which database driver/],
+    // the connection can be either driver
+    ['import sqlite3, pymysql\n\ndef f(q, a):\n    conn = sqlite3.connect("x") if a else pymysql.connect()\n    conn.execute(f"SELECT * FROM t WHERE id = {q}")\n', /which database driver/],
+    // the driver named only in a docstring and a comment
+    ['"""uses psycopg2"""\n# import sqlite3\ndef f(cur, q):\n    cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', /which database driver/],
+    // a connection from a library the table does not know, even though sqlite3 is imported
+    ['import sqlite3\nfrom django.db import connection\n\ndef f(q):\n    with connection.cursor() as cur:\n        cur.execute(f"SELECT * FROM t WHERE id = {q}")\n', /django\.db\.connection/],
+  ]) {
+    const line = src.split('\n').findIndex((l) => l.includes('execute(')) + 1;
+    const p = plan('a.py', src, line);
+    assert.equal(p.disposition, 'needs-review', src); assert.match(p.missingFacts.join(' '), why, src);
   }
 });

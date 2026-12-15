@@ -9,6 +9,56 @@
 > make the history less accurate, not more.
 
 
+## 0.228.29 - Python repairs: driver, password and path decisions on the syntax tree
+
+Three Python repairs that still read text now read the syntax tree, and
+one new repair class ships.
+
+- **SQL binding finds the driver through the code, not the text.** The
+  placeholder (`?` or `%s`) comes from the connection the cursor was made
+  from. The repair follows `execute`'s receiver back through `cursor()`,
+  `connect()`, `with ... as`, aliased and function-local imports. A file
+  that imports two drivers is now repaired when the connection names one.
+  When the connection cannot be followed (a cursor passed in), the file's
+  real import statements decide, never a docstring or a comment. A
+  connection made by a library the table does not know (a framework's own
+  connection, for example) is needs-review instead of a guess from another
+  import in the file.
+- **Password migration on the tree.** The legacy hash function is found
+  through `import hashlib as h`, `from hashlib import md5` and
+  `hashlib.new("sha1", ...)`, and a docstring is kept. Every use is
+  classified on the tree: `==` and `!=` comparisons in either order become
+  `verify_password` (negated for `!=`), stores and returns stay, and any
+  other use is needs-review. A comparison written in a comment or a string
+  is no longer rewritten. The module's own names for `hashlib`, `os` and
+  `hmac` are used, and only a free name is imported.
+- **New: path containment for Python file operations (CWE-22).** When the
+  reported call takes `os.path.join(BASE, ...)`, directly or through a
+  name assigned once from it, the repair inserts a check before the
+  statement: resolve both paths, and raise `PermissionError` unless
+  `os.path.commonpath` says the file is inside the base. The call itself is
+  unchanged, so a file inside the base is read exactly as before.
+  Refused: joined parts that are not plain names, attributes or constants
+  (the check evaluates them again), a name assigned more than once, a
+  statement that shares its line, and two candidate calls on one line.
+- **The engine recognises the check.** `os.path.commonpath(` and
+  `is_relative_to(` are now path-containment guards. The guard must still
+  come before the sink and stop on failure; a check after the sink, a
+  branch that does not stop, and `commonprefix` (character-wise, accepts a
+  sibling directory) still leave the finding. Before this, correct Python
+  code using either check was reported as path traversal.
+
+Tests: `test/deterministic-fix-sql.test.js` (five driver shapes repaired,
+four refused; fails on 0.228.28), `test/repair/deterministic-purpose.test.js`
+(an aliased `hashlib.new` migration executed with legacy and new logins;
+unclassifiable uses refused; a comparison in a comment untouched; both fail
+on 0.228.28), `test/python-edit-repair.test.js` (the containment patch
+executed: a file inside the base reads as before, while `..`, an absolute
+path, a symbolic link out and `sub/../../` raise; the detector reports the
+original and is silent on the patch, with deep mode forced in CI) and
+`test/path-guard-validator-call.test.js` (the guard in both directions;
+fails on 0.228.28).
+
 ## 0.228.28 - A scan skips what .gitignore lists, by default
 
 A scan inside a Git work tree no longer reads files that Git ignores. Before,

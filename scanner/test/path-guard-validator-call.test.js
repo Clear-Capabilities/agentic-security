@@ -92,3 +92,29 @@ test('REFUSES: bare require() is a module import, not a validator', () => {
   ].join('\n');
   assert.equal(keep(src, 3), true);
 });
+
+// Python's component-wise containment checks (os.path.commonpath, PurePath.is_relative_to) are guards; commonprefix compares
+// characters, accepts a sibling directory, and is not. Dominance is still required: a check after the sink, or one whose failing
+// branch does not stop, keeps the finding.
+{
+  const PYF = 'views.py';
+  const pyFinding = (line) => ({ id: `ir-taint:${PYF}:${line}:py-open`, file: PYF, line, cwe: 'CWE-22', vuln: 'Path Traversal (open)', severity: 'high', parser: 'IR-TAINT' });
+  const pyKeep = (lines, sinkNeedle) => {
+    const src = lines.join('\n');
+    const line = lines.findIndex((l) => l.includes(sinkNeedle)) + 1;
+    return dropGuardedFindings([pyFinding(line)], { [PYF]: src }).length === 1;
+  };
+  const head = ['import os', '', 'def read(name):', '    path = os.path.realpath(os.path.join(BASE, name))'];
+  const sink = ['    with open(path) as f:', '        return f.read()'];
+  test('Python: an exiting commonpath check before the sink is a guard', () => {
+    assert.equal(pyKeep([...head, '    if os.path.commonpath([os.path.realpath(BASE), path]) != os.path.realpath(BASE):', '        raise PermissionError(name)', ...sink], 'open(path)'), false);
+  });
+  test('Python: an exiting is_relative_to check before the sink is a guard', () => {
+    assert.equal(pyKeep(['from pathlib import Path', '', 'def read(name):', '    path = (Path(BASE) / name).resolve()', '    if not path.is_relative_to(Path(BASE).resolve()):', '        raise PermissionError(name)', '    with open(path) as f:', '        return f.read()'], 'open(path)'), false);
+  });
+  test('Python: commonpath after the sink, a non-exiting commonpath branch, and commonprefix are not guards', () => {
+    assert.equal(pyKeep([...head, ...sink.slice(0, 1), '        data = f.read()', '    if os.path.commonpath([os.path.realpath(BASE), path]) != os.path.realpath(BASE):', '        raise PermissionError(name)', '    return data'], 'open(path)'), true);
+    assert.equal(pyKeep([...head, '    if os.path.commonpath([os.path.realpath(BASE), path]) != os.path.realpath(BASE):', '        print("outside")', ...sink], 'open(path)'), true);
+    assert.equal(pyKeep([...head, '    if os.path.commonprefix([os.path.realpath(BASE), path]) != os.path.realpath(BASE):', '        raise PermissionError(name)', ...sink], 'open(path)'), true);
+  });
+}
