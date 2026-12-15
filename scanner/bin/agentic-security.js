@@ -8148,10 +8148,35 @@ function checkNodeVersionOrExit() {
   }
 }
 
+// Commands that hold a whole project in memory. Node's default heap limit (about 4 GB, whatever the machine has) is
+// below what a large project needs, so these run under a ceiling sized to the machine. See src/pipeline/heap-ceiling.js.
+const HEAP_HUNGRY_COMMANDS = new Set(['scan', 'ci', 'org-scan', 'scan-baseline', 'dataflow', 'explore']);
+
+async function relaunchWithHeapCeilingIfNeeded(cmd) {
+  if (!HEAP_HUNGRY_COMMANDS.has(cmd)) return null;
+  const { decideHeapCeiling, relaunchWithHeap } = await import('../src/pipeline/heap-ceiling.js');
+  const os = await import('node:os');
+  const v8 = await import('node:v8');
+  const totalMemBytes = os.totalmem();
+  const d = decideHeapCeiling({
+    totalMemBytes,
+    currentLimitBytes: v8.getHeapStatistics().heap_size_limit,
+    execArgv: process.execArgv,
+    nodeOptions: process.env.NODE_OPTIONS,
+    env: process.env,
+  });
+  if (!d.relaunch) return null;
+  return relaunchWithHeap({ script: process.argv[1], args: process.argv.slice(2), heapMb: d.targetMb, totalMemBytes });
+}
+
 async function main() {
   checkNodeVersionOrExit();
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0];
+  {
+    const relaunched = await relaunchWithHeapCeilingIfNeeded(cmd);
+    if (relaunched !== null) process.exit(relaunched);
+  }
   // ollama-offline-prd.md §11.3/§10.2 — CLI flags win over every other
   // configuration layer. A generic bridge here (rather than per-command
   // flag parsing in cmdHunt/cmdSecure/etc.) means `--llm`/`--model` work

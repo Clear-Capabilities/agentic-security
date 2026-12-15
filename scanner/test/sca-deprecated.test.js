@@ -298,3 +298,24 @@ test('npm deprecated version is detected', async () => {
   assert.equal(info.versions['1.0.0'].deprecated, 'Use good-pkg instead');
   assert.equal(info.versions['2.0.0']?.deprecated, undefined, 'current version not deprecated');
 });
+
+// ── npm: only the versions the project uses are kept, with only the fields read later ──
+// The whole `versions` table of every npm packument used to be kept for the rest of the scan. It holds every published
+// version's full manifest, so a large lockfile kept gigabytes of registry data (measured: 2 GB on a 2,000-package
+// lockfile), and a 100,000-file project ran out of heap during this lookup.
+test('npm keeps only the used versions, and only deprecated and license', async () => {
+  STUBS.clear();
+  const versions = {};
+  for (let i = 0; i < 500; i++) versions[`1.0.${i}`] = { name: 'big-pkg', version: `1.0.${i}`, description: 'x'.repeat(200), dependencies: { a: '1' }, license: 'MIT' };
+  versions['1.0.7'].deprecated = 'Use 1.0.8';
+  versions['1.0.9'].license = { type: 'Apache-2.0' };
+  STUBS.set('registry.npmjs.org/big-pkg', { 'dist-tags': { latest: '1.0.499' }, license: 'MIT', versions });
+
+  const map = await queryRegistries([npmComp('big-pkg', '1.0.7'), npmComp('big-pkg', '1.0.9'), npmComp('big-pkg', '9.9.9')]);
+  const info = map.get('npm:big-pkg');
+  assert.deepEqual(Object.keys(info.versions).sort(), ['1.0.7', '1.0.9'], 'only versions in use (and published) are kept');
+  assert.deepEqual(info.versions['1.0.7'], { deprecated: 'Use 1.0.8', license: 'MIT' });
+  assert.deepEqual(info.versions['1.0.9'], { license: { type: 'Apache-2.0' } });
+  assert.equal(info.latestVersion, '1.0.499');
+  assert.equal(info.license, 'MIT');
+});
