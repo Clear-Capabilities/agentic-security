@@ -73,6 +73,20 @@ function readParamAsRequest(ir, fn, from, why) {
   return true;
 }
 
+// The type checker's answer (ir/ts-checker.js): `keys` holds "<line>:<param>" for every parameter whose declared or contextual type is a
+// framework request. A function with exactly one such parameter has it read as `req`, the same rewrite the text rule makes. When the
+// checker covered the file this replaces the text rule, so a project class that happens to be named `Request` is not a request.
+export function canonicalizeCheckerRequestParams(ir, keys) {
+  if (!ir || !Array.isArray(ir.functions) || !keys || !keys.size) return ir;
+  for (const fn of ir.functions) {
+    const params = fn && fn.params;
+    if (!Array.isArray(params) || !fn.cfg || !fn.cfg.nodes) continue;
+    const named = params.filter((p) => typeof p === 'string' && keys.has(`${fn.line}:${p}`));
+    if (named.length === 1) readParamAsRequest(ir, fn, named[0], 'type-checker');
+  }
+  return ir;
+}
+
 export function canonicalizeRequestTypedParams(ir) {
   if (!ir || !Array.isArray(ir.functions)) return ir;
   for (const fn of ir.functions) {

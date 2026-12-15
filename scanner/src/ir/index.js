@@ -8,7 +8,8 @@ import { parseJsFile } from './parser-js.js';
 import { parseCSharpFile } from './parser-cs.js';
 import { parseKotlinFile } from './parser-kt.js';
 import { parsePythonFile as parsePythonFileRegex } from './parser-py.js';
-import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams, canonicalizeRegisteredHandlers, pythonProjectModules } from './py-module-aliases.js';
+import { canonicalizePythonModuleAliases, canonicalizeRequestTypedParams, canonicalizeCheckerRequestParams, canonicalizeRegisteredHandlers, pythonProjectModules } from './py-module-aliases.js';
+import { typeScriptRequestParams } from './ts-checker.js';
 import {
   parsePythonFile as parsePythonFileCst,
   parsePythonFilesBatch as parsePythonFilesBatchCst,
@@ -190,7 +191,22 @@ export function linkDjangoUrlCaptures(perFile) {
   }
 }
 
+// What the type checker did, for scan health: never the per-file facts.
+function typeCheckerSummary(f) {
+  if (!f) return { status: 'off' };
+  const { byFile, covered, ...rest } = f;
+  return byFile ? { ...rest, requestParams: [...byFile.values()].reduce((n, s) => n + s.size, 0) } : rest;
+}
+
+// Which parameters of a TypeScript file's functions are the framework request: the type checker's answer when it covered the file
+// (ir/ts-checker.js), else the type-text rule.
+function requestTyped(ir, file, tsFacts) {
+  if (tsFacts && tsFacts.status === 'ok' && tsFacts.covered.has(file)) return canonicalizeCheckerRequestParams(ir, tsFacts.byFile.get(file));
+  return canonicalizeRequestTypedParams(ir);
+}
+
 export function buildProjectIR(fileContents, opts = {}) {
+  const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
@@ -205,7 +221,7 @@ export function buildProjectIR(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir, code);
+        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? requestTyped(ir, file, tsFacts) : ir, code);
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;   // lowered together: Haskell resolution is whole-program (imports, re-exports)
       } else if (/\.py$/i.test(file)) {
@@ -263,7 +279,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   // not just an imprecise one.
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
-  return { perFile, callGraph: cg, cha };
+  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts) };
 }
 
 // Haskell is lowered as one project (module resolution crosses files), then its
@@ -297,6 +313,7 @@ function withHaskellCallGraph(cg, hsCg) {
 
 // Async variant — includes Java IR via java-parser.
 export async function buildProjectIRAsync(fileContents, opts = {}) {
+  const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
@@ -307,7 +324,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
     try {
       if (/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(file)) {
         const ir = parseJsCached(file, code, irCache);
-        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? canonicalizeRequestTypedParams(ir) : ir, code);
+        if (ir) perFile[file] = canonicalizeRegisteredHandlers(/\.tsx?$/i.test(file) ? requestTyped(ir, file, tsFacts) : ir, code);
       } else if (/\.hs$/i.test(file)) {
         hsFiles[file] = code;
       } else if (/\.py$/i.test(file)) {
@@ -369,7 +386,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // not just an imprecise one.
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents), hsCg);
   const cha = buildClassHierarchy(perFile);
-  return { perFile, callGraph: cg, cha };
+  return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts) };
 }
 
 // `parsePythonFile` is the single-file shim. We re-export the dispatcher

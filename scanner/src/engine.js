@@ -9879,7 +9879,7 @@ function _deterministicFileTimings(timings) {
     const moduleFiles = {};
     // (a config can also arrive in the code-file map when a caller passes the project in memory; either map is read)
     for (const src of [fileContents, depFileContents]) for (const [p, t] of Object.entries(src || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|(?:tsconfig|jsconfig)(?:\.[\w-]+)?)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
-    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles }) : buildProjectIR(fc, { irCache, haskell, moduleFiles });
+    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot });
   };
   const _irStatsTarget = irStatsTarget();
   if (_irStatsTarget) {
@@ -10049,6 +10049,8 @@ function _deterministicFileTimings(timings) {
     ...(_deepIncomplete ? { incomplete: _deepIncomplete } : {}),
     // DAG-05 R05.7: which facts were reused from the cache and which were analysed afresh, and why a run was cold.
     ...(_deepIncremental ? { incremental: _deepIncremental } : {}),
+    // Review item 5: whether the TypeScript type checker decided which handler parameters are requests, and if not, why.
+    ...(_sharedIR && _sharedIR.typeChecker && _sharedIR.typeChecker.status !== 'not-applicable' ? { typeChecker: _sharedIR.typeChecker } : {}),
   };
   // Sub-project E, increment 5 — Data Flow Explorer lineage graph.
   // DELIBERATELY INDEPENDENT of AGENTIC_SECURITY_DEEP/_deepEnabled above

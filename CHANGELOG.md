@@ -9,6 +9,48 @@
 > make the history less accurate, not more.
 
 
+## 0.229.0 - The TypeScript type checker decides which parameter is the request
+
+Which handler parameter is the framework's request object was decided
+from the parameter's type as written, or from how many parameters a
+registered route handler has. When the scanned project has TypeScript 5
+or 6 installed, a deep scan now asks the TypeScript compiler instead.
+
+- **Found now.** Each of these shapes reaches a command sink in the tests,
+  and the text rule missed it:
+  - an aliased import: `import { Request as Inbound } from 'express'`;
+  - a project interface that extends the request: `interface AuthedRequest extends Request`;
+  - a type alias, including `Request | undefined`;
+  - a callback with no annotation, typed by the router's own declaration:
+    `api.get('/run', (inbound) => ...)`.
+- **No longer reported.** A project's own class that happens to be named
+  `Request` is not the framework's request, and its fields are no longer
+  treated as request input. A parameter whose type could be the request or
+  something else (`Request | Job`) is not one either.
+- **How the request is recognised.** By the package its declaration comes
+  from: express (and express-serve-static-core), next, fastify, koa, Node's
+  `http` module, and the fetch API `Request`. A name alone is not enough.
+- **Where TypeScript comes from.** The scanned project's own install, then
+  the scanner's development copy; it is never bundled. TypeScript 7 (the
+  native compiler, now npm's latest) has no in-process compiler API. On a
+  project that only has 7 the old rule decides, and the scan says why.
+  `AGENTIC_SECURITY_TS_CHECKER=0` turns the checker off, and
+  `AGENTIC_SECURITY_TS_CHECKER_MAX_FILES` (default 3000) bounds it.
+- **Reported.** `scanHealth.deepAnalysis.typeChecker` gives the status,
+  the reason when it did not run, the file count, the time and the
+  compiler version. On the test project the checker took under a second.
+
+Not done yet (the rest of review item 5): resolving a callee across files
+and re-exports, and the receiver type of a member call, still use the
+scanner's own name and type resolution.
+
+The scanner gains a development dependency on `typescript` 6, held below
+the latest version for the reason above (`.dependency-holds.json`).
+
+Tests: `test/ts-type-checker.test.js` (the checker's answer for each shape,
+then a deep scan with the checker on and off; the off run is pinned to the
+previous behaviour, so each difference above is measured, not asserted).
+
 ## 0.228.29 - Python repairs: driver, password and path decisions on the syntax tree
 
 Three Python repairs that still read text now read the syntax tree, and

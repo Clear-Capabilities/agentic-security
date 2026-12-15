@@ -16,6 +16,14 @@
       "reason": "@types/vscode is not an ordinary dependency: it declares the VS Code API SURFACE the extension compiles against, and VS Code's own guidance is that it tracks `engines.vscode` — the OLDEST host the extension supports — rather than the newest published types. Upgrading it to latest is actively harmful: it lets the extension compile against APIs that do not exist on the hosts it claims to support, and the failure surfaces as a runtime TypeError in a user's editor rather than a build error here. 'Latest' is therefore the wrong target for this package by construction, which is exactly the case this hold list exists for. RESOLVED 2026-10-31: the types were ahead of the declared minimum host (`engines.vscode: ^1.95.0` against `@types/vscode: ^1.125.0`), which also made `vsce package` refuse to run. They are now pinned EXACTLY at the declared floor, 1.95.0, so the type-check compiles against the oldest host's API and the supported host range is unchanged (no product decision was needed: lowering the types narrows nothing). The pin is exact because a caret range still resolved to 1.125.0 in the lockfile. Raise `engines.vscode` and this pin together, deliberately, when the minimum host moves.",
       "addedAt": "2026-08-21",
       "reviewBy": "2027-02-28"
+    },
+    {
+      "package": "typescript",
+      "tree": "scanner",
+      "heldAt": "6.0.3",
+      "reason": "Development copy for the type-checker tests (src/ir/ts-checker.js). typescript 7 is the native compiler and has no in-process program API (no createProgram), so the checker cannot use it; 6.x is the newest release with the API. Scanned projects supply their own typescript at run time.",
+      "addedAt": "2026-12-15",
+      "reviewBy": "2027-03-15"
     }
   ]
 }
