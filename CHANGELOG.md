@@ -9,6 +9,50 @@
 > make the history less accurate, not more.
 
 
+## 0.228.32 - A scan report is written as it is serialised; Haskell calls the compiler resolved
+
+The rest of review M08 (0.228.30 indexed the raw findings; the report was still one string). `findings.json`, `last-scan.json` and
+`scan --format json` were each produced with `JSON.stringify(report, null, 2)` and then written, so the whole text sat in memory beside
+the report object, and a report whose text passes V8's string limit (about 512 M characters) failed with "Invalid string length"
+instead of being written.
+
+- **Written in pieces.** `src/report/json-stream.js` yields the text a piece at a time and writes it in batches of about a million
+  characters. Its output is byte-for-byte what `JSON.stringify(value, null, 2)` gives, pinned on 2,000 generated values in five
+  indent forms, on the built-in's edge cases (`toJSON` with its key, boxed primitives, skipped members, a cycle) and on a real scan
+  report (`test/json-stream.test.js`).
+- **The signature is unchanged in meaning.** `last-scan.json.sig` is the HMAC of the file's bytes, now updated as they are written
+  (`integrity.js` `lastScanHmac`), so no second copy of the text is needed to sign it; it is no longer written when the state file
+  was refused as a link.
+- **Measured.** A 592 MB report: `JSON.stringify` throws `RangeError: Invalid string length`; the streamed writer writes it in 1.2 s.
+- **Not done.** The SARIF, CycloneDX, SPDX and other formats are still one string, and readers of `last-scan.json` still parse it whole.
+
+Also in this release, review item 6: GHC's own name resolution for the Haskell call graph.
+
+- **The static resolver leaves some calls unknown** (a name two modules both satisfy behind an undecided CPP conditional, a name
+  nothing in the analysed files defines), and an unknown call ends a traced flow. GHC resolved every one of them when the project was
+  built, and with `-fwrite-ide-info` it writes the answer into `.hie` files.
+- **`scripts/hie-export/build.mjs`** (an operator step, on a project that is already built) reads those files through GHC's own reader
+  (`HieExport.hs`, compiled once per GHC version into the operator cache) and writes `.agentic-security/hie/hie-export.json`: the files
+  with their SHA-256, the top-level declarations, and every use of a module-level name with its module-qualified target and, for a
+  project name, its definition site. A source whose bytes differ from what the compiler read is left out and listed as stale. It never
+  builds or runs anything from the project.
+- **The scan reads it** (`language/haskell-compiler-evidence.js`, directory `AGENTIC_SECURITY_HASKELL_HIE_DIR`, off with
+  `AGENTIC_SECURITY_HASKELL_HIE=0`) with the importer's own checks: compiler and tool named, every described file's hash equal to the
+  file being scanned (one stale file rejects the export), paths inside the root. A reference answers a call only where the static
+  resolver said `unknown`, only when the cited line contains the name and every reference to it there names the same project function;
+  the call is then a resolved call marked `resolvedBy: 'compiler'` with the static reason kept. A resolved call is never re-decided.
+  `scanHealth.deepAnalysis.haskellCompilerEvidence` says whether the evidence was used, why not, and how many calls it answered.
+  The importer (`context-intelligence/adapters/haskell-hie.js`) now also returns the validated per-reference `sites`; its
+  version-1 `references` and `exportHash` are unchanged, so context-intelligence bundles built from an existing export do not move.
+- **Shown on a fixture built by GHC 9.4.8** (`test/fixtures/haskell-compiler-evidence`): `main` reads a line and calls `runIt`, imported
+  under a CPP conditional from a Posix module that hands it to a shell or a Windows one that ignores it. Statically the import is
+  ambiguous and nothing is reported; with the export the critical command injection is traced from standard input. Refusing twins: no
+  export, the evidence off, a source edited after the build, a reference on a line without the name, two targets on one line, and a
+  call the static resolver already answered (`test/haskell/haskell-compiler-evidence.test.js`). The tool reproduces the committed
+  export from a real build (`test/haskell/haskell-hie-export-tool.test.js`, in `test:language-tools`; skipped, loudly, without GHC 9.4.8).
+- **Not done.** Not measured on a real project yet; a typeclass method is not resolved to its instance from the compiler's evidence
+  variables; the `.hie` reader is tied to the GHC version that wrote the files.
+
 ## 0.228.31 - The TypeScript type checker names the function a call reaches
 
 The second half of review item 5. Until now a TypeScript call was resolved by name: the same file first, then an import binding, then

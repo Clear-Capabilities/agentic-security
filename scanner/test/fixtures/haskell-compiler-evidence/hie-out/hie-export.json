@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "hie-export/1",
+  "compiler": {
+    "name": "ghc",
+    "version": "9.4.8"
+  },
+  "tool": {
+    "name": "agentic-security-hie-export",
+    "version": "1"
+  },
+  "files": [
+    {
+      "path": "src/Main.hs",
+      "sha256": "c6f83ce2d98d2cc8bf1f6bab229fcd00e9a944ad2fc8f1c90cacc2188cc3c0d6"
+    },
+    {
+      "path": "src/Platform/Posix.hs",
+      "sha256": "53a71a59ec60569a6de200d6b887f9087d472d382f92405a6cff12c478a1a8f5"
+    },
+    {
+      "path": "src/Platform/Windows.hs",
+      "sha256": "46b4868143d8eec32448600307a3f97525981207e7b5925e7fd1ecd02000011b"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "main",
+      "file": "src/Main.hs",
+      "startLine": 11,
+      "endLine": 13
+    },
+    {
+      "name": "runIt",
+      "file": "src/Platform/Posix.hs",
+      "startLine": 6,
+      "endLine": 6
+    },
+    {
+      "name": "runIt",
+      "file": "src/Platform/Windows.hs",
+      "startLine": 6,
+      "endLine": 6
+    }
+  ],
+  "references": [
+    {
+      "from": "main",
+      "to": "Main.main",
+      "line": 11,
+      "file": "src/Main.hs",
+      "col": 1,
+      "toFile": "src/Main.hs",
+      "toLine": 11
+    },
+    {
+      "from": "main",
+      "to": "System.IO.getLine",
+      "line": 12,
+      "file": "src/Main.hs",
+      "col": 10,
+      "toFile": null,
+      "toLine": null
+    },
+    {
+      "from": "main",
+      "to": "Platform.Posix.runIt",
+      "line": 13,
+      "file": "src/Main.hs",
+      "col": 3,
+      "toFile": "src/Platform/Posix.hs",
+      "toLine": 6
+    },
+    {
+      "from": "runIt",
+      "to": "System.Process.callCommand",
+      "line": 6,
+      "file": "src/Platform/Posix.hs",
+      "col": 11,
+      "toFile": null,
+      "toLine": null
+    },
+    {
+      "from": "runIt",
+      "to": "GHC.Base.++",
+      "line": 6,
+      "file": "src/Platform/Posix.hs",
+      "col": 32,
+      "toFile": null,
+      "toLine": null
+    },
+    {
+      "from": "runIt",
+      "to": "System.Process.callCommand",
+      "line": 6,
+      "file": "src/Platform/Windows.hs",
+      "col": 11,
+      "toFile": null,
+      "toLine": null
+    }
+  ],
+  "stale": []
+}

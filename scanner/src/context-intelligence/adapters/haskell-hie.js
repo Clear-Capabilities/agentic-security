@@ -76,13 +76,23 @@ export function loadHieMetadata(rootReal, hieDir, { fileContents }) {
     declarations.push({ name: d.name, file: rel, startLine: d.startLine, endLine: d.endLine });
   }
   const references = [];
+  // Optional per-reference sites (scripts/hie-export writes them): the file the use is in and, for a project name, where it is defined.
+  // Kept apart from `references` so the version-1 fields and `exportHash` are unchanged; a site with a malformed or undescribed path is
+  // left out, never guessed. Read by language/haskell-compiler-evidence.js.
+  const sites = [];
   for (const r of doc.references) {
     if (!r || typeof r.from !== 'string' || typeof r.to !== 'string' || r.from.length > LIMITS.maxName || r.to.length > LIMITS.maxName || !Number.isInteger(r.line)) return degrade('malformed-reference');
     references.push({ from: r.from, to: r.to, line: r.line });
+    const file = typeof r.file === 'string' ? safeRelPath(r.file) : null;
+    if (file && file === r.file && described.has(file)) {
+      const toFile = typeof r.toFile === 'string' && safeRelPath(r.toFile) === r.toFile && described.has(r.toFile) ? r.toFile : null;
+      sites.push({ file, line: r.line, to: r.to, toFile, toLine: toFile && Number.isInteger(r.toLine) ? r.toLine : null });
+    }
   }
+  sites.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.line - b.line || (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   declarations.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.startLine - b.startLine || (a.name < b.name ? -1 : 1));
   references.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0) || a.line - b.line || (a.to < b.to ? -1 : 1));
-  return { status: 'ok', tool: doc.tool, compiler: doc.compiler, declarations, references, exportHash: hashOf({ declarations, references }) };
+  return { status: 'ok', tool: doc.tool, compiler: doc.compiler, declarations, references, sites, exportHash: hashOf({ declarations, references }), sitesHash: hashOf(sites) };
 }
 
 function uncorroboratedReferences(graph, references, fileContents) {

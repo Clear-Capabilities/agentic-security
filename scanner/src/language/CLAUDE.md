@@ -286,3 +286,16 @@ Not seen, on purpose: a type that only inference gives, a positional constructor
 in two records (not narrow), a product bound to a name before it is widened. Tests: `test/haskell/haskell-round24-rules.test.js`
 (every form that fires, and a refusing twin for each way the code can be right). The engine's clustering merges two findings whose
 source lines are identical, so a file can report fewer rows than the rule emits (`clusterSize`, `exampleFlows` name the others).
+
+## Compiler evidence for unresolved calls (0.228.32, review item 6)
+
+`haskell-compiler-evidence.js` loads an `hie-export/1` document (built by `scripts/hie-export/build.mjs` from the `.hie` files of a project
+that is already built; never by a scan) through `context-intelligence/adapters/haskell-hie.js` `loadHieMetadata`, inside a scan-scoped
+AsyncLocalStorage that `engine.js` `runFullScan` opens, so every Haskell pass of the scan sees the same evidence and the IR cache key
+carries the export's hash (`buildHaskellIR`). `haskell-ir.js` `compilerResolve` is consulted only in the branch that would mark a call
+`unknown`, never inside an inlined body: the cited line must contain the name, every reference there must name one target, and the target
+must be a `fun` the project defines in the module the compiler names (and file, when given). The call is then `resolved` with
+`resolvedBy: 'compiler'` and `staticReason`. Status in `scanHealth.deepAnalysis.haskellCompilerEvidence`. Tests:
+`test/haskell/haskell-compiler-evidence.test.js` (each positive with a refusing twin), `test/haskell/haskell-hie-export-tool.test.js`
+(needs GHC 9.4.8; `test:language-tools`).
+
