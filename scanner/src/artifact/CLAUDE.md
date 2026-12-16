@@ -109,6 +109,15 @@ tar, via `safe-tar.js`) — mirrors `build-git-fixture.js`'s role for the lineag
 size from the manifest's declared layer sizes, writes the small entries, and reserves a slot per distinct layer; `request(..., { into })`
 writes the body into the slot and hashes it as it arrives. A body of the wrong length is `digest_mismatch` and never writes past its
 slot; the declared total is checked against `maxTotalBytes` before the allocation. `buildOciArchive` stays as the reference layout (the
-test compares the two byte for byte). Still in memory: the parsed archive and every decompressed layer (`image-archive.js`,
-`filesystem.js`).
+test compares the two byte for byte).
+
+## One decompressed layer at a time (0.228.36, review M11)
+
+`image-archive.js` no longer decompresses every layer while parsing: a layer's `tar` is a non-enumerable getter that decompresses on
+each read (a copy or a serialisation of the record never triggers it). `filesystem.js#readLayers` reads each layer once and keeps a
+COPY of an entry's bytes only when the entry is no larger than `keepFileBytes` (default 1 MiB; `inventory.js` passes the larger of the
+merged view's and the secret scan's caps), so no entry pins its layer's buffer; a larger entry keeps its metadata and `data: null`, and
+`mergeLayers`/`layer-secrets.js` treat a null as not materialised (`materializationTruncated`, `materializationSkipped`), never as
+empty. On a generated 156 MB gzip image (6 layers, 300 files) the memory the inventory holds after it is built went from 289 MB to 1 MB.
+Still in memory: the archive buffer itself (the input).
 

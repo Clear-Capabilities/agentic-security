@@ -29,7 +29,7 @@ import { parseSyntax, groupDecls, patternVars } from './haskell-syntax.js';
 import { preprocessForSyntaxInfo } from './haskell-parser.js';
 import { exposedModuleIndex } from './haskell-manifests.js';
 import { deriveCppContext } from './haskell-cpp.js';
-import { isKnownApi, isSourceApi, qualifyAmbiguous, handlerFrameworkOf, HS_SINKS } from './haskell-models.js';
+import { isKnownApi, isSourceApi, qualifyAmbiguous, handlerFrameworkOf, catalogModuleFor, HS_SINKS } from './haskell-models.js';
 
 export const HS_IR_LIMITS = Object.freeze({
   maxExprDepth: 200,
@@ -416,6 +416,8 @@ function exportedLookup(proj, target, name, depth, seen) {
     if (ex.kind === 'type' && ex.all) {
       const d = target.defs.get(name);
       if (d && d.kind === 'field') return defResult(target, name);
+      // `class Runner a where run :: ..` exported as `Runner (..)` exports its methods too.
+      if (d && d.kind === 'method' && d.cls === ex.name) return defResult(target, name);
     }
     if (ex.kind === 'module') {
       if (ex.name === target.name) { if (target.defs.has(name)) return defResult(target, name); continue; }
@@ -903,6 +905,30 @@ class FnLowerer {
     return null;
   }
 
+  // The library function the compiler says a call of `name` on line `ln` reaches, mapped to the module the registry models it under, or
+  // null (no evidence, a project name, an unmodelled function, several modelled modules). Never inside an inlined body.
+  compilerLibrary(name, ln) {
+    const ev = this.proj.compilerEvidence;
+    if (!ev || !ev.libraryAt || this.inlineDepth || !this.mod || !/^[A-Za-z_]/.test(String(name))) return null;
+    const t = ev.libraryAt(this.mod.file, ln, name);
+    if (!t) return null;
+    const module = catalogModuleFor(t.module, name, t.unit);
+    return module ? { module, definedIn: t.module } : null;
+  }
+
+  // The candidate instance method a class-method call reaches, when the compiler's dictionaries on that line name exactly one of the
+  // candidate instances' declarations. Several, or none of the candidates, is null (the candidates stay).
+  compilerInstance(method, ln, candidates) {
+    const ev = this.proj.compilerEvidence;
+    if (!ev || !ev.instancesAt || this.inlineDepth || !this.mod || !candidates || !candidates.length) return null;
+    const decls = ev.instancesAt(this.mod.file, ln, method);
+    if (!decls.length) return null;
+    const hits = candidates.filter((q) => { const m = this.proj.instanceMeta.get(q); return m && decls.some((d) => d.file === m.file && d.line === m.instLine); });
+    if (hits.length !== 1) return null;
+    const m = this.proj.instanceMeta.get(hits[0]);
+    return { qid: hits[0], name: m.name, type: m.type };
+  }
+
   canonical(r) {
     if (r.kind === 'def') return `${r.mod}.${r.name}`;
     if (r.kind === 'localfn') return r.canonical;
@@ -1091,6 +1117,16 @@ class FnLowerer {
       // call is a call of that instance's method (a resolved edge, not a set of candidates). An argument of unknown type keeps the candidates.
       const picked = this.dispatchInstance(r.def.cls, r.name, args);
       if (picked) { callee = picked.name; hs.status = 'resolved'; hs.target = picked.qid; hs.dispatchedOn = picked.type; delete hs.candidates; }
+      else {
+        // The compiler built this call's dictionary from one instance declaration (scripts/hie-export): that instance's method is the call.
+        const ci = this.compilerInstance(r.name, ln, hs.candidates);
+        if (ci) {
+          callee = ci.name; hs.status = 'resolved'; hs.target = ci.qid; hs.resolvedBy = 'compiler'; hs.staticReason = 'several-instances';
+          if (ci.type) hs.dispatchedOn = ci.type;
+          delete hs.candidates;
+          this.proj.compilerCounts.resolvedInstanceCalls++;
+        }
+      }
     } else if (r.kind === 'param') {
       hs.status = 'param'; hs.paramIndex = r.index; hs.effect = 'unknown';
     } else if (r.kind === 'local') {
@@ -1099,6 +1135,16 @@ class FnLowerer {
       const lib = libraryName(r, f.name, f.qual);
       callee = lib.name;
       hs.status = 'external'; hs.certain = lib.viaRegistry ? false : r.certain; if (lib.viaRegistry) hs.viaRegistry = true; hs.effect = IO_NAMES.has(f.name) ? 'io' : 'unknown';
+      // A library name the registry does not know under the module it was imported from (`import GHC.IO.Handle.Text (hGetLine)`, a
+      // custom prelude's re-export) may be a modelled function under another module of its package: the compiler names the function.
+      // Only an unmodelled name is looked up, so an answer the registry already gives is never changed.
+      const dot = callee.lastIndexOf('.');
+      const cl = dot > 0 && !isKnownApi(callee.slice(0, dot), f.name) ? this.compilerLibrary(f.name, ln) : null;
+      if (cl) {
+        callee = `${cl.module}.${f.name}`; hs.certain = true; delete hs.viaRegistry;
+        hs.resolvedBy = 'compiler'; hs.staticName = lib.name; hs.definedIn = cl.definedIn;
+        this.proj.compilerCounts.resolvedLibraryCalls++;
+      }
       if (IO_NAMES.has(f.name)) this.sawIO = true;
     } else if (r.kind === 'builtin') {
       callee = libraryName(r, f.name, f.qual).name;
@@ -1110,12 +1156,20 @@ class FnLowerer {
       const cr = this.compilerResolve(f.name, ln);
       callee = this.canonical(cr);
       hs.status = 'resolved'; hs.target = cr.qid; hs.resolvedBy = 'compiler'; hs.staticReason = r.reason || 'unresolved';
-      this.proj.compilerEvidence.counters.resolvedCalls++;
+      this.proj.compilerCounts.resolvedCalls++;
       if (cr.def.arity > args.length) {
         this.noteRef(cr.qid, 'partial', ln);
         return { kind: 'array', elements: args, hs: { partial: { target: cr.qid, name: callee, remaining: cr.def.arity - args.length } } };
       }
       hs.effect = cr.def.sig ? (cr.def.sig.returnsIO ? 'io' : 'pure') : 'unknown';
+    } else if (this.compilerLibrary(f.name, ln)) {
+      // The compiler says the name is a library function; the registry knows it under the module this maps to (catalogModuleFor).
+      const cl = this.compilerLibrary(f.name, ln);
+      callee = `${cl.module}.${f.name}`;
+      hs.status = 'external'; hs.certain = true; hs.resolvedBy = 'compiler'; hs.staticReason = r.reason || 'unresolved'; hs.definedIn = cl.definedIn;
+      hs.effect = IO_NAMES.has(f.name) ? 'io' : 'unknown';
+      if (IO_NAMES.has(f.name)) this.sawIO = true;
+      this.proj.compilerCounts.resolvedLibraryCalls++;
     } else {
       hs.status = 'unknown'; hs.reason = r.reason || 'unresolved'; hs.effect = 'unknown';
       // An import that two modules both satisfy (the Posix and Windows variants of one module behind a CPP conditional, two re-exports of
@@ -2004,6 +2058,8 @@ export function buildHaskellIR(fileContents, opts = {}) {
     IR_CACHE.unshift({ key, ir });
     if (IR_CACHE.length > 2) IR_CACHE.length = 2;
   }
+  // What the compiler evidence answered is a property of this IR, so a scan that reuses a cached IR reports the same counts.
+  if (evidence && evidence.counters && ir.project && ir.project.compilerCounts) Object.assign(evidence.counters, ir.project.compilerCounts);
   const ctx = reachContext(opts);
   const sig = reachContextKey(ctx);
   if (ir._reachSig !== sig) {
@@ -2017,6 +2073,7 @@ export function buildHaskellIR(fileContents, opts = {}) {
 function buildHaskellIRUncached(fileContents, evidence = null) {
   const proj = new Project();
   proj.compilerEvidence = evidence;
+  proj.compilerCounts = { resolvedCalls: 0, resolvedLibraryCalls: 0, resolvedInstanceCalls: 0 };
   const files = Object.keys(fileContents || {}).filter((f) => /\.hs$/i.test(f)).sort();
   const cppCtx = deriveCppContext(fileContents || {});
   for (const file of files) {
@@ -2040,7 +2097,7 @@ function buildHaskellIRUncached(fileContents, evidence = null) {
         // the call-graph name carries the instance's type when it is known, so two instances of one class resolve to different functions by name
         const type = instanceTypeOf(inst);
         const name = `${mod.name}.$inst.${inst.name}${type ? `.${type}` : ''}.${f.name}`;
-        proj.instanceMeta.set(qid, { type, name });
+        proj.instanceMeta.set(qid, { type, name, file: mod.file, instLine: inst.line });
         instQids.push({ mod, inst, f, qid, name });
       }
     }

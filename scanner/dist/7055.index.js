@@ -1,6 +1,6 @@
 import { default as __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__ } from "node:zlib";
 export const __webpack_esm_id__ = 7055;
-export const __webpack_esm_ids__ = [1480,7055];
+export const __webpack_esm_ids__ = [1480,7055,9099];
 export const __webpack_esm_modules__ = {
 
 /***/ 57055
@@ -50,6 +50,15 @@ function readOuterEntries(buf, limits) {
   return { byName, unsafeEntries };
 }
 
+// A layer's `tar` is decompressed when it is read, not when the archive is parsed (review M11): parsing every layer up front held every
+// decompressed layer at once for the whole scan. Each read decompresses again under the same limits; `filesystem.js#readLayers` reads
+// each layer once and keeps only the small files it needs, so one decompressed layer is alive at a time. Not enumerable, so a copy or a
+// serialisation of the layer record never decompresses it by accident.
+function lazyLayer(record, compressed, limits) {
+  Object.defineProperty(record, 'tar', { get: () => (0,_safe_tar_js__WEBPACK_IMPORTED_MODULE_1__/* .decompressIfGzip */ .zr)(compressed, limits), enumerable: false });
+  return record;
+}
+
 function extractConfigShape(configObj) {
   const cfg = (configObj && configObj.config) || {};
   return {
@@ -88,8 +97,7 @@ function parseDockerArchive(byName, outerUnsafe, limits) {
     const layerPath = m.Layers[i];
     const entry = byName.get(layerPath);
     if (!entry) throw new ImageArchiveError(`manifest.json references missing layer "${layerPath}"`, 'missing_blob');
-    const tar = (0,_safe_tar_js__WEBPACK_IMPORTED_MODULE_1__/* .decompressIfGzip */ .zr)(entry.data, limits);
-    layers.push({ index: i, path: layerPath, diffId: configObj?.rootfs?.diff_ids?.[i] || null, tar, sizeBytes: entry.size });
+    layers.push(lazyLayer({ index: i, path: layerPath, diffId: configObj?.rootfs?.diff_ids?.[i] || null, sizeBytes: entry.size }, entry.data, limits));
   }
 
   return {
@@ -138,8 +146,7 @@ function parseOciArchive(byName, outerUnsafe, limits) {
     const blobPath = `blobs/sha256/${d.digest.slice('sha256:'.length)}`;
     const entry = byName.get(blobPath);
     if (!entry) throw new ImageArchiveError(`manifest references missing layer blob "${blobPath}"`, 'missing_blob');
-    const tar = (0,_safe_tar_js__WEBPACK_IMPORTED_MODULE_1__/* .decompressIfGzip */ .zr)(entry.data, limits);
-    layers.push({ index: i, path: blobPath, diffId: d.digest, mediaType: d.mediaType || null, tar, sizeBytes: entry.size });
+    layers.push(lazyLayer({ index: i, path: blobPath, diffId: d.digest, mediaType: d.mediaType || null, sizeBytes: entry.size }, entry.data, limits));
   }
 
   return {

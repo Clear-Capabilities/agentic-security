@@ -5,6 +5,7 @@
 // entrypoint, build labels.
 import { parseImageArchive } from './image-archive.js';
 import { readLayers, mergeLayers, DEFAULT_FS_LIMITS } from './filesystem.js';
+import { DEFAULT_SECRET_SCAN_LIMITS } from './layer-secrets.js';
 import { extractImagePackages } from '../sca/image-packages.js';
 import { DEFAULT_LIMITS as DEFAULT_TAR_LIMITS } from './safe-tar.js';
 
@@ -31,7 +32,8 @@ const BASE_IMAGE_DIGEST_LABEL = 'org.opencontainers.image.base.digest';
 export function buildImageInventory(buf, { manifestParser, tarLimits = DEFAULT_TAR_LIMITS, fsLimits = DEFAULT_FS_LIMITS } = {}) {
   if (typeof manifestParser !== 'function') throw new TypeError('buildImageInventory requires manifestParser(allFileContents)');
   const image = parseImageArchive(buf, tarLimits);
-  const rl = readLayers(image.layers, tarLimits);
+  // Keep the bytes of every file a consumer of this result reads: the merged view's cap and the layer secret scan's (review M11).
+  const rl = readLayers(image.layers, tarLimits, { keepFileBytes: Math.max(fsLimits.maxFileBytes, DEFAULT_SECRET_SCAN_LIMITS.maxFileBytes) });
   const merged = mergeLayers(rl, fsLimits);
 
   const osPackages = extractImagePackages(merged.fileContents);

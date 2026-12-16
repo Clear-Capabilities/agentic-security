@@ -253,7 +253,7 @@ async function cmdVerify(args, root) {
   if (args.flags.image) {
     // AC-16.5: the bundle names the exact image it was checked against; a different image is a different artifact
     try {
-      const { readImage } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
+      const { readImage } = await Promise.all(/* import() */[__webpack_require__.e(5086), __webpack_require__.e(4410)]).then(__webpack_require__.bind(__webpack_require__, 24410));
       const img = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image))));
       artifactMatches = !!m.artifactDigest && img.digest === m.artifactDigest;
       if (!m.artifactDigest) problems.push('the bundle names no checked artifact');
@@ -364,7 +364,7 @@ async function cmdArtifact(args, root) {
   if (r.error) { err(r.error); return (0,_coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .isRunId */ .Pk)(id) ? _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked : _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   if (!args.flags.image || !args.flags['app-dir']) { err('artifact needs --image <archive.tar> and --app-dir <dir> (where the application lives inside the image)'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   if (r.record.disposition !== 'verified-for-contract' || !r.record.exactPatch) { err(`run ${id} has no verified patch to look for (disposition ${r.record.disposition})`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.blocked; }
-  const { readImage, compareArtifact, rerunOnArtifact, artifactVerdict } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
+  const { readImage, compareArtifact, rerunOnArtifact, artifactVerdict } = await Promise.all(/* import() */[__webpack_require__.e(5086), __webpack_require__.e(4410)]).then(__webpack_require__.bind(__webpack_require__, 24410));
   let image;
   try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
   const comparison = compareArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'] });
@@ -419,7 +419,7 @@ async function cmdStaging(args, root) {
   let image = null; let checks = [];
   if (args.flags.image) {
     if (!args.flags['app-dir']) { err('--image needs --app-dir <dir>'); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
-    const { readImage, compareArtifact, rerunOnArtifact } = await __webpack_require__.e(/* import() */ 4410).then(__webpack_require__.bind(__webpack_require__, 24410));
+    const { readImage, compareArtifact, rerunOnArtifact } = await Promise.all(/* import() */[__webpack_require__.e(5086), __webpack_require__.e(4410)]).then(__webpack_require__.bind(__webpack_require__, 24410));
     try { image = readImage(node_fs__WEBPACK_IMPORTED_MODULE_0__["default"].readFileSync(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(String(args.flags.image)))); } catch (e) { err(`the image could not be read: ${String(e.message).slice(0, 200)}`); return _coordinator_js__WEBPACK_IMPORTED_MODULE_8__/* .EXIT */ .dc.usage; }
     const comparison = compareArtifact({ record: r.record, plan: r.plan, image, appDir: args.flags['app-dir'] });
     if (comparison.problems.length) checks = [{ obligation: 'artifact-content', status: 'failed', reason: comparison.problems.slice(0, 3).join('; ') }];

@@ -1847,6 +1847,7 @@ export function toShipVerdict(scan, options = {}) {
       lines.push(c(`    ${stage.padEnd(10)} ${parts.join('   ')}`, DIM));
     }
     lines.push(c(`    ${_ai.egress === 'loopback-only' ? `LLM inference for the ${_ai.scopeRole || 'validate'} role was loopback-only.` : `LLM inference for the ${_ai.scopeRole || 'validate'} role used a remote endpoint.`}`, DIM));
+    if (_ai.rejectCaution && _ai.rejectCaution.text) lines.push(c(`    ⚠ ${_ai.rejectCaution.text}`, DIM));
     if (Array.isArray(_ai.otherRolesRemote) && _ai.otherRolesRemote.length > 0) {
       const named = _ai.otherRolesRemote.map((r) => `${r.role} (${r.provider})`).join(', ');
       lines.push(c(`    ⚠ other role(s) configured for a remote provider, NOT covered above: ${named}`, DIM));

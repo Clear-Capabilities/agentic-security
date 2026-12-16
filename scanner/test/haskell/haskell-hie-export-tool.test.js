@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import { assembleExport, fnv1a64 } from '../../../scripts/hie-export/build.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURE = path.join(HERE, '..', 'fixtures', 'haskell-compiler-evidence');
 const GHC = process.env.AGENTIC_SECURITY_GHC || '/opt/homebrew/opt/ghc@9.4/bin/ghc';
 let ghcVersion = null;
 try { ghcVersion = execFileSync(GHC, ['--numeric-version'], { encoding: 'utf8' }).trim(); } catch { ghcVersion = null; }
@@ -40,18 +39,28 @@ test('a module the build generated (under dist-newstyle and the like) is left ou
   assert.deepEqual(doc.excluded, [gen]);
 });
 
-test('the tool reproduces the committed export of the fixture from a real GHC build', { skip }, () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hie-tool-'));
-  try {
-    const root = path.join(work, 'proj');
-    fs.cpSync(FIXTURE, root, { recursive: true });
-    fs.rmSync(path.join(root, 'hie-out'), { recursive: true, force: true });
-    const b = spawnSync(GHC, ['--make', '-fforce-recomp', '-fwrite-ide-info', '-isrc', '-outputdir', path.join(work, 'o'), '-o', path.join(work, 'app'), 'src/Main.hs', 'src/Platform/Windows.hs'], { cwd: root, encoding: 'utf8', env: { ...process.env, GHC_ENVIRONMENT: '-' } });
-    assert.equal(b.status, 0, b.stderr);
-    const t = spawnSync(process.execPath, [path.join(HERE, '..', '..', '..', 'scripts', 'hie-export', 'build.mjs'), '--root', root, '--hie-dir', path.join(work, 'o'), '--ghc', GHC, '--out', 'hie-out'], { encoding: 'utf8' });
-    assert.equal(t.status, 0, t.stderr);
-    const made = JSON.parse(fs.readFileSync(path.join(root, 'hie-out', 'hie-export.json'), 'utf8'));
-    const committed = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'hie-out', 'hie-export.json'), 'utf8'));
-    assert.deepEqual(made, committed);
-  } finally { fs.rmSync(work, { recursive: true, force: true }); }
-});
+// The compiler-evidence fixture (a CPP-ambiguous import) and the dispatch fixture (instance choices, a library name through an
+// unmodelled module) are each rebuilt from source and must give the committed export byte for byte.
+const BUILDS = [
+  { name: 'haskell-compiler-evidence', args: ['src/Main.hs', 'src/Platform/Windows.hs'] },
+  { name: 'haskell-compiler-dispatch', args: ['-package', 'process', 'src/Main.hs'] },
+];
+for (const fx of BUILDS) {
+  test(`the tool reproduces the committed export of ${fx.name} from a real GHC build`, { skip }, () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hie-tool-'));
+    try {
+      const root = path.join(work, 'proj');
+      fs.cpSync(path.join(HERE, '..', 'fixtures', fx.name), root, { recursive: true });
+      fs.rmSync(path.join(root, 'hie-out'), { recursive: true, force: true });
+      const b = spawnSync(GHC, ['--make', '-fforce-recomp', '-fwrite-ide-info', '-isrc', '-outputdir', path.join(work, 'o'), '-o', path.join(work, 'app'), ...fx.args], { cwd: root, encoding: 'utf8', env: { ...process.env, GHC_ENVIRONMENT: '-' } });
+      assert.equal(b.status, 0, b.stderr);
+      const t = spawnSync(process.execPath, [path.join(HERE, '..', '..', '..', 'scripts', 'hie-export', 'build.mjs'), '--root', root, '--hie-dir', path.join(work, 'o'), '--ghc', GHC, '--out', 'hie-out'], { encoding: 'utf8' });
+      assert.equal(t.status, 0, t.stderr);
+      const made = JSON.parse(fs.readFileSync(path.join(root, 'hie-out', 'hie-export.json'), 'utf8'));
+      // Regenerating after a deliberate reader change: AGENTIC_SECURITY_HIE_FIXTURE_WRITE=1 writes the fresh export, then the comparison runs.
+      if (process.env.AGENTIC_SECURITY_HIE_FIXTURE_WRITE === '1') fs.writeFileSync(path.join(HERE, '..', 'fixtures', fx.name, 'hie-out', 'hie-export.json'), JSON.stringify(made, null, 2) + '\n');
+      const committed = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'fixtures', fx.name, 'hie-out', 'hie-export.json'), 'utf8'));
+      assert.deepEqual(made, committed);
+    } finally { fs.rmSync(work, { recursive: true, force: true }); }
+  });
+}

@@ -579,8 +579,7 @@ async function writeMachineOutput(targetAbs, scan, meta, profile, args) {
   // Always JSON (used by /security-fix and /security-report).
   await _writeStateJsonNoFollow(path.join(stateDirPath, 'findings.json'), toJSON(scan, meta));
   if (profile.profile === 'pro' || profile.machineOutput || (args && args.flags['machine-output'])) {
-    await _writeStateNoFollow(path.join(stateDirPath, 'findings.sarif'),
-      JSON.stringify(toSARIF(scan, meta), null, 2));
+    await _writeStateJsonNoFollow(path.join(stateDirPath, 'findings.sarif'), toSARIF(scan, meta));
     await _writeStateNoFollow(path.join(stateDirPath, 'findings.csv'), toCSV(scan));
   }
 }
@@ -1157,25 +1156,26 @@ async function cmdScan(args) {
 
   const includeSuppressed = !!args.flags['include-suppressed'];
   let body;
-  // JSON is written as it is serialised (review M08), never held as one string; `body` stays null for it.
+  // A JSON document (the scan report, SARIF, OSCAL, STIX, the SBOM, VEX, PBOM and AI-BOM formats) is written as it is serialised (review
+  // M08), never held as one string; `body` stays null for it.
   let jsonReport = null;
   if (format === 'json') jsonReport = toJSON(scan, meta, { includeSuppressed });
   else if (format === 'md' || format === 'markdown') body = toMarkdown(scan, meta);
-  else if (format === 'sarif') body = JSON.stringify(toSARIF(scan, meta), null, 2);
+  else if (format === 'sarif') jsonReport = toSARIF(scan, meta);
   // OSCAL assessment-results. Observations and risks only, never findings — an
   // OSCAL finding is a statement about a control, and a source scan reviews no
   // control catalog. See src/report/oscal.js.
-  else if (format === 'oscal') body = JSON.stringify(toOSCAL(scan, meta), null, 2);
-  else if (format === 'stix') body = JSON.stringify(toSTIX(scan, meta), null, 2);
+  else if (format === 'oscal') jsonReport = toOSCAL(scan, meta);
+  else if (format === 'stix') jsonReport = toSTIX(scan, meta);
   else if (format === 'junit') body = toJUnit(scan, meta);
   else if (format === 'csv')   body = toCSV(scan);
   else if (format === 'html') body = toHTML(scan, meta);
-  else if (format === 'cyclonedx' || format === 'sbom') body = JSON.stringify(toCycloneDX(scan, meta), null, 2);
-  else if (format === 'spdx')                            body = JSON.stringify(toSPDX(scan, meta), null, 2);
-  else if (format === 'vex' || format === 'openvex')     body = JSON.stringify(toVex(scan, meta), null, 2);
-  else if (format === 'pbom')                            body = JSON.stringify(toPBOM(scan.fc || {}, meta, { languageBuild: (await import('../src/language/bom.js')).languagePbom({ ...(scan.fc || {}), ...(scan.depFileContents || {}) }) }), null, 2);
-  else if (format === 'aibom')                           body = JSON.stringify(buildAIBOM(scan, scan.fc || {}, { ...meta, manifests: scan.depFileContents || {} }), null, 2);
-  else if (format === 'mlbom')                           body = JSON.stringify(toCycloneDXMLBOM(buildAIBOM(scan, scan.fc || {}, { ...meta, manifests: scan.depFileContents || {} }), meta), null, 2);
+  else if (format === 'cyclonedx' || format === 'sbom') jsonReport = toCycloneDX(scan, meta);
+  else if (format === 'spdx')                            jsonReport = toSPDX(scan, meta);
+  else if (format === 'vex' || format === 'openvex')     jsonReport = toVex(scan, meta);
+  else if (format === 'pbom')                            jsonReport = toPBOM(scan.fc || {}, meta, { languageBuild: (await import('../src/language/bom.js')).languagePbom({ ...(scan.fc || {}), ...(scan.depFileContents || {}) }) });
+  else if (format === 'aibom')                           jsonReport = buildAIBOM(scan, scan.fc || {}, { ...meta, manifests: scan.depFileContents || {} });
+  else if (format === 'mlbom')                           jsonReport = toCycloneDXMLBOM(buildAIBOM(scan, scan.fc || {}, { ...meta, manifests: scan.depFileContents || {} }), meta);
   else if (format === 'aibom-md')                        body = aibomToMarkdown(buildAIBOM(scan, scan.fc || {}, { ...meta, manifests: scan.depFileContents || {} }));
   else if (format === 'ship')  body = toShipVerdict(scan, { profile: effProfile });
   else if (format === 'pro')   body = toProTable(scan, { profile: effProfile, columns: args.flags.columns });
@@ -1502,10 +1502,8 @@ async function cmdCi(args) {
     if (process.env.AGENTIC_SECURITY_DEBUG === '1') process.stderr.write(`[agentic-security] refusing to write CI artifacts at ${stateDirPath} — no project marker\n`);
   } else {
     await fsp.mkdir(stateDirPath, { recursive: true });
-    await _writeStateNoFollow(path.join(stateDirPath, 'findings.json'),
-      JSON.stringify(toJSON(scan, meta), null, 2));
-    await _writeStateNoFollow(path.join(stateDirPath, 'findings.sarif'),
-      JSON.stringify(toSARIF(scan, meta), null, 2));
+    await _writeStateJsonNoFollow(path.join(stateDirPath, 'findings.json'), toJSON(scan, meta));
+    await _writeStateJsonNoFollow(path.join(stateDirPath, 'findings.sarif'), toSARIF(scan, meta));
     await _writeStateNoFollow(path.join(stateDirPath, 'findings.junit.xml'),
       toJUnit(scan, meta));
   }
@@ -1969,8 +1967,10 @@ async function cmdHarness(args) {
 
   const format = args.flags.format || 'cli';
   let body;
-  if (format === 'json') body = JSON.stringify(toJSON(scan, meta), null, 2);
-  else if (format === 'sarif') body = JSON.stringify(toSARIF(scan, meta), null, 2);
+  // JSON and SARIF are written as they are serialised (review M08), like the scan command's.
+  let jsonReport = null;
+  if (format === 'json') jsonReport = toJSON(scan, meta);
+  else if (format === 'sarif') jsonReport = toSARIF(scan, meta);
   else if (format === 'md' || format === 'markdown') body = toMarkdown(scan, meta);
   else if (format === 'ship') body = toShipVerdict(scan, { profile: { profile: 'vibecoder', confidenceMin: 0 } });
   else body = toCLIByProfile(scan, { profile: { profile: 'pro', confidenceMin: 0 } });
@@ -1978,7 +1978,10 @@ async function cmdHarness(args) {
   if ((format === 'cli' || format === 'ship') && present.length) {
     body += `\n\nHarnesses discovered: ${present.join(', ')}${includeHome ? ' (project + ~/)' : ' (project only)'}\n`;
   }
-  if (args.flags.output) await fsp.writeFile(args.flags.output, body);
+  if (jsonReport) {
+    if (args.flags.output) _writeJsonFile(args.flags.output, jsonReport);
+    else for (const b of _jsonBatches(jsonReport, { suffix: '\n' })) writeStdout(b);
+  } else if (args.flags.output) await fsp.writeFile(args.flags.output, body);
   else writeStdout(body + '\n');
   return exitCodeFor(scan);
 }

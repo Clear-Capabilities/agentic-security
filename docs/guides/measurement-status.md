@@ -7,7 +7,8 @@ belongs to.
 **No real-code accuracy gate has been met.** There is no sealed, independently adjudicated population in this repository, no
 release has been measured against the preregistered thresholds, and every real-code gate reads `insufficient-population` or
 `unmeasured`. The population measurement on real upstream code is old, narrow and weak (section 1). Everything newer is synthetic and
-exercises machinery, except three small unadjudicated samples of unseen advisories from December 2026 (end of section 1). Nothing on this page supports a claim of current engine accuracy, of a routing cost or quality advantage, or
+exercises machinery, except small unadjudicated samples of unseen advisories from December 2026 and one scoring of the
+grouped sealed split's Python and TypeScript entries (end of section 1). Nothing on this page supports a claim of current engine accuracy, of a routing cost or quality advantage, or
 of a deployment or invariant benefit on real programs.
 
 How to read the labels:
@@ -65,6 +66,7 @@ changed, absent from the fixed tree) and never adjudicated. Each set was scored 
 | Haskell advisories, deterministic scan, before the set was studied | 0.228.10 | 0 of 10 |
 | 20 advisories from the third sets with the smallest trees, deterministic scan | 0.228.12 to 0.228.17 | 1 of 20 |
 | The same 20, with the per-function hunt and a hosted frontier model | 0.228.14 to 0.228.17 | 4 of 20 |
+| Sealed split, Python and TypeScript, deterministic deep scan, scored once | 0.228.34 | 2 of 101 (precision 2 of 9) |
 
 On the last row: the hunt reported nothing at all on the three largest of the twenty trees, and one reader judged 79 of its
 other surviving candidates as 42 real, 31 dependent on the calling application and 6 wrong. Twenty advisories chosen for tree

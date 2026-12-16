@@ -879,4 +879,28 @@ export function applyValidatorVerdicts(findings, { legacyRejectSuppress = proces
   return { kept, dropped };
 }
 
+// Presets that run a model on this machine. A small local model's "reject" was measured as unreliable (bench/independent/README.md,
+// review item 9: a 9B model rejected both real vulnerabilities of the sealed run, citing the flawed code as the protection, and accepted
+// an obvious control), so the report says what a reject from one of them did. Five cases give no rate; the caution states the measured
+// behaviour, not a rate.
+const LOCAL_PRESETS = new Set(['mlx', 'ollama', 'local']);
+
+/**
+ * The caution the report shows when a local-model validator rejected findings, or null. `findings` are read BEFORE
+ * `applyValidatorVerdicts`, so a reject it later refused on strong provenance still counts as the model's reject.
+ */
+export function localRejectCaution(provider, findings, { suppress = process.env.AGENTIC_SECURITY_LLM_REJECT_SUPPRESS === '1' } = {}) {
+  if (!LOCAL_PRESETS.has(String(provider || ''))) return null;
+  const rejects = (findings || []).filter((f) => f && (f.validator_verdict === 'reject' || f.validator_model_verdict === 'reject')).length;
+  if (!rejects) return null;
+  return {
+    provider: String(provider),
+    rejects,
+    suppressed: !!suppress,
+    text: suppress
+      ? `${rejects} finding(s) rejected by a local model were REMOVED (AGENTIC_SECURITY_LLM_REJECT_SUPPRESS=1). A small local model has been measured rejecting real vulnerabilities whose code looked sanitised; review the suppression log.`
+      : `${rejects} finding(s) rejected by a local model are kept as needs-review: a reject is the model's opinion, not evidence. A small local model has been measured rejecting real vulnerabilities whose code looked sanitised.`,
+  };
+}
+
 export const _internal = { PROMPT_VERSION, renderPrompt, parseLastJsonObject, validateResponse, sanitizeReasoning, cacheKey, endpointConfig, buildRequest, readCache, writeCache, ensureCacheDir, cacheStats, _resetCacheStatsForTests };
