@@ -152,10 +152,20 @@ describe('[FR-11] the signed recipe lifecycle (no execution)', () => {
 });
 
 describe('[M3-06] per-profile support', () => {
-  test('every supported row names an existing executed test; macOS and Linux are separate and Linux is not claimed', () => {
+  // A Linux row is claimed only through the hosted `sandbox-linux` job: its evidence test must be in `test:repair`, and the job's verifier
+  // must run that scope and fail on a skip. A row with no executing test may only be `declared`, `blocked` or `unverified` on either side.
+  test('every supported row names an existing executed test; macOS and Linux are separate and Linux is claimed only through the hosted job', () => {
+    const repairScope = String(JSON.parse(fs.readFileSync(path.join(SCANNER, 'package.json'), 'utf8')).scripts['test:repair'] || '');
+    const verifier = fs.readFileSync(path.join(REPO, 'scripts', 'sandbox-linux-verify.mjs'), 'utf8');
+    const linuxRunsRepair = /const EXEC_SCOPES = \[[^\]]*'test:repair'[^\]]*\]/.test(verifier) && /exeSkipped\.length\) problems\.push/.test(verifier);
     for (const s of PROFILE_SUPPORT) {
       if (s.macos === 'integration-tested') assert.ok(s.evidence && fs.existsSync(path.join(REPO, s.evidence)), `${s.family}/${s.runtime}`);
-      assert.ok(['blocked', 'unverified'].includes(s.linux), `${s.family}: Linux is never claimed`);
+      if (s.linux === 'integration-tested') {
+        assert.ok(s.evidence && fs.existsSync(path.join(REPO, s.evidence)), `${s.family}/${s.runtime}: a Linux claim names an executing test`);
+        assert.ok(repairScope.includes(s.evidence.replace(/^scanner\//, '')), `${s.family}/${s.runtime}: its test is in test:repair`);
+        assert.ok(linuxRunsRepair, 'the sandbox-linux verifier runs test:repair and fails on any skip');
+      } else assert.ok(['blocked', 'unverified', 'declared'].includes(s.linux), `${s.family}: Linux is ${s.linux}`);
+      if (!s.evidence) assert.ok(s.macos !== 'integration-tested' && s.linux !== 'integration-tested', `${s.family}/${s.runtime}: no test, no claim`);
       if (s.recipe) assert.ok(SHIPPED_RECIPES.some((r) => r.recipeId === s.recipe));
     }
   });

@@ -91,11 +91,11 @@
     },
     {
       "id": "U-12",
-      "title": "Fix verification: on the fix, apply_fix and verify_fix routes, authorization and IDOR patches are still judged by source-level tests and the footprint heuristic. Since 0.196.0 the separate `repair` workflow (Labs) judges them by authenticated requests against durable state, for Node and Python (WSGI) applications over SQLite, on macOS only",
+      "title": "Fix verification: on the fix, apply_fix and verify_fix routes, authorization and IDOR patches are still judged by source-level tests and the footprint heuristic. Since 0.196.0 the separate `repair` workflow (Labs) judges them by authenticated requests against durable state, for Node and Python (WSGI) applications over SQLite, on macOS and (since 0.228.33) on the hosted Linux runner",
       "priority": "P1",
       "blocksRelease": false,
       "task": "E3-08",
-      "nextStep": "Route the existing fix paths through repair contracts where a profile exists, and run the application lab on a hosted Linux runner (the trust boundary refuses the namespace backend today)"
+      "nextStep": "Route the existing fix paths through repair contracts where a profile exists"
     },
     {
       "id": "U-13",
