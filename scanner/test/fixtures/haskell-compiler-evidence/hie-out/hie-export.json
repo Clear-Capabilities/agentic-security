@@ -98,5 +98,6 @@
       "toLine": null
     }
   ],
-  "stale": []
+  "stale": [],
+  "excluded": []
 }

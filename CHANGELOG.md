@@ -9,6 +9,25 @@
 > make the history less accurate, not more.
 
 
+## 0.228.34 - The hie-export on a real project: a build-generated module no longer rejects it
+
+Review item 6, measured on a real project for the first time: hoogle (34 Haskell files, pinned commit of the discovery set), built
+with GHC 9.4.8 and `-fwrite-ide-info`, 30 `.hie` files.
+
+- **A defect the measurement found.** The export described cabal's generated `Paths_hoogle` module under `dist-newstyle/`. The scan
+  never reads build directories, so the importer saw a described file that was missing and rejected the whole export
+  (`source-snapshot-mismatch`): on any cabal project the evidence would have been unused. `scripts/hie-export/build.mjs` now leaves
+  out a source under the directories the scanner prunes (`dist-newstyle`, `.stack-work`, `.cabal-sandbox`, `.direnv`, the same set as
+  `language/discovery.js`) and lists it under `excluded`, not `stale`.
+- **What the evidence answered on hoogle: nothing, and why.** With the export accepted (29 files, 8,171 references), no call was
+  resolved and the scan's nine Haskell findings were identical with the evidence on and off. Of the 205 calls the static resolver left
+  unknown, 70 are `ambiguous-import`: every one a LIBRARY name two imported modules both provide (`BS.hPut`, blaze's `H.class_`), for
+  which the compiler names the defining library module; the evidence is used only when it names a function of the project. The rest
+  are local function values, higher-order parameters and computed functions, which name resolution cannot answer, and six calls of a
+  local `f`. Turning the compiler's library answers into catalog matches is not done: the catalog is keyed by the module the code
+  imports, and the compiler names the module that defines the function.
+- Test: `test/haskell/haskell-hie-export-tool.test.js` (a build-generated module is excluded, not stale).
+
 ## 0.228.33 - Repair contracts run on Linux
 
 Review item 8. The trust boundary that runs a repair's application oracles refused Linux: when the repair contracts were written the
