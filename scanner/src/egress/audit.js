@@ -30,7 +30,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
-import { stateDir } from '../posture/state-dir.js';
+import { stateDir, stateWritesEnabled } from '../posture/state-dir.js';
 
 const GENESIS = 'GENESIS';
 const LOG_FILE_NAME = 'egress-audit.log';
@@ -94,6 +94,9 @@ export function payloadMetrics(text) {
  */
 export function recordEgressCall({ scanRoot, decision, ctx = {}, metrics = null } = {}) {
   if (!scanRoot || !decision) return;
+  // A scan told to write no state (--no-state, AGENTIC_SECURITY_NO_STATE=1) must leave the project untouched; this log
+  // wrote regardless of the switch (found by a benchmark tree-integrity check).
+  if (!stateWritesEnabled()) return;
   try {
     if (!_hasProjectMarker(scanRoot)) return;
     const dir = stateDir(scanRoot);

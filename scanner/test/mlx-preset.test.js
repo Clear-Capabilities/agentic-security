@@ -41,7 +41,9 @@ test('the mlx preset resolves to a loopback chat endpoint and never carries a cr
   assert.equal(r.config.model, DEFAULT_MLX_MODEL, 'the default asks for whatever the server was started with');
   assert.equal(r.config.apiKey, null);
   const req = buildProviderRequest(r.config, 'hello', 100);
-  assert.deepEqual(req.body, { model: DEFAULT_MLX_MODEL, max_tokens: 100, temperature: 0, messages: [{ role: 'user', content: 'hello' }] });
+  // Reasoning is turned off in the chat template: a thinking model (the Qwen3.5 family `mlx_lm` serves) otherwise spends the
+  // whole output budget reasoning and returns no answer, which the validator reads as malformed (measured: every one of 8).
+  assert.deepEqual(req.body, { model: DEFAULT_MLX_MODEL, max_tokens: 100, temperature: 0, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: 'user', content: 'hello' }] });
   assert.equal(req.headers.Authorization, undefined);
   assert.deepEqual(req.extractUsage({ usage: { prompt_tokens: 5, completion_tokens: 2 } }), { inputTokens: 5, outputTokens: 2 });
   const named = resolveProvider({ role: 'validate', env: { AGENTIC_SECURITY_LLM_PRESET: 'mlx', AGENTIC_SECURITY_LLM_MODEL: 'org/m', AGENTIC_SECURITY_MLX_HOST: 'http://localhost:9000/' } });
@@ -67,6 +69,7 @@ test('hunt calls go to the chat endpoint with a messages body; an empty or faile
       assert.equal(sent.url, '/v1/chat/completions'); assert.equal(sent.method, 'POST');
       assert.deepEqual(sent.body.messages, [{ role: 'user', content: 'review this' }]);
       assert.equal(sent.body.temperature, 0); assert.equal(sent.body.model, DEFAULT_MLX_MODEL);
+      assert.deepEqual(sent.body.chat_template_kwargs, { enable_thinking: false });
       assert.equal(sent.headers.authorization, undefined);
       mode = 'empty'; await assert.rejects(() => defaultLlmInvoke('x'), /mlx server returned no text/);
       mode = 'error'; await assert.rejects(() => defaultLlmInvoke('x'), /mlx server returned HTTP 500/);

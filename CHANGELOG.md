@@ -9,6 +9,25 @@
 > make the history less accurate, not more.
 
 
+## 0.228.35 - The mlx preset gets answers from a thinking model; a no-state scan writes no egress log
+
+Two defects found by the item 9 local-model leg (the sealed run's localized findings given to the validator through the `mlx` preset,
+`mlx-community/Qwen3.5-9B-MLX-4bit` served by `mlx_lm.server` on loopback).
+
+- **Every verdict was malformed.** Qwen3.5 reasons before it answers, and the validator allows 512 output tokens: the reasoning used
+  the whole budget and the reply had no answer in it. All 8 calls of an earlier attempt came back `malformed`. The `mlx`
+  preset's request now carries `chat_template_kwargs: {enable_thinking: false}`, which `mlx_lm.server` passes to the chat template (a
+  template without the switch ignores it). Measured after the change, same server and model: 10 calls, 10 completed verdicts, 16.5 to
+  21.2 s each.
+- **A no-state scan wrote into the project.** `egress/audit.js` appended `egress-audit.log` under the project's state directory even
+  with `AGENTIC_SECURITY_NO_STATE=1`; the benchmark's tree-integrity check refused the run that showed it. The log now follows the
+  state switch.
+- **What the local model said, for the record (local Qwen, not a Claude measurement, n = 10).** It rejected all 10 findings: the 8
+  that fire on already-fixed code and the 2 localized true positives (CWE-89 in a TypeScript SQL integration, CWE-400 in a Python
+  image filter). As a filter it would have removed every false positive and every true one; it did not separate them.
+- Tests: `test/mlx-preset.test.js` (the request turns reasoning off), `test/egress-audit.test.js` (no log with state writing off,
+  logged with it on). Both fail without the change.
+
 ## 0.228.34 - The hie-export on a real project: a build-generated module no longer rejects it
 
 Review item 6, measured on a real project for the first time: hoogle (34 Haskell files, pinned commit of the discovery set), built

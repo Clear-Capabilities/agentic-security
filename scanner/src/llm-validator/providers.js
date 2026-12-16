@@ -76,11 +76,14 @@ const SHAPES = {
   },
   // A chat server on this machine that speaks the OpenAI protocol (the `mlx` preset, mlx-endpoint.js). No credential is ever
   // sent: there is none to send, and a header carrying one to a local port would be a secret handed to whatever listens there.
-  // Temperature 0 because every caller wants one structured answer, not variety.
+  // Temperature 0 because every caller wants one structured answer, not variety. Reasoning is switched off in the chat
+  // template (`enable_thinking: false`, which `mlx_lm.server` passes to the template; a template without the switch ignores
+  // it): a thinking model otherwise spends the whole output budget reasoning and returns an empty answer, so every verdict
+  // came back malformed.
   openaiLocal: {
     headers: () => ({ 'Content-Type': 'application/json' }),
     auth: () => {},
-    body: (model, prompt, maxTokens) => ({ model, max_tokens: maxTokens, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
+    body: (model, prompt, maxTokens) => ({ model, max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: 'user', content: prompt }] }),
     text: (j) => j?.choices?.[0]?.message?.content || '',
     usage: (j) => {
       const u = j?.usage; if (!u) return null;
