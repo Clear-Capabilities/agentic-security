@@ -1,0 +1,1184 @@
+{
+  "schema": "agentic-security/independent-sealed-result@1",
+  "runId": "item9-sealed-0.228.34-20261216T023047Z",
+  "measuredAt": "2026-12-16",
+  "engineVersion": "0.228.34",
+  "configuration": "deep",
+  "split": "sealed",
+  "languages": [
+    "python",
+    "typescript"
+  ],
+  "protocolHash": "sha256:612425af9f0dd8ac0fd6a0f0c0dfb0d5fa055611de6faa11b57ac5ae3ffe4d65",
+  "population": {
+    "entries": 101,
+    "scored": 101,
+    "unscored": 0,
+    "repositoryGroups": 34,
+    "haskell": "not in the population (manifest.json has no Haskell entries)"
+  },
+  "localized": {
+    "total": {
+      "tp": 2,
+      "fp": 7,
+      "fn": 99,
+      "tn": 94,
+      "precision": {
+        "n": 2,
+        "d": 9,
+        "value": 0.2222222222222222
+      },
+      "recall": {
+        "n": 2,
+        "d": 101,
+        "value": 0.019801980198019802
+      },
+      "f1": 0.03636363636363636,
+      "precisionInterval": {
+        "low": 0.06322510654056959,
+        "high": 0.5474110333077882,
+        "method": "wilson-95"
+      },
+      "recallInterval": {
+        "low": 0.005447322412138619,
+        "high": 0.06934617020965221,
+        "method": "wilson-95"
+      }
+    },
+    "intervals": {
+      "f1": {
+        "low": 0,
+        "high": 0.08108657437925729,
+        "method": "grouped-bootstrap-95",
+        "replicates": 2000
+      }
+    },
+    "byLanguage": {
+      "python": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 34,
+        "tn": 34,
+        "precision": {
+          "n": 1,
+          "d": 2,
+          "value": 0.5
+        },
+        "recall": {
+          "n": 1,
+          "d": 35,
+          "value": 0.02857142857142857
+        },
+        "f1": 0.05405405405405406,
+        "precisionInterval": {
+          "low": 0.09453120463920084,
+          "high": 0.9054687953607992,
+          "method": "wilson-95"
+        },
+        "recallInterval": {
+          "low": 0.005061491799429441,
+          "high": 0.14533087371774064,
+          "method": "wilson-95"
+        }
+      },
+      "typescript": {
+        "tp": 1,
+        "fp": 6,
+        "fn": 65,
+        "tn": 60,
+        "precision": {
+          "n": 1,
+          "d": 7,
+          "value": 0.14285714285714285
+        },
+        "recall": {
+          "n": 1,
+          "d": 66,
+          "value": 0.015151515151515152
+        },
+        "f1": 0.0273972602739726,
+        "precisionInterval": {
+          "low": 0.025679624057823897,
+          "high": 0.5131278321392249,
+          "method": "wilson-95"
+        },
+        "recallInterval": {
+          "low": 0.002679640514358664,
+          "high": 0.08095920344541979,
+          "method": "wilson-95"
+        }
+      }
+    }
+  },
+  "detectedAnywhereDiagnostic": {
+    "tp": 35,
+    "fp": 36,
+    "fn": 66,
+    "tn": 65,
+    "meaning": "a finding of the advisory CWE anywhere in the project; a diagnostic, never quoted as accuracy"
+  },
+  "fixDiscrimination": {
+    "n": 1,
+    "d": 2,
+    "value": 0.5,
+    "meaning": "localized TPs whose finding disappears from the lines the fix produced"
+  },
+  "fixSynthesis": {
+    "localizedTruePositives": 2,
+    "synthesized": 0,
+    "rows": [
+      {
+        "id": "GHSA-2xgg-r2wc-c5r2",
+        "cwe": "CWE-89",
+        "language": "typescript",
+        "upstreamCategory": "encode",
+        "synthesized": false
+      },
+      {
+        "id": "GHSA-phj3-59pf-cp83",
+        "cwe": "CWE-400",
+        "language": "python",
+        "upstreamCategory": "other",
+        "synthesized": false
+      }
+    ]
+  },
+  "localModelValidator": {
+    "label": "local-Qwen; not comparable with any hosted-model figure",
+    "model": "mlx-community/Qwen3.5-9B-MLX-4bit",
+    "preset": "mlx",
+    "findings": [
+      {
+        "id": "GHSA-2cf7-hpwf-47h9",
+        "cwe": "CWE-200",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-2xgg-r2wc-c5r2",
+        "cwe": "CWE-89",
+        "language": "typescript",
+        "truth": "localized-true-positive",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-56c3-vfp2-5qqj",
+        "cwe": "CWE-918",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-6xhv-rxhv-pwm4",
+        "cwe": "CWE-862",
+        "language": "python",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-76pc-mqxp-3rq5",
+        "cwe": "CWE-22",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-76pc-mqxp-3rq5",
+        "cwe": "CWE-22",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-95f6-rfpg-c3w8",
+        "cwe": "CWE-400",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-p3h2-2j4p-p83g",
+        "cwe": "CWE-22",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-phj3-59pf-cp83",
+        "cwe": "CWE-400",
+        "language": "python",
+        "truth": "localized-true-positive",
+        "verdict": "reject",
+        "status": "completed"
+      },
+      {
+        "id": "GHSA-vmfm-ch9h-5c7g",
+        "cwe": "CWE-307",
+        "language": "typescript",
+        "truth": "false-positive-on-fixed-code",
+        "verdict": "reject",
+        "status": "completed"
+      }
+    ],
+    "followUpCheck": {
+      "meaning": "the two localized true positives, two fixed-tree false positives and one authored control (string-built SQL in a request handler), validated again with the model reasoning recorded",
+      "findings": [
+        {
+          "label": "GHSA-2xgg-r2wc-c5r2",
+          "truth": "true-positive",
+          "verdict": "reject",
+          "confidence": 0.95,
+          "status": "completed"
+        },
+        {
+          "label": "GHSA-phj3-59pf-cp83",
+          "truth": "true-positive",
+          "verdict": "reject",
+          "confidence": 0.95,
+          "status": "completed"
+        },
+        {
+          "label": "GHSA-2cf7-hpwf-47h9",
+          "truth": "false-positive",
+          "verdict": "reject",
+          "confidence": 0.95,
+          "status": "completed"
+        },
+        {
+          "label": "GHSA-56c3-vfp2-5qqj",
+          "truth": "false-positive",
+          "verdict": "escalate",
+          "confidence": 0.5,
+          "status": "malformed"
+        },
+        {
+          "label": "control-sqli",
+          "truth": "true-positive",
+          "verdict": "accept",
+          "confidence": 0.95,
+          "status": "completed"
+        }
+      ]
+    }
+  },
+  "perEntry": [
+    {
+      "id": "GHSA-22p9-r2f5-22mf",
+      "language": "python",
+      "cwe": "CWE-59",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-2944-57xv-2682",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-2cf7-hpwf-47h9",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-2f54-p244-32q6",
+      "language": "python",
+      "cwe": "CWE-1333",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-2x35-3fw4-9jr4",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-2xgg-r2wc-c5r2",
+      "language": "typescript",
+      "cwe": "CWE-89",
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-2xhg-73j7-rrgx",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-322x-v876-g883",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-34pm-923j-7wf8",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-3cg5-48j3-v4gv",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-3p64-6gvh-82v5",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-3r7g-q6cg-q2vx",
+      "language": "python",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-3vf6-64vr-3g56",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-49mq-fc6q-3h46",
+      "language": "typescript",
+      "cwe": "CWE-78",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-4h34-v6r8-mmjc",
+      "language": "python",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-4qcj-m5wp-jmf4",
+      "language": "typescript",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-56c3-vfp2-5qqj",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-59fj-m2j6-hcxh",
+      "language": "python",
+      "cwe": "CWE-78",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-5c7w-4wm3-85vw",
+      "language": "typescript",
+      "cwe": "CWE-943",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-5vjc-7cxw-4w6j",
+      "language": "python",
+      "cwe": "CWE-400",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-64xh-79j6-r5v8",
+      "language": "typescript",
+      "cwe": "CWE-863",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-6m7c-xfhp-p9fh",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-6qc9-mqvw-jg7x",
+      "language": "typescript",
+      "cwe": "CWE-863",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-6x26-6r6f-m537",
+      "language": "python",
+      "cwe": "CWE-1333",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-6xhv-rxhv-pwm4",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-724g-mxrg-4qvm",
+      "language": "typescript",
+      "cwe": "CWE-407",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-73cq-mcgh-379c",
+      "language": "python",
+      "cwe": "CWE-400",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-73wf-9vmv-5pv9",
+      "language": "python",
+      "cwe": "CWE-78",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-76pc-mqxp-3rq5",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-7gwp-5pfp-969j",
+      "language": "python",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-7h3g-4w2f-fj2f",
+      "language": "python",
+      "cwe": "CWE-668",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-8342-988q-86cr",
+      "language": "typescript",
+      "cwe": "CWE-345",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-8882-frvv-92w4",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-89v8-rhwq-hf77",
+      "language": "python",
+      "cwe": "CWE-248",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-8g7g-hmwm-6rv2",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-8x5v-cpv7-8jjp",
+      "language": "python",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-93q6-wwjh-jc6h",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-95f6-rfpg-c3w8",
+      "language": "typescript",
+      "cwe": "CWE-400",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-98xf-r82g-9mhx",
+      "language": "typescript",
+      "cwe": "CWE-943",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-9phm-9p8f-hw5m",
+      "language": "typescript",
+      "cwe": "CWE-601",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-9w56-46f6-3qhx",
+      "language": "python",
+      "cwe": "CWE-693",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-9xq3-3fqg-4vg7",
+      "language": "python",
+      "cwe": "CWE-61",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-c5px-58j2-7fqp",
+      "language": "python",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cj54-hpcc-gj6h",
+      "language": "python",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cj9h-qx8g-pq2g",
+      "language": "typescript",
+      "cwe": "CWE-863",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cmrh-wvq6-wm9r",
+      "language": "typescript",
+      "cwe": "CWE-367",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cqjp-jf4r-h5q9",
+      "language": "python",
+      "cwe": "CWE-20",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cr7p-cr3q-h5cm",
+      "language": "typescript",
+      "cwe": "CWE-204",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-cxgv-hp74-jj7r",
+      "language": "python",
+      "cwe": "CWE-59",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-f3rg-xqjj-cj9w",
+      "language": "typescript",
+      "cwe": "CWE-201",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-f7wf-v2vw-mpcx",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-fp27-88fp-2phg",
+      "language": "python",
+      "cwe": "CWE-942",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-fp3f-mc75-235c",
+      "language": "python",
+      "cwe": "CWE-400",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-fwg2-594c-jp42",
+      "language": "python",
+      "cwe": "CWE-834",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-g27c-q7cp-mhx6",
+      "language": "typescript",
+      "cwe": "CWE-1236",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-g423-grf7-98rv",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-g796-fgmg-93mv",
+      "language": "typescript",
+      "cwe": "CWE-400",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-gf29-4f56-r2jf",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-gh4h-34gr-87r7",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-gqch-g4w5-7qcw",
+      "language": "python",
+      "cwe": "CWE-862",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-gv7g-jm28-cr3m",
+      "language": "typescript",
+      "cwe": "CWE-94",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-hfhx-w8p8-4hc7",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-hp6v-6jw7-gv2f",
+      "language": "typescript",
+      "cwe": "CWE-287",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-hqmv-v56g-4m47",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-hr66-5mqr-8mpx",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-hx4h-vr3m-45vh",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-j5qp-p44g-2m49",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-jj36-r9w3-3pfh",
+      "language": "typescript",
+      "cwe": "CWE-306",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-jxc9-xmc4-gr23",
+      "language": "python",
+      "cwe": "CWE-639",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-jxx9-px88-pj69",
+      "language": "typescript",
+      "cwe": "CWE-284",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-m44r-7c5h-m6mj",
+      "language": "typescript",
+      "cwe": "CWE-345",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-mj5r-jf49-m3w7",
+      "language": "python",
+      "cwe": "CWE-284",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-mqhr-6j6h-74p5",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-mw3h-qjxj-6xg9",
+      "language": "python",
+      "cwe": "CWE-347",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-p28v-f755-9qrg",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-p3h2-2j4p-p83g",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-phj3-59pf-cp83",
+      "language": "python",
+      "cwe": "CWE-400",
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-pm4m-ph32-ghv5",
+      "language": "typescript",
+      "cwe": "CWE-407",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-pmpg-2mxq-6xwr",
+      "language": "typescript",
+      "cwe": "CWE-89",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-ppr4-5f46-j9c6",
+      "language": "typescript",
+      "cwe": "CWE-209",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-pvcr-8mvp-w8qr",
+      "language": "typescript",
+      "cwe": "CWE-285",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-q6qc-xp4q-rjq5",
+      "language": "typescript",
+      "cwe": "CWE-287",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-qcpp-8x79-hhp3",
+      "language": "python",
+      "cwe": "CWE-78",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-qcr8-x557-7cp3",
+      "language": "typescript",
+      "cwe": "CWE-209",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-qmq6-f8pr-cx5x",
+      "language": "typescript",
+      "cwe": "CWE-670",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-qw6m-8fw2-2v64",
+      "language": "typescript",
+      "cwe": "CWE-943",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-r635-g3xr-vw7x",
+      "language": "typescript",
+      "cwe": "CWE-404",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-rcv6-pvrj-4xcg",
+      "language": "typescript",
+      "cwe": "CWE-78",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-rffm-9q57-q649",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-v7j5-vc4m-723w",
+      "language": "typescript",
+      "cwe": "CWE-284",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-v833-3823-cmhp",
+      "language": "python",
+      "cwe": "CWE-863",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-vhf8-cg2h-cg3p",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-vmfm-ch9h-5c7g",
+      "language": "typescript",
+      "cwe": "CWE-307",
+      "tp": 0,
+      "fn": 1,
+      "fp": 1,
+      "tn": 0
+    },
+    {
+      "id": "GHSA-vv9j-gjw2-j8wp",
+      "language": "typescript",
+      "cwe": "CWE-829",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-w2rx-84hp-gg95",
+      "language": "python",
+      "cwe": "CWE-918",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-w4mq-xh27-6xpx",
+      "language": "typescript",
+      "cwe": "CWE-116",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-wg4g-395p-mqv3",
+      "language": "typescript",
+      "cwe": "CWE-532",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-x4hg-hfwf-p9mw",
+      "language": "typescript",
+      "cwe": "CWE-1333",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-xmc9-4f2h-jf9c",
+      "language": "typescript",
+      "cwe": "CWE-73",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-xp7r-j8r6-j9h3",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    },
+    {
+      "id": "GHSA-xwx6-jjhv-84p8",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "tn": 1
+    }
+  ]
+}

@@ -413,3 +413,49 @@ to its class and a digest of the full record, which the operator keeps. Since 0.
 **Cost.** About a cent per function examined on the first sample and about 1.5 cents on the second.
 The whole programme made 10,307 model calls, metered at 118.30 US dollars on a ledger that prices above list.
 
+### Review item 9 (engine 0.228.34): the sealed split, scored once
+
+The grouped sealed split (`splits.json`, 20% of the 423 repository groups) had never been scored. On 2026-12-16 its Python and
+TypeScript entries were scored once, by a run declared final and recorded in the local sealed-access ledger, with the
+deterministic deep configuration, localized scoring and no model in the scan. Haskell is not covered: the population has no
+Haskell entries. The other languages of the split were not scored. Evidence: [sealed-0.228.34.json](sealed-0.228.34.json).
+
+| Scope | Entries | Detected (TP) | Missed (FN) | False alarms on fixed trees (FP) | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|
+| Python | 35 | 1 | 34 | 1 | 1 of 2 | 2.9% | 0.054 |
+| TypeScript | 66 | 1 | 65 | 6 | 1 of 7 | 1.5% | 0.027 |
+| Both | 101 (34 repository groups, 0 unscored) | 2 | 99 | 7 | 22.2% | 2.0% | 0.036 |
+
+95% intervals on the pooled figures: precision 6.3% to 54.7% and recall 0.5% to 6.9% (Wilson), F1 0 to 0.081 (grouped
+bootstrap over the 34 groups, 2,000 replicates). A finding of the advisory's weakness class anywhere in the project, a
+diagnostic only, appears on 35 of 101 vulnerable trees and on 36 of 101 fixed trees, so it does not tell the two apart.
+
+This agrees with the unseen samples above (0 to 7% recall) and not with figures on studied entries. It is the closest
+estimate this repository has of how the rule engine does on Python and TypeScript code it was not tuned on. It is not an
+adjudicated population, and two detections give no reliable per-language rate.
+
+**Fixes.** Of the 2 detections, the fixed tree removes the finding from the fixed lines for 1. The deterministic fix
+synthesiser produced a fix for neither (0 of 2). Upstream fixed the SQL injection with an identifier-quoting helper and
+the resource-exhaustion defect with a range check, and neither is a shape the synthesiser rewrites.
+
+**A local model as validator (local Qwen, 9B, 4-bit; not comparable with any hosted-model figure).** The 10 findings the
+scan reported (the 2 detections and the 8 false alarms on fixed trees) were sent to the validator through the `mlx` preset.
+All 10 came back "reject". A follow-up on 4 of them, plus one authored control with plainly string-built SQL, recorded the
+model's reasons:
+
+| Case | Truth | Verdict | What the model said |
+|---|---|---|---|
+| Authored control | real | accept, 0.95 | correct: input concatenated into the query |
+| SQL injection (CWE-89) | real | reject, 0.95 | the double-quote wrapping sanitises the names; it does not escape a quote inside a name, which is the defect |
+| Resource exhaustion (CWE-400) | real | reject, 0.95 | a lower-bound guard prevents unbounded growth; the missing upper bound is the defect |
+| False alarm on a fixed tree | not real | reject, 0.95 | correct |
+| False alarm on a fixed tree | not real | escalate | the reply failed the validator's integrity check; it had said reject in the first pass |
+
+The model accepts an obvious case and is misled by code that looks like protection, citing the defective lines as the fix
+with high confidence. A reject only moves a finding to needs-review and never deletes it, so nothing was lost here, but this
+model is not usable to filter findings. Five cases give no rate.
+
+**Status of the split from here.** The scored Python and TypeScript entries are spent as a held-out measure for these engines.
+Their misses are not read, so that a later engine can be scored on them once more and reported as a second look, never as
+unseen.
+
