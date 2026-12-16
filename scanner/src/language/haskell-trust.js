@@ -95,13 +95,13 @@ function operandsOf(e, out = [], depth = 0, resolve = null) {
  * them) and either (a) nothing in the value is fixed text that names something (only separators), or (b) for a path, the parameter is the
  * LEFTMOST operand, so it chooses the whole location and the fixed tail is only a file name inside it.
  */
-export function isPassThrough(arg, params, family, resolve = null) {
+export function isPassThrough(arg, params, family, resolve = null, projectRoot = null) {
   // a path join whose FIRST component is the parameter (`base </> name`, `joinPath (base : pieces)`) hands the parameter on as the directory the
-  // whole location lies in, whatever the tail is (a literal index name, a destructured list element, a request path the caller checked)
+  // whole location lies in, whatever the tail is (a literal index name, a destructured list element, a request path the caller checked); so
+  // does a call of a project function whose every return is such a join rooted at one of its own parameters (`projectRoot`), handed ours
   const r0 = resolve ? resolve(arg) : arg;
-  if (family === 'path' && r0 && r0.kind === 'call' && typeof r0.callee === 'string' && PATH_JOIN.test(r0.callee) && (r0.args || []).length) {
-    const first = r0.args[0];
-    const head = first && first.kind === 'array' && Array.isArray(first.elements) && first.elements.length ? first.elements[0] : first;
+  if (family === 'path') {
+    const head = pathRootOf(r0, projectRoot);
     if (head && head.kind === 'ident' && params.has(head.name)) return true;
   }
   const ops = operandsOf(arg, [], 0, resolve);
@@ -118,10 +118,9 @@ export function isPassThrough(arg, params, family, resolve = null) {
     if (o.kind === 'call' && typeof o.callee === 'string' && LIST_LAYOUT.test(o.callee)) return (o.args || []).length > 0 && o.args.every((x) => ok(x, depth + 1));
     // a path join whose FIRST component is the parameter (`joinPath (base : pieces)`, `base </> rest`): the parameter chooses the directory the
     // whole location lies in; the tail picks a file inside it and has its own origin (happstack's `fileServe' .. localPath`)
-    if (family === 'path' && o.kind === 'call' && typeof o.callee === 'string' && PATH_JOIN.test(o.callee) && (o.args || []).length) {
-      const first = o.args[0];
-      const head = first && first.kind === 'array' && Array.isArray(first.elements) && first.elements.length ? first.elements[0] : first;
-      return !!head && head.kind === 'ident' && params.has(head.name);
+    if (family === 'path' && o.kind === 'call') {
+      const head = pathRootOf(o, projectRoot);
+      if (head) return head.kind === 'ident' && params.has(head.name);
     }
     return false;
   };
@@ -129,6 +128,75 @@ export function isPassThrough(arg, params, family, resolve = null) {
   const namedLiteral = ops.some((o) => o.kind === 'literal' && hasAlnum(o.value));
   if (!namedLiteral) return true;
   return family === 'path' && ops[0].kind === 'ident' && params.has(ops[0].name);
+}
+
+// The expression a path value is rooted at: the head of a join (`base </> tail`, `joinPath (base : pieces)`), or, through `projectRoot`, the
+// argument a project function's call hands the parameter its returned path is rooted at. Null when the value is neither.
+function pathRootOf(e, projectRoot, depth = 0) {
+  if (!e || e.kind !== 'call' || depth > 4) return null;
+  if (typeof e.callee === 'string' && PATH_JOIN.test(e.callee) && (e.args || []).length) {
+    const first = e.args[0];
+    const head = first && first.kind === 'array' && Array.isArray(first.elements) && first.elements.length ? first.elements[0] : first;
+    if (head && head.kind === 'call') return pathRootOf(head, projectRoot, depth + 1) || head;
+    return head || null;
+  }
+  const viaFn = projectRoot ? projectRoot(e) : null;
+  if (viaFn && viaFn.kind === 'call') return pathRootOf(viaFn, projectRoot, depth + 1) || viaFn;
+  return viaFn || null;
+}
+
+// For a call of a project function (`hs.target`), the argument its returned path is rooted at: every return of the function must be a path
+// whose root is one of its own positional parameters (directly, as a field read of one, `BlobStorage storeDir`, or through a further project
+// call, up to three hops). hackage-server's `filepath store bid = directory store bid </> str` with `directory (BlobStorage dir) .. = dir </> ..`:
+// the caller's `store` chooses the directory, the digest only names a file in it. Anything else answers null.
+function projectRootResolver(perFile) {
+  const memo = new Map();
+  const rootIndex = (qid, depth) => {
+    if (memo.has(qid)) return memo.get(qid);
+    memo.set(qid, -1);   // a recursive cycle answers "not rooted"
+    const fn = fnByQid(perFile, qid);
+    let out = -1;
+    if (fn && Array.isArray(fn.params) && fn.params.length && depth < 3) {
+      const positional = new Map(fn.params.map((p, i) => [p, i]));
+      const defs = new Map();
+      for (const n of Object.values(fn.cfg.nodes)) if (n.kind === 'assign' && typeof n.target === 'string' && n.source) defs.set(n.target, [...(defs.get(n.target) || []), n.source]);
+      // a name bound once to a parameter, or to a field read of one (a constructor pattern on it), is that parameter
+      const paramOf = (e, d = 0) => {
+        if (!e || d > 6) return -1;
+        if (e.kind === 'ident') {
+          if (positional.has(e.name)) return positional.get(e.name);
+          const ds = defs.get(e.name);
+          return ds && ds.length === 1 ? paramOf(ds[0], d + 1) : -1;
+        }
+        if (e.kind === 'member') return paramOf(e.object, d + 1);
+        return -1;
+      };
+      const local = (e) => { const ds = e && e.kind === 'ident' && !positional.has(e.name) ? defs.get(e.name) : null; return ds && ds.length === 1 ? ds[0] : e; };
+      const inner = (call) => {
+        const t = call && call.hs && call.hs.status === 'resolved' && call.hs.target;
+        if (!t) return null;
+        const k = rootIndex(t, depth + 1);
+        return k >= 0 ? (call.args || [])[k] || null : null;
+      };
+      const rets = Object.values(fn.cfg.nodes).filter((n) => n.kind === 'return' && n.value);
+      let idx = null;
+      for (const r of rets) {
+        const head = pathRootOf(local(r.value), inner);
+        const k = head ? paramOf(head) : -1;
+        if (k < 0 || (idx !== null && idx !== k)) { idx = -1; break; }
+        idx = k;
+      }
+      out = rets.length && idx !== null ? idx : -1;
+    }
+    memo.set(qid, out);
+    return out;
+  };
+  return (call) => {
+    const t = call && call.kind === 'call' && call.hs && call.hs.status === 'resolved' && call.hs.target;
+    if (!t) return null;
+    const k = rootIndex(t, 0);
+    return k >= 0 ? (call.args || [])[k] || null : null;
+  };
 }
 
 function weakParamsOf(fn) {
@@ -198,6 +266,7 @@ function passThroughVerdict(perFile, f) {
   for (const a of args) findSpecs(a);
   if (specArgs.length) args = specArgs;
   if (!args.length) return null;
+  const projectRoot = family === 'path' ? projectRootResolver(perFile) : null;
   let analysed = fnByQid(perFile, f._funcQid);
   if (!analysed) return null;
   // The finding may have been collected under an intermediate or a recursive callee (happstack's `tryIndex`), whose own parameters carry no
@@ -217,7 +286,7 @@ function passThroughVerdict(perFile, f) {
     const own = new Set(Array.isArray(analysed.params) ? analysed.params : []);
     const res = localResolver(analysed);
     // (a name bound once in the function stands for its definition here too, so `req <- parseRequest url; httpLbs req m` reaches `url`; a record update is a union of base and update)
-    return args.every((a) => isPassThrough(a, own, family, res)) && args.some((a) => { const seen = new Set(); const walkIds = (e, d = 0) => { if (!e || d > 12) return; if (e.kind === 'ident') { seen.add(e.name); const r = res(e); if (r && r !== e) walkIds(r, d + 1); } for (const k of ['left', 'right', 'object', 'value']) if (e[k] && typeof e[k] === 'object') walkIds(e[k], d + 1); for (const k of ['args', 'elements', 'branches']) if (Array.isArray(e[k])) e[k].forEach((x) => walkIds(x, d + 1)); }; let x = a; for (let i = 0; i < 4; i++) { const r = res(x); if (r === x) break; x = r; } walkIds(x); return [...seen].some((n) => weak.has(n)); }) ? 'direct' : null;
+    return args.every((a) => isPassThrough(a, own, family, res, projectRoot)) && args.some((a) => { const seen = new Set(); const walkIds = (e, d = 0) => { if (!e || d > 12) return; if (e.kind === 'ident') { seen.add(e.name); const r = res(e); if (r && r !== e) walkIds(r, d + 1); } for (const k of ['left', 'right', 'object', 'value']) if (e[k] && typeof e[k] === 'object') walkIds(e[k], d + 1); for (const k of ['args', 'elements', 'branches']) if (Array.isArray(e[k])) e[k].forEach((x) => walkIds(x, d + 1)); }; let x = a; for (let i = 0; i < 4; i++) { const r = res(x); if (r === x) break; x = r; } walkIds(x); return [...seen].some((n) => weak.has(n)); }) ? 'direct' : null;
   }
   // the sink is in a callee
   const own = new Set(Array.isArray(sink.fn.params) ? sink.fn.params : []);
@@ -237,16 +306,15 @@ function passThroughVerdict(perFile, f) {
   const sinkAliases = paramAliases(sink.fn);
   const trackedOf = (a, res, params) => {
     const r = res(a);
-    if (r && r.kind === 'call' && typeof r.callee === 'string' && PATH_JOIN.test(r.callee) && (r.args || []).length && family === 'path') {
-      const first = r.args[0];
-      const head = first && first.kind === 'array' && Array.isArray(first.elements) && first.elements.length ? first.elements[0] : first;
+    if (family === 'path') {
+      const head = pathRootOf(r, projectRoot);
       if (head && head.kind === 'ident' && params.has(head.name)) return [head.name];
     }
     return [...identNames(r)];
   };
   const ownAll = new Set(sinkAliases.keys());
   const ownVars = [...new Set(args.flatMap((a) => trackedOf(a, sinkRes, ownAll)))];
-  if (!own.size || !ownVars.length || !ownVars.every((v) => ownAll.has(v)) || !args.every((a) => isPassThrough(a, ownAll, family, sinkRes))) return null;
+  if (!own.size || !ownVars.length || !ownVars.every((v) => ownAll.has(v)) || !args.every((a) => isPassThrough(a, ownAll, family, sinkRes, projectRoot))) return null;
   const weak = weakParamsOf(analysed);
   if (!weak.size) return null;
   // The handoff may run through intermediate project functions of the file (snap's `initJsonFileAuthManager fp` to `mkJsonAuthMgr fp` to
@@ -267,7 +335,7 @@ function passThroughVerdict(perFile, f) {
         const a = call.args[i];
         if (!a) return null;
         if (a.kind === 'literal') continue;
-        if (!isPassThrough(a, callerAll, family, res)) return null;
+        if (!isPassThrough(a, callerAll, family, res, projectRoot)) return null;
         for (const nm of trackedOf(a, res, callerAll)) if (callerAll.has(nm)) reached.add(aliases.get(nm));
       }
     }
