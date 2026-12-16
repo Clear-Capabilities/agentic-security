@@ -1,15 +1,15 @@
 import { default as __WEBPACK_EXTERNAL_MODULE_node_zlib_38f1fbfb_default__ } from "node:zlib";
 export const __webpack_esm_id__ = 7952;
-export const __webpack_esm_ids__ = [1480,7952];
+export const __webpack_esm_ids__ = [1480,7952,9099];
 export const __webpack_esm_modules__ = {
 
 /***/ 47952
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   I: () => (/* binding */ DEFAULT_SECRET_SCAN_LIMITS),
 /* harmony export */   analyzeLayerSecrets: () => (/* binding */ analyzeLayerSecrets)
 /* harmony export */ });
-/* unused harmony export DEFAULT_SECRET_SCAN_LIMITS */
 /* harmony import */ var _safe_tar_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(71480);
 // PRD 5 P0 §3 — Layer Secret Analysis: a secret added in one layer and later
 // deleted (via an overlay whiteout) is still sitting in that earlier layer's
@@ -67,7 +67,7 @@ function analyzeLayerSecrets({ readLayersResult, deletedPaths, detectFn, limits 
     for (const e of entries) {
       if ((0,_safe_tar_js__WEBPACK_IMPORTED_MODULE_0__/* .isWhiteoutName */ .l0)(e.name)) continue;
       if (e.typeflag !== '0' && e.typeflag !== '') continue; // regular files only
-      if (e.size > limits.maxFileBytes) {
+      if (e.size > limits.maxFileBytes || !e.data) {   // no bytes kept: readLayers' cap was below this one
         materializationSkipped.push({ path: e.name, layerIndex, sizeBytes: e.size });
         continue;
       }

@@ -11,7 +11,8 @@
 // tree it was taken from, and the importer re-checks every file's SHA-256 against the tree it scans.
 //
 // Beyond the fields `hie-export/1` requires, each reference carries `file`, `col`, the module-qualified target in `to`, and, for a name
-// defined in the project, `toFile`/`toLine`. Readers of version 1 ignore them.
+// defined in the project, `toFile`/`toLine`, and the defining unit (package) in `unit`. `instances` names, for each class-method use, the
+// instance declaration GHC built its dictionary from. Readers of version 1 ignore both.
 import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -87,6 +88,7 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
   const stale = [];
   const decls = [];
   const refs = [];
+  const insts = [];
   const relOf = (src) => {
     if (typeof src !== 'string' || !src) return null;
     const abs = path.resolve(root, src);
@@ -109,6 +111,7 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
       files.set(o.src, { rel, ok, sha256: ok ? crypto.createHash('sha256').update(cur).digest('hex') : null, text: ok ? cur.toString('utf8') : null });
     } else if (o.kind === 'decl') decls.push(o);
     else if (o.kind === 'ref') refs.push(o);
+    else if (o.kind === 'inst') insts.push(o);
   }
   const good = (src) => { const f = files.get(src); return f && f.ok ? f : null; };
   const declarations = [];
@@ -133,7 +136,14 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
     }
     if (!owner) continue;
     const toRel = r.toSrc ? relOf(r.toSrc) : null;
-    references.push({ from: owner.name, to: r.to, line: r.line, file: f.rel, col: r.col, toFile: toRel && good(r.toSrc) ? toRel : null, toLine: toRel && good(r.toSrc) ? r.toLine : null });
+    references.push({ from: owner.name, to: r.to, line: r.line, file: f.rel, col: r.col, toFile: toRel && good(r.toSrc) ? toRel : null, toLine: toRel && good(r.toSrc) ? r.toLine : null, ...(typeof r.unit === 'string' ? { unit: r.unit } : {}) });
+  }
+  // The instance each class-method use dispatches to, only when both the use and the instance declaration are in current project files.
+  const instances = [];
+  for (const i of insts) {
+    const f = good(i.src), g = good(i.instSrc);
+    if (!f || !g) continue;
+    instances.push({ file: f.rel, line: i.line, col: i.col, method: i.method, instFile: g.rel, instLine: i.instLine });
   }
   const fileList = [...files.values()].filter((f) => f.ok).map((f) => ({ path: f.rel, sha256: f.sha256 })).sort((a, b) => (a.path < b.path ? -1 : 1));
   return {
@@ -143,6 +153,7 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
     files: fileList,
     declarations,
     references,
+    instances,
     stale: stale.sort(),
     excluded: excluded.sort(),
   };

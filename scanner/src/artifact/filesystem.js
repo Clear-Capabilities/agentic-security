@@ -18,18 +18,26 @@ export const DEFAULT_FS_LIMITS = Object.freeze({
  * per-layer view that layer-secrets.js needs to see what a LATER layer
  * deleted while it was still present in an EARLIER one.
  */
-export function readLayers(layers, tarLimits = DEFAULT_LIMITS) {
+//
+// Memory (review M11): one layer's decompressed tar is alive at a time. An entry keeps a COPY of its bytes when it is no larger than
+// `keepFileBytes` (the largest file any consumer reads: `mergeLayers` and `layer-secrets.js` both skip larger ones), so the layer's
+// buffer is not pinned by a view into it; a larger entry keeps its metadata and `data: null`. A consumer whose own cap is larger than
+// `keepFileBytes` treats a null as not materialised and says so.
+export const DEFAULT_KEEP_FILE_BYTES = 1 * 1024 * 1024;
+export function readLayers(layers, tarLimits = DEFAULT_LIMITS, { keepFileBytes = DEFAULT_KEEP_FILE_BYTES } = {}) {
   const result = [];
   const unsafeEntries = [];
   for (const layer of layers) {
     const entries = [];
-    for (const e of readTarEntries(layer.tar, tarLimits)) {
+    let tar = layer.tar;
+    for (const e of readTarEntries(tar, tarLimits)) {
       if (e.unsafe) {
         unsafeEntries.push({ layerIndex: layer.index, name: e.name });
         continue;
       }
-      entries.push(e);
+      entries.push({ ...e, data: e.size <= keepFileBytes ? Buffer.from(e.data) : null });
     }
+    tar = null;
     result.push({ layerIndex: layer.index, entries });
   }
   return { layers: result, unsafeEntries };
@@ -83,6 +91,7 @@ export function mergeLayers(readLayersResult, fsLimits = DEFAULT_FS_LIMITS) {
   for (const [path, meta] of files) {
     if (meta.typeflag !== '0' && meta.typeflag !== '') continue; // only regular files get content
     if (meta.sizeBytes > fsLimits.maxFileBytes) continue;
+    if (!meta.data) { materializationTruncated = true; continue; }   // readLayers kept no bytes for it (a cap below this one)
     if (materializedTotal + meta.sizeBytes > fsLimits.maxMaterializedTotalBytes) {
       materializationTruncated = true;
       continue;

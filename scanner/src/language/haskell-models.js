@@ -544,6 +544,32 @@ export function qualifyAmbiguous(name, candidateModules) {
   return hits.length === 1 ? { module: hits[0], viaRegistry: true } : null;
 }
 
+/**
+ * The module this registry knows a library function by, given what the compiler says about it (`scripts/hie-export`): the module that
+ * DEFINES it and the unit (package) it comes from. The registry is keyed by the module a project imports, which for a re-exported name
+ * is not the defining one. The defining module is used when the registry models it; otherwise the package's modelled modules are
+ * searched, and exactly one of them must model the name. A unit the registry does not know, or several modelled modules, is null.
+ */
+// A unit id is `<package>-<version>` (`process-1.6.18.0`), optionally followed by a store hash (`text-2.0.2-1a2b3c4d`), or a bare name
+// (`base`, `main`). The package is what is left after dropping a trailing hash and then a trailing version: split, not a pattern.
+const isVersionPart = (p) => p.length > 0 && p.length <= 64 && p.split('.').every((d) => d.length > 0 && [...d].every((ch) => ch >= '0' && ch <= '9'));
+const isHashPart = (p) => p.length >= 8 && p.length <= 128 && [...p.toLowerCase()].every((ch) => (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) && !isVersionPart(p);
+export function packageOfUnit(unit) {
+  const parts = String(unit).split('-');
+  if (parts.length > 1 && isHashPart(parts[parts.length - 1])) parts.pop();
+  if (parts.length > 1 && isVersionPart(parts[parts.length - 1])) parts.pop();
+  return parts.join('-');
+}
+
+export function catalogModuleFor(definingModule, name, unit) {
+  if (isKnownApi(definingModule, name)) return definingModule;
+  const pkg = typeof unit === 'string' ? packageOfUnit(unit) : null;
+  const def = pkg && Object.hasOwn(HS_PACKAGES, pkg) ? HS_PACKAGES[pkg] : null;
+  if (!def) return null;
+  const hits = def.modules.filter((m) => isKnownApi(m, name));
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /** Which package a module belongs to, with the versions the models were written against. */
 export function packageOfModule(module) {
   for (const [pkg, def] of Object.entries(HS_PACKAGES)) if (def.modules.includes(module)) return { package: pkg, tested: def.tested };

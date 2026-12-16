@@ -9,6 +9,48 @@
 > make the history less accurate, not more.
 
 
+## 0.228.36 - Haskell typeclass and library calls resolved from GHC's evidence; streamed SARIF and SBOM output; one image layer in memory at a time; the sealed result written up
+
+- **Haskell: which instance a class-method call reaches, from the compiler (review item 6).** `scripts/hie-export` now also records,
+  for each class-method use, the instance declaration GHC built its dictionary from (read from the `.hie` evidence tree), and the
+  defining package of every reference. When the static dispatch keeps several candidate instances (the argument is not a
+  constructor), the call is resolved when exactly one candidate's instance head matches the compiler's answer. On the GHC 9.4.8-built
+  fixture, `run (pick ()) cmd` with a `Shell` instance that runs a shell and an `Echo` instance that prints now traces standard input
+  into the shell through the `Shell` call only; without the export neither call is traced.
+- **Haskell: a library answer is mapped to the module the model registry uses.** A name imported from a module the registry does not
+  model (`import GHC.IO.Handle.Text (hGetLine)`) is, per GHC, a function defined in some module of some package; `catalogModuleFor`
+  takes the defining module when modelled, else the one modelled module of that package, else nothing. A name the registry already
+  models is never changed. On the fixture this traces a handle read into a shell (reported at info, as a handle read is operator input
+  in a command-line program).
+- **Haskell, static resolver: a class exported as `Class (..)` exports its methods.** The export lookup accepted record fields through
+  `(..)` and not class methods, so such a method call was an unbound name rather than a typeclass call. The Haskell suite, the mutation
+  gate (545 of 545), the support registry and the stored real-code precision check are unchanged.
+- **The compiler-evidence counts are stored with the IR**, so a scan that reuses a cached IR reports the same numbers (it reported 0).
+- **Every JSON-document format is written as it is serialised (review M08).** SARIF, OSCAL, STIX, CycloneDX, SPDX, VEX, PBOM, AI-BOM and
+  ML-BOM, to a file or to standard output, and the state and CI copies of `findings.sarif` and `findings.json`, go through the streamed
+  writer the JSON report already used: the bytes are unchanged, and no document is held as one string. A test that makes
+  `JSON.stringify` refuse a whole SARIF, CycloneDX or SPDX document fails on 0.228.35 (exit 4, no file) and passes now.
+- **One decompressed image layer at a time (review M11).** Parsing an image archive no longer decompresses every layer up front; each
+  layer is decompressed when it is read, and the per-layer view keeps copies of only the files a consumer reads (1 MiB and under), so
+  no layer buffer stays pinned. On a generated 156 MB gzip image (6 layers, 300 files) the memory the inventory holds once built went
+  from 289 MB to 1 MB, and peak resident memory of the whole measurement (image generation included) from 1,114 MB to 895 MB. A file
+  over the cap is listed with its size and reported as not materialised, never read as empty.
+- **A local model's rejects are flagged in the report.** When the validator runs on this machine (`mlx`, `ollama`, `local`) and rejects
+  findings, the AI Assistance block says how many and that they were kept as needs-review (or removed, under the legacy
+  `AGENTIC_SECURITY_LLM_REJECT_SUPPRESS=1`).
+- **The sealed split, written up (review item 9).** `bench/independent/README.md` and `docs/guides/measurement-status.md` record the
+  one scoring of the grouped sealed split's Python and TypeScript entries on 0.228.34 (deep, localized): Python 1 of 35, TypeScript 1 of
+  66, precision 2 of 9, F1 0.036 (95% interval 0 to 0.081), fixes 0 of 2, and the local Qwen validator (9B) rejecting both real
+  vulnerabilities while accepting an obvious control. Evidence: `bench/independent/sealed-0.228.34.json`. Haskell has no entries in
+  that population.
+- **Not fixed here, found on the way.** The live real-code Haskell precision check (`--live`, which needs the pinned clones and is not
+  part of hosted CI) differs from its recorded measurement on two projects: ghcup-hs reports 45 rows against 43 recorded (both new rows
+  at info) and hackage-server 59 against 58 (one more flagged). The same counts come out with this release's static change turned off,
+  so the drift predates it; the baseline was not re-recorded.
+- Tests: `test/haskell/haskell-compiler-dispatch.test.js` (each positive with a refusing twin), `test/haskell/haskell-hie-export-tool.test.js`
+  (both committed exports reproduced byte for byte from GHC 9.4.8 builds), `test/report-streamed-formats.test.js`,
+  `test/artifact/layer-memory.test.js`, `test/llm-local-reject-caution.test.js`.
+
 ## 0.228.35 - The mlx preset gets answers from a thinking model; a no-state scan writes no egress log
 
 Two defects found by the item 9 local-model leg (the sealed run's localized findings given to the validator through the `mlx` preset,

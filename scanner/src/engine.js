@@ -237,7 +237,7 @@ import { clusterByRootCause } from './posture/clustering.js';
 import { demoteUnreachable } from './posture/reachability-filter.js';
 import { annotateExploitability, detectProjectContext } from './posture/exploitability.js';
 import { applyFeedback as applyLearnedFeedback } from './posture/learning.js';
-import { validateMany as llmValidateMany, applyValidatorVerdicts } from './llm-validator/index.js';
+import { validateMany as llmValidateMany, applyValidatorVerdicts, localRejectCaution } from './llm-validator/index.js';
 import { applyDispositions, assignDisposition } from './llm-validator/disposition.js';
 import { groupEquivalentClaims, reconcileCounts } from './llm-validator/claim-groups.js';
 import { annotateScaBasis, dedupeAdvisoryAliases } from './sca/basis.js';
@@ -10901,6 +10901,8 @@ function _deterministicFileTimings(timings) {
           otherRolesRemote,
           stages: { validate: stageSummaryFromModelStatus(status) },
         };
+        const _caution = resolved.ok ? localRejectCaution(resolved.config.provider, finalFindings) : null;
+        if (_caution) _aiAssistance.rejectCaution = _caution;
       }
     } catch (_) { /* best-effort report annotation; never fails the scan */ }
     const { kept, dropped } = applyValidatorVerdicts(finalFindings);

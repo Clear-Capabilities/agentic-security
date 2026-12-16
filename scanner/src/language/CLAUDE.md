@@ -303,3 +303,16 @@ Measured on hoogle (0.228.34): the export is accepted once build-generated modul
 there, because every ambiguous import in hoogle is a library name (the evidence answers only with a project function). A library
 answer names the DEFINING module, while the catalog is keyed by the IMPORTED one, so using it needs that mapping first.
 
+**Instance choices and library answers (0.228.36).** The reader also writes, per reference, the defining `unit` (package id), and, per
+class-method use, the instance declaration GHC built its dictionary from (`instances`: the leaves of the use's evidence tree that are
+top-level instance dictionaries with a source span; the span is the instance head). `haskell-ir.js` uses them in two places only:
+`compilerInstance` when a typeclass call kept several candidates (no constructor argument): exactly one candidate's instance head
+(`instanceMeta.file`/`instLine`) must match the compiler's set for that line, else the candidates stay; and `compilerLibrary` for a
+name the static resolver left `unknown`, or attributed to a module the registry does not model for it (`import GHC.IO.Handle.Text
+(hGetLine)`): `haskell-models.js` `catalogModuleFor(defining, name, unit)` gives the defining module when modelled, else exactly one
+modelled module of the unit's package (`HS_PACKAGES`), else nothing. A name the registry already models is never re-decided. The
+static resolver also now exports a class's methods through `Class (..)` (`exportedLookup`, as it already did for record fields).
+Counts (`resolvedCalls`, `resolvedLibraryCalls`, `resolvedInstanceCalls`) are stored on the IR (`proj.compilerCounts`), so a cached
+IR reports the same numbers. Fixture built by GHC 9.4.8: `test/fixtures/haskell-compiler-dispatch` (tests in
+`haskell-compiler-dispatch.test.js`; the export is reproduced byte for byte in `haskell-hie-export-tool.test.js`).
+

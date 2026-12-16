@@ -86,13 +86,27 @@ export function loadHieMetadata(rootReal, hieDir, { fileContents }) {
     const file = typeof r.file === 'string' ? safeRelPath(r.file) : null;
     if (file && file === r.file && described.has(file)) {
       const toFile = typeof r.toFile === 'string' && safeRelPath(r.toFile) === r.toFile && described.has(r.toFile) ? r.toFile : null;
-      sites.push({ file, line: r.line, to: r.to, toFile, toLine: toFile && Number.isInteger(r.toLine) ? r.toLine : null });
+      const unit = typeof r.unit === 'string' && r.unit.length <= LIMITS.maxName ? r.unit : null;
+      sites.push({ file, line: r.line, to: r.to, toFile, toLine: toFile && Number.isInteger(r.toLine) ? r.toLine : null, ...(unit ? { unit } : {}) });
     }
+  }
+  // Optional instance choices (scripts/hie-export writes them): at a class-method use, the instance declaration GHC built the dictionary
+  // from. Both files must be described; anything malformed is left out, never guessed.
+  const instances = [];
+  if (Array.isArray(doc.instances)) {
+    if (doc.instances.length > LIMITS.maxRefs) return degrade('over-size-limit');
+    for (const i of doc.instances) {
+      if (!i || typeof i.method !== 'string' || i.method.length > LIMITS.maxName || ![i.line, i.instLine].every(Number.isInteger)) continue;
+      if (typeof i.file !== 'string' || safeRelPath(i.file) !== i.file || !described.has(i.file)) continue;
+      if (typeof i.instFile !== 'string' || safeRelPath(i.instFile) !== i.instFile || !described.has(i.instFile)) continue;
+      instances.push({ file: i.file, line: i.line, method: i.method, instFile: i.instFile, instLine: i.instLine });
+    }
+    instances.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.line - b.line || (a.method < b.method ? -1 : a.method > b.method ? 1 : 0) || (a.instFile < b.instFile ? -1 : a.instFile > b.instFile ? 1 : 0) || a.instLine - b.instLine);
   }
   sites.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.line - b.line || (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
   declarations.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.startLine - b.startLine || (a.name < b.name ? -1 : 1));
   references.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0) || a.line - b.line || (a.to < b.to ? -1 : 1));
-  return { status: 'ok', tool: doc.tool, compiler: doc.compiler, declarations, references, sites, exportHash: hashOf({ declarations, references }), sitesHash: hashOf(sites) };
+  return { status: 'ok', tool: doc.tool, compiler: doc.compiler, declarations, references, sites, instances, exportHash: hashOf({ declarations, references }), sitesHash: hashOf({ sites, instances }) };
 }
 
 function uncorroboratedReferences(graph, references, fileContents) {

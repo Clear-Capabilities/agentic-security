@@ -1,0 +1,295 @@
+{
+  "schemaVersion": "hie-export/1",
+  "compiler": {
+    "name": "ghc",
+    "version": "9.4.8"
+  },
+  "tool": {
+    "name": "agentic-security-hie-export",
+    "version": "1"
+  },
+  "files": [
+    {
+      "path": "src/Import.hs",
+      "sha256": "53d29d505da76e8602d7d77768660ce780a129d05586caf38cb08cc3a6369539"
+    },
+    {
+      "path": "src/Lib.hs",
+      "sha256": "b024b01ac30c89952bec353e6df05897d10623548dcce4679235bc3b2bd188a9"
+    },
+    {
+      "path": "src/Main.hs",
+      "sha256": "8d8a496d5df63054255f0092f7125a3bd1bf309b62f2b7d3b14ca30cc185bb00"
+    },
+    {
+      "path": "src/Runner.hs",
+      "sha256": "c6e37a59713f772f7662277e3c67103e6548c80582b491d7ac85ac515efda704"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "fromHandle",
+      "file": "src/Lib.hs",
+      "startLine": 11,
+      "endLine": 13
+    },
+    {
+      "name": "shellOut",
+      "file": "src/Lib.hs",
+      "startLine": 8,
+      "endLine": 8
+    },
+    {
+      "name": "main",
+      "file": "src/Main.hs",
+      "startLine": 14,
+      "endLine": 21
+    },
+    {
+      "name": "pick",
+      "file": "src/Main.hs",
+      "startLine": 8,
+      "endLine": 8
+    },
+    {
+      "name": "quiet",
+      "file": "src/Main.hs",
+      "startLine": 11,
+      "endLine": 11
+    },
+    {
+      "name": "run",
+      "file": "src/Runner.hs",
+      "startLine": 12,
+      "endLine": 12
+    },
+    {
+      "name": "run",
+      "file": "src/Runner.hs",
+      "startLine": 15,
+      "endLine": 15
+    }
+  ],
+  "references": [
+    {
+      "from": "shellOut",
+      "to": "System.Process.callCommand",
+      "line": 8,
+      "file": "src/Lib.hs",
+      "col": 14,
+      "toFile": null,
+      "toLine": null,
+      "unit": "process-1.6.18.0"
+    },
+    {
+      "from": "fromHandle",
+      "to": "GHC.IO.Handle.Text.hGetLine",
+      "line": 12,
+      "file": "src/Lib.hs",
+      "col": 8,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    },
+    {
+      "from": "fromHandle",
+      "to": "System.Process.callCommand",
+      "line": 13,
+      "file": "src/Lib.hs",
+      "col": 3,
+      "toFile": null,
+      "toLine": null,
+      "unit": "process-1.6.18.0"
+    },
+    {
+      "from": "pick",
+      "to": "Runner.Shell",
+      "line": 8,
+      "file": "src/Main.hs",
+      "col": 10,
+      "toFile": "src/Runner.hs",
+      "toLine": 8,
+      "unit": "main"
+    },
+    {
+      "from": "quiet",
+      "to": "Runner.Echo",
+      "line": 11,
+      "file": "src/Main.hs",
+      "col": 11,
+      "toFile": "src/Runner.hs",
+      "toLine": 9,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "Main.main",
+      "line": 14,
+      "file": "src/Main.hs",
+      "col": 1,
+      "toFile": "src/Main.hs",
+      "toLine": 14,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "System.IO.getLine",
+      "line": 15,
+      "file": "src/Main.hs",
+      "col": 10,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    },
+    {
+      "from": "main",
+      "to": "Runner.run",
+      "line": 16,
+      "file": "src/Main.hs",
+      "col": 3,
+      "toFile": "src/Runner.hs",
+      "toLine": 6,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "Main.pick",
+      "line": 16,
+      "file": "src/Main.hs",
+      "col": 8,
+      "toFile": "src/Main.hs",
+      "toLine": 8,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "GHC.Tuple.()",
+      "line": 16,
+      "file": "src/Main.hs",
+      "col": 13,
+      "toFile": null,
+      "toLine": null,
+      "unit": "ghc-prim"
+    },
+    {
+      "from": "main",
+      "to": "System.IO.getLine",
+      "line": 17,
+      "file": "src/Main.hs",
+      "col": 12,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    },
+    {
+      "from": "main",
+      "to": "Runner.run",
+      "line": 18,
+      "file": "src/Main.hs",
+      "col": 3,
+      "toFile": "src/Runner.hs",
+      "toLine": 6,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "Main.quiet",
+      "line": 18,
+      "file": "src/Main.hs",
+      "col": 8,
+      "toFile": "src/Main.hs",
+      "toLine": 11,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "GHC.Tuple.()",
+      "line": 18,
+      "file": "src/Main.hs",
+      "col": 14,
+      "toFile": null,
+      "toLine": null,
+      "unit": "ghc-prim"
+    },
+    {
+      "from": "main",
+      "to": "System.IO.getLine",
+      "line": 19,
+      "file": "src/Main.hs",
+      "col": 11,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    },
+    {
+      "from": "main",
+      "to": "Lib.shellOut",
+      "line": 20,
+      "file": "src/Main.hs",
+      "col": 3,
+      "toFile": "src/Lib.hs",
+      "toLine": 8,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "Lib.fromHandle",
+      "line": 21,
+      "file": "src/Main.hs",
+      "col": 3,
+      "toFile": "src/Lib.hs",
+      "toLine": 11,
+      "unit": "main"
+    },
+    {
+      "from": "main",
+      "to": "GHC.IO.StdHandles.stdin",
+      "line": 21,
+      "file": "src/Main.hs",
+      "col": 14,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    },
+    {
+      "from": "run",
+      "to": "System.Process.callCommand",
+      "line": 12,
+      "file": "src/Runner.hs",
+      "col": 13,
+      "toFile": null,
+      "toLine": null,
+      "unit": "process-1.6.18.0"
+    },
+    {
+      "from": "run",
+      "to": "System.IO.putStrLn",
+      "line": 15,
+      "file": "src/Runner.hs",
+      "col": 13,
+      "toFile": null,
+      "toLine": null,
+      "unit": "base"
+    }
+  ],
+  "instances": [
+    {
+      "file": "src/Main.hs",
+      "line": 16,
+      "col": 3,
+      "method": "Runner.run",
+      "instFile": "src/Runner.hs",
+      "instLine": 11
+    },
+    {
+      "file": "src/Main.hs",
+      "line": 18,
+      "col": 3,
+      "method": "Runner.run",
+      "instFile": "src/Runner.hs",
+      "instLine": 14
+    }
+  ],
+  "stale": [],
+  "excluded": []
+}

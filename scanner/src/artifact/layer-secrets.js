@@ -54,7 +54,7 @@ export function analyzeLayerSecrets({ readLayersResult, deletedPaths, detectFn, 
     for (const e of entries) {
       if (isWhiteoutName(e.name)) continue;
       if (e.typeflag !== '0' && e.typeflag !== '') continue; // regular files only
-      if (e.size > limits.maxFileBytes) {
+      if (e.size > limits.maxFileBytes || !e.data) {   // no bytes kept: readLayers' cap was below this one
         materializationSkipped.push({ path: e.name, layerIndex, sizeBytes: e.size });
         continue;
       }
