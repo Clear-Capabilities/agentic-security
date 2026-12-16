@@ -299,3 +299,7 @@ must be a `fun` the project defines in the module the compiler names (and file, 
 `test/haskell/haskell-compiler-evidence.test.js` (each positive with a refusing twin), `test/haskell/haskell-hie-export-tool.test.js`
 (needs GHC 9.4.8; `test:language-tools`).
 
+Measured on hoogle (0.228.34): the export is accepted once build-generated modules are left out (`excluded`), and it resolves no call
+there, because every ambiguous import in hoogle is a library name (the evidence answers only with a project function). A library
+answer names the DEFINING module, while the catalog is keyed by the IMPORTED one, so using it needs that mapping first.
+

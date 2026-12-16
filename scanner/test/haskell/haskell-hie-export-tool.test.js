@@ -30,6 +30,16 @@ test('a source whose bytes differ from what the compiler read is left out and li
   assert.deepEqual(doc.stale, ['A.hs']);
 });
 
+test('a module the build generated (under dist-newstyle and the like) is left out, not reported stale: the scan never reads it', () => {
+  const gen = 'dist-newstyle/build/x/autogen/Paths_app.hs';
+  const lines = [JSON.stringify({ kind: 'file', src: gen, module: 'Paths_app', fnv: fnv1a64(Buffer.from('m = 1\n')), bytes: 6 }), JSON.stringify({ kind: 'decl', src: gen, name: 'm', start: 1, end: 1 })];
+  const doc = assembleExport(lines, { root: '/r', readSource: () => Buffer.from('m = 1\n'), compilerVersion: '9.4.8', toolVersion: '1' });
+  assert.deepEqual(doc.files, []);
+  assert.deepEqual(doc.declarations, []);
+  assert.deepEqual(doc.stale, []);
+  assert.deepEqual(doc.excluded, [gen]);
+});
+
 test('the tool reproduces the committed export of the fixture from a real GHC build', { skip }, () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hie-tool-'));
   try {

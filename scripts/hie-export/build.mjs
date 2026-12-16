@@ -22,6 +22,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMA = 'hie-export/1';
 const MAX_HIE_FILES = 20000;
+// Build directories the scanner never reads (language/discovery.js prunes the same ones).
+const BUILD_OUTPUT = /(?:^|\/)(?:dist-newstyle|\.stack-work|\.cabal-sandbox|\.direnv)\//;
 // The version of the reader's output, not of the scanner: an export stays valid across scanner releases.
 const READER_VERSION = '1';
 
@@ -91,11 +93,16 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
     const rel = path.relative(root, abs).split(path.sep).join('/');
     return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : null;
   };
+  // A module the build generated (cabal's `Paths_<pkg>`, anything under a build directory) is not a file the scan reads: the scanner
+  // prunes these directories. Describing one would make the importer reject the whole export as describing a missing file.
+  const excluded = [];
+  const isBuildOutput = (rel) => BUILD_OUTPUT.test(rel);
   for (const line of lines) {
     if (!line.trim()) continue;
     const o = JSON.parse(line);
     if (o.kind === 'file') {
       const rel = relOf(o.src);
+      if (rel && isBuildOutput(rel)) { excluded.push(rel); files.set(o.src, { rel, ok: false, buildOutput: true }); continue; }
       const cur = rel ? readSource(rel) : null;
       const ok = !!cur && cur.length === o.bytes && fnv1a64(cur) === o.fnv;
       if (!ok) stale.push(rel || o.src);
@@ -137,6 +144,7 @@ export function assembleExport(lines, { root, readSource, compilerVersion, toolV
     declarations,
     references,
     stale: stale.sort(),
+    excluded: excluded.sort(),
   };
 }
 
@@ -169,7 +177,7 @@ function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const out = path.join(outDir, 'hie-export.json');
   fs.writeFileSync(out, JSON.stringify(doc, null, 2) + '\n');
-  process.stdout.write(`hie-export: ${doc.files.length} files, ${doc.declarations.length} declarations, ${doc.references.length} references${doc.stale.length ? `, ${doc.stale.length} stale and left out` : ''} -> ${path.relative(root, out)}\n`);
+  process.stdout.write(`hie-export: ${doc.files.length} files, ${doc.declarations.length} declarations, ${doc.references.length} references${doc.stale.length ? `, ${doc.stale.length} stale and left out` : ''}${doc.excluded.length ? `, ${doc.excluded.length} build-generated and left out` : ''} -> ${path.relative(root, out)}\n`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
