@@ -3476,11 +3476,11 @@
           "id": "contract-repair:GA-12-001",
           "kind": "manual",
           "workstream": "GA-12",
-          "requirement": "Repair execution proven on a hosted Linux runner (the trust boundary currently refuses the namespace backend), PostgreSQL and Python profiles, a model proposer with honest accounting, and an independent repair population graded under protected custody.",
+          "requirement": "Repair execution proven on a hosted Linux runner (done in 0.228.33: the sandbox-linux job runs the repair suite and fails on any skip), PostgreSQL and Python profiles, a model proposer with honest accounting, and an independent repair population graded under protected custody.",
           "status": "not-started",
-          "detail": "Linux trust-boundary read denial not implemented; no independent adjudicated repair population exists",
+          "detail": "no independent adjudicated repair population exists",
           "evidencePath": null,
-          "blocker": "Linux trust-boundary read denial not implemented; no independent adjudicated repair population exists"
+          "blocker": "no independent adjudicated repair population exists"
         }
       ],
       "nextAction": "contract-repair:REG-BAR: Labs row; the GA bar still needs nothing but the promotion itself"

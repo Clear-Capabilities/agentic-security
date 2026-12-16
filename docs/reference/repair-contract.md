@@ -178,18 +178,18 @@ What has been executed, per family, runtime and platform. macOS and Linux are se
 
 | Family | Runtime | macOS | Linux | Recipe |
 | --- | --- | --- | --- | --- |
-| `sql-injection` | `node` | integration-tested | blocked | `sql-parameterize-template` |
-| `sql-injection` | `python` | integration-tested | blocked | none |
-| `object-authorization` | `node` | integration-tested | blocked | none |
-| `object-authorization` | `python` | declared | blocked | none |
-| `ssrf` | `node` | integration-tested | blocked | `ssrf-host-allowlist` |
-| `path-traversal` | `node` | integration-tested | blocked | `path-realpath-containment` |
-| `password-storage` | `node` | integration-tested | blocked | `password-scrypt-migrate` |
-| `password-storage` | `python` | declared | blocked | none |
-| `dependency` | `node` | integration-tested | blocked | none |
-| `credential` | `node` | integration-tested | blocked | none |
-| `workflow` | `node` | integration-tested | blocked | none |
-| `infrastructure` | `node` | integration-tested | unverified | none |
+| `sql-injection` | `node` | integration-tested | integration-tested | `sql-parameterize-template` |
+| `sql-injection` | `python` | integration-tested | integration-tested | none |
+| `object-authorization` | `node` | integration-tested | integration-tested | none |
+| `object-authorization` | `python` | declared | declared | none |
+| `ssrf` | `node` | integration-tested | integration-tested | `ssrf-host-allowlist` |
+| `path-traversal` | `node` | integration-tested | integration-tested | `path-realpath-containment` |
+| `password-storage` | `node` | integration-tested | integration-tested | `password-scrypt-migrate` |
+| `password-storage` | `python` | declared | declared | none |
+| `dependency` | `node` | integration-tested | integration-tested | none |
+| `credential` | `node` | integration-tested | integration-tested | none |
+| `workflow` | `node` | integration-tested | integration-tested | none |
+| `infrastructure` | `node` | integration-tested | integration-tested | none |
 
 ## External findings
 
@@ -257,7 +257,7 @@ No recipe is learned from examples in this release: the four shipped transformat
 - Credential repair verifies the source half only: the value is gone (in the forms listed) and the application works with a replacement read from the environment. Distribution of the replacement is never checked, and revocation is verified only by a connector the operator invokes; no connector ships in this release. A re-encoding outside the recognised forms is not detected. Records redact every recognised form of the value; a stored candidate file holds the candidate's exact bytes, as the project source does.
 - Path traversal judges disclosure only: a planted file outside the root that reaches a response. Writes outside the root and time-of-check races are not exercised.
 - Cross-execution shares only attacks that disclosed a planted secret or reached a forbidden destination; a durable-state attack is judged by the object-level check every candidate runs anyway.
-- The application oracles run in the trust boundary. On Linux the boundary currently refuses to run (the namespace backend lacks proved read denial), so repair execution there is `blocked`, never a downgraded pass. The execution tests were run on macOS with the userspace backend.
+- The application oracles run in the trust boundary. On Linux it runs on the namespace backend, which denies the protected paths by masking them; the hosted `sandbox-linux` job runs the whole repair suite there and fails on any skip, so a Linux row is `integration-tested` only for what that job executes, on its kernel and image. Before 0.228.33 the boundary refused Linux (read denial was not yet proved there) and every Linux row was `blocked`. A run on a local Linux VM is not evidence.
 - No model proposes candidates in this release. Candidates come from the shipped recipes (`sql-parameterize-template`, `path-realpath-containment`, `ssrf-host-allowlist`, `password-scrypt-migrate`) or are supplied by a person (`--candidates`). Object authorization has no recipe, `password-scrypt-migrate` handles a single unsalted digest helper over `node:sqlite` only, and `ssrf-host-allowlist` handles an allowlist policy only: a public-only policy needs the connection pinned to the address that was checked, which it does not do.
 - The challenge corpus (`bench/repair/`) is synthetic regression evidence written by the verifier's authors. It is not an independent accuracy measurement.
 - A verified repair is source-only until `repair artifact` checks an image. Nothing is deployed, promoted or rolled back by this tool. `repair staging` re-runs the contract's checks on the image a receipt places in staging, inside the trust boundary: the live staging service is not exercised, and the receipt is the operator's statement, not an observation. No deployment connector ships, so `deployment-observed` is not reachable from the command line.

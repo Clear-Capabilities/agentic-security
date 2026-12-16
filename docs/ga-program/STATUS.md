@@ -530,7 +530,7 @@ Mechanical records are computed from committed artifacts; manual records carry t
 | contract-repair:REG-BAR | mechanical |  | not-started | Labs row; the GA bar still needs nothing but the promotion itself |
 | contract-repair:EVIDENCE-IDENTITY | mechanical |  | passed | clean measurement of 0.228.32 at 81e2535ea9af, bundle fe828cc6399f |
 | contract-repair:GA-01-001 | manual | GA-01 | in-progress | owner unassigned |
-| contract-repair:GA-12-001 | manual | GA-12 | not-started | Linux trust-boundary read denial not implemented; no independent adjudicated repair population exists |
+| contract-repair:GA-12-001 | manual | GA-12 | not-started | no independent adjudicated repair population exists |
 
 ### subcapability `distribution`
 

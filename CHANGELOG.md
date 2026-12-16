@@ -9,6 +9,27 @@
 > make the history less accurate, not more.
 
 
+## 0.228.33 - Repair contracts run on Linux
+
+Review item 8. The trust boundary that runs a repair's application oracles refused Linux: when the repair contracts were written the
+namespace backend did not prove read denial, so every Linux row of the reference's "Profile support" table was `blocked` (one,
+infrastructure, `unverified`). The backend has proved read denial on the hosted runner since then (it masks the protected paths), but
+nothing ran the repair suite there.
+
+- **The hosted `sandbox-linux` job now runs the whole repair suite** (`test:repair` joins the execution scopes of
+  `scripts/sandbox-linux-verify.mjs`), and the job fails when any of its tests skips or fails. The job is a required check on `main`, so
+  a pull request cannot merge without the repair suite having run and passed on the hosted x86_64 runner.
+- **Profile support on Linux**: every row integration-tested on macOS is now integration-tested on Linux (the same tests, executed by
+  that job); the two Python rows no test executes (object authorization, password storage) are `declared`, as on macOS. Platform
+  statements moved only for what the hosted job executes, on its kernel and image. `docs/capabilities.yaml` lists the job as a platform
+  of the capability, and the ledger, the reference page, the GA requirement and the unresolved item say the same.
+- **Reproduced first in a local container** (Ubuntu 26.04 under a Linux VM on arm64, `--privileged`): the namespace backend was
+  selected, write confinement, read denial, environment scrub, network denial, tree termination and the file-size limit were proved,
+  and the repair suite ran 139 tests, 139 passed, none skipped. That run is not evidence (the hosted job is); the process-count cap was
+  not proved there, as expected for a privileged container, and it is not a control the trust boundary requires.
+- **Not done.** Python object authorization and password storage still have no executing test on either platform; Windows is not
+  supported.
+
 ## 0.228.32 - A scan report is written as it is serialised; Haskell calls the compiler resolved
 
 The rest of review M08 (0.228.30 indexed the raw findings; the report was still one string). `findings.json`, `last-scan.json` and

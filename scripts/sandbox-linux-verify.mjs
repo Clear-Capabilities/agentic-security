@@ -163,7 +163,7 @@ if (cap.run.status !== 0) problems.push(`the linux-enforcement test process exit
 // The suites that execute targets through the trust boundary must RUN on this host, not skip. Their file lists are read from the scoped
 // scripts in package.json so this cannot drift from what those scripts run. linux-enforcement.test.js is already covered above.
 const pkg = JSON.parse(fs.readFileSync(path.join(SCANNER, 'package.json'), 'utf8'));
-const EXEC_SCOPES = ['test:capabilities', 'test:verification', 'test:invariants', 'test:documentation'];
+const EXEC_SCOPES = ['test:capabilities', 'test:verification', 'test:invariants', 'test:documentation', 'test:repair'];
 const execFiles = [...new Set(EXEC_SCOPES.flatMap((s) => String(pkg.scripts[s] || '').match(/test\/[\w./-]+\.test\.js/g) || []))]
   .filter((f) => f !== 'test/capabilities/linux-enforcement.test.js');
 execFiles.push('test/trust-boundary.test.js', 'test/evidence-issuer.test.js');
