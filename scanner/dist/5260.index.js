@@ -808,21 +808,22 @@ const CONTRACT_BUILDER_VERSION = '1';
  * Per-profile support (verified-remediation PRD FR-12, AC-12.5, M3-06): what has been executed, per family, runtime and platform, and
  * the test that executes it. macOS and Linux are separate columns; one platform's execution never qualifies the other. `declared` means
  * the profile validates and a contract builds, but no test executes that combination. Printed by `repair plan`; the reference page's
- * "Profile support" table is held to this list by the contract test.
+ * "Profile support" table is held to this list by the contract test. A Linux `integration-tested` row is executed by the hosted `sandbox-linux`
+ * job (scripts/sandbox-linux-verify.mjs runs `test:repair` there and fails on any skip); a local Linux VM is not evidence.
  */
 const PROFILE_SUPPORT = Object.freeze([
-  { family: 'sql-injection', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: 'sql-parameterize-template', evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'sql-injection', runtime: 'python', macos: 'integration-tested', linux: 'blocked', recipe: null, evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'object-authorization', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: null, evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'object-authorization', runtime: 'python', macos: 'declared', linux: 'blocked', recipe: null, evidence: null },
-  { family: 'ssrf', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: 'ssrf-host-allowlist', evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'path-traversal', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: 'path-realpath-containment', evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'password-storage', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: 'password-scrypt-migrate', evidence: 'scanner/test/repair/repair-workflow.test.js' },
-  { family: 'password-storage', runtime: 'python', macos: 'declared', linux: 'blocked', recipe: null, evidence: null },
-  { family: 'dependency', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: null, evidence: 'scanner/test/repair/repair-dependency.test.js' },
-  { family: 'credential', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: null, evidence: 'scanner/test/repair/repair-credential.test.js' },
-  { family: 'workflow', runtime: 'node', macos: 'integration-tested', linux: 'blocked', recipe: null, evidence: 'scanner/test/repair/repair-workflow-state.test.js' },
-  { family: 'infrastructure', runtime: 'node', macos: 'integration-tested', linux: 'unverified', recipe: null, evidence: 'scanner/test/repair/repair-infrastructure.test.js' },
+  { family: 'sql-injection', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: 'sql-parameterize-template', evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'sql-injection', runtime: 'python', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'object-authorization', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'object-authorization', runtime: 'python', macos: 'declared', linux: 'declared', recipe: null, evidence: null },
+  { family: 'ssrf', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: 'ssrf-host-allowlist', evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'path-traversal', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: 'path-realpath-containment', evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'password-storage', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: 'password-scrypt-migrate', evidence: 'scanner/test/repair/repair-workflow.test.js' },
+  { family: 'password-storage', runtime: 'python', macos: 'declared', linux: 'declared', recipe: null, evidence: null },
+  { family: 'dependency', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-dependency.test.js' },
+  { family: 'credential', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-credential.test.js' },
+  { family: 'workflow', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-workflow-state.test.js' },
+  { family: 'infrastructure', runtime: 'node', macos: 'integration-tested', linux: 'integration-tested', recipe: null, evidence: 'scanner/test/repair/repair-infrastructure.test.js' },
 ]);
 
 /** The support row for a contract's family and runtime, or null (an unsupported combination is refused when the profile validates). */
