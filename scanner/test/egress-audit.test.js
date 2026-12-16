@@ -131,6 +131,23 @@ test('recordEgressCall: no scanRoot, no decision, or a scanRoot with no project 
   } finally { fs.rmSync(bareDir, { recursive: true, force: true }); }
 });
 
+test('recordEgressCall: with state writing off (AGENTIC_SECURITY_NO_STATE=1) nothing is written into the project', () => {
+  const dir = mkProject();
+  const saved = process.env.AGENTIC_SECURITY_NO_STATE;
+  try {
+    process.env.AGENTIC_SECURITY_NO_STATE = '1';
+    const decision = { allowed: true, decision: 'allow', provider: 'mlx', policySource: 'default', purpose: 'llm-validator' };
+    recordEgressCall({ scanRoot: dir, decision, metrics: payloadMetrics('x') });
+    assert.equal(fs.existsSync(path.join(dir, '.agentic-security')), false, 'a scan told to write no state must not create a state directory in the project');
+    delete process.env.AGENTIC_SECURITY_NO_STATE;
+    recordEgressCall({ scanRoot: dir, decision, metrics: payloadMetrics('x') });
+    assert.equal(fs.existsSync(logPathFor(dir)), true, 'with state writing on, the same call is logged');
+  } finally {
+    if (saved === undefined) delete process.env.AGENTIC_SECURITY_NO_STATE; else process.env.AGENTIC_SECURITY_NO_STATE = saved;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('verifyEgressAuditLog: no log file at all is a clean, valid empty chain', () => {
   assert.deepEqual(verifyEgressAuditLog('/nonexistent/egress-audit.log'), { ok: true, entries: 0 });
 });
