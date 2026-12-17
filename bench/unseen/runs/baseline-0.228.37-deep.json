@@ -1,0 +1,4717 @@
+{
+  "schema": "agentic-security/unseen-report@1",
+  "label": "baseline-0.228.37-deep",
+  "engineVersion": "0.228.37",
+  "configuration": "deep",
+  "model": null,
+  "cutoff": "2026-10-01",
+  "protocolHash": "sha256:fd0caf6ac924253bef3f173b20df9a2f8adc3dd8b17515fa5af1812e066cedb9",
+  "manifestSha256": "sha256:41b1d8c6d53ec9c2ae679684f7d3e4270b4c0968fc12d59ce8f12f794aa966b7",
+  "startedAt": "2026-12-17T15:59:01.058Z",
+  "finishedAt": "2026-12-17T20:19:16.851Z",
+  "complete": true,
+  "incompleteChunks": [],
+  "unscoredByReason": {},
+  "scoring": {
+    "schemaVersion": 1,
+    "definition": "paired-localized",
+    "minEntriesForRate": 30,
+    "denominators": {
+      "inScope": 592,
+      "scored": 592,
+      "unscored": 0,
+      "unaccounted": 0,
+      "duplicateRows": [],
+      "rowsNotInScope": [],
+      "reconciles": true,
+      "rule": "in scope = scored + unscored + unaccounted; an unscored entry is in no denominator and is never a miss"
+    },
+    "all": {
+      "total": {
+        "entries": 592,
+        "byVerdict": {
+          "detected": 10,
+          "undiscriminated": 4,
+          "post-only": 21,
+          "missed": 557
+        },
+        "tp": 10,
+        "fp": 25,
+        "fn": 582,
+        "status": "reportable",
+        "pairedRecall": 0.016891891891891893,
+        "pairedPrecision": 0.2857142857142857,
+        "pairedF1": 0.03189792663476874,
+        "recallInterval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.016891891891891893,
+          "low": 0.0092007391391477,
+          "high": 0.03081235247428049,
+          "successes": 10,
+          "n": 592
+        },
+        "precisionInterval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.2857142857142857,
+          "low": 0.16326536162242042,
+          "high": 0.45054934997629326,
+          "successes": 10,
+          "n": 35
+        }
+      },
+      "intervals": {
+        "f1": {
+          "method": "grouped-bootstrap-95",
+          "level": 0.95,
+          "replicates": 2000,
+          "groups": 184,
+          "units": 592,
+          "point": 0.03189792663476874,
+          "status": "measured",
+          "low": 0.014042252280468234,
+          "high": 0.05279708373984524,
+          "undefinedDraws": 0,
+          "seed": 345063149
+        },
+        "precision": {
+          "method": "grouped-bootstrap-95",
+          "level": 0.95,
+          "replicates": 2000,
+          "groups": 184,
+          "units": 592,
+          "point": 0.2857142857142857,
+          "status": "measured",
+          "low": 0.14285714285714285,
+          "high": 0.43243243243243246,
+          "undefinedDraws": 0,
+          "seed": 3928123249
+        },
+        "recall": {
+          "method": "grouped-bootstrap-95",
+          "level": 0.95,
+          "replicates": 2000,
+          "groups": 184,
+          "units": 592,
+          "point": 0.016891891891891893,
+          "status": "measured",
+          "low": 0.007547169811320755,
+          "high": 0.02762677096438924,
+          "undefinedDraws": 0,
+          "seed": 668900984
+        }
+      },
+      "byLanguage": {
+        "javascript": {
+          "entries": 185,
+          "byVerdict": {
+            "detected": 3,
+            "undiscriminated": 0,
+            "post-only": 4,
+            "missed": 178
+          },
+          "tp": 3,
+          "fp": 4,
+          "fn": 182,
+          "status": "reportable",
+          "pairedRecall": 0.016216216216216217,
+          "pairedPrecision": 0.42857142857142855,
+          "pairedF1": 0.03125,
+          "recallInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.016216216216216217,
+            "low": 0.005530041636866673,
+            "high": 0.046584885559720235,
+            "successes": 3,
+            "n": 185
+          },
+          "precisionInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.42857142857142855,
+            "low": 0.15821985399244537,
+            "high": 0.7495416372469643,
+            "successes": 3,
+            "n": 7
+          }
+        },
+        "python": {
+          "entries": 210,
+          "byVerdict": {
+            "detected": 2,
+            "undiscriminated": 2,
+            "post-only": 15,
+            "missed": 191
+          },
+          "tp": 2,
+          "fp": 17,
+          "fn": 208,
+          "status": "reportable",
+          "pairedRecall": 0.009523809523809525,
+          "pairedPrecision": 0.10526315789473684,
+          "pairedF1": 0.017467248908296942,
+          "recallInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.009523809523809525,
+            "low": 0.0026156693638924138,
+            "high": 0.034053828320599236,
+            "successes": 2,
+            "n": 210
+          },
+          "precisionInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.10526315789473684,
+            "low": 0.029358560033196812,
+            "high": 0.31394082911909027,
+            "successes": 2,
+            "n": 19
+          }
+        },
+        "typescript": {
+          "entries": 197,
+          "byVerdict": {
+            "detected": 5,
+            "undiscriminated": 2,
+            "post-only": 2,
+            "missed": 188
+          },
+          "tp": 5,
+          "fp": 4,
+          "fn": 192,
+          "status": "reportable",
+          "pairedRecall": 0.025380710659898477,
+          "pairedPrecision": 0.5555555555555556,
+          "pairedF1": 0.04854368932038835,
+          "recallInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.025380710659898477,
+            "low": 0.010888761691062534,
+            "high": 0.05802857718107124,
+            "successes": 5,
+            "n": 197
+          },
+          "precisionInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0.5555555555555556,
+            "low": 0.26665129180087416,
+            "high": 0.8112214802294544,
+            "successes": 5,
+            "n": 9
+          }
+        }
+      }
+    },
+    "byTier": {
+      "confirmed": {
+        "total": {
+          "entries": 592,
+          "byVerdict": {
+            "detected": 0,
+            "undiscriminated": 0,
+            "post-only": 0,
+            "missed": 592
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 592,
+          "status": "reportable",
+          "pairedRecall": 0,
+          "pairedPrecision": null,
+          "pairedF1": 0,
+          "recallInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0,
+            "low": 0,
+            "high": 0.0064471157957158845,
+            "successes": 0,
+            "n": 592
+          },
+          "precisionInterval": {
+            "status": "unmeasured",
+            "reason": "nothing was reported"
+          }
+        },
+        "intervals": {
+          "f1": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": 0,
+            "status": "measured",
+            "low": 0,
+            "high": 0,
+            "undefinedDraws": 0,
+            "seed": 2227380088
+          },
+          "precision": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": null,
+            "status": "unmeasured",
+            "low": null,
+            "high": null,
+            "undefinedDraws": 2000,
+            "reason": "the statistic was undefined in 2000 of 2000 resamples (more than 10%), so the interval would describe a different population"
+          },
+          "recall": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": 0,
+            "status": "measured",
+            "low": 0,
+            "high": 0,
+            "undefinedDraws": 0,
+            "seed": 2145403727
+          }
+        },
+        "byLanguage": {
+          "javascript": {
+            "entries": 185,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 185
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 185,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.020342243192003222,
+              "successes": 0,
+              "n": 185
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          },
+          "python": {
+            "entries": 210,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 210
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 210,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.017964051037588576,
+              "successes": 0,
+              "n": 210
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          },
+          "typescript": {
+            "entries": 197,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 197
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 197,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.019126822234279976,
+              "successes": 0,
+              "n": 197
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          }
+        }
+      },
+      "lead": {
+        "total": {
+          "entries": 592,
+          "byVerdict": {
+            "detected": 0,
+            "undiscriminated": 0,
+            "post-only": 0,
+            "missed": 592
+          },
+          "tp": 0,
+          "fp": 0,
+          "fn": 592,
+          "status": "reportable",
+          "pairedRecall": 0,
+          "pairedPrecision": null,
+          "pairedF1": 0,
+          "recallInterval": {
+            "method": "wilson-95",
+            "level": 0.95,
+            "status": "measured",
+            "point": 0,
+            "low": 0,
+            "high": 0.0064471157957158845,
+            "successes": 0,
+            "n": 592
+          },
+          "precisionInterval": {
+            "status": "unmeasured",
+            "reason": "nothing was reported"
+          }
+        },
+        "intervals": {
+          "f1": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": 0,
+            "status": "measured",
+            "low": 0,
+            "high": 0,
+            "undefinedDraws": 0,
+            "seed": 1452967828
+          },
+          "precision": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": null,
+            "status": "unmeasured",
+            "low": null,
+            "high": null,
+            "undefinedDraws": 2000,
+            "reason": "the statistic was undefined in 2000 of 2000 resamples (more than 10%), so the interval would describe a different population"
+          },
+          "recall": {
+            "method": "grouped-bootstrap-95",
+            "level": 0.95,
+            "replicates": 2000,
+            "groups": 184,
+            "units": 592,
+            "point": 0,
+            "status": "measured",
+            "low": 0,
+            "high": 0,
+            "undefinedDraws": 0,
+            "seed": 422774890
+          }
+        },
+        "byLanguage": {
+          "javascript": {
+            "entries": 185,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 185
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 185,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.020342243192003222,
+              "successes": 0,
+              "n": 185
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          },
+          "python": {
+            "entries": 210,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 210
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 210,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.017964051037588576,
+              "successes": 0,
+              "n": 210
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          },
+          "typescript": {
+            "entries": 197,
+            "byVerdict": {
+              "detected": 0,
+              "undiscriminated": 0,
+              "post-only": 0,
+              "missed": 197
+            },
+            "tp": 0,
+            "fp": 0,
+            "fn": 197,
+            "status": "reportable",
+            "pairedRecall": 0,
+            "pairedPrecision": null,
+            "pairedF1": 0,
+            "recallInterval": {
+              "method": "wilson-95",
+              "level": 0.95,
+              "status": "measured",
+              "point": 0,
+              "low": 0,
+              "high": 0.019126822234279976,
+              "successes": 0,
+              "n": 197
+            },
+            "precisionInterval": {
+              "status": "unmeasured",
+              "reason": "nothing was reported"
+            }
+          }
+        }
+      }
+    },
+    "verdicts": [
+      {
+        "id": "GHSA-22hg-r758-rrw9",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-22jm-h49p-29qw",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "undiscriminated"
+      },
+      {
+        "id": "GHSA-238p-pmpm-9mq7",
+        "language": "typescript",
+        "cwe": "CWE-807",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-238x-w2j9-gwwr",
+        "language": "typescript",
+        "cwe": "CWE-201",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-23mf-xhv8-69c2",
+        "language": "python",
+        "cwe": "CWE-73",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-24cc-9352-h2pg",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-24ch-f2g6-9hhh",
+        "language": "javascript",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-24rc-8hj2-v98c",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-254f-3936-288h",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2658-85cv-9wwq",
+        "language": "python",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-26wq-p25c-j6fv",
+        "language": "javascript",
+        "cwe": "CWE-228",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2756-j7rr-9464",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-27g4-8gfp-mm2j",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-27g9-p43v-cw3v",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-27mw-82g8-phjj",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2823-qmq8-rwvj",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2cjj-h43h-m6xj",
+        "language": "javascript",
+        "cwe": "CWE-295",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2cmg-v53w-8xfp",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2g46-22mc-6gwp",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2g7p-5934-q4w7",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2g95-wg33-c5x2",
+        "language": "python",
+        "cwe": "CWE-694",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2mw9-3rwf-qwcg",
+        "language": "typescript",
+        "cwe": "CWE-1284",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2phq-3phc-84px",
+        "language": "python",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2pwp-2369-8fg3",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2q76-m6w6-qgc6",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2qrf-pqgx-qh9v",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2r3w-c2vx-fv5g",
+        "language": "javascript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2r3x-4mrv-mcxf",
+        "language": "python",
+        "cwe": "CWE-129",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2rqm-h6hv-g79v",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2v2p-6j97-cjg9",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2v95-h47v-g4x9",
+        "language": "python",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2vc4-c4r6-p6v6",
+        "language": "typescript",
+        "cwe": "CWE-177",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2vgq-wchc-25w7",
+        "language": "javascript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2wqp-q3c6-ccj5",
+        "language": "python",
+        "cwe": "CWE-470",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-2x6f-rp82-ppmj",
+        "language": "typescript",
+        "cwe": "CWE-349",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-322m-ff4g-9vx9",
+        "language": "javascript",
+        "cwe": "CWE-367",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-33wh-fxxf-88vv",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-33x2-jv8j-4cxv",
+        "language": "javascript",
+        "cwe": "CWE-306",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3422-566c-6jgv",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3476-c5c2-fr73",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-347q-26qq-h2p6",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-34rq-ghfm-r98r",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3547-9m27-7rxg",
+        "language": "python",
+        "cwe": "CWE-409",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-354h-gmhv-mr9c",
+        "language": "javascript",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-354v-3q48-cv69",
+        "language": "python",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3589-pxp7-3gj8",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-35mr-4567-66vg",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-35rr-xwfh-x789",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-394h-qwmc-48pf",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-39m8-27wv-hr27",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-39mj-jf6j-2qj3",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-39w2-rjm5-chcv",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3cgg-c5pp-57h6",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "undiscriminated"
+      },
+      {
+        "id": "GHSA-3cmx-xjww-583x",
+        "language": "javascript",
+        "cwe": "CWE-74",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3cr3-8m4c-fpxw",
+        "language": "python",
+        "cwe": "CWE-409",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3f7j-7jwc-fxfj",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3gh4-cghq-f8v4",
+        "language": "python",
+        "cwe": "CWE-212",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3hj7-6vmj-h8v4",
+        "language": "python",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3j72-p6qg-6xp7",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3jf7-33vc-hgf4",
+        "language": "typescript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3jp2-3mrg-2vxc",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3r8g-jcqq-3p5j",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3vgf-8m4q-q4qr",
+        "language": "javascript",
+        "cwe": "CWE-913",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3w37-wq28-93x7",
+        "language": "typescript",
+        "cwe": "CWE-524",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3w55-933p-8pv5",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-3xr5-8w6c-p5gw",
+        "language": "typescript",
+        "cwe": "CWE-284",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-434m-5hcj-pxf3",
+        "language": "typescript",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-43mp-35q3-x3fq",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-43r2-c7g8-prc8",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4487-j8r4-4g2f",
+        "language": "javascript",
+        "cwe": "CWE-295",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-44jh-23m7-hpcf",
+        "language": "typescript",
+        "cwe": "CWE-307",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4558-3h8r-v8xp",
+        "language": "python",
+        "cwe": "CWE-126",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-45c3-73f7-pv4m",
+        "language": "python",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4642-5mcj-2rqw",
+        "language": "javascript",
+        "cwe": "CWE-190",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4672-hwv6-gq62",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-46pr-c5wc-xffx",
+        "language": "javascript",
+        "cwe": "CWE-114",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-472h-9c5j-prrr",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-474x-hrwr-fgx4",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-477h-4r7f-fvrx",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-47c3-hpmg-7j6p",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-494j-54xm-rwp3",
+        "language": "python",
+        "cwe": "CWE-311",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-494p-63j8-28p3",
+        "language": "python",
+        "cwe": "CWE-354",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4f8h-vr72-p32c",
+        "language": "python",
+        "cwe": "CWE-377",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4ffr-jq9g-5ffx",
+        "language": "typescript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4g23-2xm8-66gc",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4jx9-2fwj-pg4j",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4mfg-r38w-w8fg",
+        "language": "javascript",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4pvx-fwjj-8gpc",
+        "language": "javascript",
+        "cwe": "CWE-269",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4pxc-9x5p-39fc",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4q55-j62x-fr9h",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4qx8-w7c3-pj3p",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4rj4-rcrq-gr92",
+        "language": "javascript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-4v7v-gqf9-ww2g",
+        "language": "python",
+        "cwe": "CWE-682",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4vjg-vx72-qq4g",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-4xhp-xg4w-8ppm",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-4xm8-rg9h-jhq2",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-4xvq-3m68-h444",
+        "language": "typescript",
+        "cwe": "CWE-532",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-525v-9gp9-w22h",
+        "language": "javascript",
+        "cwe": "CWE-476",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-526j-582w-7fm9",
+        "language": "python",
+        "cwe": "CWE-352",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5293-mq8x-g3xj",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5324-3w58-qpp2",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-53v6-4h7p-p4gj",
+        "language": "typescript",
+        "cwe": "CWE-789",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-53vv-xm9f-mm82",
+        "language": "javascript",
+        "cwe": "CWE-203",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-556j-vv39-8rqv",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-558c-9hv2-4prj",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5639-2j2p-m4mx",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-567q-5qvw-pf92",
+        "language": "python",
+        "cwe": "CWE-667",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-5793-x2q3-c3q7",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-579h-4cfp-fh53",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-57xq-rjx2-v5xh",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-587h-7wmj-h5pm",
+        "language": "javascript",
+        "cwe": "CWE-77",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-58g7-7f52-h92c",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-58v5-2m8f-94pr",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-59h8-w5q6-mfmp",
+        "language": "typescript",
+        "cwe": "CWE-306",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5cwg-6vw7-rj6p",
+        "language": "javascript",
+        "cwe": "CWE-354",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5fpq-26gf-qwcr",
+        "language": "javascript",
+        "cwe": "CWE-565",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5fqc-mrg8-w798",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-5ghw-9mgr-jvx2",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5gmw-xhrv-c9v3",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5hjw-83fp-phq9",
+        "language": "javascript",
+        "cwe": "CWE-1287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5hx5-vpf9-5wcv",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5j8x-q7q6-58j5",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5jq2-8x83-x246",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5m6h-8g35-p3m7",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5r4p-p66f-jhc7",
+        "language": "typescript",
+        "cwe": "CWE-174",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5rmq-chc7-m22f",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-5wr8-gcqf-gqf3",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5x38-2vff-x55p",
+        "language": "javascript",
+        "cwe": "CWE-295",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5x5g-h9x8-2fh9",
+        "language": "javascript",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5x6v-p487-7qh2",
+        "language": "typescript",
+        "cwe": "CWE-943",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-5xm2-6676-qcp9",
+        "language": "python",
+        "cwe": "CWE-789",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-62ch-8vmq-8xm7",
+        "language": "typescript",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-633r-hq9m-c4ff",
+        "language": "javascript",
+        "cwe": "CWE-471",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-647f-g98j-qq25",
+        "language": "javascript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-648h-gw55-m2g7",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-654x-cwwv-5j9c",
+        "language": "python",
+        "cwe": "CWE-226",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-65hg-cf3f-5m39",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-65qm-jvmh-6pqg",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-667v-p4hv-c6vx",
+        "language": "typescript",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6688-9rhm-gjv2",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-66wr-7vmr-p5jq",
+        "language": "typescript",
+        "cwe": "CWE-290",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-673q-mjm6-r5xr",
+        "language": "javascript",
+        "cwe": "CWE-502",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-687g-22h4-j4w4",
+        "language": "javascript",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6889-vf6x-f3g5",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-68jq-fhch-4xq4",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-68w4-83fh-f2w8",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-698v-4r3x-3vcv",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-6c7f-9265-g8fw",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6cf5-gc4q-fm3x",
+        "language": "javascript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6cjc-53gc-5rqm",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6cv4-p8m7-4r25",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6fqq-452j-qhrp",
+        "language": "python",
+        "cwe": "CWE-772",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6fw5-9hq8-w87g",
+        "language": "typescript",
+        "cwe": "CWE-295",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-6fxm-h49m-4fg3",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6g3c-p4fg-xv47",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6hgp-fmhr-mrg4",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6hmw-9432-67qq",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6hp3-vr39-rqw8",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6j45-w2wp-gg6g",
+        "language": "typescript",
+        "cwe": "CWE-23",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6jcc-5g8w-32mx",
+        "language": "javascript",
+        "cwe": "CWE-471",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6p4f-j8j6-463q",
+        "language": "python",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6pq8-jhm2-2vcw",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6q6j-f24j-p477",
+        "language": "javascript",
+        "cwe": "CWE-943",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6qrw-m8cv-hcxf",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6qxp-vccf-f47h",
+        "language": "typescript",
+        "cwe": "CWE-345",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6rh5-qq4q-97xh",
+        "language": "javascript",
+        "cwe": "CWE-269",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6v38-4h7w-rj9h",
+        "language": "python",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6vvc-x485-93v7",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6w8r-xxw2-g3hx",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6wfj-92cw-88vg",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-6wvx-3r32-xmcg",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-72qq-p3r5-f7wq",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-737x-cwfr-5vvc",
+        "language": "typescript",
+        "cwe": "CWE-285",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7487-9gcw-9w8w",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-74r2-7ff9-mjj2",
+        "language": "python",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7587-9684-52r6",
+        "language": "python",
+        "cwe": "CWE-89",
+        "tier": "untiered",
+        "verdict": "undiscriminated"
+      },
+      {
+        "id": "GHSA-75qf-886x-5xf2",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-763v-5pjm-fx36",
+        "language": "python",
+        "cwe": "CWE-276",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7648-jmwf-vw7j",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-7649-wm97-w3j3",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-77xj-x4rm-935c",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7c34-32v3-j575",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7cfw-w2rf-f3jc",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7h2h-f5h3-mjg5",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7hfw-grcm-cqm6",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7mfx-xg57-53c9",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7mh2-4gg2-979f",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-7mx3-vvmw-hjmv",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7q3f-wx44-378m",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7vg8-29qx-jgj8",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7vr2-2fgp-9w7p",
+        "language": "python",
+        "cwe": "CWE-184",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7w82-6f9j-v9jp",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-7wch-p9px-956x",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-826h-28h9-65hg",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-834v-8h66-3h79",
+        "language": "typescript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-83rm-6c8r-g728",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-83rp-q473-j88c",
+        "language": "javascript",
+        "cwe": "CWE-35",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-83vg-56qc-22m7",
+        "language": "python",
+        "cwe": "CWE-696",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8494-f6mr-cjpv",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-84c9-qqpq-2pq5",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-856c-92hv-3vxx",
+        "language": "python",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8575-cr6v-7jh4",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-858h-whjf-mvg5",
+        "language": "typescript",
+        "cwe": "CWE-77",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-85c8-ppgw-ccpr",
+        "language": "typescript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-85x2-q946-cp5h",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-85xf-c7hm-whqw",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8686-vhfx-7r3j",
+        "language": "javascript",
+        "cwe": "CWE-269",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8882-8vh7-g5jc",
+        "language": "typescript",
+        "cwe": "CWE-706",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-889w-m37p-88m5",
+        "language": "python",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-88hf-g992-jg85",
+        "language": "javascript",
+        "cwe": "CWE-913",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-88pj-cgpg-492r",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-88q3-gch3-5396",
+        "language": "javascript",
+        "cwe": "CWE-494",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-89vp-x45c-52cq",
+        "language": "javascript",
+        "cwe": "CWE-843",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8c8m-p3m8-cjg8",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8cqv-vvq2-6p8c",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8f34-f56x-9xph",
+        "language": "javascript",
+        "cwe": "CWE-125",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8fq9-3c25-x53p",
+        "language": "typescript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8g5g-mxqh-grgj",
+        "language": "typescript",
+        "cwe": "CWE-180",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8hq7-ggx2-cc6m",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8hrf-8g6f-7xwp",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8j4c-6x6g-rq3j",
+        "language": "typescript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8mcx-5rqc-vhmf",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-8pqf-f4m5-798g",
+        "language": "python",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8q4p-mhxr-fq83",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8qpj-27x8-pwpq",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8r29-2mp2-pmrw",
+        "language": "typescript",
+        "cwe": "CWE-837",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8r5x-fm3f-whwj",
+        "language": "javascript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8r9p-f939-6h3c",
+        "language": "javascript",
+        "cwe": "CWE-185",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8rc2-428q-7ww3",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8rjx-v5ww-45pp",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8w8g-wq8h-fq33",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-8wpc-h4q6-8fxv",
+        "language": "javascript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9325-vq29-gp3v",
+        "language": "typescript",
+        "cwe": "CWE-754",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-935w-9g4m-p28p",
+        "language": "python",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-94v4-2fvf-ff8p",
+        "language": "python",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-95p4-vv4g-jxxm",
+        "language": "typescript",
+        "cwe": "CWE-532",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-965c-763c-88jm",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-96wc-2m84-2cj7",
+        "language": "javascript",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-97rh-rhh2-7vjv",
+        "language": "typescript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-98hj-9722-w3j8",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-98xx-8mx4-x7cm",
+        "language": "javascript",
+        "cwe": "CWE-732",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9g4r-f5gq-qjrr",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9g87-32v6-3c2r",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9ghw-48h5-v2w5",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9j65-hcg3-gc64",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9jhj-wvmw-cfx5",
+        "language": "javascript",
+        "cwe": "CWE-74",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9jrq-w75r-8gcw",
+        "language": "typescript",
+        "cwe": "CWE-80",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9jxx-vjrv-h2rq",
+        "language": "python",
+        "cwe": "CWE-696",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9m4w-fmjw-fvjq",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9mw5-7p28-rvv4",
+        "language": "typescript",
+        "cwe": "CWE-23",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9mx8-4j7g-633p",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9q47-3cm2-2rp8",
+        "language": "python",
+        "cwe": "CWE-290",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9q4r-4842-93vw",
+        "language": "typescript",
+        "cwe": "CWE-89",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9qmh-m7c6-f92p",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9qpg-3cf8-w33x",
+        "language": "typescript",
+        "cwe": "CWE-434",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9qw7-j9xw-fv9c",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9v7c-q64q-vv33",
+        "language": "typescript",
+        "cwe": "CWE-41",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9v9v-9qvf-h2hj",
+        "language": "python",
+        "cwe": "CWE-125",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9vhv-jxww-xfm5",
+        "language": "python",
+        "cwe": "CWE-367",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9wg5-mj3p-v49q",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9wmg-23wv-h297",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-9wx9-5pv9-3349",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-9xw5-w5jj-pvcg",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c36c-cf6r-ghgj",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c42q-qvc3-j6vg",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c475-qrg2-pj4r",
+        "language": "typescript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c48m-32m9-vx93",
+        "language": "javascript",
+        "cwe": "CWE-706",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c4gv-fww2-jp3r",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c4hm-4h84-2cf3",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c4wc-ggrj-jg9v",
+        "language": "python",
+        "cwe": "CWE-692",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c5cf-gf4q-92vj",
+        "language": "typescript",
+        "cwe": "CWE-923",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c5mf-xmp2-59rc",
+        "language": "python",
+        "cwe": "CWE-294",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c5xx-h28h-f682",
+        "language": "typescript",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c6gr-qvv4-5v3f",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c75x-9x9h-28rm",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c78w-2q4r-68r7",
+        "language": "python",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c8p4-j97h-3vg8",
+        "language": "typescript",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c947-3pg5-gm8q",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-c978-59m8-c77v",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cf6m-vc3m-7cgm",
+        "language": "python",
+        "cwe": "CWE-306",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cg2g-xh64-v4q7",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cg8m-r9f2-5wm2",
+        "language": "python",
+        "cwe": "CWE-829",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cgc7-9qp3-86m3",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cgf9-327m-v77c",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cjq9-62q9-8jv4",
+        "language": "typescript",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-cm62-gvxx-vmxx",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cm77-ch27-6w6v",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-crv4-6mhj-j5jh",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cvp8-vvgf-69q4",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cw24-x4mj-fw3q",
+        "language": "python",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cw2g-2vwq-88w6",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cw65-gx24-rc82",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cx28-75q4-x26q",
+        "language": "python",
+        "cwe": "CWE-494",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cx2f-j9fh-8g68",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-cx6f-vjhg-g3cc",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f2g6-542v-9j58",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f2hq-32vh-53cc",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f4ch-vxwc-3p2m",
+        "language": "python",
+        "cwe": "CWE-409",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f54x-cmq8-qg57",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f5rx-pv38-28f9",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f623-hjm8-5wg5",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f7hx-52q9-hcrf",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f86p-h4j2-7qgj",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f87g-xv8r-7p7x",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f8c7-rwf9-fmgm",
+        "language": "python",
+        "cwe": "CWE-185",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f8gf-w286-fmq2",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f94x-6692-553q",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f9j4-qggq-h239",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f9j6-8p6x-r9j6",
+        "language": "typescript",
+        "cwe": "CWE-176",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-f9xw-jh8m-3mwq",
+        "language": "python",
+        "cwe": "CWE-807",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fc2g-4w5p-6whm",
+        "language": "python",
+        "cwe": "CWE-732",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fc9g-5qg7-mf45",
+        "language": "python",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fch4-3c6x-j4gc",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fcqc-726x-5wfc",
+        "language": "javascript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fcw5-h6vw-hqqh",
+        "language": "python",
+        "cwe": "CWE-522",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fh39-c73x-5pjv",
+        "language": "javascript",
+        "cwe": "CWE-732",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fp3h-c4fm-7vvf",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fpww-c55p-cjv6",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fr26-jjhm-638c",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "undiscriminated"
+      },
+      {
+        "id": "GHSA-frvg-qw88-hww9",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fvww-7h3r-vfhp",
+        "language": "python",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fwh9-qg68-vxp4",
+        "language": "javascript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fwxr-j5w2-587m",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fx3j-rwgx-fr94",
+        "language": "python",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-fx49-4h83-wjv9",
+        "language": "typescript",
+        "cwe": "CWE-284",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g2v6-rqmx-r4w6",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g3jj-5cmm-3hxx",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g4qv-2jxx-769h",
+        "language": "python",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g4wm-2vf7-vfgr",
+        "language": "typescript",
+        "cwe": "CWE-77",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g5c8-w9fp-h5vm",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g5ff-637f-6q2m",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g6x2-hccm-hh4m",
+        "language": "python",
+        "cwe": "CWE-67",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g734-fhp4-7mfp",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g73g-hqqh-jr95",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g7cr-3p24-7wf7",
+        "language": "python",
+        "cwe": "CWE-787",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g7fw-3gjp-g5hf",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g842-9rc4-69pw",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g8rx-f7m5-7794",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-g9cg-prrw-2r8q",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gcgf-fh7c-8gf2",
+        "language": "typescript",
+        "cwe": "CWE-915",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gcx5-hxj7-gpqq",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gfjp-2p8f-94qv",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gfvx-2c2g-38wq",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-gg2r-wvfm-q9rx",
+        "language": "python",
+        "cwe": "CWE-409",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gg6h-894w-4m9c",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gg6r-gp4c-89hp",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gh98-4phw-6fmw",
+        "language": "python",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gjq8-xm47-88rc",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gmh7-3g9r-mjh5",
+        "language": "python",
+        "cwe": "CWE-834",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gp6m-x9vw-5c5x",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gq48-pqfc-9p58",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-grj7-r4jv-pw9j",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gx76-c99x-2c96",
+        "language": "python",
+        "cwe": "CWE-565",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gx7p-2j49-hfq4",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-gxm5-99cw-xjw9",
+        "language": "javascript",
+        "cwe": "CWE-93",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h3rc-6mm3-gc2m",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h46j-26q3-rggf",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h46v-rmh6-fq4f",
+        "language": "javascript",
+        "cwe": "CWE-295",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h4mw-j7qp-8mwm",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h53x-hjx6-25gr",
+        "language": "typescript",
+        "cwe": "CWE-441",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h694-7cp9-m8p3",
+        "language": "typescript",
+        "cwe": "CWE-524",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h6cr-wjv9-3cpp",
+        "language": "javascript",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h7ww-273w-6cm8",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h85j-hv3c-qfgq",
+        "language": "javascript",
+        "cwe": "CWE-668",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-h895-cgqg-jf52",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hhww-mrg2-969h",
+        "language": "python",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-hhxq-47xx-j5xx",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hmq2-7hp6-7crh",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hqm2-cfx2-2vgh",
+        "language": "python",
+        "cwe": "CWE-345",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-hqq2-xqr2-fmx2",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hqq3-7jhf-c5jx",
+        "language": "javascript",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hqr4-qq8f-hg3x",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hrxw-jjj6-2g2j",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hvvp-67p3-j379",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-hx4r-w6wj-j8fg",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j22f-vq7h-c4qm",
+        "language": "javascript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j3hm-6rg5-mchv",
+        "language": "javascript",
+        "cwe": "CWE-913",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j3v4-xfqw-7r96",
+        "language": "javascript",
+        "cwe": "CWE-1395",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j456-xh4h-cpf2",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j4r8-p2w5-vqg7",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j656-3hf2-fvjc",
+        "language": "typescript",
+        "cwe": "CWE-436",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j7r2-xppq-m353",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j8f7-x8jm-wmm4",
+        "language": "python",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j8rw-jp99-435v",
+        "language": "javascript",
+        "cwe": "CWE-476",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-j92p-c242-7hfx",
+        "language": "python",
+        "cwe": "CWE-209",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jc66-7q78-782g",
+        "language": "javascript",
+        "cwe": "CWE-354",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jf75-q64q-g65r",
+        "language": "javascript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jf8q-945g-9q4c",
+        "language": "javascript",
+        "cwe": "CWE-669",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jg86-v3jv-hrpm",
+        "language": "python",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jj36-9pvh-vj5r",
+        "language": "python",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jj74-hc2q-xrvm",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jj7h-c3hg-m23x",
+        "language": "python",
+        "cwe": "CWE-319",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jjpr-9cvf-cq55",
+        "language": "typescript",
+        "cwe": "CWE-789",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jm63-cq47-j5jp",
+        "language": "typescript",
+        "cwe": "CWE-362",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jq7h-wrvp-3rgx",
+        "language": "python",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jqc4-5cvw-7w85",
+        "language": "python",
+        "cwe": "CWE-367",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jqcg-44mw-7w3h",
+        "language": "javascript",
+        "cwe": "CWE-290",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jqgh-w3cc-7jqw",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jqmf-mx4f-hfr6",
+        "language": "python",
+        "cwe": "CWE-77",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jr96-gvgh-j3r4",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jw7q-gvrg-4vj3",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-jxw3-mjmx-3pqm",
+        "language": "python",
+        "cwe": "CWE-228",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-jxxv-8r27-vm4p",
+        "language": "javascript",
+        "cwe": "CWE-453",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m382-6jw4-fmp6",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m4jg-6w3q-gm86",
+        "language": "typescript",
+        "cwe": "CWE-352",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m4w4-3r8h-jw98",
+        "language": "python",
+        "cwe": "CWE-95",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-m5mm-p8h7-m29v",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m64x-33q8-m5h7",
+        "language": "python",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m6rx-h84q-8r95",
+        "language": "typescript",
+        "cwe": "CWE-943",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m735-6r63-9h7q",
+        "language": "typescript",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m943-m63m-w62w",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m952-2w3f-6r8h",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-m9j8-jcmv-hp69",
+        "language": "javascript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mcm9-63f2-9j32",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mf2p-h6hf-fcwm",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mf59-3w52-vvfv",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mfvq-x7vr-rgqg",
+        "language": "typescript",
+        "cwe": "CWE-532",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mhvh-fq92-pfmr",
+        "language": "python",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mjw6-4jj6-33hc",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mp66-8ww2-pcwm",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mpr7-6m5w-76rw",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mrfp-p49p-3hf2",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-mrhx-c7xc-m3w5",
+        "language": "typescript",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mrv2-3pqr-j5jr",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mrwp-f3q8-3g9p",
+        "language": "javascript",
+        "cwe": "CWE-201",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mw4f-gj5x-6xr4",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-mxfr-rg9v-vp3c",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p223-2wr2-j562",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p3fw-7699-7926",
+        "language": "python",
+        "cwe": "CWE-201",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p458-7748-mcp3",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p4wg-p73j-c528",
+        "language": "python",
+        "cwe": "CWE-674",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p6vx-979v-rg4c",
+        "language": "typescript",
+        "cwe": "CWE-843",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p795-mqf2-36mf",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p8hx-v2p6-rp84",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p8wg-vrv2-v86f",
+        "language": "javascript",
+        "cwe": "CWE-184",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p92p-rxj5-7p2x",
+        "language": "python",
+        "cwe": "CWE-345",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p944-4xh2-x776",
+        "language": "python",
+        "cwe": "CWE-73",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-p96c-xwx8-3cqj",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pc36-qwjq-x68c",
+        "language": "python",
+        "cwe": "CWE-367",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-pcc4-rvhr-2pr8",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pchr-8j38-3x4p",
+        "language": "python",
+        "cwe": "CWE-125",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pcmq-25r3-5w9v",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pfhg-q3qv-9q6r",
+        "language": "javascript",
+        "cwe": "CWE-601",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pfvf-fwfp-25mp",
+        "language": "python",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pgmr-8h6h-x8vv",
+        "language": "javascript",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-ph3r-5jfg-f84f",
+        "language": "python",
+        "cwe": "CWE-617",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-ph72-cqr5-qpp7",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-php9-fj8v-98fj",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-phv8-wgjp-g4p9",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-pj5h-5q6c-3pfx",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pj7x-6wpf-pgvp",
+        "language": "typescript",
+        "cwe": "CWE-89",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pjvx-prjx-h659",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pp95-gc86-jq6q",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pq96-jpmf-w254",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pqg4-j6r4-53mv",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pqh8-4pj7-32xx",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pqxq-w44r-73xw",
+        "language": "python",
+        "cwe": "CWE-444",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pqxw-g93w-hj9x",
+        "language": "typescript",
+        "cwe": "CWE-653",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pvh8-4vwp-j58p",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-pwhx-cvv3-qj5c",
+        "language": "typescript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-px68-xx5g-48q5",
+        "language": "javascript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-pxh4-856f-4h89",
+        "language": "python",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q333-f498-w2x7",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q344-5v34-gm84",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q3jh-wrc6-jgq8",
+        "language": "javascript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q43m-vhcp-mhvm",
+        "language": "python",
+        "cwe": "CWE-552",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q567-cr4x-96w4",
+        "language": "typescript",
+        "cwe": "CWE-918",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q686-2qmg-hqc7",
+        "language": "python",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q6mq-ch85-c8mm",
+        "language": "typescript",
+        "cwe": "CWE-916",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-q7qp-rjg7-q26m",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q84f-53jg-9ppm",
+        "language": "typescript",
+        "cwe": "CWE-451",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-q9mq-245r-4g93",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qc22-rmgc-vg94",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-qf28-8hc6-vwrp",
+        "language": "typescript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qfv9-64jg-mh7p",
+        "language": "python",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qfxx-c367-67f8",
+        "language": "typescript",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qh3v-q696-68m4",
+        "language": "javascript",
+        "cwe": "CWE-288",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qhwx-74w5-xhxq",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qmx5-4p3x-wvqf",
+        "language": "python",
+        "cwe": "CWE-93",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qq8j-7v2v-3rwp",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qr28-fpjm-wq7f",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qr6x-7v33-6qmg",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-qrh6-cwg3-343x",
+        "language": "javascript",
+        "cwe": "CWE-943",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qv6h-rv94-w285",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qw35-55vc-rhgj",
+        "language": "javascript",
+        "cwe": "CWE-471",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qw8j-4xj7-6f28",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qwwm-vrm9-4mw8",
+        "language": "javascript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qx66-fv34-fjm8",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-qxpp-qjg8-x4jv",
+        "language": "typescript",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r223-96jv-q533",
+        "language": "typescript",
+        "cwe": "CWE-89",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r273-hxvj-fxhp",
+        "language": "javascript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r3g7-r4hr-m258",
+        "language": "javascript",
+        "cwe": "CWE-459",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r44w-v6gf-x3p6",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r488-j9vj-wx3q",
+        "language": "typescript",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r4fx-v8hh-22mv",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r4xh-jqrq-34v2",
+        "language": "typescript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r4xp-prcw-77qf",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r543-q48m-4c9j",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r5mf-4r5x-q78f",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r5wg-q8fc-p6w2",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r7f2-6fj8-6fg2",
+        "language": "javascript",
+        "cwe": "CWE-184",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r825-w8mm-5pxw",
+        "language": "javascript",
+        "cwe": "CWE-88",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r9ph-3637-55px",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r9v2-gg2j-22q5",
+        "language": "typescript",
+        "cwe": "CWE-749",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-r9w8-h9r3-54w4",
+        "language": "javascript",
+        "cwe": "CWE-789",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rcqf-f6h2-ccg9",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rg9r-hr7g-5gc2",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rjpf-7pf5-q54x",
+        "language": "python",
+        "cwe": "CWE-639",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rmqc-xvr3-v46c",
+        "language": "javascript",
+        "cwe": "CWE-1321",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-rmxm-3fg6-px4f",
+        "language": "typescript",
+        "cwe": "CWE-174",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rv4m-xm3f-3ccq",
+        "language": "python",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rxm2-55pg-68q6",
+        "language": "javascript",
+        "cwe": "CWE-843",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rxmq-gmrf-5fpx",
+        "language": "javascript",
+        "cwe": "CWE-407",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-rxp7-6hxx-x8q5",
+        "language": "typescript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v247-6f48-mgcj",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v267-gpq6-pvhv",
+        "language": "python",
+        "cwe": "CWE-409",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v2f8-6655-7grj",
+        "language": "python",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v36f-rjg3-3v46",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v3xr-g6p2-fvgv",
+        "language": "javascript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v49j-62m6-pgrr",
+        "language": "typescript",
+        "cwe": "CWE-89",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v4x8-3wr5-3wq8",
+        "language": "python",
+        "cwe": "CWE-59",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v5gf-vpjc-pc7w",
+        "language": "typescript",
+        "cwe": "CWE-307",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v5mq-3xhg-98m9",
+        "language": "python",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v5rq-49vh-5v5c",
+        "language": "typescript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v674-7268-hvqh",
+        "language": "javascript",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v6q3-xqxm-6f5v",
+        "language": "javascript",
+        "cwe": "CWE-203",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v773-3wx6-qc35",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v853-p72q-4cfw",
+        "language": "python",
+        "cwe": "CWE-532",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-v9pv-5gc8-w2m6",
+        "language": "python",
+        "cwe": "CWE-125",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vc2v-76pw-4v95",
+        "language": "javascript",
+        "cwe": "CWE-401",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vc4h-q48j-5hcx",
+        "language": "typescript",
+        "cwe": "CWE-284",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vcx7-pfrh-mcfg",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vg88-3v92-rjx2",
+        "language": "python",
+        "cwe": "CWE-691",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vgf9-9mxx-hq54",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vhhq-m2gm-rwc9",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vj8w-6ggc-jp53",
+        "language": "typescript",
+        "cwe": "CWE-306",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vjh5-4x84-xrqp",
+        "language": "typescript",
+        "cwe": "CWE-178",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vq8p-m3wm-gv5f",
+        "language": "python",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vqqp-x5qm-5qp4",
+        "language": "python",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vwp5-f99x-x3rq",
+        "language": "typescript",
+        "cwe": "CWE-202",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vx2m-gpq4-8j5q",
+        "language": "python",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-vx6w-vv9f-6gvg",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w23x-9jrw-r45c",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w47m-j727-m843",
+        "language": "javascript",
+        "cwe": "CWE-74",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w4xr-hqv8-ch44",
+        "language": "javascript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w584-2h2r-2hvf",
+        "language": "python",
+        "cwe": "CWE-94",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w73w-hhm4-q25p",
+        "language": "javascript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w84c-53h3-mc2g",
+        "language": "typescript",
+        "cwe": "CWE-601",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w889-685w-c8fh",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-w8jc-g24h-crhw",
+        "language": "python",
+        "cwe": "CWE-1287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wf3x-273g-mvxv",
+        "language": "javascript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wfpm-5gcm-94cg",
+        "language": "typescript",
+        "cwe": "CWE-20",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wjwh-qqvp-g4p4",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wmpw-j6qv-mw88",
+        "language": "javascript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wp97-x4hv-qvhp",
+        "language": "typescript",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wpxp-gqx6-4p5w",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wqw6-wpr3-45rh",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-ww5h-9m49-7xx4",
+        "language": "javascript",
+        "cwe": "CWE-347",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-wwxm-35r5-c6vw",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x249-cx55-2h87",
+        "language": "python",
+        "cwe": "CWE-269",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x33g-cr3x-6449",
+        "language": "python",
+        "cwe": "CWE-345",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x34j-47hf-4xg7",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "post-only"
+      },
+      {
+        "id": "GHSA-x3mg-q38v-m562",
+        "language": "javascript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x3q2-h9hx-4r4j",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x586-xvc8-g7q6",
+        "language": "typescript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x5rw-q4pp-hg5g",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x6jw-m9v5-85vh",
+        "language": "typescript",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x6m4-chr9-cg97",
+        "language": "javascript",
+        "cwe": "CWE-209",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x6mc-67gf-chw4",
+        "language": "python",
+        "cwe": "CWE-770",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x6rf-prwv-q8pp",
+        "language": "typescript",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x78j-v8h9-3j2q",
+        "language": "python",
+        "cwe": "CWE-78",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x7w9-v9f4-288p",
+        "language": "typescript",
+        "cwe": "CWE-321",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x8mw-p69m-v3mx",
+        "language": "javascript",
+        "cwe": "CWE-754",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x8rm-f576-gq67",
+        "language": "typescript",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "detected"
+      },
+      {
+        "id": "GHSA-x937-hj6v-793p",
+        "language": "javascript",
+        "cwe": "CWE-613",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x965-fc75-jpqh",
+        "language": "javascript",
+        "cwe": "CWE-693",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-x9gr-mm2r-m58r",
+        "language": "typescript",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xcq7-p3pf-p88h",
+        "language": "python",
+        "cwe": "CWE-400",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xcx6-jx8p-x3h5",
+        "language": "typescript",
+        "cwe": "CWE-346",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xfq5-w38q-pc2x",
+        "language": "typescript",
+        "cwe": "CWE-79",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xgh8-jp6q-p5x8",
+        "language": "python",
+        "cwe": "CWE-1333",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xgv3-crq2-6f69",
+        "language": "typescript",
+        "cwe": "CWE-200",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xhm9-gwgw-3q2q",
+        "language": "typescript",
+        "cwe": "CWE-863",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xjh9-v7x6-24jw",
+        "language": "javascript",
+        "cwe": "CWE-835",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xmj3-9gf7-h52w",
+        "language": "python",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xv5j-cwgj-22r4",
+        "language": "typescript",
+        "cwe": "CWE-287",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xvh9-35w9-42m4",
+        "language": "typescript",
+        "cwe": "CWE-22",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xvq9-wjp8-hwqf",
+        "language": "javascript",
+        "cwe": "CWE-74",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xw65-4hp5-5hc7",
+        "language": "javascript",
+        "cwe": "CWE-116",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xw6w-gcfp-cf8m",
+        "language": "python",
+        "cwe": "CWE-390",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xxgv-vgvj-qvxh",
+        "language": "python",
+        "cwe": "CWE-862",
+        "tier": "untiered",
+        "verdict": "missed"
+      },
+      {
+        "id": "GHSA-xxqp-5qx8-gj5q",
+        "language": "javascript",
+        "cwe": "CWE-248",
+        "tier": "untiered",
+        "verdict": "missed"
+      }
+    ]
+  },
+  "stagesMet": {
+    "javascript": {
+      "status": "measured",
+      "stageA": false,
+      "stageB": false,
+      "stageC": false
+    },
+    "python": {
+      "status": "measured",
+      "stageA": false,
+      "stageB": false,
+      "stageC": false
+    },
+    "typescript": {
+      "status": "measured",
+      "stageA": false,
+      "stageB": false,
+      "stageC": false
+    }
+  }
+}

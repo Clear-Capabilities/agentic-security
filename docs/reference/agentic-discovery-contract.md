@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--witness] [--max-witnesses N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -45,6 +45,7 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `refutedCandidates` | Candidates the panel refuted. These are raw candidates, not findings |
 | `rootCauses` | `distinct`, `findings` and `groups`: the fresh candidates grouped by root cause (the same operation reported in several functions of one file, or a caller and the helper it calls). Each group has `id`, `size`, `basis`, `primary` and `members`, keyed by candidate `id`. Every candidate stays in `fresh`, unchanged (since 0.228.17) |
 | `fixProposals` | Only with `--propose-fixes`: `attempted`, `notAttempted`, `byStatus` and `proposals`. A proposal has `status` (`passed-checks`, `failed-check`, `not-fixable-here`, `no-proposal`, `not-attempted`), `checks`, `failedCheck` and `reason` when it failed, and for a rewrite `file`, `function`, `from`, `to`, `replacement`, `diffStat` and `explanation`. `passed-checks` carries `notEstablished`, `compile` (`status` of `passed`, `failed` or `unavailable`, `tool`, `depth`, `reason`) unless `--no-compile-check`, and `tests` (`status`, `runner`, `isolation`, `reason`) with `--run-tests`. The checks, in order: `shown-as-is`, `scope`, `changed`, `parses`, `signature`, `no-new-capability` (the rewrite adds no kind of operation and no sensitive import the function did not have; since 0.228.19), `compiles`, `re-examined`, `closure`, `tests`. Nothing is applied (since 0.228.17) |
+| `witnesses` | Only with `--witness`: `attempted`, `notAttempted`, `calls`, `byTier`, `byOutcome` and `results`. A result has `findingId`, `file`, `line`, `cwe`, `witnessTier` (`confirmed` or `lead`) and `witnessEvidence` (`outcome`: `confirmed`, `no-effect`, `witness-rejected`, `control-not-run`, `not-run`, `not-built` or `not-attempted`; `reason`; and for a witness that ran, `oracle`, `target`, `digest`, `backend`, `attack` and `control`). `confirmed` means a sandboxed attack run showed the effect and the control run executed and did not. A lead is not a verdict that the finding is wrong. The entries of `fresh` are not changed |
 | `coverage` | The coverage block below |
 
 **Coverage**

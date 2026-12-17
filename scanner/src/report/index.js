@@ -1,5 +1,6 @@
 // Report writers — JSON / Markdown / SARIF.
 import { reviewTierOf, isPossibleTier } from '../posture/review-tier.js';
+import { WITNESS_TIERS } from '../posture/witness-gate.js';
 import { viewLine } from './disposition-view.js';
 import * as crypto from 'node:crypto';
 import { _isCustomSuppressed } from '../engine.js';
@@ -353,6 +354,8 @@ export function normalizeFindings(scan){
       // DAG-05 R05.7: whether this finding was replayed from the cross-scan cache or analysed in this scan; present only when the cache was in use.
       ...(f.cacheProvenance !== undefined ? { cacheProvenance: f.cacheProvenance } : {}),
       ...(f.proofEvidence !== undefined ? { proofEvidence: f.proofEvidence } : {}),
+      // The witness gate's tier (posture/witness-gate.js): copied through only when the gate attached it, and only a known tier.
+      ...(WITNESS_TIERS.includes(f.witnessTier) ? { witnessTier: f.witnessTier, ...(f.witnessEvidence ? { witnessEvidence: f.witnessEvidence } : {}) } : {}),
       // X-206: the version-1 verification record and its shared projection, ADDITIVE and present only when the finding carries
       // a record (a plain scan output is byte-identical). `verificationReplay` is the typed prerequisite list of a replay attempt.
       ...(f.verificationRecord && typeof f.verificationRecord === 'object'
@@ -1256,6 +1259,8 @@ export function toSARIF(scan, meta={}){
         properties: {
           ...(typeof f.confidence === 'number' ? { confidence: f.confidence } : {}),
           ...(f.confidenceTier ? { confidenceTier: f.confidenceTier } : {}),
+          // the witness gate's tier and outcome, only when a witness was attempted (posture/witness-gate.js)
+          ...(f.witnessTier ? { witnessTier: f.witnessTier, ...(f.witnessEvidence && f.witnessEvidence.outcome ? { witnessOutcome: f.witnessEvidence.outcome } : {}) } : {}),
           ...(typeof f.exploitability === 'number' ? { exploitability: f.exploitability } : {}),
           ...(f.exploitabilityTier ? { exploitabilityTier: f.exploitabilityTier } : {}),
           ...(Array.isArray(f.exploitabilityFactors) ? { exploitabilityFactors: f.exploitabilityFactors } : {}),

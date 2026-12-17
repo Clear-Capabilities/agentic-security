@@ -101,6 +101,25 @@ are a list too. The confinement is what `sandbox/CLAUDE.md` says it is on each p
 folders are allowed. Whether a given model obeys injected text was not measured: the tests use a stand-in model and show the
 structure, not a model's behaviour. Proposals are still never applied.
 
+
+## Threat 2c: A test call steered by the source it exercises (`hunt --witness`)
+
+**Surface.** `witness-synthesis.js` asks the model for a small call that drives the reported code, and `posture/witness-gate.js`
+runs the project's own file with that call. This executes code from the scanned project, which the plain hunt never does. Text
+in the source can ask the model for a call that does something else, and the project's file may do anything when it is loaded.
+
+**Controls.** Both runs go through the confinement sandbox only (no network, writes only in a throwaway directory holding the
+target, its relative imports and the manifests above it); with no confinement backend nothing runs and the finding stays a lead.
+There is no unconfined form of this flag. The call is refused when it names module loading, file or process access, dynamic
+evaluation or prototype access, and it must use its input. The model never writes the effect check and never sees the per-run
+token, and a call that shows the effect with the harmless input too is discarded. The prompt numbers every source line. The
+result changes no finding and nothing in a report's gating: it is printed beside the hunt's output.
+
+**Residual risk.** The word list is a list. A call can still misuse the target in a way no deployment would (calling an internal
+function with an argument its callers always check), which yields a `confirmed` that overstates reachability; the tier says a
+defect was shown by a direct call, never that an attacker can reach it. The confinement is what `sandbox/CLAUDE.md` says it is
+on each platform.
+
 ## Threat 3: Cost/availability abuse via a large or adversarially-structured repository
 
 **Surface.** The pipeline is multiplicative (areas × lenses hunter calls,

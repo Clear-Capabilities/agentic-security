@@ -16,6 +16,7 @@ import { runHunter } from './hunter.js';
 import { runUnitHunt } from './unit-hunt.js';
 import { groupRootCauses, rootCauseKey } from './root-cause.js';
 import { proposeFix } from './fix-proposal.js';
+import { synthesizeWitnesses } from './witness-synthesis.js';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { confirmAll, taintCorroborates } from './confirm.js';
 import { disprovePanel } from './disprove.js';
@@ -478,10 +479,21 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     fixProposals.byStatus = fixProposals.proposals.reduce((o, p) => { const k = p.status === 'failed-check' ? `failed-check:${p.failedCheck}` : p.status; o[k] = (o[k] || 0) + 1; return o; }, {});
   }
 
+  // Witnesses (witness-synthesis.js), only when asked for: `opts.witnesses = { max?, prove?, timeoutMs? }`. The model writes the
+  // call, the sandbox decides the tier, and every model call counts against this run's budget. The findings are not changed.
+  let witnesses = null;
+  if (opts.witnesses && fresh.length) {
+    const { invoke } = resolveLlmInvokeWithDecision({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
+    const witnessInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
+    try { witnesses = await synthesizeWitnesses(fresh, { fileContents: ctx.fileContents || {} }, { llmInvoke: witnessInvoke, max: opts.witnesses.max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs }); }
+    catch (e) { reasons.push(`witness synthesis failed and was skipped: ${e?.message || e}`); }
+  }
+
   return {
     schema: 'agentic-security/discovery@1',
     ...(rootCauses ? { rootCauses } : {}),
     ...(fixProposals ? { fixProposals } : {}),
+    ...(witnesses ? { witnesses } : {}),
     focusAreas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, size: a.size })),
     runs,
     fresh,
