@@ -316,3 +316,16 @@ Counts (`resolvedCalls`, `resolvedLibraryCalls`, `resolvedInstanceCalls`) are st
 IR reports the same numbers. Fixture built by GHC 9.4.8: `test/fixtures/haskell-compiler-dispatch` (tests in
 `haskell-compiler-dispatch.test.js`; the export is reproduced byte for byte in `haskell-hie-export-tool.test.js`).
 
+## A path rooted at a parameter by a project helper (0.228.37)
+
+`haskell-trust.js` `passThroughVerdict` judged a thin wrapper only when the path join was written at the sink (`readFile (dir </> name)`).
+`projectRootResolver` now answers, for a call of a project function (`hs.target`), the argument its returned path is rooted at: every
+return of the function must be a path whose root (`pathRootOf`: the head of a join) is one of its positional parameters, directly, as a
+field read of one (a constructor pattern, `Store dir`), or through a further project call, up to three hops; a recursive cycle answers no.
+`isPassThrough` and `trackedOf` use it for the path family only. Found by bisecting the live precision drift to 0.228.24, whose parsed
+wrapper reading (correctly) accepted `newtype BlobStorage = BlobStorage FilePath -- ^ ..`, which the old regex had missed because of the
+trailing comment; hackage-server's uncalled exported `testBlobsExist store blobs` then reached `readFile (filepath store blob)` with
+`filepath` and `directory` returning `storeDir </> ..` under a digest, and was flagged high. It is now `api-contract` at info. A helper
+that puts the parameter under a fixed directory, or roots the path at another argument, keeps the finding. Tests:
+`test/haskell/haskell-trust-rooted-helper.test.js` (the positive fails with the resolver switched off).
+
