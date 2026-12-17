@@ -264,3 +264,14 @@ the hunter's reader, so a vote with one closing brace too many or too few is no 
   reasons and locations of candidates are deliberately not in the repository (they describe possible weaknesses in other
   people's projects); the full records are in the operator's `~/.claude/agentic-security/hunt-evidence/`.
 
+## Witness synthesis (`witness-synthesis.js`; `hunt --witness`)
+
+The model writes only the description `posture/witness-gate.js` accepts (export, a `(target, input, env) => ...` call, an attack
+input, a harmless input); the gate builds both programs, owns the effect check and decides `confirmed` or `lead` from two
+sandboxed runs. `runDiscovery(ctx, { witnesses: { max } })` reports `witnesses` beside the findings and changes none of them (a
+promotion audit record hashes its hypothesis). The oracle comes from the finding's CWE; for the generic input-handling classes
+the model names one, which gives it no say in the result. A reply the builder refuses is sent back once with the reason. No
+oracle, another language, no source or no model is a lead with no model call. The sandbox gets the target, its relative imports
+(60 files, 2 MB) and the manifests above it; third-party packages are not installed, so a target that needs one stays a lead.
+Calls count against the run's budget. Not measured on real findings yet. Threat: `THREAT_MODEL.md` 2c. Tests:
+`test/witness-synthesis.test.js` (in `test:posture`).

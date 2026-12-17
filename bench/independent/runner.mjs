@@ -464,6 +464,8 @@ async function main() {
     if (manifest.entries.length !== want.size) throw new Error(`selection names ${want.size} ids, ${manifest.entries.length} are in the manifest`);
   }
   const outDirArg = (process.argv.find(a => a.startsWith('--out-dir=')) || '').split('=')[1];
+  // Created before anything is scanned: a missing directory used to fail only at the final write, after every scan had run.
+  if (outDirArg) fs.mkdirSync(outDirArg, { recursive: true });
   const asJson = process.argv.includes('--json');
   // T0.3 — the deep engine is a CONFIGURATION of this measurement, not a
   // separate script. Before this flag existed, runner.mjs called runScan()

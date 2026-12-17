@@ -2049,8 +2049,8 @@ async function runOllamaArm({ arm, task, request, workspaceDir, terms = [], time
 var files = __webpack_require__(72873);
 // EXTERNAL MODULE: ./src/ir/index.js + 13 modules
 var src_ir = __webpack_require__(52053);
-// EXTERNAL MODULE: ./src/discovery/index.js + 6 modules
-var discovery = __webpack_require__(99801);
+// EXTERNAL MODULE: ./src/discovery/index.js + 7 modules
+var discovery = __webpack_require__(5290);
 // EXTERNAL MODULE: ./src/context-intelligence/build.js + 2 modules
 var build = __webpack_require__(63116);
 // EXTERNAL MODULE: ./src/context-intelligence/config.js

@@ -1,0 +1,34 @@
+{
+  "schema": "agentic-security/unseen-protocol@1",
+  "registeredAt": "2026-12-17",
+  "purpose": "Accuracy on code nobody on this project has read: advisories published on or after the cutoff, scored at the vulnerable and the fixed commit.",
+  "cutoff": "2026-10-01",
+  "manifest": "manifest-unseen.json",
+  "manifestDirectory": "bench/independent",
+  "languages": {
+    "typescript": { "ecosystem": "npm", "minimumEntries": 150 },
+    "javascript": { "ecosystem": "npm", "minimumEntries": 30 },
+    "python": { "ecosystem": "pip", "minimumEntries": 150 },
+    "haskell": { "ecosystem": null, "minimumEntries": 60 }
+  },
+  "minimumEntriesForRate": 30,
+  "scoring": {
+    "definition": "paired-localized",
+    "pairedTruePositive": "a finding of the labelled weakness class lands on the lines the fix changed in the vulnerable tree, and no finding of that class remains on the lines the fix produced",
+    "pairedFalsePositive": "a finding of the labelled weakness class on the lines of the change that does not tell the two versions apart: it fires on both, or only on the fixed tree",
+    "intervals": "wilson-95 per language; grouped-bootstrap-95 over whole repositories for the total"
+  },
+  "targets": {
+    "stageA": { "pairedRecall": 0.2, "confirmedPrecision": 0.85, "everydayPrecision": 0.6, "pairedF1": 0.32 },
+    "stageB": { "pairedRecall": 0.35, "confirmedPrecision": 0.9, "everydayPrecision": 0.8, "pairedF1": 0.5 },
+    "stageC": { "pairedRecall": 0.5, "confirmedPrecision": 0.9, "everydayPrecision": 0.85, "pairedF1": 0.64 }
+  },
+  "rules": [
+    "An entry is unseen only while nobody has read its code, its fix or its advisory text to design a detection.",
+    "A scoring run over this set appends one line to bench/unseen/ledger.jsonl before its report is written.",
+    "The report holds aggregates and per-entry verdicts only: never source text, finding text or file paths of an entry.",
+    "The cutoff moves forward only by a dated roll that retires the scored entries into development data.",
+    "Targets are changed only by a dated amendment recorded in this file."
+  ],
+  "amendments": []
+}

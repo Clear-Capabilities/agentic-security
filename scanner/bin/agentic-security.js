@@ -2916,6 +2916,8 @@ async function cmdHunt(args) {
         ...(testIsolation ? { runTests: async (files) => { const { runTestsOnPatchedCopy } = await import('../src/fix/test-commands.js'); return runTestsOnPatchedCopy({ scanRoot, files, timeoutMs: intFlag('test-timeout-ms'), isolation: testIsolation }); } } : {}),
         // A syntax or compile check of the one patched file, with tools that do not execute it (fix/compile-check.js). On unless `--no-compile-check`.
         ...(args.flags['no-compile-check'] ? {} : { compileCheck: async (o) => { const { compileCheck } = await import('../src/fix/compile-check.js'); return compileCheck(o); } }) } } : {}),
+      // `--witness [--max-witnesses N]`: a sandboxed attack run and control run per finding; the tier is printed, nothing is changed.
+      ...(args.flags.witness ? { witnesses: { max: intFlag('max-witnesses') } } : {}),
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
@@ -3002,6 +3004,15 @@ async function cmdHunt(args) {
       for (const l of before) if (!after.includes(l)) console.log(`      - ${l}`);
       for (const l of after) if (!before.includes(l)) console.log(`      + ${l}`);
     }
+  }
+
+  if (report.witnesses) {
+    const w = report.witnesses;
+    console.log('');
+    console.log(`Witnesses: ${w.attempted} attempted${w.notAttempted ? `, ${w.notAttempted} finding(s) past --max-witnesses not attempted` : ''}: ${w.byTier.confirmed || 0} confirmed, ${w.byTier.lead || 0} lead`);
+    console.log('  "confirmed" means a sandboxed test showed the defect and the same test with a harmless input did not. A lead is not a');
+    console.log('  rejection: the test could not be written or run, or ran and showed nothing. Third-party packages are not installed.');
+    for (const r of w.results) console.log(`  [${r.witnessTier}] ${r.file}:${r.line}  ${r.witnessEvidence.oracle || ''}${r.witnessEvidence.reason ? `  (${String(r.witnessEvidence.reason).slice(0, 200)})` : ''}`);
   }
 
   // PRD C5 — variant analysis. A confirmed finding is rarely alone: the same

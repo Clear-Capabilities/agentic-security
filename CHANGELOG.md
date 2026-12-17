@@ -9,6 +9,47 @@
 > make the history less accurate, not more.
 
 
+## 0.228.38 - An unseen-code benchmark scored on pairs, and a witness gate that confirms a finding only by running it
+
+Two pieces of the unseen-code accuracy work. Neither changes what a default scan reports.
+
+- **A benchmark of advisories nobody here has read (`bench/unseen/`).** `intake.mjs` admits a reviewed advisory only when it was
+  published on or after the registered cutoff (2026-10-01), has exactly one fix commit that changes an implementation file, and is in
+  no earlier manifest of `bench/independent` (301 were left out for that reason: they cannot honestly be called unread). First intake:
+  592 entries, 210 Python, 197 TypeScript, 185 JavaScript, from 184 repositories. Haskell has none and reports counts only; mining fix
+  commits for it was dropped because the labels would be our own. `protocol.json` registers the cutoff, the scoring and the stage
+  targets before any score exists, and `run.mjs --check` fails on an entry dated before the cutoff or shared with another manifest
+  (checked in both directions).
+- **Scored on pairs, so a noisy engine cannot score well.** Each entry is the vulnerable tree and the fixed tree. A detection counts
+  only when the engine reports the weakness in the changed code of the vulnerable tree and stops reporting it on the fixed one. A
+  report that survives the fix, or appears only on the fixed tree, is one false positive and one miss. An engine that fires on every
+  file scores zero recall (pinned by a test). A chunk that fails is recorded as unscored, never as a miss or a pass. Every scoring
+  run is appended to `bench/unseen/ledger.jsonl`, and a run report carries verdicts by entry id only: no path, line or finding text,
+  so a miss cannot be studied from the report. Missed entries are not opened.
+- **The first score: 10 of 592.** The released engine (0.228.37, deep analysis, no model, run `baseline-0.228.37-deep`, all 592
+  scored, none unscored) detected 10 entries: paired recall 1.7% (95% interval 0.9 to 3.1), precision 28.6% (10 of 35; 4 reports
+  survived the fix and 21 appeared only on the fixed tree), F1 0.032 (0.014 to 0.053, resampled over 184 repositories). By language:
+  TypeScript 5 of 197, JavaScript 3 of 185, Python 2 of 210. No stage target is met in any language. This is the number later work
+  has to move; it is lower than the 3 to 7% measured on earlier unseen samples because a report that survives the fix no longer counts.
+- **The witness gate (`posture/witness-gate.js`).** A finding is `confirmed` only when a test ran in the sandbox and showed the
+  defect, and the same test with a harmless input ran and did not. The caller supplies a small call that passes an input to the code
+  under test; one of six oracles (file outside a directory, command, evaluated code, unescaped markup, polluted prototype, slow match)
+  builds the surroundings and checks the effect with a per-run token the call never sees. A call that names module loading, file or
+  process access or dynamic evaluation is refused, and so is one that ignores its input. Everything else is a `lead` with the reason:
+  a witness that cannot be built or run, or that runs and shows nothing, is not a verdict that the finding is wrong. The JSON report
+  passes `witnessTier` and `witnessEvidence` through when present, and SARIF carries `witnessTier` and `witnessOutcome` as result
+  properties.
+- **`hunt --witness [--max-witnesses N]` (`discovery/witness-synthesis.js`).** After the hunt, the model writes that small call for
+  each finding and the gate decides. A refused reply is sent back once with the reason. The sandbox receives the target file, its
+  relative imports and the manifests above it; third-party packages are not installed, so a target that needs one stays a lead.
+  This executes the project's own file, confined, and does nothing where no confinement is available; there is no unconfined form.
+  Findings are not changed: the result is reported beside them. JavaScript targets only (TypeScript as far as the runtime strips
+  types). Not yet measured on real findings.
+
+Limits, stated: the unseen set is advisories with a single fix commit in three languages, so it says nothing about defects nobody
+reported; a witness shows that a direct call reaches the defect, not that an attacker can; nothing in a normal scan produces a
+witness yet.
+
 ## 0.228.37 - The live Haskell precision drift found and fixed: a path a project helper roots at a parameter is a thin wrapper
 
 The live Haskell real-code precision check (`bench:haskell-precision:check -- --live`, which needs the pinned clones and so runs only

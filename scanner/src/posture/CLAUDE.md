@@ -1107,3 +1107,23 @@ arm accepts `adapter.contract` (validated) and then hunts in contract-aware mode
 A rule's record can carry `unnamed: {sampled, real}`: a separate measurement of its traced findings that name no source (`bench/dag/dev-realcode/labels-unnamed-<set>.json`, read by the same generator). Those are the only traced findings the table decides, since one that names its source is `main` whatever its rule, and the pooled sample mixes both kinds, so one real sourced finding kept every unsourced one in the default list. Where the group was measured (at least `MIN_SAMPLE`), `reviewTierOf` reads it for an unsourced traced finding, in both directions: no real finding in the group is `possible`, any real one is `main`. Measured so far: TypeScript request forgery (21 of 21 not real, a census on the engine named in the file; one labeller, no held-out half). Re-measure the group when the engine changes what it contains. Tests: `test/traced-flow-source.test.js`.
 
 **A traced flow must name its source (0.228.0).** `namesSource(f)` reads `sourceRoots` (the origins behind call hops), else `source`, else the first non-sink step of `chain`; an origin that is only `interproc-return:<fn>` is a hop the engine could not follow, not an origin. A traced-parser finding without one is judged by its rule's sample like any other finding. Before this, about half the traced findings in the default results on the real-code sets had an empty trace, and all 32 in the tuning half were labelled wrong. The engine fix that goes with it (origins read in place) is in `dataflow/CLAUDE.md`; without it a real request flow through a helper would have been judged unsourced.
+
+## The witness gate: `witness-gate.js` (unseen-code accuracy programme, milestone 3, first part)
+
+A finding is `confirmed` only when a test ran in the sandbox and showed the defect AND the same test with a harmless input did not.
+`gateFinding(finding, witness, { files })` builds two programs that differ in one value (the input), runs both through
+`proveFinding`, and attaches `witnessTier` (`confirmed` or `lead`) and `witnessEvidence`. Rules that have a test each:
+
+- **The oracle decides the effect, not the caller.** A witness names one of `ORACLES` (path traversal, command and code injection,
+  markup injection, prototype pollution, slow match) and supplies only a `call` written as `(target, input, env) => ...`. The oracle
+  builds the surroundings and a per-run token inside the generated program; the token is never handed to the call.
+- **The call is restricted.** Words that reach the effect without the code under test (file and process access, dynamic evaluation,
+  imports, prototype access) refuse the witness at build time.
+- **Nothing here rejects a finding.** Not built, not run, ran and showed nothing, control did not run, control also showed the effect
+  (`witness-rejected`): each is a `lead` with its reason. Removal stays with the refutation panel.
+- **Separate from `proofTier`.** `proofTier` records what one run showed; `witnessTier` needs the pair. `report/index.js`
+  `normalizeFindings` copies `witnessTier` and `witnessEvidence` through only when the gate attached a known tier.
+
+Not yet built: witness synthesis by a model, Python and Haskell harnesses, running a project's dependencies inside the sandbox, the
+default report split by tier. Until a caller supplies a witness, no finding carries a tier and every output is unchanged.
+JavaScript targets only. Tests: `test/witness-gate.test.js` (`test:posture`).
