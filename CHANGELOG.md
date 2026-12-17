@@ -9,6 +9,30 @@
 > make the history less accurate, not more.
 
 
+## 0.228.37 - The live Haskell precision drift found and fixed: a path a project helper roots at a parameter is a thin wrapper
+
+The live Haskell real-code precision check (`bench:haskell-precision:check -- --live`, which needs the pinned clones and so runs only
+locally) had stopped matching its recorded census on two projects since 0.228.24: ghcup-hs 43 rows to 45, hackage-server 58 to 59 with
+one more flagged site. The 0.228.36 entry recorded this as open.
+
+- **Bisected, not re-recorded.** Scanning both projects with the engine of every release from 0.228.22 (where the census was recorded)
+  put the change in 0.228.24, and reverting only that release's Haskell IR change (text wrappers read from the parsed declarations)
+  removed all three rows. That change was right: `newtype BlobStorage = BlobStorage FilePath -- ^ location of the store` and ghcup's
+  `GHCupPath` are wrappers of a path, and the old regular expression had missed the first because of its trailing comment.
+- **The flagged one was a false positive the trust pass could not see.** hackage-server's uncalled exported
+  `testBlobsExist store blobs` reads `filepath store blob`, a project function that returns `directory store bid </> show hash`, where
+  `directory (BlobStorage storeDir) ..` returns `storeDir </> ..`: the caller chose the store's directory and a digest names the file in
+  it. `haskell-trust.js` recognised a thin wrapper only when the join was written at the sink. It now follows a project function's
+  returns, up to three hops and through a constructor pattern, to the parameter the path is rooted at (`projectRootResolver`,
+  `pathRootOf`). The site is `api-contract` at info. A helper that puts the parameter under a fixed directory, or roots the path at
+  another argument, keeps the finding (`test/haskell/haskell-trust-rooted-helper.test.js`; the positive fails with the resolver off).
+- **Re-recorded with the reason.** The three remaining rows are at info and external-api (two `removeDirectory (GHCupPath fp)`
+  wrappers, and the site above); flagged counts are unchanged on every project and the other twelve projects are identical.
+  `bench/haskell-precision/baseline.json` and `measurements/development.json` carry the new census.
+
+Checks run for this entry: `test:haskell` 641 pass, 0 fail, 1 skipped; `bench:haskell-precision:check -- --live` PASS;
+`bench:mutation:check`, `bench:self-scan:check` and `bench:language-support:check` exit 0.
+
 ## 0.228.36 - Haskell typeclass and library calls resolved from GHC's evidence; streamed SARIF and SBOM output; one image layer in memory at a time; the sealed result written up
 
 - **Haskell: which instance a class-method call reaches, from the compiler (review item 6).** `scripts/hie-export` now also records,
