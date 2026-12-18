@@ -1,0 +1,184 @@
+{
+  "schema": "agentic-security/hunter-pilot/1",
+  "label": "probe-1",
+  "model": "opus",
+  "selected": 6,
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "promptVersion": "pilot/1",
+  "promptSha256": "b10ff77d7c5f8e34658e9501988b5ae8539cca67d36647e40c3e5336b04370f0",
+  "split": "dev (bench/independent)",
+  "all": {
+    "scored": 5,
+    "candidateRecall": {
+      "n": 1,
+      "d": 5,
+      "interval": {
+        "method": "wilson-95",
+        "level": 0.95,
+        "status": "measured",
+        "point": 0.2,
+        "low": 0.03622410822563066,
+        "high": 0.6244653729700049,
+        "successes": 1,
+        "n": 5
+      }
+    },
+    "detected": 1,
+    "undiscriminated": 0,
+    "anyClassOnChangedLines": 1,
+    "anyCandidateInAdvisoryFile": 2,
+    "meanCandidates": 1.2
+  },
+  "byLanguage": {
+    "javascript": {
+      "scored": 2,
+      "candidateRecall": {
+        "n": 1,
+        "d": 2,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.5,
+          "low": 0.09453120463920084,
+          "high": 0.9054687953607992,
+          "successes": 1,
+          "n": 2
+        }
+      },
+      "detected": 1,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 1,
+      "anyCandidateInAdvisoryFile": 2,
+      "meanCandidates": 1
+    },
+    "python": {
+      "scored": 1,
+      "candidateRecall": {
+        "n": 0,
+        "d": 1,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.7934506882081973,
+          "successes": 0,
+          "n": 1
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 0,
+      "anyCandidateInAdvisoryFile": 0,
+      "meanCandidates": 1
+    },
+    "typescript": {
+      "scored": 2,
+      "candidateRecall": {
+        "n": 0,
+        "d": 2,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.6576197760453506,
+          "successes": 0,
+          "n": 2
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 0,
+      "anyCandidateInAdvisoryFile": 0,
+      "meanCandidates": 1.5
+    }
+  },
+  "unscored": [
+    {
+      "id": "GHSA-gm37-52c6-37mw",
+      "reason": "the reply held no candidate list"
+    }
+  ],
+  "sessions": {
+    "count": 7,
+    "toolCalls": 254,
+    "toolCallsOutsideTree": 0,
+    "notionalUsd": 8.15,
+    "minutes": 11.3,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "limits": [
+    "development split: studied, and partly older than the model, so a hit can be memory",
+    "fixed tree hunted only for hits: a report on the fixed tree alone is not measured",
+    "matching is by weakness class within three lines of the change",
+    "notionalUsd is the session's own list-price estimate; the sessions ran on a subscription login"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-c6w9-5g5j-jh2p",
+      "language": "typescript",
+      "cwe": "CWE-524",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-wqjv-9729-c5q2",
+      "language": "javascript",
+      "cwe": "CWE-248",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-v5rc-cpwc-cfpr",
+      "language": "python",
+      "cwe": "CWE-918",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-xr5h-phrj-8vxv",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-vhjm-w67q-g75c",
+      "language": "javascript",
+      "cwe": "CWE-200",
+      "verdict": "detected",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-gm37-52c6-37mw",
+      "language": "python",
+      "cwe": "CWE-1333",
+      "verdict": "unscored",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": null
+    }
+  ],
+  "complete": true,
+  "stopped": null
+}
