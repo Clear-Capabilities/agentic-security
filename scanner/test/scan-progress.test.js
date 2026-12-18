@@ -60,3 +60,24 @@ test('scan onProgress: reports a "Lineage graph" phase when AGENTIC_SECURITY_LIN
   const lineage = calls.filter(c => c.phase === 'Lineage graph');
   assert.ok(lineage.length > 0, `expected at least one "Lineage graph" progress call, got phases: ${[...new Set(calls.map(c => c.phase))].join(', ')}`);
 });
+
+test('scan onProgress: the dependency stage and the program-model build name their steps', async () => {
+  const calls = await scanWithProgress(FIX('ir-taint/interproc'), {
+    AGENTIC_SECURITY_DEEP: '1',
+    AGENTIC_SECURITY_DEEP_IN_CI: '1',
+    AGENTIC_SECURITY_OFFLINE: '1',
+  });
+  const sca = calls.filter(c => c.phase === 'SCA').map(c => c.file);
+  for (const step of ['Reading manifests', 'Exploit probability (EPSS)', 'Known-exploited catalog (KEV)', 'Registry metadata', 'Dependency reachability']) {
+    assert.ok(sca.includes(step), `SCA step "${step}" missing from ${sca.join(' | ')}`);
+  }
+  const model = calls.filter(c => c.phase === 'Program model');
+  assert.ok(model.some(c => c.file === 'Parsing files' && c.total > 0 && c.current === c.total), `no completed "Parsing files" count in ${JSON.stringify(model)}`);
+  assert.ok(model.some(c => c.file === 'Building the call graph'));
+  const deep = calls.filter(c => c.phase === 'Deep analysis').map(c => c.file);
+  assert.ok(deep.some(f => /^Function summaries, round 1 \(budget \d+:\d\d left\)$/.test(f)), `no named summary round in ${deep.join(' | ')}`);
+  assert.ok(deep.some(f => /^Tracing data flows \(budget \d+:\d\d left\)$/.test(f)), `no named main loop in ${deep.join(' | ')}`);
+  // The order a reader sees: dependencies, then the model, then the analysis.
+  const first = (ph) => calls.findIndex(c => c.phase === ph);
+  assert.ok(first('SCA') < first('Program model') && first('Program model') < first('Deep analysis'));
+});

@@ -9,7 +9,7 @@
 > make the history less accurate, not more.
 
 
-## 0.228.39 - The dependency stage shows its progress, and a larger machine gets a larger memory ceiling
+## 0.228.39 - The dependency and deep-analysis stages show their progress, and a larger machine gets a larger memory ceiling
 
 A scan on a terminal sat on one unchanging `[SCA]` line while it waited on advisory and registry lookups, which read as a hang.
 Measured on a project with a 1,760-component lockfile and an empty advisory cache: 20 seconds on two lines that never moved.
@@ -24,6 +24,16 @@ Measured on a project with a 1,760-component lockfile and an empty advisory cach
   waiting stage is visibly alive. The step name is shortened to fit a narrow terminal; the stage, count, clock and memory are not.
   Synchronous work cannot be interrupted by a timer: there the line shows the step that was named before it started. Nothing is
   written when the output is not a terminal, as before.
+- **The deep analysis names its passes, counts them and shows the budget it has left.** Building the program model is its own
+  stage now (`[Program model] 3100/6048 Parsing files`, then the call graph and the class hierarchy). The analysis then reports each
+  pass that used to sit behind "starting": path feasibility, the class hierarchy, each round of function summaries, class fields,
+  caller contexts, the baseline pass without library sources, and the main loop (`[Deep analysis] 1200/5000 Tracing data flows
+  (budget 4:12 left)`). The budget shown is the time after which the analysis stops and reports itself incomplete.
+- **A time-left estimate for large counted steps.** A step that counts toward 100 or more and has run three seconds shows
+  `~0:45 left`, from its own rate so far, and it counts down between updates. It is an average: a step whose items are uneven is
+  estimated roughly, which is what the `~` says. Small steps and uncounted ones show none, never a guess.
+- **A fast counter is drawn about thirty times a second,** not once per item (a 6,000-file deep scan made 43,000 terminal writes).
+  A new step name and the last count of a step are still drawn at once, and a stage that names a file per update is drawn every time.
 - **Advisory lookups no longer wait on the slowest reply.** Package queries go out in chunks of 250, four at a time, and are applied
   in chunk order so the result order is unchanged; advisory details run as a pool where a slow reply no longer holds the batch of
   twenty beside it. On the measured project the advisory steps went from 12.2 seconds to 10.5 with a cold cache (one run each, on a
@@ -36,7 +46,9 @@ Measured on a project with a 1,760-component lockfile and an empty advisory cach
   limit as well (one per 256 MB, 8 to 48; `AGENTIC_SECURITY_NET_CONCURRENCY=<n>` sets it).
 - **What this does not do.** It does not make an ordinary scan faster on a machine with more memory. The measured scan peaked at
   600 MB of an available 16 GB, and a larger young generation (64 MB and 128 MB semi-spaces) made no difference to its time (26.4,
-  26.2 and 26.3 seconds), so no such setting is applied. The ceiling is a limit, not an allocation. Registry replies are still not
+  26.2 and 26.3 seconds), so no such setting is applied. The ceiling is a limit, not an allocation. The deep analysis still stops at 5,000 functions
+  and 300 seconds on every machine (`AGENTIC_SECURITY_DEEP_FN_LIMIT`, `AGENTIC_SECURITY_DEEP_TIMEOUT_MS`): raising those with memory would
+  make the same project report different findings on different machines. Registry replies are still not
   cached between scans, so a repeat scan pays for them again. Nothing here changes what a scan finds.
 
 ## 0.228.38 - An unseen-code benchmark scored on pairs, and a witness gate that confirms a finding only by running it

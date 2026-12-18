@@ -67,3 +67,40 @@ test('memory is read at most twice a second however often the engine reports', (
   for (let i = 0; i < 5000; i++) { t += 1; line.update({ phase: 'Scanning', current: i, total: 5000, file: 'f' }); }
   assert.ok(reads >= 9 && reads <= 11, `reads ${reads}`);
 });
+
+test('a time-left estimate appears only for a large counted step that has run a while, and counts down between updates', async () => {
+  const { createEtaTracker } = await import('../src/pipeline/progress-line.js');
+  const eta = createEtaTracker(); const p = (current, total = 1000, phase = 'Deep analysis') => ({ phase, current, total, file: 'Tracing data flows' });
+  assert.equal(eta(p(0), 0), null);
+  assert.equal(eta(p(100), 1000), null, 'too early to say');
+  assert.equal(eta(p(250), 5000), 15000, '250 in 5 s leaves 750 at the same rate');
+  assert.equal(eta(p(990), 19800), null, 'nearly done: no estimate');
+  assert.equal(eta(p(1000), 20000), null);
+  // A new step of the same size starts its own estimate: the count went back down.
+  assert.equal(eta(p(10), 20100), null);
+  assert.equal(eta(p(510), 30100), 9800);
+  // A small or uncounted step never gets one.
+  const small = createEtaTracker();
+  small({ phase: 'Annotating', current: 1, total: 52 }, 0);
+  assert.equal(small({ phase: 'Annotating', current: 20, total: 52 }, 60000), null);
+  assert.equal(small({ phase: 'SCA', current: 0, total: 0 }, 70000), null);
+
+  const h = harness();
+  h.line.update(p(0)); h.advance(5000); h.line.update(p(250));
+  assert.equal(h.out.at(-1), '\r[Deep analysis] 250/1000 Tracing data flows  0:05  ~0:15 left  100 MB\x1b[K');
+  h.advance(4000); h.fire();
+  assert.equal(h.out.at(-1), '\r[Deep analysis] 250/1000 Tracing data flows  0:09  ~0:11 left  100 MB\x1b[K');
+});
+
+test('a fast counter under one step name is drawn about thirty times a second; new words and the last count are drawn at once', () => {
+  const h = harness();
+  for (let i = 1; i <= 1000; i++) { h.advance(1); h.line.update({ phase: 'Program model', current: i, total: 1000, file: 'Parsing files' }); }
+  assert.ok(h.out.length >= 28 && h.out.length <= 34, `draws ${h.out.length}`);
+  assert.ok(h.out.at(-1).startsWith('\r[Program model] 1000/1000 Parsing files'), 'the last count is shown');
+  const n = h.out.length;
+  h.line.update({ phase: 'Program model', current: 0, total: 0, file: 'Building the call graph' });
+  assert.equal(h.out.length, n + 1, 'a new step name is drawn with no delay');
+  // A stage that names a different file on every update is drawn every time, as before.
+  for (let i = 1; i <= 50; i++) h.line.update({ phase: 'Scanning', current: i, total: 900, file: `f${i}.js` });
+  assert.equal(h.out.length, n + 51);
+});

@@ -3883,6 +3883,11 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   // the phase-start message the caller prints before this function is ever
   // invoked, then live per-function progress once this loop begins.
   const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+  // The passes before the main loop, reported through a SEPARATE optional hook (opts.onStage: { step, current, total }) so the
+  // contract of onProgress above (one call per function of the main loop, nothing else) stays as it was. On a large project the
+  // summary rounds take as long as the main loop, and a status line that says "starting" for all of them reads as a hang.
+  const _onStage = typeof opts.onStage === 'function' ? opts.onStage : null;
+  const _stage = (step, current = 0, total = 0) => { if (_onStage) { try { _onStage({ step, current, total }); } catch { /* a status line never fails the analysis */ } } };
 
   // Premortem #7: instantiate the k=1 SummaryCache and seed it with each
   // function's empty-entry-state summary (returnTainted bit). The cache is
@@ -3949,8 +3954,10 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // further iterations would recompute byte-identical results.
     let changedThisIter = false;
     const cellSeedsBefore = _cellSeeds.size;
+    let _fpN = 0;
     for (const fn of fnList) {
       if (Date.now() > deadlineMs) break;
+      _stage(`Function summaries, round ${it + 1}`, ++_fpN, fnList.length);
       // DAG-05 begin: a function proved clean is not re-walked; its recorded exit state and findings stand in.
       if (_replay && _replay.canSkip(fn.qid)) {
         exitStateByQid.set(fn.qid, _replay.exitState(fn.qid));
@@ -4063,6 +4070,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   // instead: "is EVERY discoverable direct caller of this reader a
   // confirmed NON-tainting writer of this field" — see its own use site.
   const fieldWriterQids = new Map();
+  _stage('Class fields');
   if (cha && cha.methodOwners && cha.classes) {
     for (const fn of fnList) {
       if (Date.now() > deadlineMs) break;
@@ -4311,7 +4319,9 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   // k=2 pass: compute tainted-entry-state summaries for functions with params
   // AND at least one caller in the call graph. This catches "safe when called
   // clean, dangerous when called with tainted input" wrapper patterns.
+  let _k2N = 0;
   for (const fn of fnList) {
+    _stage('Caller contexts', ++_k2N, fnList.length);
     if (Date.now() > deadlineMs) break;
     if (!fn.params || !fn.params.length) continue;
     const taintedEntry = new Set(fn.params);

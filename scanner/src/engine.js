@@ -9935,7 +9935,10 @@ function _deterministicFileTimings(timings) {
     const moduleFiles = {};
     // (a config can also arrive in the code-file map when a caller passes the project in memory; either map is read)
     for (const src of [fileContents, depFileContents]) for (const [p, t] of Object.entries(src || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|(?:tsconfig|jsconfig)(?:\.[\w-]+)?)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
-    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot });
+    // The program model is built once, by whichever stage needs it first, in one long call: it reports its own steps so the line does not
+    // keep the name of the stage before it.
+    const onProgress = (p) => setProgress({ phase: 'Program model', current: p.current || 0, total: p.total || 0, file: p.step });
+    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot, onProgress }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot, onProgress });
   };
   const _irStatsTarget = irStatsTarget();
   if (_irStatsTarget) {
@@ -9980,8 +9983,6 @@ function _deterministicFileTimings(timings) {
     const budgetMs = parseInt(process.env.AGENTIC_SECURITY_DEEP_TIMEOUT_MS || '300000', 10);
     const t0 = Date.now();
     try {
-      // Building the program model is one synchronous call and can take as long as the analysis itself: say so, or the line still names the stage before it.
-      if (!_sharedIR) setProgress({ phase: 'Deep analysis', current: 0, total: 0, file: `building the program model (${files.length} ${files.length === 1 ? 'file' : 'files'})` });
       const { perFile, callGraph } = _sharedIR || (_sharedIR = await _buildIR());
       _deepCallGraph = callGraph;
       // The runDeepAnalysis call is synchronous in this codebase; we can't
@@ -9989,6 +9990,8 @@ function _deterministicFileTimings(timings) {
       // deadlineMs hint that the inner loops check; if absent, we still cap
       // function count via fnLimit. Operators who suspect a hung run can
       // kill the process and re-run with AGENTIC_SECURITY_DEEP=0.
+      // What is left of the time budget, as the line shows it: the analysis stops and reports itself incomplete when it is spent.
+      const _budgetLeft = () => { const left = Math.max(0, Math.round((t0 + budgetMs - Date.now()) / 1000)); return `budget ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`; };
       setProgress({ phase: 'Deep analysis', current: 0, total: 0, file: `starting (budget ${Math.round(budgetMs / 1000)}s)` });
       const irFindings = runDeepAnalysis(perFile, callGraph, {
         fnLimit: parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10),
@@ -10006,8 +10009,10 @@ function _deterministicFileTimings(timings) {
         // until this loop begins, then live current/total from here on.
         onProgress: (p) => setProgress({
           phase: 'Deep analysis', current: p.current, total: p.total,
-          file: `${Math.round((Date.now() - t0) / 1000)}s elapsed`,
+          file: `Tracing data flows (${_budgetLeft()})`,
         }),
+        // The passes before and after that loop (function summaries, class fields, caller contexts, the baseline pass): each names itself.
+        onStage: (p) => setProgress({ phase: 'Deep analysis', current: p.current || 0, total: p.total || 0, file: `${p.step} (${_budgetLeft()})` }),
       });
       const elapsed = Date.now() - t0;
       _tel.record('deep-analysis', elapsed);
@@ -10159,7 +10164,7 @@ function _deterministicFileTimings(timings) {
         // single pass over every function (src/lineage/driver.js).
         onProgress: (p) => setProgress({
           phase: 'Lineage graph', current: p.current, total: p.total,
-          file: `${Math.round((Date.now() - _lineageT0) / 1000)}s elapsed`,
+          file: 'Tracing field lineage',
         }),
         // scanRoot can be null (e.g. an MCP scan_diff caller, or
         // runFullScan invoked directly with no scanRoot) — fall back to

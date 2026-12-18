@@ -20,6 +20,10 @@ import { loadProjectStubs } from '../ir/type-stubs.js';
 import { runPrivacyTaintEngine } from './privacy-deep-walker.js';
 
 export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
+  // Optional status hook for the passes around the taint engine's main loop (see runTaintEngine's opts.onStage).
+  const _onStage = typeof opts.onStage === 'function' ? opts.onStage : null;
+  const _stage = (step, current = 0, total = 0) => { if (_onStage) { try { _onStage({ step, current, total }); } catch { /* a status line never fails the analysis */ } } };
+  _stage('Path feasibility');
   // Path-feasibility pass over every function before the taint walk.
   // W2.1: build the trivially-constant-helper map ONCE, from every function
   // in the scan, before folding any single function's conditions — a
@@ -54,6 +58,7 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   // (a single walk of the already-parsed IR, no fixed-point iteration) and
   // every consumer degrades to today's behavior when it finds no useful type.
   let classHierarchy = null;
+  _stage('Class hierarchy');
   try {
     classHierarchy = buildClassHierarchy(perFileIR, callGraph);
     // PRD W2.5 (SARD_80_F1_EXECUTION_PRD.md) — RTA-annotate so
@@ -82,7 +87,7 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   // Narrowed library model (library-sources.js): a first pass with the library source held off says which findings exist without it. It
   // gets a fresh summary cache and no incremental hooks, so it cannot disturb the cached state of the real pass below.
   const libraryBase = (libraryMode() === 'narrow' && hasCallerControlledParams(callGraph.functions.values()))
-    ? withLibrarySourcesSuppressed(() => runTaintEngine(perFileIR, callGraph, { ...opts, onProgress: undefined, _pointsTo: pointsToGraph || undefined, _cha: classHierarchy || undefined }))
+    ? withLibrarySourcesSuppressed(() => runTaintEngine(perFileIR, callGraph, { ...opts, onStage: undefined, onProgress: _onStage ? (p) => _stage('Baseline pass without library sources', p.current, p.total) : undefined, _pointsTo: pointsToGraph || undefined, _cha: classHierarchy || undefined }))
     : null;
   let findings = runTaintEngine(perFileIR, callGraph, {
     ...opts,
@@ -90,6 +95,7 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
     _pointsTo: pointsToGraph || undefined,
     _cha: classHierarchy || undefined,
   });
+  _stage('Merging results');
   if (libraryBase) mergeLibraryDifferential(libraryBase, findings);
   const engineOutput = findings;
   // DAG-05: provenance + persistence happen right after the engine, on the engine's own array.
