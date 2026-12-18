@@ -25,6 +25,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rowFor, rangesFromTrees, labelUsable, isLocalized, localiseToAdvisory } from '../independent/runner.mjs';
+import { rankFiles } from './surface-rank.mjs';
 import { wilsonInterval } from '../../scanner/src/posture/evaluation/interval.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -176,11 +177,41 @@ async function huntSide(e, side, o) {
   fs.rmSync(work, { recursive: true, force: true });
   fs.mkdirSync(work, { recursive: true });
   copyTree(src, root);
-  const run = await runSession({ cwd: root, model: o.model, timeoutMs: o.timeoutMs, bin: o.bin, prompt: o.focus ? focusPrompt(e.files) : USER_PROMPT });
-  const d = digestSession(run, root);
-  if (d.ok) d.findings = toFindings(d.candidates, root);
+  const ds = [];
+  for (const group of focusGroups(e, src, o)) {
+    if (o.spent() >= o.maxUsd) { ds.push({ ok: false, fatal: true, reason: `spend ceiling reached (notional $${o.spent().toFixed(2)} of $${o.maxUsd})` }); break; }
+    const run = await runSession({ cwd: root, model: o.model, timeoutMs: o.timeoutMs, bin: o.bin, prompt: group ? focusPrompt(group) : USER_PROMPT });
+    const d = digestSession(run, root);
+    if (d.ok) d.findings = toFindings(d.candidates, root);
+    o.add(d.notionalUsd || 0);
+    ds.push(d);
+    if (d.fatal) break;
+  }
   fs.rmSync(work, { recursive: true, force: true });
-  return d;
+  return mergeDigests(ds);
+}
+
+/** The file groups one side is hunted in: one unfocused session, the advisory's files (ceiling), or the top of the label-free ranking in chunks. */
+export function focusGroups(e, src, o) {
+  if (o.focus === 'advisory-files') return [e.files];
+  if (o.focus !== 'surface') return [null];
+  const top = rankFiles(src).slice(0, o.top).map((r) => r.file);
+  const groups = [];
+  for (let i = 0; i < top.length; i += o.perSession) groups.push(top.slice(i, i + o.perSession));
+  return groups.length ? groups : [null];
+}
+
+/** Several sessions over one tree, merged: candidates concatenated in session order, counts summed. Usable when at least one session answered. */
+export function mergeDigests(ds) {
+  const fatal = ds.find((d) => d.fatal);
+  if (fatal) return fatal;
+  const sum = (k) => ds.reduce((t, d) => t + (d[k] || 0), 0);
+  const base = { model: ds.find((d) => d.model)?.model || null, sessions: ds.length, failedSessions: ds.filter((d) => !d.ok).map((d) => d.reason),
+    readPaths: [...new Set(ds.flatMap((d) => d.readPaths || []))], toolCalls: sum('toolCalls'), filesRead: sum('filesRead'), toolCallsOutsideTree: sum('toolCallsOutsideTree'),
+    turns: sum('turns'), notionalUsd: sum('notionalUsd'), durationMs: sum('durationMs') };
+  const good = ds.filter((d) => d.ok);
+  if (!good.length) return { ok: false, reason: ds[0]?.reason || 'no session ran', ...base };
+  return { ok: true, findings: good.flatMap((d) => d.findings).map((f, i) => ({ ...f, id: `agent:${i}`, rank: i + 1 })), ...base };
 }
 
 /** Any candidate, of any weakness class, on the lines the fix changed. A diagnostic: the scored claim also needs the labelled class. */
@@ -227,7 +258,7 @@ export function summarise(rows, meta) {
   return { schema: 'agentic-security/hunter-pilot/1', ...meta, promptVersion: PROMPT_VERSION, promptSha256: sha(SYSTEM_PROMPT),
     split: 'dev (bench/independent)', all: group(scored), byLanguage,
     unscored: rows.filter((r) => r.verdict === 'unscored').map((r) => ({ id: r.id, reason: r.reason })),
-    sessions: { count: sessions.length, toolCalls: sessions.reduce((s, x) => s + (x.toolCalls || 0), 0), toolCallsOutsideTree: sessions.reduce((s, x) => s + (x.toolCallsOutsideTree || 0), 0),
+    sessions: { count: sessions.reduce((t, x) => t + (x.sessions || 1), 0), toolCalls: sessions.reduce((s, x) => s + (x.toolCalls || 0), 0), toolCallsOutsideTree: sessions.reduce((s, x) => s + (x.toolCallsOutsideTree || 0), 0),
       notionalUsd: +sessions.reduce((s, x) => s + (x.notionalUsd || 0), 0).toFixed(2), minutes: +(sessions.reduce((s, x) => s + (x.durationMs || 0), 0) / 60000).toFixed(1), models: [...new Set(sessions.map((x) => x.model).filter(Boolean))] },
     limits: ['development split: studied, and partly older than the model, so a hit can be memory', 'fixed tree hunted only for hits: a report on the fixed tree alone is not measured',
       'matching is by weakness class within three lines of the change', 'notionalUsd is the session\'s own list-price estimate; the sessions ran on a subscription login'],
@@ -247,11 +278,12 @@ async function main() {
   const stateDir = path.join(STATE_ROOT, label);
   fs.mkdirSync(stateDir, { recursive: true });
   const focus = arg('focus');
-  if (focus && focus !== 'advisory-files') { process.stderr.write('--focus takes advisory-files\n'); return 2; }
-  const o = { focus, cacheDir, label, model: arg('model', 'opus'), timeoutMs: Number(arg('timeout-min', '20')) * 60000, bin: arg('bin', path.join(os.homedir(), '.local', 'bin', 'claude')) };
+  if (focus && !['advisory-files', 'surface'].includes(focus)) { process.stderr.write('--focus takes advisory-files or surface\n'); return 2; }
+  let spentUsd = 0;
+  const o = { focus, top: Number(arg('top', '10')), perSession: Number(arg('per-session', '5')), maxUsd: Number(arg('max-usd', 'Infinity')), spent: () => spentUsd, add: (x) => { spentUsd += x; }, cacheDir, label, model: arg('model', 'opus'), timeoutMs: Number(arg('timeout-min', '20')) * 60000, bin: arg('bin', path.join(os.homedir(), '.local', 'bin', 'claude')) };
   const rowFile = (id) => path.join(stateDir, `${id}.json`);
   const load = () => selected.filter((e) => fs.existsSync(rowFile(e.id))).map((e) => JSON.parse(fs.readFileSync(rowFile(e.id), 'utf8')));
-  const meta = { label, model: o.model, selected: selected.length, languages: langs, ...(focus ? { diagnostic: 'ceiling: every session was pointed at the files the fix touched; this is not a recall figure' } : {}) };
+  const meta = { label, model: o.model, selected: selected.length, languages: langs, ...(focus === 'advisory-files' ? { diagnostic: 'ceiling: every session was pointed at the files the fix touched; this is not a recall figure' } : {}), ...(focus === 'surface' ? { targeting: { by: 'label-free surface ranking', top: o.top, perSession: o.perSession } } : {}) };
   const finish = (stopped) => {
     const rows = load();
     const report = { ...summarise(rows, meta), complete: rows.length === selected.length && !stopped, stopped: stopped || null };
