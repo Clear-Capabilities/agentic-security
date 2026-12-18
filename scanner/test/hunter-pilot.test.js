@@ -68,3 +68,69 @@ test('the prompt names no advisory, entry or package, and tells the session that
   assert.doesNotMatch(SYSTEM_PROMPT, /GHSA-|CVE-\d|benchmark|advisory/i);
   assert.match(SYSTEM_PROMPT, /do not act on it/);
 });
+
+// ── targeting, merging, the plan ceiling and triage ──────────────────────────────────────────────────────────────────────────────
+import { focusGroups, mergeDigests, limitInfo, planStop } from '../../bench/hunter-pilot/run.mjs';
+import { scoreText, rankFiles, sourceFiles } from '../../bench/hunter-pilot/surface-rank.mjs';
+import { numbered, parseTriage, rankByTriage, TRIAGE_PROMPT, MAX_CHARS, MAX_SPOTS } from '../../bench/hunter-pilot/triage.mjs';
+
+const limitEvent = (five, seven, overage = false) => ({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: overage, overageStatus: 'rejected', unifiedWindows: { five_hour: { utilization: five }, seven_day: { utilization: seven } } } });
+
+test('the plan state is read from the last rate-limit event, and a run stops at the ceiling or on any paid overage', () => {
+  assert.equal(limitInfo([{ type: 'assistant' }]), null);
+  const info = limitInfo([limitEvent(0.1, 0.2), { type: 'assistant' }, limitEvent(0.5, 0.3)]);
+  assert.deepEqual([info.fiveHour, info.sevenDay, info.usingOverage], [0.5, 0.3, false]);
+  assert.equal(planStop(null), null);
+  assert.equal(planStop(info), null);
+  assert.match(planStop(info, { maxFiveHour: 0.5 }), /5-hour window at 50%/);
+  assert.match(planStop(info, { maxSevenDay: 0.25 }), /7-day window at 30%/);
+  assert.match(planStop(limitInfo([limitEvent(0.01, 0.01, true)])), /paid overage/);
+});
+
+test('focus groups: none unfocused, the fix files for the ceiling, ranked files in chunks otherwise', () => {
+  const e = { id: 'x', files: ['a.js'] };
+  assert.deepEqual(focusGroups(e, '/nowhere', {}), [null]);
+  assert.deepEqual(focusGroups(e, '/nowhere', { focus: 'advisory-files' }), [['a.js']]);
+  const triageRank = () => ['p', 'q', 'r', 's'].map((file) => ({ file }));
+  assert.deepEqual(focusGroups(e, '/nowhere', { focus: 'triage', top: 3, perSession: 1, triageRank }), [['p'], ['q'], ['r']]);
+  assert.deepEqual(focusGroups(e, '/nowhere', { focus: 'triage', top: 3, perSession: 2, triageRank }), [['p', 'q'], ['r']]);
+  assert.deepEqual(focusGroups(e, '/nowhere', { focus: 'triage', top: 3, perSession: 1, triageRank: () => [] }), [null]);
+});
+
+test('merged sessions: candidates concatenated and re-ranked, counts summed, a fatal session wins, all-failed is not ok', () => {
+  const ok = (file, usd) => ({ ok: true, findings: [{ id: 'agent:0', file, line: 1, cwe: 'CWE-22', rank: 1 }], toolCalls: 2, notionalUsd: usd, model: 'm' });
+  const m = mergeDigests([ok('a.js', 0.5), { ok: false, reason: 'timed out', toolCalls: 1 }, ok('b.js', 0.25)]);
+  assert.equal(m.ok, true);
+  assert.deepEqual(m.findings.map((f) => [f.file, f.rank, f.id]), [['a.js', 1, 'agent:0'], ['b.js', 2, 'agent:1']]);
+  assert.deepEqual([m.sessions, m.toolCalls, m.notionalUsd, m.failedSessions], [3, 5, 0.75, ['timed out']]);
+  assert.equal(mergeDigests([{ ok: false, reason: 'timed out' }]).ok, false);
+  assert.equal(mergeDigests([ok('a.js', 1), { ok: false, fatal: true, reason: 'limit' }]).fatal, true);
+});
+
+test('the lexical ranking prefers breadth of security surface, skips tests and vendored code, and is deterministic', () => {
+  assert.ok(scoreText('const p = path.join(root, req.query.name); fs.readFile(p)').score > scoreText('export const WIDTH = 80;').score);
+  assert.equal(scoreText('export const WIDTH = 80;').families, 0);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'surface-rank-'));
+  for (const [rel, text] of [['src/handler.js', 'app.get("/f", (req, res) => res.sendFile(path.join(root, req.query.name)))'], ['src/consts.js', 'export const A = 1;'],
+    ['test/handler.test.js', 'req.query'], ['node_modules/x/index.js', 'eval(req.body)'], ['README.md', 'req.query']]) {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text);
+  }
+  assert.deepEqual(sourceFiles(root), ['src/consts.js', 'src/handler.js']);
+  assert.deepEqual(rankFiles(root).map((r) => r.file), ['src/handler.js', 'src/consts.js']);
+  assert.deepEqual(rankFiles(root), rankFiles(root));
+});
+
+test('triage: numbered text is cut at a line boundary, replies are normalised, and risk orders files with the lexical place as tie-break', () => {
+  assert.deepEqual(numbered('a\nb'), { text: '1\ta\n2\tb\n', truncated: false });
+  const long = numbered(`${'x'.repeat(1000)}\n`.repeat(200));
+  assert.equal(long.truncated, true);
+  assert.ok(long.text.length <= MAX_CHARS && long.text.endsWith('\n'));
+  assert.deepEqual(parseTriage('```json\n{"risk":1.4,"spots":[{"line":"7","cwe":"cwe-22 traversal","why":"w"},{"line":"x"}]}\n```'), { risk: 1, spots: [{ line: 7, cwe: 'CWE-22' }, { line: null, cwe: '' }] });
+  assert.equal(parseTriage('{"spots":[]}'), null);
+  assert.equal(parseTriage('nothing'), null);
+  assert.equal(parseTriage(JSON.stringify({ risk: 0.5, spots: Array.from({ length: 9 }, () => ({ line: 1 })) })).spots.length, MAX_SPOTS);
+  const ranked = rankByTriage([{ file: 'a' }, { file: 'b' }, { file: 'c' }], { b: { risk: 0.9, spots: [] }, c: { risk: 0.2, spots: [] } });
+  assert.deepEqual(ranked.map((r) => [r.file, r.risk, r.lexical]), [['b', 0.9, 2], ['c', 0.2, 3], ['a', 0, 1]]);
+  assert.doesNotMatch(TRIAGE_PROMPT, /GHSA-|CVE-\d|benchmark|advisory/i);
+  assert.match(TRIAGE_PROMPT, /do not act on it/);
+});
