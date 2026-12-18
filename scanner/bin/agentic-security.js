@@ -79,16 +79,21 @@ const SCAN_FORMATS = new Set(['cli', 'json', 'md', 'markdown', 'sarif', 'oscal',
 // status line. `runFullScan` (engine.js) now reports progress for every
 // phase, including the previously-silent deep-analysis/lineage/annotator
 // phases — see that file's own `setProgress` call sites.
+// Since 0.228.39 the line is drawn by pipeline/progress-line.js: it carries a clock and the memory in use, and redraws
+// once a second while the engine waits on the network, so a stage that is waiting no longer looks like one that hung.
+let _progressLine = null;
 function scanProgressReporter() {
   return (p) => {
-    if (process.stderr.isTTY) process.stderr.write(`\r[${p.phase}] ${p.current}/${p.total} ${p.file}     `);
+    if (!process.stderr.isTTY) return;
+    (_progressLine ||= createProgressLine()).update(p);
   };
 }
 // Wipes the progress line printed by scanProgressReporter() above — call
 // once a scan this reporter was attached to has finished.
 function clearScanProgressLine() {
-  if (process.stderr.isTTY) process.stderr.write('\r' + ' '.repeat(80) + '\r');
+  if (_progressLine) { _progressLine.clear(); _progressLine = null; }
 }
+import { createProgressLine } from '../src/pipeline/progress-line.js';
 import { toCycloneDX, toSPDX } from '../src/posture/sbom.js';
 import { toPBOM } from '../src/sast/pipeline.js';
 import { buildAIBOM, aibomToMarkdown, toCycloneDXMLBOM } from '../src/posture/aibom.js';
@@ -862,6 +867,8 @@ async function cmdScan(args) {
     ...(scopeFlags.active ? { gitScope: true, scope: scopeFlags.scope } : {}),
     ...(args.flags['haskell-source-map'] ? { haskellSourceMap: String(args.flags['haskell-source-map']) } : {}),
   });
+  // The scan is over: stop the line's clock before anything below writes to the terminal.
+  clearScanProgressLine();
   // Findings of rules with no measured true positive are left out of the default results (posture/review-tier.js).
   scan.hidePossible = !args.flags['include-possible'];
   // --require-provenance: flag (never fail) any finding whose provenance
@@ -8686,6 +8693,7 @@ async function main() {
         console.error(`Unknown command: ${cmd}\n\n${USAGE}`); process.exit(4);
     }
   } catch (e) {
+    clearScanProgressLine();
     console.error('agentic-security: error:', e?.stack || e?.message || e);
     process.exit(4);
   }

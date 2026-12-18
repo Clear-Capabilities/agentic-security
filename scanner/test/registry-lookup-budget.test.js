@@ -11,6 +11,8 @@ globalThis.fetch = async (url, opts = {}) => {
   return { ok: true, json: async () => ({ response: { docs: [{ latestVersion: '9.9.9' }] }, 'dist-tags': { latest: '9.9.9' }, versions: {} }) };
 };
 delete process.env.AGENTIC_SECURITY_OFFLINE;
+// The failure counts below are written for sixteen lookups in flight; the number a scan really uses follows the machine (pipeline/resource-profile.js).
+process.env.AGENTIC_SECURITY_NET_CONCURRENCY = '16';
 const { queryRegistries } = await import('../src/engine.js');
 const maven = (n) => Array.from({ length: n }, (_, i) => ({ ecosystem: 'maven', group: 'org.example', name: `lib${i}`, version: '1.0.0' }));
 const npm = (n) => Array.from({ length: n }, (_, i) => ({ ecosystem: 'npm', name: `pkg${i}`, version: '1.0.0' }));

@@ -9,6 +9,36 @@
 > make the history less accurate, not more.
 
 
+## 0.228.39 - The dependency stage shows its progress, and a larger machine gets a larger memory ceiling
+
+A scan on a terminal sat on one unchanging `[SCA]` line while it waited on advisory and registry lookups, which read as a hang.
+Measured on a project with a 1,760-component lockfile and an empty advisory cache: 20 seconds on two lines that never moved.
+
+- **Every dependency step names itself and counts.** The line now walks through reading manifests, the advisory lookup
+  (`[SCA] 750/1379 Advisory lookup`), advisory details, exploit probability (EPSS), the known-exploited catalog (KEV), vulnerable
+  function use, registry metadata (one count across every registry) and the reachability steps after them. The stretch between the
+  dependency stage and the deep analysis, where the program model is built in one synchronous call, is named too; it used to be
+  shown as registry metadata.
+- **A clock and the memory in use, on every stage.** The line ends with the time since the scan started and the memory the process
+  holds (`[SCA] 212/212 Advisory details  0:05  285 MB`), and redraws once a second while the engine waits on the network, so a
+  waiting stage is visibly alive. The step name is shortened to fit a narrow terminal; the stage, count, clock and memory are not.
+  Synchronous work cannot be interrupted by a timer: there the line shows the step that was named before it started. Nothing is
+  written when the output is not a terminal, as before.
+- **Advisory lookups no longer wait on the slowest reply.** Package queries go out in chunks of 250, four at a time, and are applied
+  in chunk order so the result order is unchanged; advisory details run as a pool where a slow reply no longer holds the batch of
+  twenty beside it. On the measured project the advisory steps went from 12.2 seconds to 10.5 with a cold cache (one run each, on a
+  network, so read it as no slower).
+- **The memory ceiling follows the machine further.** The heap limit was half the machine's memory at every size. It is still half
+  up to 16 GB, and above that everything except a reserve of a quarter of the machine or 8 GB, whichever is more: 24 GB on a 32 GB
+  machine, 48 GB on 64 GB, 96 GB on 128 GB. An 8 GB machine keeps Node's default of about 4 GB. Inside a container it stays at half
+  the container's limit. The input budget and the deep analysis budget are shares of the limit, so a large project that had files
+  skipped for lack of room on a large machine now has them read. The number of parallel advisory and registry lookups follows the
+  limit as well (one per 256 MB, 8 to 48; `AGENTIC_SECURITY_NET_CONCURRENCY=<n>` sets it).
+- **What this does not do.** It does not make an ordinary scan faster on a machine with more memory. The measured scan peaked at
+  600 MB of an available 16 GB, and a larger young generation (64 MB and 128 MB semi-spaces) made no difference to its time (26.4,
+  26.2 and 26.3 seconds), so no such setting is applied. The ceiling is a limit, not an allocation. Registry replies are still not
+  cached between scans, so a repeat scan pays for them again. Nothing here changes what a scan finds.
+
 ## 0.228.38 - An unseen-code benchmark scored on pairs, and a witness gate that confirms a finding only by running it
 
 Two pieces of the unseen-code accuracy work. Neither changes what a default scan reports.
