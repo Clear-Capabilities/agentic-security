@@ -108,7 +108,7 @@
   },
   "unscored": [],
   "sessions": {
-    "count": 57,
+    "count": 0,
     "toolCalls": 0,
     "toolCallsOutsideTree": 0,
     "notionalUsd": 0,

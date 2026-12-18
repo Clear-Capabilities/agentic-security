@@ -26,6 +26,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rowFor, rangesFromTrees, labelUsable, isLocalized, localiseToAdvisory } from '../independent/runner.mjs';
 import { rankFiles } from './surface-rank.mjs';
+import { verdictOf } from '../unseen/paired.mjs';
 import { wilsonInterval } from '../../scanner/src/posture/evaluation/interval.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -110,7 +111,8 @@ export function toFindings(candidates, root) {
 
 /** Deterministic selection: usable development entries of the wanted languages whose trees are materialised, taken round-robin by language. */
 export function selectEntries({ entries, assignment, langs, n, cacheDir, ids = null }) {
-  const usable = entries.filter((e) => assignment[e.id] === 'dev' && langs.includes(e.language) && labelUsable(e)
+  // `assignment` null: a manifest with no split (the unseen set), where every usable entry is eligible.
+  const usable = entries.filter((e) => (!assignment || assignment[e.id] === 'dev') && langs.includes(e.language) && labelUsable(e)
     && (e.files || []).length > 0 && (e.files || []).every((f) => fs.existsSync(path.join(cacheDir, e.id, 'pre', f))));
   if (ids) return usable.filter((e) => ids.includes(e.id));
   const byLang = Object.fromEntries(langs.map((l) => [l, usable.filter((e) => e.language === l).sort((a, b) => (sha(SALT + a.id) < sha(SALT + b.id) ? -1 : 1))]));
@@ -209,7 +211,15 @@ async function huntSide(e, side, o) {
   let groups = focusGroups(e, src, o);
   if (o.focus === 'spots') {
     // The same two stages on whichever tree is hunted: the fixed tree gets its own triage (unchanged files come from the triage cache).
-    const ranked = side === 'pre' ? o.triageRank(e) : (await o.triageTree(src)).ranked;
+    let ranked;
+    if (side === 'pre' && o.triageRank) ranked = o.triageRank(e);
+    else {
+      const t = await o.triageTree(src);
+      o.add(t.usd || 0);
+      if (t.stopped && t.unfinished) return { ok: false, fatal: true, reason: t.stopped };   // a half-triaged tree is not a result
+      if (t.stopped) o.stop(t.stopped);
+      ranked = t.ranked;
+    }
     const spots = o.topSpots(ranked, o.spots);
     // --no-check: the small model's own spots are the candidates, with no second reader. The cheapest hunter there is; measured for what it is.
     if (o.noCheck) return { ok: true, model: o.triageModel, sessions: 0, findings: spots.slice(0, MAX_CANDIDATES).map((s, i) => ({ id: `agent:${i}`, file: s.file, line: s.line, cwe: s.cwe, parser: 'AGENT', rank: i + 1 })) };
@@ -274,7 +284,13 @@ async function huntEntry(e, o) {
   const hitAnyClass = anyClassLocal(e, pre.findings, ranges, 'local');
   const hitFile = localiseToAdvisory(pre.findings, e.files).length > 0;
   let post = null; let verdict = hit ? 'detected' : 'missed'; let survived = null;
-  if (hit) {
+  if (o.paired) {
+    // The unseen set's rule: both trees are always hunted, and the verdict is the paired one, so a report on the fixed tree alone counts against the hunter.
+    post = await huntSide(e, 'post', o);
+    if (!post.ok) return { id: e.id, language: e.language, cwe: e.cwe, verdict: 'unscored', reason: post.reason, fatal: !!post.fatal, pre, post };
+    verdict = verdictOf(rowFor(e, pre.findings, post.findings, ranges));
+    survived = verdict === 'undiscriminated';
+  } else if (hit) {
     post = await huntSide(e, 'post', o);
     if (!post.ok) verdict = 'hit-fixed-side-unscored';
     else { survived = rowFor(e, pre.findings, post.findings, ranges).survivedFix === 1; if (survived) verdict = 'undiscriminated'; }
@@ -314,10 +330,25 @@ async function main() {
   if (!label || !/^[a-z0-9][a-z0-9.-]*$/.test(label)) { process.stderr.write('--label=<name> is required (lower case, digits, dot, dash)\n'); return 2; }
   const cacheDir = path.resolve(arg('cache', path.join(INDEPENDENT, 'cache')));
   const langs = arg('langs', 'typescript,javascript,python').split(',');
-  const manifest = JSON.parse(fs.readFileSync(path.join(INDEPENDENT, 'manifest.json'), 'utf8'));
-  const splits = JSON.parse(fs.readFileSync(path.join(INDEPENDENT, 'splits.json'), 'utf8'));
+  // --unseen: a LEDGERED read of the unseen set (bench/unseen). Both trees are hunted, the verdict is the paired one, a `start` and a
+  // `report` line go to bench/unseen/ledger.jsonl, and a label is never reused. The per-entry state holds paths and stays outside the
+  // repository; the rows of missed entries are not to be opened.
+  const unseen = flag('unseen');
+  const manifestFile = path.join(INDEPENDENT, unseen ? 'manifest-unseen.json' : 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  const splits = unseen ? { assignment: null } : JSON.parse(fs.readFileSync(path.join(INDEPENDENT, 'splits.json'), 'utf8'));
   const ids = arg('ids') ? arg('ids').split(',') : null;
+  if (unseen && ids) { process.stderr.write('--unseen takes no --ids: entries are chosen by the salted order, never by hand\n'); return 2; }
+  if (unseen && (arg('focus') !== 'spots' || arg('triage-label'))) { process.stderr.write('--unseen runs --focus=spots with its own triage (no --triage-label)\n'); return 2; }
   const selected = selectEntries({ entries: manifest.entries || manifest, assignment: splits.assignment, langs, n: Number(arg('n', '50')), cacheDir, ids });
+  const LEDGER = path.join(HERE, '..', 'unseen', 'ledger.jsonl');
+  const ledgerBase = () => ({ label, configuration: `hunter-pilot ${arg('focus')}${flag('no-check') ? ' no-check' : ''}`, model: flag('no-check') ? arg('triage-model', 'haiku') : arg('model', 'opus'), access: 'subscription login',
+    manifestSha256: `sha256:${sha(fs.readFileSync(manifestFile))}`, entries: selected.length, language: langs.join(','), sample: `first ${selected.length} of the salted order, round-robin by language` });
+  const ledgered = () => fs.existsSync(LEDGER) ? fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((l) => l.label === label) : [];
+  if (unseen && !flag('summary')) {
+    if (ledgered().some((l) => l.event === 'report')) { process.stderr.write(`a ledgered report named ${label} already exists: a ledgered run is not repeated\n`); return 1; }
+    if (!ledgered().some((l) => l.event === 'start')) fs.appendFileSync(LEDGER, `${JSON.stringify({ event: 'start', at: new Date().toISOString(), ...ledgerBase() })}\n`);
+  }
   const stateDir = path.join(STATE_ROOT, label);
   fs.mkdirSync(stateDir, { recursive: true });
   const focus = arg('focus');
@@ -328,8 +359,9 @@ async function main() {
   if (focus === 'triage' || focus === 'spots') {
     // The triage ranking was made earlier by triage.mjs and is read from its state; an entry with no stored triage is a setup error.
     const tdir = path.join(STATE_ROOT, 'triage', arg('triage-label', ''));
-    if (!arg('triage-label') || !fs.existsSync(tdir)) { process.stderr.write('--focus=triage needs --triage-label=<label of a finished triage.mjs run>\n'); return 2; }
-    o.triageRank = (e) => JSON.parse(fs.readFileSync(path.join(tdir, `${e.id}.json`), 'utf8')).ranked;
+    if (!unseen && (!arg('triage-label') || !fs.existsSync(tdir))) { process.stderr.write('--focus=triage needs --triage-label=<label of a finished triage.mjs run>\n'); return 2; }
+    if (!unseen) o.triageRank = (e) => JSON.parse(fs.readFileSync(path.join(tdir, `${e.id}.json`), 'utf8')).ranked;
+    o.paired = unseen;
     if (focus === 'spots') {
       const t = await import('./triage.mjs');
       const to = t.triageOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan });
@@ -345,6 +377,14 @@ async function main() {
   const finish = (stopped) => {
     const rows = load();
     const report = { ...summarise(rows, meta), complete: rows.length === selected.length && !stopped, stopped: stopped || null };
+    if (unseen) {
+      const count = (v) => rows.filter((r) => r.verdict === v).length;
+      report.split = 'unseen (bench/unseen), a sample'; report.limits = ['a sample of the unseen set, not the whole set', 'matching is by weakness class within three lines of the change', 'notionalUsd is the session\'s own list-price estimate; the sessions ran on a subscription login'];
+      report.rows = report.rows.map(({ id, language, cwe, verdict }) => ({ id, language, cwe, verdict }));   // verdicts only: nothing that describes a miss
+      report.paired = { scored: rows.filter((r) => r.verdict !== 'unscored').length, detected: count('detected'), undiscriminated: count('undiscriminated'), postOnly: count('post-only'), missed: count('missed') };
+      if (report.complete && !flag('summary') && !ledgered().some((l) => l.event === 'report')) fs.appendFileSync(LEDGER, `${JSON.stringify({ event: 'report', at: new Date().toISOString(), ...ledgerBase(), complete: true, ...report.paired, unscored: report.unscored.length })}\n`);
+      process.stdout.write(`paired: detected ${report.paired.detected}, undiscriminated ${report.paired.undiscriminated}, post-only ${report.paired.postOnly}, missed ${report.paired.missed} of ${report.paired.scored}\n`);
+    }
     fs.mkdirSync(path.join(HERE, 'runs'), { recursive: true });
     fs.writeFileSync(path.join(HERE, 'runs', `${label}.json`), `${JSON.stringify(report, null, 2)}\n`);
     const a = report.all;
