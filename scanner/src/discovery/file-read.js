@@ -112,17 +112,34 @@ export function parseFileReply(reply) {
  * `ctx`: { fileContents }. `opts`: { llmInvoke?, wrapInvoke?, scanRoot?, maxFiles?, concerns?: boolean, budgetSpent?: () => boolean,
  * fileChars? }. Returns candidates (most confident first), one run record per file and an account of what was and was not read.
  */
+const MAX_STORED_SPOTS = 20;
+const fileReadKey = (prompt) => sha(`${FILE_READ_VERSION}|${prompt}`).slice(0, 32);
+/** A stored reading in the shape `parseFileReply` returns, or null when the record is not one. */
+function storedVerdict(rec) {
+  if (!rec || typeof rec !== 'object' || !Number.isFinite(rec.risk) || !Array.isArray(rec.spots)) return null;
+  const spots = rec.spots.filter((s) => s && Number.isInteger(s.line) && s.line > 0 && Number.isFinite(s.confidence)).map((s) => ({ line: s.line, cwe: typeof s.cwe === 'string' ? s.cwe : '', confidence: s.confidence, why: typeof s.why === 'string' ? s.why : '' }));
+  return { risk: rec.risk, spots };
+}
+
 export async function runFileRead(ctx = {}, opts = {}) {
   const fileContents = ctx.fileContents || {};
   const ranked = rankReadFiles(fileContents);
   const maxFiles = Number.isInteger(opts.maxFiles) && opts.maxFiles >= 0 ? opts.maxFiles : DEFAULT_MAX_FILES;
   const plan = ranked.slice(0, maxFiles);
   const reasons = []; const runs = []; let candidates = []; let stoppedBy = 'complete'; let discarded = 0;
+  // Verdicts carried from an earlier run (`opts.priorFiles`, from the hunt memory). The key is a digest of the whole prompt, so a
+  // change to the file, to the questions asked about it or to the prompt's wording is a different key and the file is read again.
+  const prior = opts.priorFiles && typeof opts.priorFiles === 'object' ? opts.priorFiles : {};
+  const record = {}; let carried = 0;
 
   const { invoke: resolved, decision } = resolveLlmInvokeWithDecision({ ...opts, role: opts.role || 'hunt', purpose: 'discovery-hunter' });
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
-  const account = () => ({ ranked: ranked.length, planned: plan.length, read: runs.filter((r) => !r.degraded).length, failed: runs.filter((r) => r.degraded).length, notRead: ranked.length - runs.filter((r) => !r.degraded).length, stoppedBy });
-  if (typeof llmInvoke !== 'function') {
+  const account = () => ({ ranked: ranked.length, planned: plan.length, read: runs.filter((r) => !r.degraded).length, failed: runs.filter((r) => r.degraded).length, notRead: ranked.length - runs.filter((r) => !r.degraded).length, carried, stoppedBy });
+  const everyPlannedFileIsCarried = () => plan.length > 0 && plan.every((row) => {
+    const b = buildFilePrompt(row.file, fileContents[row.file], { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
+    return !!storedVerdict(prior[fileReadKey(b.prompt)]);
+  });
+  if (typeof llmInvoke !== 'function' && !everyPlannedFileIsCarried()) {
     reasons.push(decision ? `egress policy denied this call: ${decision.reason}` : 'no llmInvoke supplied and AGENTIC_SECURITY_LLM_ENDPOINT not set');
     stoppedBy = 'no-model';
     return { candidates, runs, files: account(), reasons, stoppedBy, discarded };
@@ -131,14 +148,18 @@ export async function runFileRead(ctx = {}, opts = {}) {
     if (typeof opts.budgetSpent === 'function' && opts.budgetSpent()) { stoppedBy = 'budget'; break; }
     const text = fileContents[row.file];
     const built = buildFilePrompt(row.file, text, { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
-    let raw;
-    try { raw = await llmInvoke(built.prompt); } catch (e) {
-      const reason = `llm call failed: ${e?.message || String(e)}`;
-      if (/budget exhausted/.test(reason)) { stoppedBy = 'budget'; break; }
-      runs.push({ file: row.file, degraded: true, reason, candidateCount: 0 }); continue;
-    }
-    const v = parseFileReply(raw);
-    if (!v) { runs.push({ file: row.file, degraded: true, reason: 'the reply held no verdict', candidateCount: 0 }); continue; }
+    const key = fileReadKey(built.prompt);
+    let v = storedVerdict(prior[key]); const fromMemory = !!v;
+    if (!v) {
+      let raw;
+      try { raw = await llmInvoke(built.prompt); } catch (e) {
+        const reason = `llm call failed: ${e?.message || String(e)}`;
+        if (/budget exhausted/.test(reason)) { stoppedBy = 'budget'; break; }
+        runs.push({ file: row.file, degraded: true, reason, candidateCount: 0 }); continue;
+      }
+      v = parseFileReply(raw);
+      if (!v) { runs.push({ file: row.file, degraded: true, reason: 'the reply held no verdict', candidateCount: 0 }); continue; }
+    } else carried += 1;
     const area = { id: sha(`${FILE_READ_VERSION}|${row.file}|${sha(text)}`).slice(0, 16), label: row.file, files: [row.file] };
     const got = [];
     for (const s of v.spots) {
@@ -157,7 +178,9 @@ export async function runFileRead(ctx = {}, opts = {}) {
     }
     // Text in the file that addresses the reviewer: an empty answer on it is not trusted as "nothing here".
     const hit = got.length ? null : instructionLikeLine(String(text));
-    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(hit ? { suspectLine: hit } : {}) });
+    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(fromMemory ? { carried: true } : {}), ...(hit ? { suspectLine: hit } : {}) });
+    // A verdict is kept for the next run unless the file addresses the reviewer and drew nothing: that one is read again every time.
+    if (!hit) record[key] = { risk: v.risk, spots: v.spots.slice(0, MAX_STORED_SPOTS).map((x) => ({ line: x.line, cwe: x.cwe, confidence: x.confidence, why: String(x.why || '').slice(0, 300) })) };
     candidates = candidates.concat(got);
   }
   // Most confident first across the whole package, then the riskier file, then the order the reader gave.
@@ -170,5 +193,6 @@ export async function runFileRead(ctx = {}, opts = {}) {
   const suspects = runs.filter((r) => r.suspectLine);
   if (suspects.length) reasons.push(`SUSPECT: ${suspects.length} file(s) hold text that reads like an instruction to a reviewer and drew no spot (${suspects.slice(0, 5).map((r) => `${r.file}:${r.suspectLine}`).join(', ')}). Read them yourself.`);
   if (discarded) reasons.push(`${discarded} spot(s) cited a line the reader was not shown and were discarded.`);
-  return { candidates, runs, files, reasons, stoppedBy, discarded };
+  if (carried) reasons.push(`${carried} file(s) are unchanged since an earlier run and their earlier reading was reused without a model call (--no-memory reads them again).`);
+  return { candidates, runs, files, reasons, stoppedBy, discarded, record };
 }

@@ -1,0 +1,2353 @@
+{
+  "schema": "agentic-security/witness-rate@1",
+  "label": "witness-rate-2-haiku",
+  "model": "haiku",
+  "access": "subscription login",
+  "split": "dev (bench/independent)",
+  "selected": 50,
+  "entriesDone": 50,
+  "complete": true,
+  "stopped": null,
+  "perEntry": 4,
+  "entriesWithEligible": 49,
+  "attempted": 195,
+  "byOutcome": {
+    "not-attempted": 155,
+    "target-not-loaded": 33,
+    "no-effect": 6,
+    "not-built": 1
+  },
+  "byLanguage": {
+    "js": {
+      "attempted": 135,
+      "confirmed": 0,
+      "byOutcome": {
+        "not-attempted": 104,
+        "target-not-loaded": 25,
+        "no-effect": 6
+      }
+    },
+    "python": {
+      "attempted": 60,
+      "confirmed": 0,
+      "byOutcome": {
+        "not-attempted": 51,
+        "target-not-loaded": 8,
+        "not-built": 1
+      }
+    }
+  },
+  "confirmed": 0,
+  "confirmedOnChangedLines": 0,
+  "confirmedByFixedTree": {},
+  "changedLineAttempts": 15,
+  "modelCalls": 0,
+  "notionalUsd": 0,
+  "limits": [
+    "development split: studied for many rounds",
+    "no package is installed for a witness, so a target that needs one is a lead",
+    "a confirmed witness away from the changed lines is not scored as right or wrong here",
+    "candidates come from the file read of a small model"
+  ],
+  "rows": [
+    {
+      "language": "typescript",
+      "candidates": 68,
+      "eligible": 47,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: applyDiff needs a live knex database: it calls helpers.schema.preColumnChange() and transaction(database, ...) bef",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The sink at line 199 is inside applyDiff, which needs a live database. It calls getHelpers(database), helpers.sche",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a type-validation bypass: Number() accepts non-canonical strings such as \"1e3\", \" ",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is a cache-key collision (CWE-710) where different GraphQL queries share a cach",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 78,
+      "eligible": 61,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-95",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The vulnerable code is `load_user_tsconfig`, which is not exported. It reads the tsconfig/jsconfig from disk under",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The vulnerable check at line 470 is inside an inline middleware closure in the Vite dev plugin's configureServer h",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the six oracles matches this finding. It is an uncaught exception from malformed JSON in a URL segment (CW",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: form.js exports only `form`, which returns a form instance. The vulnerable line runs inside handle_issues, which i",
+          "calls": 2
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 122,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is a validation bypass or crash when acme_url's value is missing or None. It doe",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests this defect. The finding is that a `return` in a `finally` block swallows excepti",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that the export passphrase is written to the debug log (line 28, `current_app.logg",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VaultDestinationPlugin.upload, which needs a live hvac client and Vault server, a Flask app conte",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 69,
+      "eligible": 54,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the ErrorOverlay.text() method, which is not exported. It needs a constructed ErrorOverlay with a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in ErrorOverlay.text, a method on a class that is not exported. The only export in this file is patc",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'clsx' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in AstroServerApp.handleRequest, which needs a live dev-server setup: a constructed AstroServerApp w",
+          "calls": 2
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 6,
+      "eligible": 3,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "slow-match",
+          "reason": "the witness ran and did not show the effect",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect needs a live HTTP server that returns a 3xx redirect, plus a Node Readable stream as the payload. The c",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "slow-match",
+          "reason": "the witness ran and did not show the effect",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 64,
+      "eligible": 42,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-502",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "unsafe-deserialization",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'markdown'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'markdown'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-502",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "unsafe-deserialization",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'markdown'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding needs a symbolic link inside root_path that points outside it. The environment exposes only plain file",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 0,
+      "eligible": 0,
+      "witnesses": []
+    },
+    {
+      "language": "javascript",
+      "candidates": 30,
+      "eligible": 27,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is an options-validation bypass: `nesting: true` without an explicit `require` s",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's env does not provide a file that is both outside the allowed directory and reachable through the def",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: thisFromOtherForThrow is a closure-private function inside the bridge factory, and the visible source does not sho",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'acorn'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 122,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests this defect. The finding is that a `return` in a `finally` block swallows excepti",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that the export passphrase is written to the debug log (line 28, `current_app.logg",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VaultDestinationPlugin.upload, which needs a live hvac client and Vault server, a Flask app conte",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is a fail-open regex error handler: an invalid san_filter is logged and the SAN restri",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 32,
+      "eligible": 16,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is a safety flag passed through unvalidated (CWE-710), not a path traversal, in",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is a logic defect (a successful device-token login resets the shared-secret rate-limit counter, CWE-71",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is that the choice of rate limiter depends on whether an Origin header is prese",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is an access-control bypass: a protected-prefix check returns false for a path",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 28,
+      "eligible": 26,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is an options-validation bypass: `nesting: true` without an explicit `require` s",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's env does not provide a file that is both outside the allowed directory and reachable through the def",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: thisFromOtherForThrow is a closure-private function inside the bridge factory, and the visible source does not sho",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'acorn'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 122,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests this defect. The finding is that a `return` in a `finally` block swallows excepti",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that the export passphrase is written to the debug log (line 28, `current_app.logg",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VaultDestinationPlugin.upload, which needs a live hvac client and Vault server, a Flask app conte",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is a fail-open regex error handler: an invalid san_filter is logged and the SAN restri",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 110,
+      "eligible": 72,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is an authorization logic flaw: the branch is chosen from an unverified `sub`, but th",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. Forging or tampering with signed cookies using a guessable key is not path traversal, command inj",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "slow-match",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'htmlparser2' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a CORS misconfiguration: clientBasedCORS returns true for every origin. None of th",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 37,
+      "eligible": 19,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The defect is an unvalidated padding length in unpad that leaves sigBytes negative or out ",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is an out-of-range unpadded length (sigBytes becomes malformed or negative when the f",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is an unvalidated PKCS#7 padding length that leaves sigBytes out of range (CWE",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is unvalidated padding length in unpad (CWE-20), where a bogus final byte changes sigBytes. None of th",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 139,
+      "eligible": 92,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-78",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "command-injection",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'atomic.ai'), so nothing was tested",
+          "calls": 2
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: archive_zip_extract is a coroutine (async def) that takes a context dict and returns only extracted file paths and",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VerifyReportModule.execute, which needs a BaseModule instance built from the package's base class",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VerifyReportModule._generate_html, which needs a VerifyReportModule instance. Building that insta",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 71,
+      "eligible": 56,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the ErrorOverlay.text() method, which is not exported. It needs a constructed ErrorOverlay with a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in ErrorOverlay.text, a method on a class that is not exported. The only export in this file is patc",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is that has() and get() on a plain object match inherited names like 'constructor' and",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: limitAsyncIterable is not exported. The only route to it is createRequest, and undici rejects non-Uint8Array, non-",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 82,
+      "eligible": 64,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The vulnerable `delete current[...]` at line 523 is inside the `handle_input` closure, which is nested in `create_",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-95",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The vulnerable code is `load_user_tsconfig`, which is not exported. It reads the tsconfig/jsconfig from disk under",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The vulnerable check at line 470 is inside an inline middleware closure in the Vite dev plugin's configureServer h",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is a missing numeric validation (CWE-20) that can skew offset and span arithme",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 94,
+      "eligible": 53,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The visible source does not show the module's exports, so the target and export name are unknown. `_setBreadcrumb`",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'jquery' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: _loadIframe is a private method of the Modal class and needs a live jQuery DOM, a browser iframe load, and initial",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in an anonymous click handler inside _setAjaxPost. It needs a live DOM, jQuery, a container element ",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 92,
+      "eligible": 77,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'proper-lockfile' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbd",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's criterion is that a property from the input appears on every object, which means global prototype po",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in `renderToolCall`, a nested function inside a larger generator. The visible source does not show a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The sink at template.js:1038 is inside `renderToolCall`, a nested function that depends on closure state (`findToo",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 62,
+      "eligible": 50,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'kareem'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is missing validation of `$type` (a non-integer subtype is stored in `_subtype`), but",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the six oracles fits. The finding is that non-operator keys inside $elemMatch skip schema casting and reac",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-915",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'mongodb/lib/bson'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 120,
+      "eligible": 90,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: binscope() calls _check_challenge(signature) before anything else. That function reads signature.data (an attribut",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is that strict_package_check returns a match for inputs containing '..' because the check only logs. N",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: binskim() is gated by _check_challenge, which needs a module-level config, an RSA public key loaded from disk, and",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: binskim() calls _check_challenge() first, which needs a valid RSA signature over a challenge that only get_challen",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 104,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '/private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T/proof-SmQwaF/src/inf",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: resolveUploadInput, the function containing the vulnerable read at line 538, is not exported in the visible source",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: resolveSessionStoreEntry is a read-only lookup. It returns whatever `store[normalizedKey]` resolves to, including ",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The write always appends \".zip\" to the slug, so the traversal can't overwrite env.outsideAbsolute ('outside-marker",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 131,
+      "eligible": 113,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "prototype-pollution",
+          "reason": "the call raised before any effect showed (Error: jQuery requires a window with a document)",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (ReferenceError: window is not defined), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (ReferenceError: window is not defined), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "prototype-pollution",
+          "reason": "the call raised before any effect showed (TypeError: target.extend is not a function)",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 95,
+      "eligible": 80,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that option and section names containing '=', ';', '#', '[' or ']' are accepted an",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker measures the defect. It is an unbounded memory allocation (CWE-710) from a delta header size, and the c",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is an unchecked source size that is passed to apply_delta_data, which could cause a s",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: _module_abspath is a classmethod that requires a Repo-like parent_repo object exposing .git and .working_tree_dir ",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 71,
+      "eligible": 45,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: registerChannelTool needs the openclaw plugin SDK (fetchWithSsrFGuard, getAccessToken, config helpers), none of wh",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding concerns where downloadFile writes (att.filename as destination name), but the only visible code is pr",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: parseAndSendMediaTags only returns { handled, normalizedText }. The file path is passed to sendDocument/sendMedia,",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: normalizeMediaTags only rewrites the tag body with expandTilde and returns a string. It never reads the referenced",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 17,
+      "eligible": 16,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a correctness defect: a null return from decodeComponentChar is concatenated as th",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is an unhandled URIError (a crash) from decodeURI on malformed percent sequences. Non",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that an unanchored or stateful (g/y flag) regex at lib/strategies/accept-host.js:1",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding's effect is that decodeURI runs on input that was not validated. For a trailing bare %, that call thro",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 89,
+      "eligible": 55,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is a LIKE pattern built without escaping `%`/`_` and without a dot boundary, so ",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-502",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The prepared command-carrying payloads are pickle and YAML, and neither exercises the msgpack allowlist defect. Th",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is reached only through msgpack ext payloads (EXT_CONSTRUCTOR_SINGLE_ARG) fed to the ext_hook returned ",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-502",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "unsafe-deserialization",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'ormsgpack'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 123,
+      "eligible": 80,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: renderMessageAttachments (line 906) is not exported, and no exported function visible in the provided source reach",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No oracle fits. The defect is that imported URLs skip the format and SSRF checks, so an unsafe URL is accepted and",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "command-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '/private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T/proof-CcCZYf/src/inf",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker covers accepting an unvalidated decision value or an unmatched response id. The defect is a miss",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 69,
+      "eligible": 49,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's env only provides the marker at path.resolve('outside-marker.txt'), which is the parent of root (pat",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is a missing Origin check in the WebSocket upgrade listener, which is an inline closure inside createWe",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'node-int64'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is JSON structure breakout in the serialized message (a crafted name alters the ",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 62,
+      "eligible": 47,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in XmlSchemaParser._collect_schema (line 608), which takes an ET.Element root and a Path. The lambda",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is a write-only path traversal: `_write_missing_weak_imports` writes a stub file outside the temp direc",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is a malformed generated string literal (a `\"\"\"\"` sequence that closes the docst",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The excerpt shows only methods of a parser class, not its name, constructor arguments, or the public parse entry p",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 136,
+      "eligible": 101,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-78",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the handler registered inside the default export's `route.put('/command-run', ...)`. The default ",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the multer diskStorage filename callback at line 17, which is a local const and not exported. The",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The rename handler is not exported. It is registered inside the default export's Express router via route.put('/re",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in an inline route handler (PUT /run) that is only reachable through an Express Router with celebrat",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 29,
+      "eligible": 26,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is an options-validation bypass: `nesting: true` without an explicit `require` s",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's env does not provide a file that is both outside the allowed directory and reachable through the def",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: thisFromOtherForThrow is a closure-private function inside the bridge factory, and the visible source does not sho",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'acorn'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 109,
+      "eligible": 78,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The defect is a reserved-sentinel splice point in tool_reference content, which none of th",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a missing validation check: a negative max_output_tokens is accepted, which pushes",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: _fetch_image passes non-URL strings straight to PIL Image.open, which only returns image data for parseable image ",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: load_from_url needs a live HTTP connection object (self.connection) and a remote server that streams an oversized ",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 35,
+      "eligible": 32,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is that mkdirSync returns a SymlinkError instead of throwing, so the caller can keep e",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is a logic defect where atime/ctime ignore the exForFields gating, so an inter",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-915",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'minipass' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect yields a hardlink entry whose linkpath escapes cwd (a '../' header), not returne",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 89,
+      "eligible": 52,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is secret exposure through debug logging (CWE-710), and none of the six oracles observes that. Their e",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is NQL filter injection (CWE-74): an unescaped value alters which member_newsl",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle matches this finding. It is a validation bypass (CWE-710): a null sender_reply_to skips emailAddr",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is NQL filter injection: a crafted newsletter name could break out of the quote",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 122,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests a stale-cache or missing-expiry defect. The finding needs a time-based check on c",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests this defect. The finding is that a `return` in a `finally` block swallows excepti",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that the export passphrase is written to the debug log (line 28, `current_app.logg",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VaultDestinationPlugin.upload, which needs a live hvac client and Vault server, a Flask app conte",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 116,
+      "eligible": 84,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the non-exported helper isSkillPreludeReadSegment (line 271), which is reached only through the a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is that resolvePathViaExistingAncestor returns an unresolved path string, and the clai",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect needs a dangling symlink in the ancestor chain, and the environment provided for the checkers has no wa",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is an allowlist approval decision (a non-system printf is treated as a satisfied prelu",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 10,
+      "eligible": 8,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in RealtimeChart.renderLegend, a class method in a file that shows no exports. The class extends Bas",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (ReferenceError: BaseChart is not defined), so nothing was tested",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (ReferenceError: timeago is not defined), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: application.js is a browser script with no exports. The injection point is replacePage(text), a local function tha",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 122,
+      "eligible": 74,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the listed oracles tests this defect. The finding is that a `return` in a `finally` block swallows excepti",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is that the export passphrase is written to the debug log (line 28, `current_app.logg",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in VaultDestinationPlugin.upload, which needs a live hvac client and Vault server, a Flask app conte",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is a fail-open regex error handler: an invalid san_filter is logged and the SAN restri",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 26,
+      "eligible": 22,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "code-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '/private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T/proof-dvQOzo/package",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-95",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "code-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '/private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T/proof-EEhGE0/package",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No oracle fits. The finding is that an invalid `ngh` value yields undefined hydration data (CWE-710, a missing val",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: Line 530 writes into `newLookup`, a fresh object created on each call to parseAndConvertInputsForDefinition. Assig",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 25,
+      "eligible": 20,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is NQL filter injection (CWE-74) through a single-quoted filter string. None of the l",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: readPackage only reads <dir>/package.json, and the prepared env provides only outside-marker.txt. An attack input ",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is a host-confusion logic error: the unanchored regex sends an untrusted URL dow",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '@tryghost/debug'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 64,
+      "eligible": 46,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is a key-lifetime gap: the shared `_SessionExpirationMixin.expired` property always returns False, so ",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "slow-match",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'aiofiles'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in AsyncClient.create_matrix_response, an async method that needs an aiohttp-style transport respons",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "slow-match",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'aiofiles'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 69,
+      "eligible": 53,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a decoding mismatch that could bypass a middleware auth check, not an injection or",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect is in the ErrorOverlay.text() method, which is not exported. It needs a constructed ErrorOverlay with a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The finding is a trust-boundary flaw: X-Forwarded-For is accepted as the client IP when X-Forwarded-Host is presen",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is URL/host confusion: validateHost returns a host such as 'allowed.com?x@evil.",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 7,
+      "eligible": 5,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the available oracles observes a thrown exception. The finding is an uncaught throw from client.request on",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: None of the oracles tests this defect. The finding is a validation bypass: parseCacheControl never returns null fo",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "slow-match",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module '@hapi/boom'), so nothing was tested",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-400",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "slow-match",
+          "reason": "the witness ran and did not show the effect",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 136,
+      "eligible": 82,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-78",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "command-injection",
+          "reason": "the code under test could not be loaded in the sandbox (ModuleNotFoundError: No module named 'core.modules.types.enums'), so nothing was tested",
+          "calls": 2
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: archive_zip_extract is a coroutine (async def) that takes a context dict and returns only extracted file paths and",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No oracle fits. The defect is a capability-policy bypass: a denied module id is smuggled in params, the bare excep",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-79",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: _generate_visual_diff_html writes the HTML report to output_path and returns only that path, so the markup never c",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 37,
+      "eligible": 30,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is that mkdirSync returns a SymlinkError instead of throwing, so the caller can keep e",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed checker fits. The finding is a parser disagreement: decString keeps bytes after a NUL when a newline fol",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is a parsing-consistency defect (CWE-710). The regex fails to strip trailing bytes af",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-915",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'minipass' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 48,
+      "eligible": 45,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-915",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "prototype-pollution",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'trix' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The defect needs a live DOM: serializeToContentType only accepts an HTMLElement or Document, and the element must ",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-1321",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "no-effect",
+          "oracle": "prototype-pollution",
+          "reason": "the witness ran and did not show the effect",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "markup-injection",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find package 'trix' imported from /private/var/folders/df/jvqnhbfd36v2lw3z4kwbdc580000gn/T",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "python",
+      "candidates": 109,
+      "eligible": 76,
+      "witnesses": [
+        {
+          "language": "python",
+          "cwe": "CWE-74",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-built",
+          "oracle": "code-injection",
+          "reason": "attackInput uses 'eval', which could produce the effect without the code under test",
+          "calls": 2
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is an authentication bypass: the fallback identity headers and parameters are trusted",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-74",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is NoSQL operator injection: a JSON object such as {\"$ne\": null} is passed into ",
+          "calls": 1
+        },
+        {
+          "language": "python",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is identity confusion: a wallet_address from an unverified source replaces user_",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "candidates": 57,
+      "eligible": 36,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No oracle fits. The finding is an uncaught URIError from decodeURIComponent on malformed percent-encoding, which a",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The finding is that a client-controlled X-Forwarded-For header overrides the socket address",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-20",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The defect is missing input validation: an oversized or non-hex trace ID is accepted as a valid s",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No checker fits. The finding is attribute spoofing: a client-supplied X-Forwarded-Host sets server.address and por",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "language": "javascript",
+      "candidates": 30,
+      "eligible": 27,
+      "witnesses": [
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": true,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is a raw host object crossing the sandbox boundary via thisEnsureThis (lib/bridg",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-710",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: No listed oracle fits. The defect is an options-validation bypass: `nesting: true` without an explicit `require` s",
+          "calls": 2
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "not-attempted",
+          "oracle": null,
+          "reason": "the model could not drive this code directly: The checker's env does not provide a file that is both outside the allowed directory and reachable through the def",
+          "calls": 1
+        },
+        {
+          "language": "js",
+          "cwe": "CWE-22",
+          "onChangedLines": false,
+          "tier": "lead",
+          "outcome": "target-not-loaded",
+          "oracle": "path-traversal",
+          "reason": "the code under test could not be loaded in the sandbox (Error: Cannot find module 'acorn'), so nothing was tested",
+          "calls": 1
+        }
+      ]
+    }
+  ]
+}

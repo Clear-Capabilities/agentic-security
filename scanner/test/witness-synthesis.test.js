@@ -56,8 +56,9 @@ test('replies: a witness, a stated inability, and prose', () => {
 
 test('leads without a model call: unknown class, unsupported language, no source, no model', async () => {
   let calls = 0; const llmInvoke = async () => { calls += 1; return GOOD; };
-  const ctx = { fileContents: { 'lib/read.js': VULN, 'app.py': 'x' } };
-  for (const [f, why] of [[finding({ cwe: 'CWE-862' }), /no oracle/], [finding({ file: 'app.py' }), /language/], [finding({ file: 'gone.js' }), /not available/]]) {
+  // (Python has a harness since 0.228.41, so the unsupported language here is Ruby.)
+  const ctx = { fileContents: { 'lib/read.js': VULN, 'app.rb': 'x' } };
+  for (const [f, why] of [[finding({ cwe: 'CWE-862' }), /no oracle/], [finding({ file: 'app.rb' }), /language/], [finding({ file: 'gone.js' }), /not available/]]) {
     const r = await synthesizeWitness(f, ctx, { llmInvoke });
     assert.equal(r.finding.witnessTier, 'lead'); assert.match(r.finding.witnessEvidence.reason, why);
   }

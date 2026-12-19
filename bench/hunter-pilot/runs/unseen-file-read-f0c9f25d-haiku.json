@@ -17,93 +17,93 @@
   "promptSha256": "771ce60afb1cd09a99e449a3cdb55be49e7d0f1fd0ecdafbedb058e5c820a953",
   "split": "unseen (bench/unseen), a sample",
   "all": {
-    "scored": 79,
+    "scored": 100,
     "candidateRecall": {
-      "n": 12,
-      "d": 79,
+      "n": 13,
+      "d": 100,
       "interval": {
         "method": "wilson-95",
         "level": 0.95,
         "status": "measured",
-        "point": 0.1518987341772152,
-        "low": 0.08908267855040662,
-        "high": 0.24699854523864062,
-        "successes": 12,
-        "n": 79
+        "point": 0.13,
+        "low": 0.07757167395660301,
+        "high": 0.20980351513245427,
+        "successes": 13,
+        "n": 100
       }
     },
-    "detected": 11,
+    "detected": 12,
     "undiscriminated": 1,
-    "anyClassOnChangedLines": 25,
-    "anyCandidateInAdvisoryFile": 44,
-    "meanCandidates": 14.19
+    "anyClassOnChangedLines": 30,
+    "anyCandidateInAdvisoryFile": 55,
+    "meanCandidates": 14.27
   },
   "byLanguage": {
     "javascript": {
-      "scored": 26,
+      "scored": 33,
       "candidateRecall": {
         "n": 2,
-        "d": 26,
+        "d": 33,
         "interval": {
           "method": "wilson-95",
           "level": 0.95,
           "status": "measured",
-          "point": 0.07692307692307693,
-          "low": 0.0213550882794125,
-          "high": 0.24141553940631577,
+          "point": 0.06060606060606061,
+          "low": 0.016780882935808303,
+          "high": 0.1960624495326847,
           "successes": 2,
-          "n": 26
+          "n": 33
         }
       },
       "detected": 1,
       "undiscriminated": 1,
-      "anyClassOnChangedLines": 8,
-      "anyCandidateInAdvisoryFile": 17,
-      "meanCandidates": 13.65
+      "anyClassOnChangedLines": 10,
+      "anyCandidateInAdvisoryFile": 21,
+      "meanCandidates": 13.79
     },
     "python": {
-      "scored": 26,
+      "scored": 33,
       "candidateRecall": {
-        "n": 2,
-        "d": 26,
+        "n": 3,
+        "d": 33,
         "interval": {
           "method": "wilson-95",
           "level": 0.95,
           "status": "measured",
-          "point": 0.07692307692307693,
-          "low": 0.0213550882794125,
-          "high": 0.24141553940631577,
-          "successes": 2,
-          "n": 26
+          "point": 0.09090909090909091,
+          "low": 0.03140394127969748,
+          "high": 0.23572605791510637,
+          "successes": 3,
+          "n": 33
         }
       },
-      "detected": 2,
+      "detected": 3,
       "undiscriminated": 0,
-      "anyClassOnChangedLines": 4,
-      "anyCandidateInAdvisoryFile": 11,
-      "meanCandidates": 14.62
+      "anyClassOnChangedLines": 7,
+      "anyCandidateInAdvisoryFile": 16,
+      "meanCandidates": 14.7
     },
     "typescript": {
-      "scored": 27,
+      "scored": 34,
       "candidateRecall": {
         "n": 8,
-        "d": 27,
+        "d": 34,
         "interval": {
           "method": "wilson-95",
           "level": 0.95,
           "status": "measured",
-          "point": 0.2962962962962963,
-          "low": 0.1585304038944261,
-          "high": 0.484806831145677,
+          "point": 0.23529411764705882,
+          "low": 0.12436985469356415,
+          "high": 0.3999613806199636,
           "successes": 8,
-          "n": 27
+          "n": 34
         }
       },
       "detected": 8,
       "undiscriminated": 0,
       "anyClassOnChangedLines": 13,
-      "anyCandidateInAdvisoryFile": 16,
-      "meanCandidates": 14.3
+      "anyCandidateInAdvisoryFile": 18,
+      "meanCandidates": 14.32
     }
   },
   "unscored": [],
@@ -596,15 +596,141 @@
       "language": "typescript",
       "cwe": "CWE-200",
       "verdict": "missed"
+    },
+    {
+      "id": "GHSA-7cfw-w2rf-f3jc",
+      "language": "javascript",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-jw7q-gvrg-4vj3",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-x6jw-m9v5-85vh",
+      "language": "typescript",
+      "cwe": "CWE-78",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-9wg5-mj3p-v49q",
+      "language": "javascript",
+      "cwe": "CWE-347",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-wwxm-35r5-c6vw",
+      "language": "python",
+      "cwe": "CWE-22",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-x7w9-v9f4-288p",
+      "language": "typescript",
+      "cwe": "CWE-321",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-687g-22h4-j4w4",
+      "language": "javascript",
+      "cwe": "CWE-613",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-vx6w-vv9f-6gvg",
+      "language": "python",
+      "cwe": "CWE-770",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-x965-fc75-jpqh",
+      "language": "javascript",
+      "cwe": "CWE-693",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-2823-qmq8-rwvj",
+      "language": "python",
+      "cwe": "CWE-20",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-98hj-9722-w3j8",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-5fpq-26gf-qwcr",
+      "language": "javascript",
+      "cwe": "CWE-565",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-gx76-c99x-2c96",
+      "language": "python",
+      "cwe": "CWE-565",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-m943-m63m-w62w",
+      "language": "typescript",
+      "cwe": "CWE-20",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-pfhg-q3qv-9q6r",
+      "language": "javascript",
+      "cwe": "CWE-601",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-fc2g-4w5p-6whm",
+      "language": "python",
+      "cwe": "CWE-732",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-x34j-47hf-4xg7",
+      "language": "typescript",
+      "cwe": "CWE-346",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-6jcc-5g8w-32mx",
+      "language": "javascript",
+      "cwe": "CWE-471",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-23mf-xhv8-69c2",
+      "language": "python",
+      "cwe": "CWE-73",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-57xq-rjx2-v5xh",
+      "language": "typescript",
+      "cwe": "CWE-400",
+      "verdict": "missed"
     }
   ],
-  "complete": false,
-  "stopped": "plan ceiling reached: 5-hour window at 60% (ceiling 60%)",
+  "complete": true,
+  "stopped": null,
   "paired": {
-    "scored": 79,
-    "detected": 11,
+    "scored": 100,
+    "detected": 12,
     "undiscriminated": 1,
     "postOnly": 2,
-    "missed": 65
+    "missed": 85
   }
 }

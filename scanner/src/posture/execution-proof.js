@@ -9,8 +9,16 @@ import path from 'node:path';
 import { runConfined, sandboxAvailable, detectBackend } from '../sandbox/index.js';
 import { attachProofTier, proofTierOf } from './proof-tier.js';
 import { emitVerification } from './verification/emit.js';
+import { probePythonAvailable } from '../ir/parser-py-cst.js';
 
 const PROOF_MARKER = 'PROVEN';
+// A program may leave one line saying how far it got (the witness gate's programs do: loaded, load failed, call threw). It is
+// written by code that ran beside the target, so it is a note for a human about a run that proved nothing, never an input to
+// the tier: the tier is the marker file alone.
+const STAGE_FILE = 'STAGE';
+function _stage(root) {
+  try { const t = fs.readFileSync(path.join(root, STAGE_FILE), 'utf8'); return t.split('\n')[0].replace(/[^\x20-\x7e]/g, '?').slice(0, 200) || null; } catch { return null; }
+}
 
 function _evidence(over = {}) {
   return {
@@ -42,6 +50,27 @@ function _materialise(root, files) {
     fs.writeFileSync(abs, content, 'utf8');
   }
   return null;
+}
+
+// Packages the project already has installed, made visible to the run without copying or fetching anything: a link named
+// `node_modules` inside the sandbox root that points at the project's own directory of that name, and directories put at the
+// front of a Python program's import path. Reads are not confined by the sandbox and writes outside the root are refused by it,
+// so the run can load these packages and cannot change them. Anything that is not exactly that shape is refused with a reason.
+function _linkInstalled(root, installed) {
+  const out = { pythonPath: [], linked: 0 };
+  if (!installed || typeof installed !== 'object') return out;
+  for (const l of Array.isArray(installed.links) ? installed.links.slice(0, 16) : []) {
+    const at = String(l?.at || '').replace(/\\/g, '/');
+    if (path.posix.basename(at) !== 'node_modules' || at.split('/').includes('..') || path.isAbsolute(at)) return { ...out, bad: `refusing to link '${at}': only a node_modules directory inside the sandbox root can be linked` };
+    // The target is not examined first: a link to something that is not there just leaves the package unresolvable.
+    if (typeof l.to !== 'string' || !path.isAbsolute(l.to) || path.basename(l.to) !== 'node_modules') return { ...out, bad: `refusing to link '${at}': its target is not a node_modules directory` };
+    const abs = path.resolve(root, at);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    // No check-then-create: a name that is already taken (a file the caller supplied) is left as it is.
+    try { fs.symlinkSync(l.to, abs, 'dir'); out.linked += 1; } catch (e) { if (e?.code !== 'EEXIST') return { ...out, bad: `could not link '${at}': ${e?.code || 'error'}` }; }
+  }
+  for (const p of Array.isArray(installed.pythonPath) ? installed.pythonPath.slice(0, 8) : []) if (typeof p === 'string' && path.isAbsolute(p) && path.basename(p) === 'site-packages') out.pythonPath.push(p);
+  return out;
 }
 
 /**
@@ -85,7 +114,7 @@ export async function proveFinding(finding, opts = {}) {
   return emitted.ok ? { ...proved, verificationRecord: emitted.record } : proved;
 }
 
-async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, force, files } = {}) {
+async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, force, files, installed } = {}) {
   const poc = finding?.poc;
   if (!poc?.code) {
     return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: 'no proof-of-concept attached' }));
@@ -105,7 +134,15 @@ async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, fo
       witnessStatus: r.status, ...scope,
     }));
   }
-  if (poc.lang !== 'js') {
+  // A Python proof-of-concept (the witness gate's Python programs). Isolated mode: no user site directory, no environment
+  // variables, no script directory on the import path; bytecode files are not written into the sandbox root.
+  let python = null;
+  if (poc.lang === 'python') {
+    const cap = probePythonAvailable();
+    if (!cap.ok) return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: `python3 is not available (${cap.reason}), so the proof-of-concept never executed` }));
+    python = cap.python;
+  }
+  if (poc.lang !== 'js' && !python) {
     return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: `unsupported poc language: ${poc.lang}` }));
   }
   if (!sandboxAvailable()) {
@@ -118,10 +155,14 @@ async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, fo
     if (badPath) {
       return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: badPath }));
     }
-    fs.writeFileSync(path.join(root, 'poc.mjs'), poc.code, 'utf8');
-    const r = runConfined([process.execPath, 'poc.mjs'], { root, timeoutMs, force });
+    const deps = _linkInstalled(root, installed);
+    if (deps.bad) return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: deps.bad }));
+    const pathLine = python && deps.pythonPath.length ? `import sys; sys.path[:0] = ${JSON.stringify(deps.pythonPath)}\n` : '';
+    fs.writeFileSync(path.join(root, python ? 'poc.py' : 'poc.mjs'), pathLine + poc.code, 'utf8');
+    const r = runConfined(python ? [python, '-I', '-B', 'poc.py'] : [process.execPath, 'poc.mjs'], { root, timeoutMs, force });
     const proven = fs.existsSync(path.join(root, PROOF_MARKER));
     const ran = !r.timedOut && !_DID_NOT_EXECUTE.has(r.status);
+    const stage = _stage(root);
 
     return attachProofTier(finding, _evidence({
       tier: proven ? 'execution-proven' : ran ? 'proof-failed' : proofTierOf(finding),
@@ -133,7 +174,7 @@ async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, fo
         : r.status === 'disabled' ? 'confined execution is disabled; the proof-of-concept was refused and never executed'
         : r.timedOut ? 'proof-of-concept exceeded its time budget'
         : 'proof-of-concept ran but did not demonstrate the predicted effect',
-      exitCode: r.exitCode, timedOut: r.timedOut,
+      exitCode: r.exitCode, timedOut: r.timedOut, ...(stage ? { stage } : {}), ...(deps.linked || deps.pythonPath.length ? { installedPackages: true } : {}),
     }));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

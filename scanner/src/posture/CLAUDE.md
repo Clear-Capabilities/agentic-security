@@ -1126,4 +1126,12 @@ A finding is `confirmed` only when a test ran in the sandbox and showed the defe
 
 Not yet built: witness synthesis by a model, Python and Haskell harnesses, running a project's dependencies inside the sandbox, the
 default report split by tier. Until a caller supplies a witness, no finding carries a tier and every output is unchanged.
-JavaScript targets only. Tests: `test/witness-gate.test.js` (`test:posture`).
+Tests: `test/witness-gate.test.js` (`test:posture`).
+
+**Python targets: `witness-python.js` (0.228.41).** `buildWitness` hands a `.py` target to `buildPythonWitness`, and `gateFinding` runs
+its programs through `execution-proof.js` with `poc.lang: 'python'` (`python3 -I -B poc.py` in the same sandbox; no python3 means
+`ran: false` and a lead). `PYTHON_ORACLES` holds path traversal, command, code and markup injection, slow match and unsafe
+deserialization. The call (`lambda target, input, env: ...`, one line) and the inputs are string literals compiled in expression
+mode in a scope of a few plain builtins, so they cannot name the token or the helpers; `refusePythonText` refuses the same things
+by word so the model gets a reason. The JavaScript word list gained `TOKEN`, `slurp`, `mod` and `arguments`: the token was in
+scope of a JavaScript call before, though never handed to it. Tests: `test/witness-python.test.js` (`test:posture`).

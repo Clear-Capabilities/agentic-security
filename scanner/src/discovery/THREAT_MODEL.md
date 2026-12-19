@@ -115,6 +115,18 @@ evaluation or prototype access, and it must use its input. The model never write
 token, and a call that shows the effect with the harmless input too is discarded. The prompt numbers every source line. The
 result changes no finding and nothing in a report's gating: it is printed beside the hunt's output.
 
+A Python target (0.228.41) runs under the machine's own interpreter in isolated mode (no environment variables, no user site
+directory, no bytecode written), inside the same sandbox. The call and both inputs are compiled as single expressions in a scope
+that holds a few plain builtins and none of the program's names, so the token is out of reach by construction and not only by
+the word list. What stays true: the sandbox does not confine reads, and the interpreter's installed packages are importable by
+the target, so a project file can read what the user can read; it cannot write outside the throwaway directory or reach the
+network. `--witness-scan-findings` runs the same test for findings of the last scan and adds no new surface.
+
+The run is also shown the packages the project has installed (links to its `node_modules` directories, a virtual environment's
+site-packages on the import path). That code now executes inside the sandbox when the target imports it, as it would in any
+run of the project; the sandbox refuses writes outside the throwaway directory, so a linked package cannot be altered, and
+removing the directory removes the links only. Both are covered by tests.
+
 **Residual risk.** The word list is a list. A call can still misuse the target in a way no deployment would (calling an internal
 function with an argument its callers always check), which yields a `confirmed` that overstates reachability; the tier says a
 defect was shown by a direct call, never that an attacker can reach it. The confinement is what `sandbox/CLAUDE.md` says it is
