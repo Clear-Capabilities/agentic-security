@@ -126,6 +126,27 @@ Two defects fixed on the way: `coverage.citationsDiscarded` was always 0 (the pe
 `--no-memory` cleared `scanRoot`, which also names the project whose egress policy and redaction apply; `opts.memory === false` now
 turns memory off on its own.
 
+## File read (`file-read.js`; `hunt --strategy files`)
+
+One small prompt per file. `rankReadFiles` orders the project's source files by the surface score of their own text (tests,
+examples, generated and vendored files and type declarations are left out) and `runFileRead` reads the first `maxFiles` (40 by
+default). The reader is shown the numbered file between markers that carry a tag derived from the text, with the questions
+`checklists.js` chose for the file's families, and replies `{risk, spots:[{line, cwe, confidence, why}]}`: where a fix would land.
+Each spot becomes a candidate, filed under the lens that owns its CWE (`lensKeyForCwe`), with the class kept only when the cited
+lines hold that operation (`classifyCandidate`); a line the reader was not shown is discarded and counted. Candidates are ordered
+by the reader's confidence, then the file's risk, so the candidate cap keeps the likeliest. Confirm, the panel and the judge are
+shared with the other strategies: a spot is a place to look, never a finding.
+
+- **Why it exists.** Measured on the same 50 development entries with a small model: an exploring session with tools found the
+  labelled defect in 5, the per-function hunt in 2, the file read in 7 at a small fraction of the cost. Figures for this module
+  itself are in the changelog entry that introduced it.
+- **Coverage.** `coverage.fileLedger` carries `ranked`, `planned`, `read`, `failed`, `notRead`, `stoppedBy`. A file that was not
+  read, a failed call and a reply with no risk figure are gaps in `reasons`, never a clean result. A file that holds text
+  addressed to a reviewer and drew no spot is named as suspect.
+- **It cannot be scoped to a change** (`--changed-since` selects the unit strategy: a scope is a set of functions).
+
+Tests: `test/discovery-file-read.test.js` (in `test:discovery`). Bench: `bench/hunter-pilot/run.mjs --focus=spots --reader=files`.
+
 ## Coverage-driven hunt (`units.js`, `unit-hunt.js`; `hunt --strategy units`)
 
 The area hunt answers "is there a finding somewhere in this area" and records nothing about which functions the model never saw
@@ -149,6 +170,25 @@ cap, the panel and the judge are shared with the area hunt, and the default stra
   pragma). The prompt states each as "the engine saw X at line N and did not report it because it recognised a guard; that holds only
   if the guard covers every path and every form of the value", and `rankUnits` examines such units first. Ranking reads the code and
   the engine's own output only.
+- **Reading order is the surface map (`surface.js`).** `rankSurface` scores each unit from its own text: ten families of
+  operation where a mistake becomes a security defect (outside input, access decisions, paths, URLs, running or loading code,
+  parsing and escaping, object merging, cryptography, queries, bounds), breadth before volume, plus a share of its file's score, a
+  little for parameters and callers, and engine facts. On the development split the defect's function is in the first 40 units for
+  55% of entries (47% for the earlier structural order `rankUnits`, 26% reading file by file), and within 4,000 lines of reading for
+  67% (54% file by file). Weight changes around these values did not move it. `opts.order: 'structural'` keeps the earlier order.
+  Measure with `bench/hunter-pilot/unit-rank.mjs` (no model).
+- **Each unit is asked about what it does (`checklists.js`).** `concernsFor(families)` turns the unit's strongest families into a
+  few questions, each naming the property at stake, and `buildUnitPrompt` puts them before the source as our own text
+  (`ctx.concerns`: single lines up to 400 characters, at most 12). `opts.concerns: false` asks none. No family pattern and no
+  question may name a package, an advisory or a benchmark entry (`test/discovery-surface.test.js` checks both manifests).
+- **Variants of the project's own past fixes are read first (`variants.js`).** `shapesFromHistory(scanRoot)` reads `git log` for
+  subjects that name a security concern and an act of fixing, and from each such commit's diff takes the calls that were already
+  there (sinks) and what the fix introduced (guard calls and short literals on added lines only; tests, documentation and comment
+  lines left out). `findVariants` returns the units that make a sink call and hold none of the guards; a sink a tenth of the units
+  call is skipped and a shape matching more than 25 units is dropped. Those units go to the front and are asked about the fix. Only
+  the short hash and identifiers that match a strict pattern reach a prompt, never a commit subject. A tree that is not the root of
+  a repository has no history of its own and gets none (so a fixture inside this repository is not handed this repository's fixes).
+  `opts.variants: false` turns it off; `opts.history = { shapes }` supplies shapes. A variant is a lead, never a finding.
 - **Reply parsing.** `extractJsonWithFlag` takes the first balanced object when the whole span does not parse: a small local model
   often writes one closing brace too many, which had made every such reply a degraded run in both strategies.
   When that fails too, the answer is the last fenced block, otherwise the first later brace that opens a whole object with at
@@ -156,7 +196,7 @@ cap, the panel and the judge are shared with the area hunt, and the default stra
   reply's first brace was not the object's and a valid "nothing to report" became a blind spot (45 of 4,561 calls in one hosted
   run). An empty `{}` in prose is not an answer, and an unfinished object is closed only from the reply's first brace.
 
-Tests: `test/discovery-units.test.js` (in `test:discovery`). Bench: `--discovery --discovery-strategy=units` in
+Tests: `test/discovery-units.test.js`, `test/discovery-surface.test.js`, `test/discovery-variants.test.js` (in `test:discovery`). Bench: `--discovery --discovery-strategy=units` in
 `bench/independent/runner.mjs`, which also hands the deterministic scan's suppression ledger to discovery. The bench refuses any
 model endpoint that is not a local one unless the operator passes both `--discovery-endpoint=<url>` and
 `--discovery-consent=hosted` on the command line (neither is read from the environment); the run's identity then records

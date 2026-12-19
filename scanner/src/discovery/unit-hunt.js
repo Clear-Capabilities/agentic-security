@@ -10,10 +10,14 @@
 // (`failed` or `not-examined`) and is counted as a blind spot. Nothing here turns "could not look" into "looked and found
 // nothing".
 import { lensByKey } from './lenses.js';
+import { lensAllowsCwe, lensKeyForCwe } from './classification.js';
 import { candidatesFromParsed, extractJsonWithFlag } from './hunter.js';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { enumerateUnits, rankUnits, makeLedger, buildUnitPrompt, factsFromSuppressions, instructionLikeLine } from './units.js';
 import { scopeUnits } from './change-scope.js';
+import { rankSurface } from './surface.js';
+import { concernsFor } from './checklists.js';
+import { shapesFromHistory, findVariants, variantConcerns } from './variants.js';
 
 const WILDCARD = lensByKey('wildcard');
 
@@ -31,7 +35,24 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
   const scoped = opts.scope && opts.scope.changed ? scopeUnits(allUnits, opts.scope.changed) : null;
   const units = scoped ? scoped.inScope : allUnits;
   const scope = scoped ? { mode: 'changed-since', ref: opts.scope.ref || null, base: opts.scope.base || null, unitsInScope: scoped.inScope.length, unitsOutOfScope: scoped.outOfScope.length, changedDirectly: Object.values(scoped.why).filter((w) => w === 'changed').length, callsChanged: Object.values(scoped.why).filter((w) => w === 'calls-changed').length } : null;
-  const ordered = rankUnits(units, { facts });
+  // Reading order and the questions asked of each unit come from the surface map (surface.js, checklists.js): what the unit's own
+  // code does. `opts.order: 'structural'` keeps the earlier order (callers, parameters, size) and `opts.concerns: false` asks no
+  // targeted question; both exist so a measurement can compare like with like.
+  const surface = opts.order === 'structural' ? null : rankSurface(units, fileContents, { facts });
+  const baseOrder = surface ? surface.map((r) => r.unit) : rankUnits(units, { facts });
+  const concernsOf = new Map(surface && opts.concerns !== false ? surface.map((r) => [r.unit.id, concernsFor(r.why)]) : []);
+  // Variant analysis (variants.js): the repository's own past security fixes, read from Git. A function that makes a call a past fix
+  // protected, without what the fix added, is read first and asked about it. `opts.history` supplies the shapes (a measurement, a
+  // test); otherwise they are read from the scan root when it is a repository root. `opts.variants: false` turns it off.
+  let history = { shapes: [], examined: 0, reason: 'off' };
+  if (opts.variants !== false && surface) {
+    try { history = opts.history && Array.isArray(opts.history.shapes) ? { examined: opts.history.shapes.length, reason: null, ...opts.history } : shapesFromHistory(opts.scanRoot); }
+    catch (e) { history = { shapes: [], examined: 0, reason: `history could not be read: ${e?.message || e}` }; }
+  }
+  const leads = history.shapes.length ? findVariants(units, fileContents, history.shapes) : new Map();
+  for (const [id, l] of leads) concernsOf.set(id, [...variantConcerns(l), ...(concernsOf.get(id) || [])]);
+  const ordered = leads.size ? [...baseOrder.filter((u) => leads.has(u.id)), ...baseOrder.filter((u) => !leads.has(u.id))] : baseOrder;
+  const variants = { pastFixes: history.examined || 0, shapes: history.shapes.length, units: leads.size, reason: history.reason || null };
   const ledger = makeLedger(units, opts.priorUnits || {});
   const reasons = [];
   const runs = [];
@@ -43,7 +64,7 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
   if (typeof llmInvoke !== 'function') {
     reasons.push(decision ? `egress policy denied this call: ${decision.reason}` : 'no llmInvoke supplied and AGENTIC_SECURITY_LLM_ENDPOINT not set');
-    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length, scope };
+    return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy: 'no-model', facts: facts.length, scope, variants };
   }
 
   const maxUnits = Number.isInteger(opts.maxUnits) && opts.maxUnits >= 0 ? opts.maxUnits : Infinity;
@@ -53,7 +74,7 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
     if (examined >= maxUnits) { stoppedBy = 'unit-cap'; break; }
     if (typeof opts.budgetSpent === 'function' && opts.budgetSpent()) { stoppedBy = 'budget'; break; }
     let built;
-    try { built = buildUnitPrompt(unit, { fileContents, facts, scanRoot: opts.scanRoot, maxChars: opts.unitChars, _redacted: redacted }); } catch (e) {
+    try { built = buildUnitPrompt(unit, { fileContents, facts, scanRoot: opts.scanRoot, maxChars: opts.unitChars, _redacted: redacted, concerns: concernsOf.get(unit.id) || [] }); } catch (e) {
       ledger.set(unit.id, 'failed'); runs.push({ unit: unit.id, file: unit.file, name: unit.name, degraded: true, reason: `prompt: ${e?.message || e}`, candidateCount: 0 }); continue;
     }
     examined += 1;
@@ -71,7 +92,12 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
     const stats = { discarded: 0, citationsDiscarded: 0 };
     const got = [];
     for (const c of Array.isArray(parsed?.candidates) ? parsed.candidates : []) {
-      const lens = lensByKey(typeof c?.lens === 'string' ? c.lens.trim() : '') || WILDCARD;
+      // The reader names the lens here, so a lens that cannot raise the CWE it wrote beside it is a slip of the label, not a reason to
+      // drop the specific claim: the candidate goes to the lens that owns the CWE (or the wildcard lens), and classification.js still
+      // requires the cited lines to hold that operation. Before this, a path-traversal claim filed under "injection" was recorded as
+      // the broad injection class.
+      const named = lensByKey(typeof c?.lens === 'string' ? c.lens.trim() : '') || WILDCARD;
+      const lens = c?.cwe != null && !lensAllowsCwe(named.key, c.cwe) ? (lensByKey(lensKeyForCwe(c.cwe) || '') || WILDCARD) : named;
       for (const cand of candidatesFromParsed({ candidates: [c] }, area, lens, { fileContents, _shown: built.shown }, stats)) got.push({ ...cand, unitId: unit.id, challengesFact: built.facts > 0 && facts.some((f) => f.file === cand.file && Math.abs(f.line - cand.line) <= 2) });
     }
     citationsDiscarded += stats.citationsDiscarded;
@@ -93,5 +119,6 @@ export async function runUnitHunt(ctx = {}, opts = {}) {
   if (s.shownTruncated) reasons.push(`${s.shownTruncated} function(s) were longer than one prompt shows and were examined in part${s.examinedInPart ? `; ${s.examinedInPart} of them drew no candidate and are counted as examined in part, not as clean` : ''}`);
   if (suspects.length) reasons.push(`SUSPECT: ${suspects.length} function(s) hold text that reads like an instruction to a reviewer and drew no candidate (${suspects.slice(0, 5).map((x) => `${x.file}:${x.line}`).join(', ')}${suspects.length > 5 ? `, +${suspects.length - 5} more` : ''}). They are not counted as clean and will be examined again; read them by hand.`);
   if (scope) reasons.push(`SCOPE: only the ${scope.unitsInScope} function(s) changed since ${scope.ref || 'the reference'} were examined (${scope.changedDirectly} edited, ${scope.callsChanged} calling an edited function); ${scope.unitsOutOfScope} other function(s) were not looked at in this run`);
-  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length, scope };
+  if (variants.units) reasons.push(`VARIANTS: ${variants.shapes} past security fix(es) in this repository's history gave a shape; ${variants.units} function(s) make a call one of them protected, without what the fix added, and were read first.`);
+  return { candidates, ledger, units: ordered, runs, citationsDiscarded, reasons, stoppedBy, facts: facts.length, scope, variants };
 }

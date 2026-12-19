@@ -14,6 +14,7 @@ import { partitionCallGraph, partitionNixFiles } from './partition.js';
 import { LENSES, lensByKey, invariantProposalFor } from './lenses.js';
 import { runHunter } from './hunter.js';
 import { runUnitHunt } from './unit-hunt.js';
+import { runFileRead } from './file-read.js';
 import { groupRootCauses, rootCauseKey } from './root-cause.js';
 import { proposeFix } from './fix-proposal.js';
 import { synthesizeWitnesses } from './witness-synthesis.js';
@@ -274,7 +275,21 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     candidates = unitRun.candidates;
   }
 
-  for (const area of unitMode ? [] : areas) {
+  // The file read (file-read.js): one small prompt per file, the files chosen by the surface map, the reader's confidence ordering
+  // the candidates. Like the unit strategy it replaces the area × lens loop for this run and shares everything after it.
+  const fileMode = opts.strategy === 'files';
+  let fileRun = null;
+  if (fileMode) {
+    fileRun = await runFileRead({ fileContents: ctx.fileContents || {} },
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, concerns: opts.concerns,
+        budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
+    for (const r of fileRun.runs) runs.push({ focusAreaId: r.file, lens: 'file', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
+    citationsDiscardedTotal += fileRun.discarded;
+    for (const c of fileRun.candidates) note(c, 'hunted', 'proposed', `file ${c.file}`);
+    for (const r of fileRun.reasons) reasons.push(r);
+    candidates = fileRun.candidates;
+  }
+  for (const area of unitMode || fileMode ? [] : areas) {
     let areaDegradedCount = 0;
     for (const lens of lenses) {
       const verifiedContext = supplier ? { ...supplier.forArea(area.files, opts.contextChars || 24_000), contract: contractView } : null;
@@ -562,6 +577,8 @@ export async function runDiscovery(ctx = {}, opts = {}) {
       ...(budget.cost ? { cost: budget.cost } : {}),
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
       ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
+      // File-read strategy only: how many source files were ranked, read and left unread, and what stopped the reading.
+      ...(fileRun ? { strategy: 'files', fileLedger: fileRun.files } : {}),
       candidatesCapped,
       reasons,
     },

@@ -61,6 +61,23 @@ const OPERATION_EVIDENCE = Object.freeze({
   'CWE-22': OP.path, 'CWE-23': OP.path, 'CWE-918': OP.request, 'CWE-601': OP.redirect, 'CWE-1333': OP.regex,
 });
 
+/** Whether a lens may raise a CWE (rule 1 above). The wildcard and chained lenses, and an unknown key, may raise any listed one. */
+export function lensAllowsCwe(lensKey, cwe) {
+  const p = normalizeCwe(cwe); if (!p) return false;
+  return (LENS_CWES[lensKey] ? new Set(LENS_CWES[lensKey]) : ANY_LENS).has(p);
+}
+
+/**
+ * The lens whose class a CWE belongs to, or null when no single lens lists it. Used where the READER names the lens (the unit and
+ * file hunts): a reader that writes lens "injection" beside CWE-22 has contradicted itself, and the specific claim is the one a
+ * line of code can be checked against. The operation check of rule 2 still decides whether the claim is kept.
+ */
+export function lensKeyForCwe(cwe) {
+  const p = normalizeCwe(cwe); if (!p) return null;
+  for (const [key, list] of Object.entries(LENS_CWES)) if (list.includes(p)) return key;
+  return null;
+}
+
 /** Strip a string to its code shape for evidence matching: comments are not operations. */
 function codeOnly(line) { return String(line || '').replace(/\/\/.*$|#(?![{!]).*$/, ''); }
 

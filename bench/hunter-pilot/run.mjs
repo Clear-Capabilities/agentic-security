@@ -359,14 +359,19 @@ async function main() {
   if (focus === 'triage' || focus === 'spots') {
     // The triage ranking was made earlier by triage.mjs and is read from its state; an entry with no stored triage is a setup error.
     const tdir = path.join(STATE_ROOT, 'triage', arg('triage-label', ''));
-    if (!unseen && (!arg('triage-label') || !fs.existsSync(tdir))) { process.stderr.write('--focus=triage needs --triage-label=<label of a finished triage.mjs run>\n'); return 2; }
-    if (!unseen) o.triageRank = (e) => JSON.parse(fs.readFileSync(path.join(tdir, `${e.id}.json`), 'utf8')).ranked;
+    // --reader=units: the product's unit hunt reads each tree itself (unit-read.mjs); there is no stored triage to load.
+    const unitReader = arg('reader') === 'units' || arg('reader') === 'files';
+    if (unitReader && focus !== 'spots') { process.stderr.write('--reader=units|files goes with --focus=spots\n'); return 2; }
+    if (!unseen && !unitReader && (!arg('triage-label') || !fs.existsSync(tdir))) { process.stderr.write('--focus=triage needs --triage-label=<label of a finished triage.mjs run>\n'); return 2; }
+    if (!unseen && !unitReader) o.triageRank = (e) => JSON.parse(fs.readFileSync(path.join(tdir, `${e.id}.json`), 'utf8')).ranked;
     o.paired = unseen;
     if (focus === 'spots') {
       const t = await import('./triage.mjs');
-      const to = t.triageOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan });
+      const u = unitReader ? await import('./unit-read.mjs') : null;
+      const to = u ? u.unitReadOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan, order: arg('order', 'surface'), concerns: !flag('no-concerns'), reader: arg('reader') })
+        : t.triageOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan });
       o.noCheck = flag('no-check'); o.triageModel = to.model;
-      o.spots = Number(arg('spots', '24')); o.topSpots = t.topSpots; o.triageTree = (root) => t.triageTree(root, to);
+      o.spots = Number(arg('spots', '24')); o.topSpots = t.topSpots; o.triageTree = (root) => (u || t).triageTree(root, to);
     }
   }
   const rowFile = (id) => path.join(stateDir, `${id}.json`);

@@ -2881,6 +2881,11 @@ async function cmdHunt(args) {
     huntScope = { ref: ch.ref, base: ch.base, changed: ch.changed };
   }
   const unitStrategy = args.flags.strategy === 'units' || !!huntScope;
+  // `--strategy files`: one small read per file, the files chosen by the surface map (discovery/file-read.js). A scope is a set of
+  // functions, so it cannot be combined with --changed-since; an unknown strategy name is refused rather than run as the default.
+  if (args.flags.strategy !== undefined && !['units', 'files', 'areas'].includes(String(args.flags.strategy))) { console.error(`agentic-security: --strategy takes areas (the default), units or files, got ${String(args.flags.strategy).slice(0, 40)}`); return 2; }
+  const fileStrategy = args.flags.strategy === 'files';
+  if (fileStrategy && huntScope) { console.error('agentic-security: --strategy files reads whole files and cannot be limited by --changed-since; use --strategy units for a changed-code hunt'); return 2; }
   // A dollar ceiling needs something to price a call with. Without it the flag would be accepted and enforce nothing.
   const priced = numFlag('usd-per-mtok-in') !== undefined && numFlag('usd-per-mtok-out') !== undefined;
   if ((numFlag('usd-per-mtok-in') !== undefined) !== (numFlag('usd-per-mtok-out') !== undefined)) { console.error('agentic-security: --usd-per-mtok-in and --usd-per-mtok-out are given together'); return 2; }
@@ -2902,6 +2907,7 @@ async function cmdHunt(args) {
       lenses,
       // `--strategy units`: the coverage-driven hunt, one verdict per function, resumed from the functions that have none.
       ...(unitStrategy ? { strategy: 'units', maxUnits: intFlag('max-units'), ...(huntScope ? { scope: huntScope } : {}) } : {}),
+      ...(fileStrategy ? { strategy: 'files', maxFiles: intFlag('max-files') } : {}),
       maxAreas: intFlag('max-areas'),
       // PRD Phase 0 / C3. Defaults live in discovery/index.js so the library is
       // bounded even when driven by something other than this CLI.
