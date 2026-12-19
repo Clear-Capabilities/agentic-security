@@ -1,0 +1,65 @@
+{
+  "schema": "agentic-security/hunter-triage/1",
+  "label": "triage-probe",
+  "model": "haiku",
+  "triageVersion": "triage/1",
+  "promptSha256": "11127d7a284147d66b4559c24e8d2d388efd62a064bfba8bab14b347c2a79bee",
+  "split": "dev (bench/independent)",
+  "selected": 2,
+  "triaged": 2,
+  "complete": true,
+  "stopped": null,
+  "pool": 40,
+  "fixFileInPool": 2,
+  "topK": {
+    "1": {
+      "triage": 0,
+      "lexical": 0
+    },
+    "2": {
+      "triage": 0,
+      "lexical": 0
+    },
+    "3": {
+      "triage": 1,
+      "lexical": 1
+    },
+    "5": {
+      "triage": 1,
+      "lexical": 1
+    },
+    "10": {
+      "triage": 1,
+      "lexical": 2
+    }
+  },
+  "spotOnChangedLinesAnyClass": 1,
+  "thisInvocation": {
+    "calls": 80,
+    "failed": 0,
+    "notionalUsd": 0.11
+  },
+  "limits": [
+    "development split: studied, and partly older than the model",
+    "a spot on the changed lines is counted in any weakness class and is a diagnostic, not a detection",
+    "the pool is the first files of the lexical ranking, so a fix file outside the pool cannot be ranked"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-c6w9-5g5j-jh2p",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 12,
+      "lexicalRank": 6,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-wqjv-9729-c5q2",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 3,
+      "lexicalRank": 3,
+      "spotOnChange": false
+    }
+  ]
+}

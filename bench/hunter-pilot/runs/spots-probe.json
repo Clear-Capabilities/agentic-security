@@ -1,0 +1,157 @@
+{
+  "schema": "agentic-security/hunter-pilot/1",
+  "label": "spots-probe",
+  "model": "opus",
+  "selected": 3,
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "targeting": {
+    "by": "locations flagged by a small model (triage-1-haiku), checked by the session",
+    "spots": 24,
+    "perSession": 8
+  },
+  "promptVersion": "pilot/2",
+  "promptSha256": "771ce60afb1cd09a99e449a3cdb55be49e7d0f1fd0ecdafbedb058e5c820a953",
+  "split": "dev (bench/independent)",
+  "all": {
+    "scored": 3,
+    "candidateRecall": {
+      "n": 0,
+      "d": 3,
+      "interval": {
+        "method": "wilson-95",
+        "level": 0.95,
+        "status": "measured",
+        "point": 0,
+        "low": 0,
+        "high": 0.5614970356393196,
+        "successes": 0,
+        "n": 3
+      }
+    },
+    "detected": 0,
+    "undiscriminated": 0,
+    "anyClassOnChangedLines": 0,
+    "anyCandidateInAdvisoryFile": 0,
+    "meanCandidates": 6
+  },
+  "byLanguage": {
+    "javascript": {
+      "scored": 1,
+      "candidateRecall": {
+        "n": 0,
+        "d": 1,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.7934506882081973,
+          "successes": 0,
+          "n": 1
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 0,
+      "anyCandidateInAdvisoryFile": 0,
+      "meanCandidates": 5
+    },
+    "python": {
+      "scored": 1,
+      "candidateRecall": {
+        "n": 0,
+        "d": 1,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.7934506882081973,
+          "successes": 0,
+          "n": 1
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 0,
+      "anyCandidateInAdvisoryFile": 0,
+      "meanCandidates": 7
+    },
+    "typescript": {
+      "scored": 1,
+      "candidateRecall": {
+        "n": 0,
+        "d": 1,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.7934506882081973,
+          "successes": 0,
+          "n": 1
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 0,
+      "anyCandidateInAdvisoryFile": 0,
+      "meanCandidates": 6
+    }
+  },
+  "unscored": [],
+  "sessions": {
+    "count": 9,
+    "toolCalls": 180,
+    "toolCallsOutsideTree": 0,
+    "notionalUsd": 3.98,
+    "minutes": 8.9,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "limits": [
+    "development split: studied, and partly older than the model, so a hit can be memory",
+    "fixed tree hunted only for hits: a report on the fixed tree alone is not measured",
+    "matching is by weakness class within three lines of the change",
+    "notionalUsd is the session's own list-price estimate; the sessions ran on a subscription login"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-c6w9-5g5j-jh2p",
+      "language": "typescript",
+      "cwe": "CWE-524",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 6
+    },
+    {
+      "id": "GHSA-wqjv-9729-c5q2",
+      "language": "javascript",
+      "cwe": "CWE-248",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 5
+    },
+    {
+      "id": "GHSA-v5rc-cpwc-cfpr",
+      "language": "python",
+      "cwe": "CWE-918",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 7
+    }
+  ],
+  "complete": true,
+  "stopped": null
+}
