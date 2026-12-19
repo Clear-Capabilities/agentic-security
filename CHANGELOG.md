@@ -9,6 +9,55 @@
 > make the history less accurate, not more.
 
 
+## 0.228.40 - A file-read hunt strategy, a surface map that decides where a hunt looks, and its first unseen measurement
+
+The hunt (`agentic-security hunt`, a model reading code for defects the rules do not find) gets the design that measured best,
+built into the product. A default scan is unchanged and calls no model.
+
+- **`hunt --strategy files` (`discovery/file-read.js`).** One small prompt per file: the 40 files the surface map ranks highest
+  (`--max-files N`), each shown numbered between tagged markers, the reader asked for the lines a fix would change. Each spot
+  becomes a candidate ordered by the reader's confidence and goes through the same confirm, panel and judge stages as any other;
+  a spot is a place to look, never a finding. `coverage.fileLedger` reports files ranked, read, failed and not read, and a file
+  that was not read is a stated gap.
+- **A surface map decides the reading order (`discovery/surface.js`).** Files and functions are ranked from their own code by
+  ten families of operation where a mistake becomes a security defect (outside input, access decisions, paths, URLs, running or
+  loading code, parsing and escaping, object merging, cryptography, queries, bounds), breadth before volume. No finding, advisory
+  or commit is read. The per-function hunt (`--strategy units`) now reads in this order. Measured with no model on 272 development
+  entries: the defect's function is in the first 40 for 55% (47% in the earlier order, 26% reading file by file), and within 4,000
+  lines of reading for 67% (54% file by file). Thirteen variations of the weights moved nothing.
+- **Each file and function is asked about what it does (`discovery/checklists.js`).** The strongest families choose a few questions
+  that name the property at stake ("can the joined path leave the root when a segment is absolute"). A test checks that no
+  pattern or question names a package, an advisory or a benchmark entry, against both manifests.
+- **Variants of a project's own past fixes are read first (`discovery/variants.js`).** From the repository's Git history, commits
+  whose subject names a security concern and an act of fixing give a shape: the calls that were already there and what the fix
+  added. Functions that make such a call without what was added go to the front and are asked about it. Only a short hash and
+  strictly-shaped identifiers reach a prompt, never a commit subject. Unit tested on a synthetic repository and NOT measured: the
+  benchmark trees carry no history.
+- **A reader's specific class is no longer overwritten.** A candidate filed under one lens with a class another lens owns (a path
+  traversal written under "injection") was recorded as the broad class of the lens. It now goes to the lens that owns the class,
+  and the cited lines must still hold that operation.
+
+**Measured, small model (Claude Haiku 5.5) on the maintainer's subscription login, no API key.** Candidate recall: the labelled
+defect is among the first 15 candidates, in the right class, on the changed lines.
+
+| Reader, same 50 development entries | Found |
+| --- | --- |
+| Per-function hunt, 40 functions | 2 |
+| File read, 40 files, no questions | 4 |
+| File read, 40 files, with the questions | 7 |
+
+- **Unseen code, one ledgered read (`unseen-file-read-f0c9f25d-haiku`), paired scoring.** 100 entries selected, 79 scored when the
+  run stopped at its own ceiling on plan usage (it resumes with the same command; the ledger holds the start line and no report
+  line yet). Of the 79: detected on the vulnerable tree and not on the fixed one 11, on both 1, on the fixed tree only 2, missed
+  65. Paired recall 13.9% (95% interval 7.9 to 23.2), precision 78.6% (11 of 14). TypeScript 8 of 27, JavaScript 1 of 26, Python
+  2 of 26. The engine with no model scored 1.7% on all 592 entries of the same set (0.228.38); that is a different sample size,
+  so read the two as the same order of comparison, not a like-for-like pair.
+- **What these figures are not.** They score the reader's candidates before the confirm, panel and judge stages, which can only
+  remove some. A package yields about 14 candidates and the labelled defect is among them for about one package in seven: the
+  rest are leads to check, and their own precision is not measured here. The development split was studied to build this; the
+  unseen entries were not opened. On development, the reader flagged the changed lines in 26 of 50 and gave the advisory's class
+  to 8 or 9 of them: the limit is the class of what is flagged, not where the reader looks.
+
 ## 0.228.39 - The dependency and deep-analysis stages show their progress, and a larger machine gets a larger memory ceiling
 
 A scan on a terminal sat on one unchanging `[SCA]` line while it waited on advisory and registry lookups, which read as a hang.

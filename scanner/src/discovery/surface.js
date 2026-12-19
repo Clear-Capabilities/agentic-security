@@ -34,7 +34,7 @@ export const SURFACE_FAMILIES = Object.freeze({
 });
 
 /** The weights of the ranking. One place, so a measurement can vary them and a reader can see what the order rests on. */
-export const SURFACE_WEIGHTS = Object.freeze({ family: 2, volume: 1, fileShare: 0.25, params: 0.5, callers: 0.5, fact: 4, name: 0, rarity: 0, external: 0, size: 0, maxScoredChars: 400_000 });
+const SURFACE_WEIGHTS = Object.freeze({ family: 2, volume: 1, fileShare: 0.25, params: 0.5, callers: 0.5, fact: 4, name: 0, rarity: 0, external: 0, size: 0, maxScoredChars: 400_000 });
 
 /** Families present and how often, in one text. Breadth counts first, then volume, damped so one repeated word cannot dominate. */
 export function surfaceSignals(text, weights = SURFACE_WEIGHTS) {
@@ -54,7 +54,9 @@ const unitText = (lines, u) => lines.slice(u.from - 1, u.to).join('\n');
  * Returns a new array of { unit, score, families, why } in reading order: score descending, then file and line, so equal scores
  * never depend on input order. `why` lists the families found in the unit, strongest first, for the coverage report.
  */
-export function rankSurface(units, fileContents = {}, { facts = [], weights = SURFACE_WEIGHTS } = {}) {
+export function rankSurface(units, fileContents = {}, { facts = [], weights: partial = null } = {}) {
+  // A caller may vary some weights (a measurement does); the rest keep their defaults.
+  const weights = partial ? { ...SURFACE_WEIGHTS, ...partial } : SURFACE_WEIGHTS;
   const fileLines = new Map(); const fileScore = new Map();
   const linesFor = (file) => {
     if (!fileLines.has(file)) {

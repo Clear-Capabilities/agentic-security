@@ -98,7 +98,8 @@ test('runDiscovery reports witnesses only when asked, and leaves the findings as
   const FILES = { 'lib/read.js': "const fs = require('fs');\nconst path = require('path');\nfunction read(root, name) {\n  return fs.readFileSync(path.join(root, name), 'utf8');\n}\nexports.read = read;\n" };
   const { perFile, callGraph } = buildProjectIR(FILES);
   const llm = async (p) => {
-    if (/small test call for a security finding/.test(p)) { assert.match(p, /Choose the ONE checker/); return JSON.stringify({ oracle: 'path-traversal', ...JSON.parse(GOOD) }); }
+    // The candidate below is filed under the class its reader named (CWE-22), so the checker is known and the prompt need not ask for one.
+    if (/small test call for a security finding/.test(p)) { return JSON.stringify({ oracle: 'path-traversal', ...JSON.parse(GOOD) }); }
     if (/Your job is to REFUTE/.test(p)) return '{"refuted":false,"reason":"no check on this path"}';
     if (/Function: read in lib\/read\.js/.test(p)) return JSON.stringify({ candidates: [{ title: 'path escape in read', file: 'lib/read.js', line: 4, code: "return fs.readFileSync(path.join(root, name), 'utf8');", lens: 'injection', cwe: 'CWE-22', rationale: 'unchecked name', entryPoint: 'caller', sink: 'readFileSync' }] });
     return '{"candidates":[]}';

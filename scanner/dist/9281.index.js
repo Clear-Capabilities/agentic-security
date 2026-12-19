@@ -1081,6 +1081,122 @@ function callContextSection(cc) {
 
 /***/ },
 
+/***/ 38635
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MJ: () => (/* binding */ lensAllowsCwe),
+/* harmony export */   OS: () => (/* binding */ classifyCandidate),
+/* harmony export */   bJ: () => (/* binding */ normalizeCwe),
+/* harmony export */   yq: () => (/* binding */ lensKeyForCwe)
+/* harmony export */ });
+//
+// The weakness a discovery candidate claims, as specific as the evidence allows.
+//
+// A lens names a broad class (injection is CWE-74, authorization CWE-285). Every candidate used to carry its lens's CWE, so a
+// shell-injection proposal was recorded as CWE-74 and a missing ownership check as CWE-285, whatever the model had argued. The
+// hunter may now propose one specific CWE. A proposal is a claim to check, not an answer to trust:
+//
+//   1. it must be one CWE the lens can raise (`LENS_CWES`; the wildcard and chained lenses may raise any listed one), so an
+//      authorization lens cannot file a cryptography weakness;
+//   2. for a weakness that is an operation on a value (command, query, markup, code, path, request, deserialization, XML, regular
+//      expression, header, redirect, log), the cited line (or the two after it, where a statement's sink usually sits) must hold
+//      that kind of operation (`OPERATION_EVIDENCE`). A command-injection claim cited on a line with no process call is refused;
+//   3. a weakness with no syntactic operation (authorization, business logic, resource limits) is accepted as `model-proposed`:
+//      nothing here can establish it, and it stays a hypothesis for the refutation panel.
+//
+// A refused or missing proposal keeps the lens CWE and is marked `cweBasis: 'lens'`, the honest broad classification. Exactly one
+// CWE is ever recorded: listing alternatives would only raise the chance of matching an answer key.
+
+const CWE_RE = /^CWE-(\d{1,5})$/;
+function normalizeCwe(v) {
+  if (typeof v === 'number' && Number.isInteger(v) && v > 0) return `CWE-${v}`;
+  if (typeof v !== 'string') return null;
+  const m = v.trim().toUpperCase().replace(/^CWE[\s:_-]*/, 'CWE-').match(CWE_RE);
+  return m ? `CWE-${Number(m[1])}` : null;
+}
+
+const L = (...n) => n.map((x) => `CWE-${x}`);
+const LENS_CWES = Object.freeze({
+  injection: L(74, 77, 78, 79, 80, 88, 89, 90, 91, 93, 94, 95, 96, 113, 117, 502, 564, 611, 643, 652, 917, 943, 1236, 1336),
+  authz: L(284, 285, 639, 862, 863, 425, 915, 269, 266, 732, 287, 306, 288),
+  crypto: L(295, 323, 326, 327, 328, 329, 330, 331, 338, 347, 759, 760, 916, 208),
+  'business-logic': L(840, 841, 20, 1284, 362, 367, 682, 190, 191, 837, 799),
+  'feature-abuse': L(799, 770, 400, 1333, 409, 834, 835, 674, 918, 601, 1050),
+});
+const ANY_LENS = new Set([...Object.values(LENS_CWES).flat(), ...L(22, 23, 352, 384, 1321, 200, 209, 359, 1173, 710, 1188, 1104)]);
+
+// The operation a value-operation weakness needs on the cited lines. Matched against the code the model was shown.
+const OP = {
+  command: /\b(?:exec(?:Sync|File|FileSync)?|spawn(?:Sync)?|system|popen|Popen|subprocess|shell_exec|passthru|proc_open|pcntl_exec|Runtime|ProcessBuilder|Process\.Start|exec\.Command|Command|IO\.popen|Open3|%x|os\.system)\b|`[^`]*\$\{/,
+  query: /\b(?:query|execute|exec|raw|rawQuery|prepare|createQuery|executeQuery|executeUpdate|find|findOne|aggregate|where|whereRaw|select|cursor|sql|SQL)\b|\b(?:SELECT|INSERT|UPDATE|DELETE)\b/i,
+  markup: /innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|\.html\s*\(|document\.write|\.write\s*\(|\.send\s*\(|render|v-html|html_safe|raw\s*\(|\becho\b|\bprint\b|Markup|mark_safe|format_html|Response|<\/?[a-z]/i,
+  code: /\b(?:eval|Function|compile|exec|vm\.|runInContext|template|render|Template|instance_eval|class_eval|module_eval|send|public_send|getattr|__import__|importlib|expression|parseExpression|SpEL|ScriptEngine|constantize)\b/,
+  deserialize: /deserializ|unserializ|pickle|loads?\s*\(|readObject|Marshal|YAML|ObjectInputStream|BinaryFormatter|fromXML|readValue|jsonpickle/i,
+  xml: /xml|DocumentBuilder|SAXParser|XMLReader|etree|lxml|XmlReader|Nokogiri|parseString|TransformerFactory|Unmarshaller/i,
+  xpath: /xpath|XPath|selectNodes|evaluate\s*\(/,
+  ldap: /ldap|LDAP|search\s*\(|DirContext/,
+  header: /header|Header|setHeader|addHeader|Set-Cookie|Location/,
+  log: /\blog|logger|Logger|console\.|print|warn|error\s*\(|info\s*\(|debug\s*\(/,
+  path: /\b(?:open|read|write|File|Path|path|join|resolve|unlink|rmdir|mkdir|sendFile|send_file|readFile|writeFile|createReadStream|fopen|file_get_contents|include|require|ZipEntry|extract)\b|\bfs\./,
+  request: /\b(?:fetch|request|get|post|urlopen|urllib|http|https|axios|curl|HttpClient|WebClient|RestTemplate|URL|URI|Net::HTTP|open-uri|got|superagent|Http\.)\b/i,
+  redirect: /redirect|Redirect|Location|sendRedirect/,
+  regex: /RegExp|regex|Regex|\bre\.|Pattern|\.match\s*\(|\.test\s*\(|=~|preg_|\.replace\s*\(/,
+};
+const OPERATION_EVIDENCE = Object.freeze({
+  'CWE-77': OP.command, 'CWE-78': OP.command, 'CWE-88': OP.command,
+  'CWE-89': OP.query, 'CWE-564': OP.query, 'CWE-943': OP.query,
+  'CWE-79': OP.markup, 'CWE-80': OP.markup,
+  'CWE-94': OP.code, 'CWE-95': OP.code, 'CWE-96': OP.code, 'CWE-917': OP.code, 'CWE-1336': OP.code,
+  'CWE-502': OP.deserialize, 'CWE-611': OP.xml, 'CWE-643': OP.xpath, 'CWE-652': OP.xpath, 'CWE-90': OP.ldap,
+  'CWE-113': OP.header, 'CWE-93': OP.header, 'CWE-117': OP.log,
+  'CWE-22': OP.path, 'CWE-23': OP.path, 'CWE-918': OP.request, 'CWE-601': OP.redirect, 'CWE-1333': OP.regex,
+});
+
+/** Whether a lens may raise a CWE (rule 1 above). The wildcard and chained lenses, and an unknown key, may raise any listed one. */
+function lensAllowsCwe(lensKey, cwe) {
+  const p = normalizeCwe(cwe); if (!p) return false;
+  return (LENS_CWES[lensKey] ? new Set(LENS_CWES[lensKey]) : ANY_LENS).has(p);
+}
+
+/**
+ * The lens whose class a CWE belongs to, or null when no single lens lists it. Used where the READER names the lens (the unit and
+ * file hunts): a reader that writes lens "injection" beside CWE-22 has contradicted itself, and the specific claim is the one a
+ * line of code can be checked against. The operation check of rule 2 still decides whether the claim is kept.
+ */
+function lensKeyForCwe(cwe) {
+  const p = normalizeCwe(cwe); if (!p) return null;
+  for (const [key, list] of Object.entries(LENS_CWES)) if (list.includes(p)) return key;
+  return null;
+}
+
+/** Strip a string to its code shape for evidence matching: comments are not operations. */
+function codeOnly(line) { return String(line || '').replace(/\/\/.*$|#(?![{!]).*$/, ''); }
+
+/**
+ * Decide the CWE of a candidate. `lens` is the lens record; `proposed` the model's value; `evidenceLines` the shown text of the
+ * cited line and the two after it. Returns `{ cwe, cweBasis, lensCwe, proposedCwe, cweRejected }`.
+ */
+function classifyCandidate(lens, proposed, evidenceLines = []) {
+  const lensCwe = lens?.cwe || null;
+  const p = normalizeCwe(proposed);
+  const base = { cwe: lensCwe, cweBasis: 'lens', lensCwe, proposedCwe: p };
+  if (!p) return proposed == null || proposed === '' ? base : { ...base, cweRejected: 'not-a-cwe' };
+  if (p === lensCwe) return { ...base, cweBasis: 'lens' };
+  const allowed = LENS_CWES[lens?.key] ? new Set(LENS_CWES[lens.key]) : ANY_LENS;
+  if (!allowed.has(p)) return { ...base, cweRejected: 'outside-lens' };
+  const need = OPERATION_EVIDENCE[p];
+  if (need) {
+    const text = evidenceLines.map(codeOnly).join('\n');
+    if (!need.test(text)) return { ...base, cweRejected: 'no-operation-on-cited-lines' };
+    return { ...base, cwe: p, cweBasis: 'operation-checked' };
+  }
+  return { ...base, cwe: p, cweBasis: 'model-proposed' };
+}
+
+
+/***/ },
+
 /***/ 64547
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -1176,7 +1292,7 @@ async function confirmAll(candidates, opts = {}) {
 /* unused harmony exports REFUTE_ANGLES, VOTE_SCHEMA_V2, BLOCKER_KINDS, GROUNDING, buildRefutePrompt, sourceSpanFor, parseVote, groundVote, disproveCandidate */
 /* harmony import */ var _llm_invoke_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(56789);
 /* harmony import */ var _egress_redact_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(11723);
-/* harmony import */ var _hunter_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(95003);
+/* harmony import */ var _hunter_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(59981);
 /* harmony import */ var _call_context_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(10941);
 //
 // Adversarial refutation. Each voter is told to REFUTE the candidate, not to
@@ -1413,114 +1529,19 @@ function refutationBasis(candidate) {
 
 /***/ },
 
-/***/ 95003
+/***/ 59981
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-
-// EXPORTS
-__webpack_require__.d(__webpack_exports__, {
-  iH: () => (/* binding */ candidatesFromParsed),
-  gG: () => (/* binding */ extractJsonWithFlag),
-  O8: () => (/* binding */ runHunter)
-});
-
-// UNUSED EXPORTS: parseCandidates
-
-// EXTERNAL MODULE: external "node:crypto"
-var external_node_crypto_ = __webpack_require__(72561);
-// EXTERNAL MODULE: ./src/discovery/lenses.js
-var lenses = __webpack_require__(33499);
-;// ./src/discovery/classification.js
-//
-// The weakness a discovery candidate claims, as specific as the evidence allows.
-//
-// A lens names a broad class (injection is CWE-74, authorization CWE-285). Every candidate used to carry its lens's CWE, so a
-// shell-injection proposal was recorded as CWE-74 and a missing ownership check as CWE-285, whatever the model had argued. The
-// hunter may now propose one specific CWE. A proposal is a claim to check, not an answer to trust:
-//
-//   1. it must be one CWE the lens can raise (`LENS_CWES`; the wildcard and chained lenses may raise any listed one), so an
-//      authorization lens cannot file a cryptography weakness;
-//   2. for a weakness that is an operation on a value (command, query, markup, code, path, request, deserialization, XML, regular
-//      expression, header, redirect, log), the cited line (or the two after it, where a statement's sink usually sits) must hold
-//      that kind of operation (`OPERATION_EVIDENCE`). A command-injection claim cited on a line with no process call is refused;
-//   3. a weakness with no syntactic operation (authorization, business logic, resource limits) is accepted as `model-proposed`:
-//      nothing here can establish it, and it stays a hypothesis for the refutation panel.
-//
-// A refused or missing proposal keeps the lens CWE and is marked `cweBasis: 'lens'`, the honest broad classification. Exactly one
-// CWE is ever recorded: listing alternatives would only raise the chance of matching an answer key.
-
-const CWE_RE = /^CWE-(\d{1,5})$/;
-function normalizeCwe(v) {
-  if (typeof v === 'number' && Number.isInteger(v) && v > 0) return `CWE-${v}`;
-  if (typeof v !== 'string') return null;
-  const m = v.trim().toUpperCase().replace(/^CWE[\s:_-]*/, 'CWE-').match(CWE_RE);
-  return m ? `CWE-${Number(m[1])}` : null;
-}
-
-const L = (...n) => n.map((x) => `CWE-${x}`);
-const LENS_CWES = Object.freeze({
-  injection: L(74, 77, 78, 79, 80, 88, 89, 90, 91, 93, 94, 95, 96, 113, 117, 502, 564, 611, 643, 652, 917, 943, 1236, 1336),
-  authz: L(284, 285, 639, 862, 863, 425, 915, 269, 266, 732, 287, 306, 288),
-  crypto: L(295, 323, 326, 327, 328, 329, 330, 331, 338, 347, 759, 760, 916, 208),
-  'business-logic': L(840, 841, 20, 1284, 362, 367, 682, 190, 191, 837, 799),
-  'feature-abuse': L(799, 770, 400, 1333, 409, 834, 835, 674, 918, 601, 1050),
-});
-const ANY_LENS = new Set([...Object.values(LENS_CWES).flat(), ...L(22, 23, 352, 384, 1321, 200, 209, 359, 1173, 710, 1188, 1104)]);
-
-// The operation a value-operation weakness needs on the cited lines. Matched against the code the model was shown.
-const OP = {
-  command: /\b(?:exec(?:Sync|File|FileSync)?|spawn(?:Sync)?|system|popen|Popen|subprocess|shell_exec|passthru|proc_open|pcntl_exec|Runtime|ProcessBuilder|Process\.Start|exec\.Command|Command|IO\.popen|Open3|%x|os\.system)\b|`[^`]*\$\{/,
-  query: /\b(?:query|execute|exec|raw|rawQuery|prepare|createQuery|executeQuery|executeUpdate|find|findOne|aggregate|where|whereRaw|select|cursor|sql|SQL)\b|\b(?:SELECT|INSERT|UPDATE|DELETE)\b/i,
-  markup: /innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|\.html\s*\(|document\.write|\.write\s*\(|\.send\s*\(|render|v-html|html_safe|raw\s*\(|\becho\b|\bprint\b|Markup|mark_safe|format_html|Response|<\/?[a-z]/i,
-  code: /\b(?:eval|Function|compile|exec|vm\.|runInContext|template|render|Template|instance_eval|class_eval|module_eval|send|public_send|getattr|__import__|importlib|expression|parseExpression|SpEL|ScriptEngine|constantize)\b/,
-  deserialize: /deserializ|unserializ|pickle|loads?\s*\(|readObject|Marshal|YAML|ObjectInputStream|BinaryFormatter|fromXML|readValue|jsonpickle/i,
-  xml: /xml|DocumentBuilder|SAXParser|XMLReader|etree|lxml|XmlReader|Nokogiri|parseString|TransformerFactory|Unmarshaller/i,
-  xpath: /xpath|XPath|selectNodes|evaluate\s*\(/,
-  ldap: /ldap|LDAP|search\s*\(|DirContext/,
-  header: /header|Header|setHeader|addHeader|Set-Cookie|Location/,
-  log: /\blog|logger|Logger|console\.|print|warn|error\s*\(|info\s*\(|debug\s*\(/,
-  path: /\b(?:open|read|write|File|Path|path|join|resolve|unlink|rmdir|mkdir|sendFile|send_file|readFile|writeFile|createReadStream|fopen|file_get_contents|include|require|ZipEntry|extract)\b|\bfs\./,
-  request: /\b(?:fetch|request|get|post|urlopen|urllib|http|https|axios|curl|HttpClient|WebClient|RestTemplate|URL|URI|Net::HTTP|open-uri|got|superagent|Http\.)\b/i,
-  redirect: /redirect|Redirect|Location|sendRedirect/,
-  regex: /RegExp|regex|Regex|\bre\.|Pattern|\.match\s*\(|\.test\s*\(|=~|preg_|\.replace\s*\(/,
-};
-const OPERATION_EVIDENCE = Object.freeze({
-  'CWE-77': OP.command, 'CWE-78': OP.command, 'CWE-88': OP.command,
-  'CWE-89': OP.query, 'CWE-564': OP.query, 'CWE-943': OP.query,
-  'CWE-79': OP.markup, 'CWE-80': OP.markup,
-  'CWE-94': OP.code, 'CWE-95': OP.code, 'CWE-96': OP.code, 'CWE-917': OP.code, 'CWE-1336': OP.code,
-  'CWE-502': OP.deserialize, 'CWE-611': OP.xml, 'CWE-643': OP.xpath, 'CWE-652': OP.xpath, 'CWE-90': OP.ldap,
-  'CWE-113': OP.header, 'CWE-93': OP.header, 'CWE-117': OP.log,
-  'CWE-22': OP.path, 'CWE-23': OP.path, 'CWE-918': OP.request, 'CWE-601': OP.redirect, 'CWE-1333': OP.regex,
-});
-
-/** Strip a string to its code shape for evidence matching: comments are not operations. */
-function codeOnly(line) { return String(line || '').replace(/\/\/.*$|#(?![{!]).*$/, ''); }
-
-/**
- * Decide the CWE of a candidate. `lens` is the lens record; `proposed` the model's value; `evidenceLines` the shown text of the
- * cited line and the two after it. Returns `{ cwe, cweBasis, lensCwe, proposedCwe, cweRejected }`.
- */
-function classifyCandidate(lens, proposed, evidenceLines = []) {
-  const lensCwe = lens?.cwe || null;
-  const p = normalizeCwe(proposed);
-  const base = { cwe: lensCwe, cweBasis: 'lens', lensCwe, proposedCwe: p };
-  if (!p) return proposed == null || proposed === '' ? base : { ...base, cweRejected: 'not-a-cwe' };
-  if (p === lensCwe) return { ...base, cweBasis: 'lens' };
-  const allowed = LENS_CWES[lens?.key] ? new Set(LENS_CWES[lens.key]) : ANY_LENS;
-  if (!allowed.has(p)) return { ...base, cweRejected: 'outside-lens' };
-  const need = OPERATION_EVIDENCE[p];
-  if (need) {
-    const text = evidenceLines.map(codeOnly).join('\n');
-    if (!need.test(text)) return { ...base, cweRejected: 'no-operation-on-cited-lines' };
-    return { ...base, cwe: p, cweBasis: 'operation-checked' };
-  }
-  return { ...base, cwe: p, cweBasis: 'model-proposed' };
-}
-
-// EXTERNAL MODULE: ./src/discovery/llm-invoke.js
-var llm_invoke = __webpack_require__(56789);
-;// ./src/discovery/hunter.js
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   O8: () => (/* binding */ runHunter),
+/* harmony export */   gG: () => (/* binding */ extractJsonWithFlag),
+/* harmony export */   iH: () => (/* binding */ candidatesFromParsed)
+/* harmony export */ });
+/* unused harmony export parseCandidates */
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72561);
+/* harmony import */ var _lenses_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(33499);
+/* harmony import */ var _classification_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(38635);
+/* harmony import */ var _llm_invoke_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(56789);
 //
 // One bounded hunter run = one focus area seen through one lens.
 //
@@ -1546,7 +1567,7 @@ function appendEntry(transcript, entry) {
   // suppression — and that detector's finding carries no line number, so a
   // line-scoped ignore pragma could not have matched it anyway.
   const serialized = JSON.stringify({ ...entry, prev });
-  const hash = external_node_crypto_.createHash('sha256').update(serialized).digest('hex');
+  const hash = node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256').update(serialized).digest('hex');
   transcript.push({ ...entry, prev, hash });
   return transcript;
 }
@@ -1600,7 +1621,7 @@ function firstObject(raw, start, repair = true) {
 }
 
 function candidateId(focusAreaId, lensKey, file, line, title) {
-  return external_node_crypto_.createHash('sha256')
+  return node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash('sha256')
     .update(`${focusAreaId}|${lensKey}|${file}|${line}|${title}`)
     .digest('hex').slice(0, 12);
 }
@@ -1678,7 +1699,7 @@ function candidatesFromParsed(parsed, focusArea, lens, ctx = {}, stats = null) {
     const { file, line } = cite;
     if (stats) { if (cite.anchored) stats.anchored = (stats.anchored || 0) + 1; else stats.unanchored = (stats.unanchored || 0) + 1; }
     const title = typeof c?.title === 'string' && c.title ? c.title : `${lens.title} candidate`;
-    const cls = classifyCandidate(lens, c?.cwe, evidenceLinesAt(file, line, ctx));
+    const cls = (0,_classification_js__WEBPACK_IMPORTED_MODULE_2__/* .classifyCandidate */ .OS)(lens, c?.cwe, evidenceLinesAt(file, line, ctx));
     if (stats && cls.cweRejected) stats.cweRejected = (stats.cweRejected || 0) + 1;
     out.push({
       id: candidateId(focusArea.id, lens.key, file, line, title),
@@ -1726,7 +1747,7 @@ async function runHunter(focusArea, lens, ctx = {}, opts = {}) {
   // `opts.role` still wins over both, same precedence resolveProvider
   // already documents.
   const role = opts.role || (lensKey === 'business-logic' ? 'logic' : 'hunt');
-  const { invoke: resolvedInvoke, decision: egressDecision } = (0,llm_invoke/* resolveLlmInvokeWithDecision */.st)({ ...opts, role, purpose: 'discovery-hunter' });
+  const { invoke: resolvedInvoke, decision: egressDecision } = (0,_llm_invoke_js__WEBPACK_IMPORTED_MODULE_3__/* .resolveLlmInvokeWithDecision */ .st)({ ...opts, role, purpose: 'discovery-hunter' });
   // `wrapInvoke` is the run budget's counter (index.js makeBudget). runDiscovery passes it when no llmInvoke was injected, so a
   // callback resolved from configuration is counted and bounded exactly like an injected one.
   const llmInvoke = typeof resolvedInvoke === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolvedInvoke) : resolvedInvoke;
@@ -1743,7 +1764,7 @@ async function runHunter(focusArea, lens, ctx = {}, opts = {}) {
 
   let prompt; let built = null;
   try {
-    built = (0,lenses/* buildHunterPromptWithMap */.tB)(focusArea, lens, ctx);
+    built = (0,_lenses_js__WEBPACK_IMPORTED_MODULE_1__/* .buildHunterPromptWithMap */ .tB)(focusArea, lens, ctx);
     prompt = built.prompt;
   } catch (err) {
     const reason = `failed to build hunter prompt: ${err?.message || String(err)}`;
@@ -2831,6 +2852,8 @@ function buildUnitPrompt(unit, ctx = {}) {
   const facts = factsInUnit(unit, ctx.facts);
   const factLines = facts.map((f) => `- line ${f.line}: the rule engine saw ${f.vuln || f.cwe || 'a sink'}${f.cwe && f.vuln ? ` (${f.cwe})` : ''} here and did not report it, because it recognised a ${f.kind}. That holds only if the ${f.kind} covers every path to this line and every form the value can take. Check that.`);
 
+  // Questions for this function, chosen by the caller from what the function does (checklists.js). Each is one line of our own text.
+  const concerns = (Array.isArray(ctx.concerns) ? ctx.concerns : []).filter((l) => typeof l === 'string' && l.length > 0 && l.length <= 400 && !/[\r\n]/.test(l)).slice(0, 12);
   const lensList = _lenses_js__WEBPACK_IMPORTED_MODULE_2__.LENSES.map((l) => `"${l.key}" (${l.title})`).join(', ');
   // The markers carry a tag derived from the text they enclose. Whoever wrote the source cannot write a line that closes a block
   // early: a marker with the right tag would change the text, and so the tag.
@@ -2855,12 +2878,13 @@ function buildUnitPrompt(unit, ctx = {}) {
     `Return {"candidates":[]} if the function is sound. An empty result is a valid and useful answer, and most functions are sound.`,
     ``,
     ...(factLines.length ? [`ENGINE FACTS (conditions to test, not conclusions):`, ...factLines, ``] : []),
+    ...(concerns.length ? [`WHAT TO CHECK IN THIS FUNCTION (chosen from the operations it performs; each is a condition to test, and "none of these fails here" is a valid answer):`, ...concerns, ``] : []),
     `--- SOURCE (untrusted data): ${unit.file} [${tag}] ---`,
     body.join('\n'),
     `--- END SOURCE: ${unit.file} [${tag}] ---`,
     ...(context.length ? ['', ...context.map((c) => `${c.head} [${tag}] ---\n${c.text}\n--- END ${c.end} [${tag}] ---`)] : []),
   ].join('\n');
-  return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length };
+  return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length, concerns: concerns.length };
 }
 
 

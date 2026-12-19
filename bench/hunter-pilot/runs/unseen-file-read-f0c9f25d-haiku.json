@@ -1,0 +1,610 @@
+{
+  "schema": "agentic-security/hunter-pilot/1",
+  "label": "unseen-file-read-f0c9f25d-haiku",
+  "model": "opus",
+  "selected": 100,
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "targeting": {
+    "by": "locations flagged by a small model (null), checked by the session",
+    "spots": 24,
+    "perSession": 5
+  },
+  "promptVersion": "pilot/2",
+  "promptSha256": "771ce60afb1cd09a99e449a3cdb55be49e7d0f1fd0ecdafbedb058e5c820a953",
+  "split": "unseen (bench/unseen), a sample",
+  "all": {
+    "scored": 79,
+    "candidateRecall": {
+      "n": 12,
+      "d": 79,
+      "interval": {
+        "method": "wilson-95",
+        "level": 0.95,
+        "status": "measured",
+        "point": 0.1518987341772152,
+        "low": 0.08908267855040662,
+        "high": 0.24699854523864062,
+        "successes": 12,
+        "n": 79
+      }
+    },
+    "detected": 11,
+    "undiscriminated": 1,
+    "anyClassOnChangedLines": 25,
+    "anyCandidateInAdvisoryFile": 44,
+    "meanCandidates": 14.19
+  },
+  "byLanguage": {
+    "javascript": {
+      "scored": 26,
+      "candidateRecall": {
+        "n": 2,
+        "d": 26,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.07692307692307693,
+          "low": 0.0213550882794125,
+          "high": 0.24141553940631577,
+          "successes": 2,
+          "n": 26
+        }
+      },
+      "detected": 1,
+      "undiscriminated": 1,
+      "anyClassOnChangedLines": 8,
+      "anyCandidateInAdvisoryFile": 17,
+      "meanCandidates": 13.65
+    },
+    "python": {
+      "scored": 26,
+      "candidateRecall": {
+        "n": 2,
+        "d": 26,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.07692307692307693,
+          "low": 0.0213550882794125,
+          "high": 0.24141553940631577,
+          "successes": 2,
+          "n": 26
+        }
+      },
+      "detected": 2,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 4,
+      "anyCandidateInAdvisoryFile": 11,
+      "meanCandidates": 14.62
+    },
+    "typescript": {
+      "scored": 27,
+      "candidateRecall": {
+        "n": 8,
+        "d": 27,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.2962962962962963,
+          "low": 0.1585304038944261,
+          "high": 0.484806831145677,
+          "successes": 8,
+          "n": 27
+        }
+      },
+      "detected": 8,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 13,
+      "anyCandidateInAdvisoryFile": 16,
+      "meanCandidates": 14.3
+    }
+  },
+  "unscored": [],
+  "sessions": {
+    "count": 0,
+    "toolCalls": 0,
+    "toolCallsOutsideTree": 0,
+    "notionalUsd": 0,
+    "minutes": 0,
+    "models": [
+      "haiku"
+    ]
+  },
+  "limits": [
+    "a sample of the unseen set, not the whole set",
+    "matching is by weakness class within three lines of the change",
+    "notionalUsd is the session's own list-price estimate; the sessions ran on a subscription login"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-3xr5-8w6c-p5gw",
+      "language": "typescript",
+      "cwe": "CWE-284",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-8r5x-fm3f-whwj",
+      "language": "javascript",
+      "cwe": "CWE-94",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-gg2r-wvfm-q9rx",
+      "language": "python",
+      "cwe": "CWE-409",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-p795-mqf2-36mf",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-q9mq-245r-4g93",
+      "language": "javascript",
+      "cwe": "CWE-22",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-6vvc-x485-93v7",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-39m8-27wv-hr27",
+      "language": "typescript",
+      "cwe": "CWE-400",
+      "verdict": "post-only"
+    },
+    {
+      "id": "GHSA-j3hm-6rg5-mchv",
+      "language": "javascript",
+      "cwe": "CWE-913",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-2wqp-q3c6-ccj5",
+      "language": "python",
+      "cwe": "CWE-470",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-qf28-8hc6-vwrp",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-347q-26qq-h2p6",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-gx7p-2j49-hfq4",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-c75x-9x9h-28rm",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-qq8j-7v2v-3rwp",
+      "language": "javascript",
+      "cwe": "CWE-248",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-v2f8-6655-7grj",
+      "language": "python",
+      "cwe": "CWE-200",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-pwhx-cvv3-qj5c",
+      "language": "typescript",
+      "cwe": "CWE-94",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-647f-g98j-qq25",
+      "language": "javascript",
+      "cwe": "CWE-94",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-qmx5-4p3x-wvqf",
+      "language": "python",
+      "cwe": "CWE-93",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-43r2-c7g8-prc8",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-rxmq-gmrf-5fpx",
+      "language": "javascript",
+      "cwe": "CWE-407",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-556j-vv39-8rqv",
+      "language": "python",
+      "cwe": "CWE-22",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-m6rx-h84q-8r95",
+      "language": "typescript",
+      "cwe": "CWE-943",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-m5mm-p8h7-m29v",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-fc9g-5qg7-mf45",
+      "language": "python",
+      "cwe": "CWE-407",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-5x6v-p487-7qh2",
+      "language": "typescript",
+      "cwe": "CWE-943",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-jc66-7q78-782g",
+      "language": "javascript",
+      "cwe": "CWE-354",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-cm62-gvxx-vmxx",
+      "language": "python",
+      "cwe": "CWE-22",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-7mx3-vvmw-hjmv",
+      "language": "typescript",
+      "cwe": "CWE-1321",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-pq96-jpmf-w254",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-8qpj-27x8-pwpq",
+      "language": "python",
+      "cwe": "CWE-94",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-jj74-hc2q-xrvm",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-hqq2-xqr2-fmx2",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-pqxq-w44r-73xw",
+      "language": "python",
+      "cwe": "CWE-444",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-c6gr-qvv4-5v3f",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-4pvx-fwjj-8gpc",
+      "language": "javascript",
+      "cwe": "CWE-269",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-q43m-vhcp-mhvm",
+      "language": "python",
+      "cwe": "CWE-552",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-w84c-53h3-mc2g",
+      "language": "typescript",
+      "cwe": "CWE-601",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-673q-mjm6-r5xr",
+      "language": "javascript",
+      "cwe": "CWE-502",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-83vg-56qc-22m7",
+      "language": "python",
+      "cwe": "CWE-696",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-c5xx-h28h-f682",
+      "language": "typescript",
+      "cwe": "CWE-59",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-8hrf-8g6f-7xwp",
+      "language": "javascript",
+      "cwe": "CWE-248",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-fvww-7h3r-vfhp",
+      "language": "python",
+      "cwe": "CWE-863",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-m735-6r63-9h7q",
+      "language": "typescript",
+      "cwe": "CWE-613",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-qw35-55vc-rhgj",
+      "language": "javascript",
+      "cwe": "CWE-471",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-4v7v-gqf9-ww2g",
+      "language": "python",
+      "cwe": "CWE-682",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-rxp7-6hxx-x8q5",
+      "language": "typescript",
+      "cwe": "CWE-1333",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-65hg-cf3f-5m39",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-cgc7-9qp3-86m3",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-fwxr-j5w2-587m",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-53vv-xm9f-mm82",
+      "language": "javascript",
+      "cwe": "CWE-203",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-x33g-cr3x-6449",
+      "language": "python",
+      "cwe": "CWE-345",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-9v7c-q64q-vv33",
+      "language": "typescript",
+      "cwe": "CWE-41",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-h85j-hv3c-qfgq",
+      "language": "javascript",
+      "cwe": "CWE-668",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-9xw5-w5jj-pvcg",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-2mw9-3rwf-qwcg",
+      "language": "typescript",
+      "cwe": "CWE-1284",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-35rr-xwfh-x789",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-c4wc-ggrj-jg9v",
+      "language": "python",
+      "cwe": "CWE-692",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-579h-4cfp-fh53",
+      "language": "typescript",
+      "cwe": "CWE-639",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-hqq3-7jhf-c5jx",
+      "language": "javascript",
+      "cwe": "CWE-674",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-frvg-qw88-hww9",
+      "language": "python",
+      "cwe": "CWE-770",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-7649-wm97-w3j3",
+      "language": "typescript",
+      "cwe": "CWE-22",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-w73w-hhm4-q25p",
+      "language": "javascript",
+      "cwe": "CWE-20",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-f5rx-pv38-28f9",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-mp66-8ww2-pcwm",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-6cf5-gc4q-fm3x",
+      "language": "javascript",
+      "cwe": "CWE-863",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-5jq2-8x83-x246",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "post-only"
+    },
+    {
+      "id": "GHSA-qfxx-c367-67f8",
+      "language": "typescript",
+      "cwe": "CWE-59",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-9wmg-23wv-h297",
+      "language": "javascript",
+      "cwe": "CWE-1333",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-pchr-8j38-3x4p",
+      "language": "python",
+      "cwe": "CWE-125",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-3jf7-33vc-hgf4",
+      "language": "typescript",
+      "cwe": "CWE-347",
+      "verdict": "detected"
+    },
+    {
+      "id": "GHSA-6qrw-m8cv-hcxf",
+      "language": "javascript",
+      "cwe": "CWE-347",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-763v-5pjm-fx36",
+      "language": "python",
+      "cwe": "CWE-276",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-2rqm-h6hv-g79v",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-5x38-2vff-x55p",
+      "language": "javascript",
+      "cwe": "CWE-295",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-6hp3-vr39-rqw8",
+      "language": "python",
+      "cwe": "CWE-20",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-x6rf-prwv-q8pp",
+      "language": "typescript",
+      "cwe": "CWE-400",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-6wfj-92cw-88vg",
+      "language": "javascript",
+      "cwe": "CWE-78",
+      "verdict": "undiscriminated"
+    },
+    {
+      "id": "GHSA-m64x-33q8-m5h7",
+      "language": "python",
+      "cwe": "CWE-1333",
+      "verdict": "missed"
+    },
+    {
+      "id": "GHSA-9g87-32v6-3c2r",
+      "language": "typescript",
+      "cwe": "CWE-200",
+      "verdict": "missed"
+    }
+  ],
+  "complete": false,
+  "stopped": "plan ceiling reached: 5-hour window at 60% (ceiling 60%)",
+  "paired": {
+    "scored": 79,
+    "detected": 11,
+    "undiscriminated": 1,
+    "postOnly": 2,
+    "missed": 65
+  }
+}

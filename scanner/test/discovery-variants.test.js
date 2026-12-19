@@ -50,7 +50,7 @@ const TREE = {
 test('a variant is a function that makes a protected call without what the fix added; the fixed function itself is not one', () => {
   const { callGraph } = buildProjectIR(TREE, { typeChecker: false });
   const units = enumerateUnits(callGraph, TREE);
-  const shape = { hash: 'abcdef123456', ...fixShape(DIFF) };
+  const shape = { commit: 'abcdef123456', ...fixShape(DIFF) };
   const leads = findVariants(units, TREE, [shape], { commonShare: 1 });
   const names = [...leads.keys()].map((id) => units.find((u) => u.id === id).name);
   assert.deepEqual(names, ['download']);
@@ -80,7 +80,7 @@ test('shapes come from the repository\'s own history, only from commits that rea
   const h = shapesFromHistory(dir);
   assert.equal(h.examined, 1);
   assert.equal(h.shapes.length, 1);
-  assert.match(h.shapes[0].hash, /^[0-9a-f]{12}$/);
+  assert.match(h.shapes[0].commit, /^[0-9a-f]{12}$/);
   assert.deepEqual(h.shapes[0].guards, ['path.resolve', 'target.startsWith']);
   // A directory inside the repository has no history of its own; a directory that is no repository has none at all; a hostile revision is refused.
   assert.equal(shapesFromHistory(path.join(dir, 'src')).reason, 'the scanned directory is not the root of a Git repository');

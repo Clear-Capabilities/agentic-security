@@ -14,7 +14,7 @@ import { labelUsable, rangesFromTrees } from '../independent/runner.mjs';
 import { sourceFiles, rankFiles } from './surface-rank.mjs';
 import { buildProjectIR } from '../../scanner/src/ir/index.js';
 import { enumerateUnits, rankUnits } from '../../scanner/src/discovery/units.js';
-import { rankSurface, SURFACE_WEIGHTS } from '../../scanner/src/discovery/surface.js';
+import { rankSurface } from '../../scanner/src/discovery/surface.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const INDEPENDENT = path.join(HERE, '..', 'independent');
@@ -73,7 +73,7 @@ function main() {
   const split = arg('split', 'dev');
   const langs = arg('langs', 'typescript,javascript,python').split(',');
   const ids = arg('ids') ? arg('ids').split(',') : null;
-  const weights = arg('weights') ? { ...SURFACE_WEIGHTS, ...JSON.parse(arg('weights')) } : SURFACE_WEIGHTS;
+  const weights = arg('weights') ? JSON.parse(arg('weights')) : null;
   const manifest = JSON.parse(fs.readFileSync(path.join(INDEPENDENT, 'manifest.json'), 'utf8'));
   const splits = JSON.parse(fs.readFileSync(path.join(INDEPENDENT, 'splits.json'), 'utf8'));
   if (split !== 'dev' && split !== 'validation') throw new Error('--split is dev or validation; the sealed split is never read here');
@@ -87,7 +87,7 @@ function main() {
       let p = null; try { p = prepareEntry(e, cacheDir); } catch { p = null; }
       if (!p) continue;
       for (const [name, w] of Object.entries(sets)) {
-        const ordered = rankSurface(p.units, p.fc, { weights: { ...SURFACE_WEIGHTS, ...w } }); let lines = 0; let rank = null;
+        const ordered = rankSurface(p.units, p.fc, { weights: w }); let lines = 0; let rank = null;
         for (let i = 0; i < ordered.length; i++) { lines += ordered[i].unit.lines; if (p.covered.has(ordered[i].unit.qid)) { rank = i + 1; break; } }
         const h = hits[name]; h.n++; KS2.forEach((k, i) => { if (rank !== null && rank <= k) h.top[i]++; }); if (rank !== null) h.lines.push(lines);
       }

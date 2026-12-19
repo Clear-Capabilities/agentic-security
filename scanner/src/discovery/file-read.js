@@ -26,9 +26,9 @@ import { markerTag, instructionLikeLine } from './units.js';
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const WILDCARD = lensByKey('wildcard');
 
-export const FILE_READ_VERSION = 'file-read/1';
-export const DEFAULT_MAX_FILES = 40;
-export const MAX_FILE_CHARS = 120_000;
+const FILE_READ_VERSION = 'file-read/1';
+const DEFAULT_MAX_FILES = 40;
+const MAX_FILE_CHARS = 120_000;
 export const MAX_SPOTS = 5;
 
 // Code a hunt for the project's own defects does not start from: tests, examples, generated and vendored files, type declarations.

@@ -31,15 +31,20 @@ export function isSecurityFixSubject(subject) {
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|py)$/i;
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec|e2e|fixtures?|examples?|docs?)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.py$/i;
 const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'return', 'function', 'catch', 'typeof', 'await', 'async', 'new', 'throw', 'def', 'class', 'elif', 'else', 'with', 'in', 'not', 'and', 'or', 'print', 'super', 'import', 'require', 'isinstance', 'len', 'str', 'int', 'bool', 'list', 'dict', 'set', 'range', 'String', 'Number', 'Boolean', 'Array', 'Object', 'Error', 'Promise', 'console.log', 'expect', 'describe', 'it', 'test', 'assert']);
-const CALL = /(?<![\w$.])([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*){0,3})\s*\(/g;
+// Bounded on every repetition: the lines come from a diff, which an outsider may have written.
+// One character class and one bounded repetition, then the segments are checked in code: no nested repetition to backtrack through.
+const CALL = /(?<![\w$.])([A-Za-z_$][\w$.]{0,200})[ \t]{0,4}\(/g;
+const SEGMENT = /^[A-Za-z_$][\w$]{0,60}$/;
+const MAX_LINE = 2000;
 const LITERAL = /(['"])([A-Za-z0-9_./:%\-\\]{2,30})\1/g;
 const SAFE_NAME = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?$/;
 
 /** The call names on one line, reduced to their last two segments (`a.b.c.readFile(` gives `c.readFile`), keywords left out. */
 export function callNames(line) {
   const out = new Set();
-  for (const m of String(line).matchAll(CALL)) {
-    const parts = m[1].split('.'); const name = parts.slice(-2).join('.');
+  for (const m of String(line).slice(0, MAX_LINE).matchAll(CALL)) {
+    const parts = m[1].split('.'); if (parts.length > 4 || !parts.every((x) => SEGMENT.test(x))) continue;
+    const name = parts.slice(-2).join('.');
     if (!KEYWORDS.has(name) && !KEYWORDS.has(parts[parts.length - 1]) && name.length <= 60) out.add(name);
   }
   return out;
@@ -68,7 +73,7 @@ export function fixShape(diffText, { maxFiles = 12 } = {}) {
     if (!hunk || !file) continue;
     const body = raw.slice(1);
     if (/^\s*(?:\/\/|#|\*|\/\*)/.test(body)) continue;                                  // a comment line states intent, not an operation
-    const literals = [...body.matchAll(LITERAL)].map((m) => m[2]);
+    const literals = [...body.slice(0, MAX_LINE).matchAll(LITERAL)].map((m) => m[2]);
     if (raw[0] === '+') { for (const c of callNames(body)) hunk.added.add(c); for (const l of literals) hunk.addedLiterals.add(l); }
     else if (raw[0] === '-') { for (const c of callNames(body)) hunk.removed.add(c); for (const l of literals) hunk.oldLiterals.add(l); }
     else { for (const c of callNames(body)) hunk.context.add(c); for (const l of literals) hunk.oldLiterals.add(l); }
@@ -112,7 +117,7 @@ export function shapesFromHistory(scanRoot, { maxCommits = 3000, maxFixes = 40, 
   for (const hash of fixes) {
     let diff; try { diff = runGit(scanRoot, ['show', '--no-color', '--no-ext-diff', '--unified=3', '--format=', hash, '--'], { exec }); } catch { continue; }
     const shape = fixShape(diff);
-    if (shape) shapes.push({ hash: hash.slice(0, 12), ...shape });
+    if (shape) shapes.push({ commit: hash.slice(0, 12), ...shape });
   }
   return { shapes, examined: fixes.length, reason: shapes.length ? null : fixes.length ? 'no past fix had a usable shape' : 'no commit subject reads as a security fix' };
 }
@@ -122,7 +127,7 @@ const callRe = (name) => new RegExp(`(?<![\\w$])${escapeRe(name)}\\s*\\(`);
 
 /**
  * Units that make a protected call and hold none of the fix's guards. Returns a Map of unit id to leads
- * ({ hash, sink, guards, literals }), at most `maxPerUnit` each. A sink that a tenth of the project's units call is too common to
+ * ({ commit, sink, guards, literals }), at most `maxPerUnit` each. A sink that a tenth of the project's units call is too common to
  * mean anything and is skipped, and a shape that matches more than `maxPerShape` units is dropped whole: it describes the
  * project's ordinary code, not a mistake.
  */
@@ -148,7 +153,7 @@ export function findVariants(units, fileContents = {}, shapes = [], { maxPerShap
     if (!distinct.size || distinct.size > maxPerShape) continue;
     for (const h of hits) {
       const cur = out.get(h.u.id) || [];
-      if (cur.length < maxPerUnit && !cur.some((x) => x.hash === shape.hash)) { cur.push({ hash: shape.hash, sink: h.sink, guards: shape.guards.slice(0, 4), literals: shape.literals.slice(0, 3) }); out.set(h.u.id, cur); }
+      if (cur.length < maxPerUnit && !cur.some((x) => x.commit === shape.commit)) { cur.push({ commit: shape.commit, sink: h.sink, guards: shape.guards.slice(0, 4), literals: shape.literals.slice(0, 3) }); out.set(h.u.id, cur); }
     }
   }
   return out;
@@ -158,6 +163,6 @@ export function findVariants(units, fileContents = {}, shapes = [], { maxPerShap
 export function variantConcerns(leads) {
   return (Array.isArray(leads) ? leads : []).map((l) => {
     const added = [...l.guards.map((g) => `a call to ${g}`), ...l.literals.map((x) => `a check involving ${JSON.stringify(x)}`)].slice(0, 4).join(', ');
-    return `- A past security fix in this repository (commit ${l.hash}) added ${added} where ${l.sink} is called. This function calls ${l.sink} and has none of that. Is the same protection needed here, or is it provided another way?`;
+    return `- A past security fix in this repository (commit ${l.commit}) added ${added} where ${l.sink} is called. This function calls ${l.sink} and has none of that. Is the same protection needed here, or is it provided another way?`;
   });
 }
