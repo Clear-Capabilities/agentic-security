@@ -155,11 +155,15 @@ export function makeBudget(opts = {}, now = Date.now) {
   let charsIn = 0; let charsOut = 0;
   const estimate = () => (metered ? (charsIn / CHARS_PER_TOKEN / 1e6) * inRate + (charsOut / CHARS_PER_TOKEN / 1e6) * outRate : null);
   const maxCostUsd = Number.isFinite(opts.maxCostUsd) && opts.maxCostUsd >= 0 ? opts.maxCostUsd : null;
+  // TOKEN CEILING (optional, `maxTokens`). The same estimate without a price: characters sent and received at three a token.
+  const maxTokens = Number.isInteger(opts.maxTokens) && opts.maxTokens >= 0 ? opts.maxTokens : null;
+  const tokens = () => Math.ceil(charsIn / CHARS_PER_TOKEN) + Math.ceil(charsOut / CHARS_PER_TOKEN);
 
   const check = () => {
     if (exhaustedReason) return exhaustedReason;
     if (calls >= maxCalls) return (exhaustedReason = `LLM call budget spent (${calls}/${maxCalls} calls)`);
     if (metered && maxCostUsd !== null && estimate() >= maxCostUsd) return (exhaustedReason = `cost ceiling reached (an estimated ${estimate().toFixed(2)} of ${maxCostUsd.toFixed(2)} US dollars, from characters sent and received; reasoning the model did not return is not counted)`);
+    if (maxTokens !== null && tokens() >= maxTokens) return (exhaustedReason = `token ceiling reached (an estimated ${tokens()} of ${maxTokens} tokens, from characters sent and received; reasoning the model did not return is not counted)`);
     if (now() - startedAt >= maxWallMs) {
       return (exhaustedReason = `wall-clock budget spent (${Math.round(maxWallMs / 1000)}s)`);
     }
@@ -172,6 +176,8 @@ export function makeBudget(opts = {}, now = Date.now) {
     get exhaustedReason() { return exhaustedReason; },
     /** The metered estimate, or null when no token prices were given. */
     get cost() { return metered ? { estimatedUsd: Number(estimate().toFixed(4)), maxUsd: maxCostUsd, charsIn, charsOut, basis: `characters / ${CHARS_PER_TOKEN} per token at ${inRate} in and ${outRate} out US dollars per million; reasoning the model did not return is not counted` } : null; },
+    /** What the run sent and received, always counted. An estimate: characters at three a token, which over-counts ordinary source. */
+    get use() { return { calls, charsIn, charsOut, estimatedTokensIn: Math.ceil(charsIn / CHARS_PER_TOKEN), estimatedTokensOut: Math.ceil(charsOut / CHARS_PER_TOKEN), maxTokens, basis: `characters / ${CHARS_PER_TOKEN} per token; reasoning the model did not return is not counted` }; },
     spent: () => check() !== null,
     /** Wrap an llmInvoke so every call is counted and the ceiling is enforced. */
     wrap(llmInvoke) {
@@ -210,6 +216,9 @@ export async function runDiscovery(ctx = {}, opts = {}) {
 
   const reasons = [];
   const budget = makeBudget(opts);
+  // What the run is doing now, for the caller's status line (`opts.onProgress`, optional). A hunt waits on a model for minutes;
+  // without this the terminal shows nothing between the command and the report. A reporter that throws never stops a hunt.
+  const say = (file, current = 0, total = 0) => { if (typeof opts.onProgress === 'function') { try { opts.onProgress({ phase: 'Hunt', current, total, file }); } catch { /* display only */ } } };
   // PRD C4 — what previous runs already judged. scanRoot absent => no memory,
   // which is the correct default for a library call with nowhere to persist.
   // `opts.memory === false` turns the cross-run memory off without unsetting `scanRoot`: the root also names the project whose
@@ -264,6 +273,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   const unitMode = opts.strategy === 'units';
   let unitRun = null;
   if (unitMode) {
+    say('Examining functions');
     unitRun = await runUnitHunt({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, suppressions: ctx.suppressions || ctx.priorScan?.suppressions || [] },
       { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars, scope: opts.scope || null,
         // Leave room for the panel: stop examining new units once the share of the budget set aside for hunting is used.
@@ -280,8 +290,8 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   const fileMode = opts.strategy === 'files';
   let fileRun = null;
   if (fileMode) {
-    fileRun = await runFileRead({ fileContents: ctx.fileContents || {} },
-      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, concerns: opts.concerns, priorFiles: memory?.files || {},
+    fileRun = await runFileRead({ fileContents: ctx.fileContents || {}, callGraph: ctx.callGraph || null },
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, focusChars: opts.focusChars, concerns: opts.concerns, priorFiles: memory?.files || {}, onProgress: (i, n, file) => say(`Reading ${file}`, i, n),
         budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
     for (const r of fileRun.runs) runs.push({ focusAreaId: r.file, lens: 'file', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
     citationsDiscardedTotal += fileRun.discarded;
@@ -289,9 +299,11 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     for (const r of fileRun.reasons) reasons.push(r);
     candidates = fileRun.candidates;
   }
+  let huntStep = 0;
   for (const area of unitMode || fileMode ? [] : areas) {
     let areaDegradedCount = 0;
     for (const lens of lenses) {
+      say(`${area.label}: ${lens.key}`, ++huntStep, areas.length * lenses.length);
       const verifiedContext = supplier ? { ...supplier.forArea(area.files, opts.contextChars || 24_000), contract: contractView } : null;
       const run = await runHunter(area, lens, { fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot, ...(verifiedContext ? { verifiedContext } : {}) }, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot });
       // `citationsDiscarded` was summed from these entries below but never copied into them, so the coverage figure was always 0.
@@ -353,6 +365,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     reasons.push('deterministic confirmation was DISABLED for this run (uplift measurement); ' +
       'every candidate is reported unconfirmed and severity is not evidence-derived');
   }
+  say('Checking candidates against the data flow');
   let confirmed = await confirmAll(candidates, { taintProbe });
   for (const c of confirmed) note(c, 'confirm', c.confirmation?.tier || 'unconfirmed');
   // B-02: every candidate gets its qualification record in contract mode; `contract-gap` candidates keep every piece of evidence.
@@ -377,7 +390,9 @@ export async function runDiscovery(ctx = {}, opts = {}) {
         '(clear with --forget-refuted if a model, ruleset or the code has changed since)');
     }
   }
-  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents,
+  // Panel verdicts carried from an earlier run and kept for the next (disprove.js). `fullPanel` asks every angle even when decided.
+  const panelLedger = { prior: memory?.panel || {}, record: {}, carried: 0, votesNotNeeded: 0 };
+  const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents, ledger: panelLedger, fullPanel: opts.fullPanel === true, onProgress: (i, n, c) => say(`Challenging ${c.file}:${c.line}`, i, n),
     // The panel sees the callers and the called helpers of the cited function unless the run turns it off (`callContext: false`).
     ...(opts.callContext === false || !ctx.callGraph ? {} : { callContext: makeCallContext({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot }) }), ...(supplier ? { contextSupplier: supplier } : {}) });
   for (const c of refuted) { note(c, 'panel', 'disqualified', refutationBasis(c)); if (c.qualification) c.qualification = { ...c.qualification, decision: 'disqualified', reasons: [...c.qualification.reasons, `blocker:${refutationBasis(c)}`] }; }
@@ -425,7 +440,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     // blocker no deterministic mechanism supports) is not remembered as refuted, so the next run examines the candidate again.
     const remembered = contractMode ? refuted.filter((c) => c?.refutation?.grounded === true) : refuted;
     saveMemory(opts.scanRoot, rememberRun(memory, {
-      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}), ...(fileRun ? { files: fileRun.record } : {}),
+      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}), ...(fileRun ? { files: fileRun.record } : {}), panel: panelLedger.record,
       areas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, hunted: hunted.has(a.id) })),
     }));
   }
@@ -486,6 +501,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     fixProposals = { attempted: 0, notAttempted: Math.max(0, fresh.length - max), proposals: [] };
     for (const f of ordered.slice(0, max)) {
       let r;
+      say(`Proposing a fix for ${f.file}:${f.line}`);
       try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR, runTests: opts.proposeFixes.runTests, compileCheck: opts.proposeFixes.compileCheck }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
       const { patched, ...rest } = r; void patched;
       fixProposals.attempted += 1;
@@ -503,6 +519,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   if (opts.witnesses && (fresh.length || scanFindings.length)) {
     const { invoke } = resolveLlmInvokeWithDecision({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
     const witnessInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
+    say('Writing and running test calls');
     const run = (list, max) => synthesizeWitnesses(list, { fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot || null }, { llmInvoke: witnessInvoke, max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs });
     try {
       witnesses = await run(fresh, opts.witnesses.max);
@@ -581,6 +598,9 @@ export async function runDiscovery(ctx = {}, opts = {}) {
       budgetExhausted: Boolean(budget.exhaustedReason),
       // Only with the operator's token prices (`usdPerMTokIn`, `usdPerMTokOut`): the metered estimate and its ceiling.
       ...(budget.cost ? { cost: budget.cost } : {}),
+      // What the run asked of the model, and what it did not have to ask: readings and panel verdicts replayed from the hunt
+      // memory, and votes that could not have changed a decided panel.
+      modelUse: { ...budget.use, saved: { fileReadingsCarried: fileRun?.files?.carried || 0, panelVerdictsCarried: panelLedger.carried, votesNotNeeded: panelLedger.votesNotNeeded } },
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
       ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       // File-read strategy only: how many source files were ranked, read and left unread, and what stopped the reading.

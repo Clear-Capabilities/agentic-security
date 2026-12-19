@@ -47,7 +47,7 @@ const MEMORY_SCHEMA = 'agentic-security/discovery-memory@1';
 export const MEMORY_FILE = path.join('.agentic-security', 'discovery-memory.json');
 
 function emptyMemory() {
-  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {}, files: {} };
+  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {}, files: {}, panel: {} };
 }
 
 /** A stable identity for a candidate across runs. */
@@ -71,6 +71,9 @@ export function loadMemory(scanRoot) {
     // File readings let a later run skip a model call, so a record that this install did not sign is not used: a repository
     // can ship a memory file of its own, and one that marks its files as already read would otherwise switch the reading off.
     if (!fileReadingsVerify(memory.files, memory.filesSig)) { memory.files = {}; delete memory.filesSig; }
+    // Panel verdicts replay a vote with no model call, so the same rule holds: a planted record could remove a candidate (or keep
+    // one) with votes no model cast.
+    if (!fileReadingsVerify(memory.panel, memory.panelSig, PANEL_LABEL)) { memory.panel = {}; delete memory.panelSig; }
     return memory;
   } catch {
     // A corrupt memory must degrade to "remember nothing", never to a crash and
@@ -109,18 +112,19 @@ export function previouslyRefuted(memory, candidate) {
 const MAX_FILE_READINGS = 4000;
 
 // The per-install key of posture/integrity.js, with a prefix so this signature can never stand in for a scan's.
-function signFileReadings(files) {
-  try { return signLastScan(`discovery-file-readings\0${JSON.stringify(Object.entries(files || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`); } catch { return null; }
+const PANEL_LABEL = 'discovery-panel-verdicts';
+function signFileReadings(files, label = 'discovery-file-readings') {
+  try { return signLastScan(`${label}\0${JSON.stringify(Object.entries(files || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`); } catch { return null; }
 }
-function fileReadingsVerify(files, sig) {
+function fileReadingsVerify(files, sig, label) {
   if (!files || typeof files !== 'object' || !Object.keys(files).length) return true;
-  const expected = signFileReadings(files);
+  const expected = signFileReadings(files, label);
   if (typeof sig !== 'string' || !expected || sig.length !== expected.length) return false;
   try { return crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex')); } catch { return false; }
 }
 
 /** Fold this run's outcome into the memory. Returns a NEW memory object. */
-export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, files = null, at }) {
+export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, files = null, panel = null, at }) {
   const next = {
     ...emptyMemory(),
     ...memory,
@@ -137,6 +141,12 @@ export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas 
     const merged = Object.entries({ ...(memory?.files || {}), ...files });
     next.files = Object.fromEntries(merged.slice(Math.max(0, merged.length - MAX_FILE_READINGS)));
     next.filesSig = signFileReadings(next.files);
+  }
+  // Panel verdicts (disprove.js), keyed by a digest of the prompts the panel would send. Same cap, same signature scheme.
+  if (panel && typeof panel === 'object') {
+    const merged = Object.entries({ ...(memory?.panel || {}), ...panel });
+    next.panel = Object.fromEntries(merged.slice(Math.max(0, merged.length - MAX_FILE_READINGS)));
+    next.panelSig = signFileReadings(next.panel, PANEL_LABEL);
   }
   const stamp = at || new Date().toISOString();
 
@@ -190,5 +200,7 @@ export function forgetRefuted(memory) {
   for (const [k, v] of Object.entries(memory?.candidates || {})) {
     if (v?.verdict !== 'refuted') candidates[k] = v;
   }
-  return { ...emptyMemory(), ...memory, candidates };
+  // The stored panel votes go too: they would replay the same refutation with no model call.
+  const { panelSig: _dropped, ...rest } = memory || {};
+  return { ...emptyMemory(), ...rest, candidates, panel: {} };
 }

@@ -12,7 +12,7 @@ Agentic Security is an autonomous security assurance platform. It pairs **determ
 
 [![CI](https://github.com/Clear-Capabilities/agentic-security/actions/workflows/ci.yml/badge.svg)](https://github.com/Clear-Capabilities/agentic-security/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-PolyForm--Internal--Use-blue)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.228.41-blue)]()
+[![Version](https://img.shields.io/badge/version-0.228.42-blue)]()
 [![Bundle](https://img.shields.io/badge/bundle-3.6MB-orange)]()
 
 > Built by **[Clear Capabilities](https://www.clearcapabilities.com/)**. Also known as an *agentic security harness* for Claude Code, Codex, Cursor and Gemini CLI.
@@ -237,6 +237,12 @@ In your **terminal** (no Claude Code required), every command in this README and
 
 ```bash
 npx @clear-capabilities/agentic-security-scanner@latest secure .
+```
+
+**If npm stops with `EBADDEVENGINES` before the scan starts.** That message comes from npm, not from the scanner. npm 11 reads the `package.json` of the folder you are in (or a folder above it), and when that project pins another package manager (`devEngines.packageManager`, for example pnpm, with `onFail: error`) it refuses every `npx` command there. Either run the command from a folder outside that project and pass the project's path, or add `-g` so npm does not consult the local project:
+
+```bash
+npx -g @clear-capabilities/agentic-security-scanner@latest scan /path/to/project --format html --output report.html
 ```
 
 Or install once and use the shorter form (`agentic-security`, or its alias `as`) everywhere:

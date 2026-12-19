@@ -22,6 +22,7 @@
 // candidate CONTESTED, with the objection and its uncertainty retained; a vote with no citations is an `insufficient-evidence`
 // objection and never counts toward removal. The legacy Boolean vote (`refutation-vote/1`) is still parsed and becomes exactly that.
 // Every candidate keeps every objection; nothing is erased.
+import * as crypto from 'node:crypto';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { redactPayload } from '../egress/redact.js';
 import { extractJsonWithFlag } from './hunter.js';
@@ -154,6 +155,35 @@ export function groundVote(vote, { candidate, context = null, supplier = null, c
   return supported ? { grounding: 'deterministic', citations } : { grounding: 'model-only', citations, why: 'the citations resolve, but no deterministic mechanism records this control on the path' };
 }
 
+const PANEL_VERDICT_VERSION = 'panel-verdict/1';
+const verdictKey = (prompts) => crypto.createHash('sha256').update(`${PANEL_VERDICT_VERSION}|${prompts.join('\u0000')}`).digest('hex').slice(0, 32);
+/** Stored votes as `[{ angle, vote }]`, or null when the record is not a complete set of votes on these angles. */
+function storedVotes(rec, angles) {
+  if (!rec || typeof rec !== 'object' || !Array.isArray(rec.votes) || !rec.votes.length || rec.votes.length > angles.length) return null;
+  const out = [];
+  for (const v of rec.votes) {
+    if (!v || typeof v.refuted !== 'boolean' || !angles.includes(v.angle) || out.some((o) => o.angle === v.angle)) return null;
+    const blocker = v.blocker && typeof v.blocker === 'object' && Array.isArray(v.blocker.citations) ? v.blocker : null;
+    out.push({ angle: v.angle, vote: { schema: blocker ? VOTE_SCHEMA_V2 : 'refutation-vote/1', refuted: v.refuted, reason: typeof v.reason === 'string' ? v.reason : '', blocker } });
+  }
+  return out;
+}
+/** The outcome the panel reports from a set of votes: `[refuted, contested]`. One definition, used for the result and for `decided`. */
+function outcomeOf(votes, hasSupplier) {
+  const n = votes.length; const refutes = votes.filter((v) => v.refuted).length; const majority = n > 0 && refutes * 2 > n;
+  if (!hasSupplier) return [majority, false];
+  const refuted = n > 0 && votes.filter((v) => v.refuted && v.grounding === 'deterministic').length * 2 > n;
+  return [refuted, !refuted && majority];
+}
+/** True when no result of the `remaining` votes (a failed call included) can change the outcome. Nothing is decided before a vote is cast. */
+function decided(votes, remaining) {
+  if (!votes.length || remaining <= 0) return false;
+  const options = [null, { refuted: false }, { refuted: true }];
+  const now = outcomeOf(votes, false).join();
+  const walk = (acc, left) => (left === 0 ? outcomeOf(acc, false).join() === now : options.every((o) => walk(o ? [...acc, o] : acc, left - 1)));
+  return walk(votes, remaining);
+}
+
 export async function disproveCandidate(candidate, opts = {}) {
   const angles = Array.isArray(opts.angles) && opts.angles.length ? opts.angles : DEFAULT_ANGLES;
   // FR-601: an egress-policy denial resolves llmInvoke to null the same way a
@@ -177,33 +207,55 @@ export async function disproveCandidate(candidate, opts = {}) {
   let callContext = null;
   if (!context && source && typeof opts.callContext === 'function') { try { callContext = opts.callContext(candidate); } catch { callContext = null; } }
   const votes = [];
-  if (typeof llmInvoke === 'function') {
-    for (const angle of angles) {
+  // WHAT A VERDICT COSTS, AND THE TWO WAYS IT IS NOT PAID TWICE. Each vote is a model call that carries the cited source again.
+  //   Carried: the votes are stored under a digest of every prompt the panel would send (the claim, the source shown, the call
+  //   context, the wording), so a later run on unchanged code replays them with no call (`opts.ledger.prior`, from the hunt memory,
+  //   which signs them). Grounding is worked out again from the live context, never stored.
+  //   Decided: a vote that cannot change the outcome is not asked for. After two votes that agree, no third vote (and no failed
+  //   third call) moves a majority of three; `decided` checks that by trying every result the remaining votes could have.
+  //   `opts.fullPanel` asks every angle regardless, and so does contract mode: there each objection and its citations are part
+  //   of the record a reviewer reads, so none is skipped.
+  const ledger = opts.ledger && typeof opts.ledger === 'object' ? opts.ledger : null;
+  const prompts = angles.map((angle) => buildRefutePrompt(candidate, angle, context, source, callContext));
+  const key = verdictKey(prompts);
+  const ground = (angle, vote) => { const g = groundVote(vote, { candidate, context, supplier, cleanSite: candidate.confirmation?.cleanSite === true }); return { angle, ...vote, grounding: g.grounding, citations: g.citations, groundingWhy: g.why }; };
+  const stored = ledger ? storedVotes(ledger.prior?.[key], angles) : null;
+  let carried = false; let notNeeded = 0; let failed = 0;
+  if (stored) {
+    for (const v of stored) votes.push(ground(v.angle, v.vote));
+    carried = true; ledger.carried = (ledger.carried || 0) + 1; ledger.record[key] = ledger.prior[key];
+  } else if (typeof llmInvoke === 'function') {
+    for (let i = 0; i < angles.length; i++) {
+      if (opts.fullPanel !== true && !supplier && decided(votes, angles.length - i)) { notNeeded = angles.length - i; break; }
       let vote = null;
-      try { vote = parseVote(await llmInvoke(buildRefutePrompt(candidate, angle, context, source, callContext))); } catch { vote = null; }
-      if (!vote) continue;
-      const g = groundVote(vote, { candidate, context, supplier, cleanSite: candidate.confirmation?.cleanSite === true });
-      votes.push({ angle, ...vote, grounding: g.grounding, citations: g.citations, groundingWhy: g.why });
+      try { vote = parseVote(await llmInvoke(prompts[i])); } catch { vote = null; }
+      if (!vote) { failed += 1; continue; }
+      votes.push(ground(angles[i], vote));
+    }
+    if (ledger) {
+      ledger.votesNotNeeded = (ledger.votesNotNeeded || 0) + notNeeded;
+      // Kept for the next run only when every vote asked for was cast: a panel with a failed call is asked again.
+      if (votes.length && !failed) ledger.record[key] = { votes: votes.map((v) => ({ angle: v.angle, schema: v.schema, refuted: v.refuted, reason: String(v.reason || '').slice(0, 1000), blocker: v.blocker || null })) };
     }
   }
 
   const voterCount = votes.length;
   const refuteCount = votes.filter(v => v.refuted).length;
   const undecided = voterCount === 0;
-  const majority = !undecided && refuteCount * 2 > voterCount;
+  const [refuted, contested] = outcomeOf(votes, !!supplier);
   // Without a supplier the panel behaves as before (a majority removes an uncorroborated candidate). With one, only a deterministically
   // grounded majority disqualifies; a model-only majority contests; insufficient-evidence votes never remove.
   const groundedRefutes = votes.filter((v) => v.refuted && v.grounding === 'deterministic').length;
   const modelOnlyRefutes = votes.filter((v) => v.refuted && v.grounding === 'model-only').length;
-  const refuted = supplier ? (!undecided && groundedRefutes * 2 > voterCount) : majority;
-  const contested = supplier ? (!refuted && majority) : false;
   const objections = votes.filter((v) => v.refuted && v.grounding !== 'deterministic').map((v) => ({ angle: v.angle, grounding: v.grounding, reason: v.reason, why: v.groundingWhy, citations: v.citations }));
-  return { ...candidate, refutation: { schema: supplier ? VOTE_SCHEMA_V2 : 'refutation-vote/1', votes, voterCount, refuteCount, groundedRefutes, modelOnlyRefutes, refuted, contested, objections, grounded: refuted && (!supplier || groundedRefutes > 0), undecided, ...(callContext ? { callContext: { sitesFound: callContext.sitesFound, sitesShown: callContext.sitesShown, up: callContext.up, helpers: callContext.helpers, checkers: callContext.checkers, by: callContext.by } } : {}), context: context ? { state: context.state, reason: context.reason ?? null, entrypoints: (context.entrypoints || []).map((e) => e.label) } : null, egressDecision: egressDecision || undefined } };
+  return { ...candidate, refutation: { schema: supplier ? VOTE_SCHEMA_V2 : 'refutation-vote/1', votes, voterCount, refuteCount, groundedRefutes, modelOnlyRefutes, refuted, contested, objections, grounded: refuted && (!supplier || groundedRefutes > 0), undecided, ...(carried ? { carried: true } : {}), ...(notNeeded ? { votesNotNeeded: notNeeded } : {}), ...(callContext ? { callContext: { sitesFound: callContext.sitesFound, sitesShown: callContext.sitesShown, up: callContext.up, helpers: callContext.helpers, checkers: callContext.checkers, by: callContext.by } } : {}), context: context ? { state: context.state, reason: context.reason ?? null, entrypoints: (context.entrypoints || []).map((e) => e.label) } : null, egressDecision: egressDecision || undefined } };
 }
 
 export async function disprovePanel(candidates, opts = {}) {
   const survivors = [], refuted = [];
+  let n = 0;
   for (const c of candidates || []) {
+    if (typeof opts.onProgress === 'function') { try { opts.onProgress(++n, candidates.length, c); } catch { /* display only */ } }
     const judged = await disproveCandidate(c, opts);
     // GA-06 §4 (0.195.31): a model opinion stays separate from mechanical evidence. A candidate the taint engine CONFIRMED
     // (`confirmation.tier === 'taint-confirmed'`) is not removed by a model majority: the votes are recorded, the refutation is

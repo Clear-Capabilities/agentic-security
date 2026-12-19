@@ -368,7 +368,7 @@ async function main() {
     if (focus === 'spots') {
       const t = await import('./triage.mjs');
       const u = unitReader ? await import('./unit-read.mjs') : null;
-      const to = u ? u.unitReadOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan, order: arg('order', 'surface'), concerns: !flag('no-concerns'), reader: arg('reader') })
+      const to = u ? u.unitReadOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan, order: arg('order', 'surface'), concerns: !flag('no-concerns'), reader: arg('reader'), focus: Number(arg('focus-chars', '0')) })
         : t.triageOptions({ model: arg('triage-model', 'haiku'), pool: Number(arg('pool', '40')), bin: o.bin, plan: o.plan });
       o.noCheck = flag('no-check'); o.triageModel = to.model;
       o.spots = Number(arg('spots', '24')); o.topSpots = t.topSpots; o.triageTree = (root) => (u || t).triageTree(root, to);

@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units|files] [--max-units N] [--max-files N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--witness] [--witness-scan-findings] [--max-witnesses N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units|files] [--max-units N] [--max-files N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--witness] [--witness-scan-findings] [--max-witnesses N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--max-tokens N] [--full-panel] [--focus-chars N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -69,6 +69,7 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `maxLlmCalls` | The call budget |
 | `callsPerFinding` | Calls divided by fresh candidates, or `null` when there are none |
 | `budgetExhausted` | `true` means the run is incomplete |
+| `modelUse` | What the run asked of the model, always present: `calls`, `charsIn`, `charsOut`, `estimatedTokensIn`, `estimatedTokensOut` (characters at three a token, an estimate), `maxTokens` (the `--max-tokens` ceiling or null), `basis`, and `saved`: `fileReadingsCarried`, `panelVerdictsCarried` (verdicts replayed from the hunt memory with no call) and `votesNotNeeded` (panel votes that could not have changed a decided outcome) |
 | `cost` | Only with `--usd-per-mtok-in` and `--usd-per-mtok-out`: `estimatedUsd`, `maxUsd`, `charsIn`, `charsOut` and `basis`. An estimate from characters sent and received; reasoning the model did not return is not counted (since 0.228.19) |
 | `candidatesCapped` | Candidates not examined because of the candidate cap |
 | `strategy` | `units` on a coverage-driven hunt (`--strategy units`), `files` on a file read (`--strategy files`); absent otherwise |
@@ -108,3 +109,37 @@ With `--changed-since`, `unitLedger` also carries `scope` (`ref`, `base`, `units
 - **It covers the languages the syntax-tree layer parses**, plus Nix configuration. Other files are not hunted.
 - **A refuted candidate is remembered.** The memory skips it next time. If the model, the rules or the code changed, clear it with `--forget-refuted`.
 - **The cap is 2000 source files.** Larger projects are not hunted at all, and the command exits 2.
+
+## Flags
+
+Moved here from `commands/scan.md` in 0.228.42, so the `/scan` command page no longer loads this table on every scan.
+
+| Flag | Meaning |
+| --- | --- |
+| `--root <dir>` | Scope of the hunt. Capped at 2000 source files; narrow the root rather than raising the cap. |
+| `--lens a,b` | Restrict to named lenses (`injection`, `authz`, `crypto`, `business-logic`, `feature-abuse`, `chained`, `wildcard`). |
+| `--max-areas <n>` | Cap the call-graph partition (default 8). |
+| `--strategy units` | Coverage-driven hunt: one model call per function with a small local view (the function, the heads of what it calls, the lines that call it, and what the rule engine recognised as a protection inside it). The report counts the functions with no verdict; a later run continues from them and skips unchanged functions already examined. |
+| `--max-units <n>` | With `--strategy units`, examine at most this many functions in one run. |
+| `--changed-since <ref>` | Examine only the functions edited since that git reference (committed, staged, unstaged and untracked), plus the functions that call an edited one. Selects the per-function strategy. The report says how many functions were left out; they are not examined, which is not the same as clean. A reference git cannot resolve stops the run with exit 2. |
+| `--propose-fixes` | After the hunt, ask the model to rewrite the one function that holds each finding, and keep a rewrite only if it stays inside that function, still parses, keeps the function's parameters, and two model checks find no way the weakness survives. Since 0.228.19 a rewrite is also refused when it adds a kind of operation the function did not have (running a process, evaluating code built at run time, a network connection, reading a serialised object) or an import of such a module, and the patched file gets a syntax or compile check with tools that do not execute it (Python, JavaScript, Haskell without compile-time evaluation; `--no-compile-check` turns it off). Proposals are printed. Nothing is applied and the project's tests are not run. |
+| `--max-fixes <n>` | With `--propose-fixes`, attempt at most this many (default 10). The calls count against the run's call budget. |
+| `--run-tests` | With `--propose-fixes`, run the project's own tests on a throwaway copy with each rewrite applied, and compare per test with the unpatched tree. A newly failing test fails the proposal; a suite that cannot run leaves the proposal marked as untested, never as passed. This executes project code together with a rewrite a model wrote from that code, so the run is confined: writes only inside the throwaway copy, no network, a minimal environment, the usual credential folders unreadable. On a host with no working confinement the command stops with exit 2 and runs nothing. `--test-timeout-ms <n>` bounds each run. |
+| `--run-tests-unconfined` | The same run with no confinement and a reduced environment (the caller's exported tokens are not passed on). The suite and the rewrite can still read files and use the network. Use it only on code you would run anyway. |
+| `--witness` | After the hunt, ask the model for a small test call per finding and run it twice in the sandbox: once with an attack input and once with a harmless one. `confirmed` means the first run showed the defect and the second did not; anything else is a `lead` with the reason, never a rejection. This executes the project's own file, confined (no network, writes only in a throwaway directory), and does nothing where no confinement is available. JavaScript and Python targets, six kinds of effect each (Python has unsafe deserialization in place of prototype pollution). No package is installed or fetched for a test: the run sees the packages the project already has (its `node_modules` directories, or a virtual environment at the project root) and the ones the machine's Python has, and a target that needs one that is missing stays a lead that says so. Findings are not changed. |
+| `--witness-scan-findings` | Implies `--witness`, and also sends the findings of the last scan of this project (rules and data flow) through the same test, reported in their own block. Run a scan first. |
+| `--max-witnesses <n>` | With `--witness`, attempt at most this many, most severe first (default 10). The calls count against the run's call budget. |
+| `--max-files <n>` | With `--strategy files`, read at most this many files, in the surface map's order (default 40). |
+| `--focus-chars <n>` | With `--strategy files`, off by default: a file longer than this many characters is shown as its opening lines and its highest-ranked functions, each gap marked, and counts as read in part. It sends fewer tokens and finds less: at 30000 a small reader found 5 of 50 development entries against 7 of 50 for whole files. |
+| `--max-llm-calls <n>` | Hard ceiling on LLM calls for the run (default 200). Exhaustion marks the run INCOMPLETE. |
+| `--max-candidates <n>` | Cap candidates entering confirmation and refutation (default 50). Each costs three more calls. |
+| `--max-wall-ms <n>` | Wall-clock ceiling for the run (default 15 min). |
+| `--max-tokens <n>` | Ceiling on the estimate of tokens sent and received (characters at three a token; reasoning the model did not return is not counted). Exhaustion marks the run INCOMPLETE. |
+| `--full-panel` | Ask every panel angle. By default a vote that cannot change a decided panel is not asked for, and a verdict on unchanged code is reused from the hunt memory. |
+| `--max-cost-usd <n>` with `--usd-per-mtok-in <n> --usd-per-mtok-out <n>` | Dollar ceiling, metered: each call is priced from the characters sent and received at your prices per million tokens, and the run stops when the estimate reaches the ceiling. The report prints the estimate. It counts three characters a token and cannot see reasoning the model did not return, so leave a margin. |
+| `--max-cost-usd <n>` with `--cost-per-call-usd <n>` | The older form: the ceiling is converted to a number of calls. `--max-cost-usd` with neither kind of price stops with exit 2 (before 0.228.19 it was accepted and enforced nothing). |
+| `--no-memory` | Do not read or write the cross-run memory (the scanned root's egress and redaction policy still apply). |
+| `--forget-refuted` | Clear remembered refutations before the run (a model, ruleset or the code changed). |
+| `--endpoints a,b` | A comma-separated endpoint list turns on consensus across models. |
+| `--no-variants` | Do not generate adversarial variants. |
+| `--contract <contract.json>` `--ledger <file>` | Contract-aware mode: the hunter and the refutation panel see the verified context bundles of `context build`, every candidate is qualified against the contract, and only an evidence-grounded blocker removes a candidate. Opt-in; no paid call, live access or execution authority is added. |

@@ -9,6 +9,69 @@
 > make the history less accurate, not more.
 
 
+## 0.228.42 - The status line keeps moving in every stage; a hunt asks the model for less and reports its tokens
+
+Two things. A scan or a hunt now shows that it is alive, how long it has run and what memory it holds in every stage, not only
+the ones that report often. And a hunt spends fewer model tokens for the same results. A default scan still uses no model.
+
+- **The clock no longer stops during a long computation.** Reported: during "Program model" the line stood still, with no
+  way to tell a working scan from a hung one. The line was redrawn by a timer, and a timer cannot fire while the engine is
+  inside one long call (reading type information, building the call graph, a very large file). The clock now also runs on a
+  second thread: when the main thread has drawn nothing for a second and a half, that thread redraws the line itself with the
+  current time and the process's memory. It applies to every stage of `scan` and to every command that shows the line. Run on a
+  3,228-file TypeScript project under a terminal: the clock advanced in every stage, including three seconds inside the call
+  graph link that used to show one frame.
+- **A scan in a pipe or a build log is no longer silent.** With no terminal nothing was printed until the end. A run now writes
+  one whole line to standard error every thirty seconds (`agentic-security: still working  [stage] step  clock  memory`), so a
+  short scan prints nothing extra and a long one shows progress. `AGENTIC_SECURITY_PROGRESS=0` turns it off. Standard output,
+  and so every machine format, is unchanged.
+- **`hunt` has a status line.** It printed nothing between the command and the report while it read the project and waited on
+  a model for minutes. It now shows the program model build, each file read (`Reading src/x.ts 12/40`), the data-flow check,
+  each candidate the panel challenges, test calls and fix proposals, with the same clock and memory figure.
+- **What is not there.** An estimate of time left appears only for a counted step of a hundred items or more, as before: a
+  stage that is one long call has no count to estimate from, so it shows elapsed time only. Memory is what the process holds,
+  not a judgement of whether that is efficient.
+
+- **A panel vote that cannot change the outcome is not asked for.** The refutation panel asked three angles for every
+  candidate. After each vote it now tries every result the remaining votes could have, a failed call included, and stops when
+  none changes the outcome: with three angles, two agreeing votes. A test compares all 27 patterns of three results with the
+  full panel and the decision is the same in each. `hunt --full-panel` asks every angle.
+- **A panel verdict on unchanged code is reused.** The votes are stored in the hunt memory under a digest of every prompt the
+  panel would send (the claim, the source shown, the call context, the wording), signed with the per-install key like the file
+  readings, and replayed when that digest is unchanged. With the readings carried since 0.228.41, a second
+  `hunt --strategy files` over unchanged code makes no model call at all; a test pins that. A panel with a failed call is not
+  stored, `--forget-refuted` drops the stored votes, and `--no-memory` asks everything again. Witness synthesis and fix
+  proposals are not carried.
+- **Every run says what it asked for.** `coverage.modelUse` carries calls, characters sent and received, a token estimate
+  (three characters a token, which over-counts ordinary source; reasoning the model does not return is not counted) and what
+  was not asked: readings reused, verdicts reused, votes not needed. `hunt` prints it. `--max-tokens <n>` stops a run at the
+  estimate and marks it incomplete.
+- **Where a file read spends (measured, no model).** On the 272 development entries a 40-file read sends a median of 625,000
+  characters, about 208,000 tokens by the estimate above; 57% of the characters are in files over 30,000 characters. The file a
+  fix later changed is among the first 20 files for 221 of 269 entries and among the first 40 for 241, so `--max-files 20`
+  is the cheapest lever: about 70% of the characters for 92% of the files that matter.
+- **A partial view of long files, measured and left off (`hunt --focus-chars <n>`).** A file over the limit is shown as its
+  opening lines and its highest-ranked functions, each gap marked. At 30,000 it sends 80% of the characters and keeps the
+  changed lines in view for 234 entries against 240. The reader does worse with it: on the same 50 development entries with a
+  small model (run `files-focus-1`, the owner's login, no API key) it found the labelled defect in 5 against 7 for whole files,
+  and flagged the changed lines in 16 against 20. So it is an option, not the default. Fifty entries is a small sample; the
+  direction was the same on every figure.
+- **The `/scan` command page is 26% smaller** (22,627 to 16,826 bytes). The page is loaded on every `/scan`, and a third of it
+  was the flag table of `hunt`, which `/scan` does not run. The table is now the "Flags" section of
+  `docs/reference/agentic-discovery-contract.md`. `scanner/test/prompt-footprint.test.js` puts ceilings on the command pages
+  and agent prompts so growth is noticed. Measured and left alone: the hooks (a post-edit scan adds one line of 37 to 69
+  bytes to a session), the scan's own output (1.9 KB on the fixture) and the MCP tool list (18 KB, loaded on demand by current
+  clients).
+- **Documented: `EBADDEVENGINES` from npm in a project that pins another package manager.** Reported from a run of
+  `npx ... scan` inside a project whose `package.json` requires pnpm (`devEngines.packageManager`, `onFail: error`): npm 11
+  stops before the scanner is fetched, so no release of the scanner can change it. Reproduced in a throwaway project on npm
+  11.19; running from a folder outside the project, or `npx -g`, starts the scan. The README and the scanning guide say so.
+  The workflows `setup --ci` writes still call `npx -y` inside the repository and will meet the same refusal in such a
+  project; the `-g` form was confirmed on npm 11 only, so they are unchanged in this release.
+
+Not measured: how many panel votes the early stop saves on real candidates (it depends on how often the first two votes agree;
+the unseen and development runs score candidates before the panel), and the unseen split, which this release does not read.
+
 ## 0.228.41 - The witness gate runs Python and takes the scan's own findings; the file read reuses unchanged readings
 
 The witness gate decides `confirmed` from two sandboxed runs of one small test: the effect must show with an attack input and

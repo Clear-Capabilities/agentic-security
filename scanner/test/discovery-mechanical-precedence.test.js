@@ -23,7 +23,7 @@ test('the panel removes an unconfirmed candidate on a refuting majority, and kee
   assert.equal(kept.confirmation.tier, 'taint-confirmed');
   assert.equal(kept.severity, 'high', 'severity comes from the tier and is untouched');
   assert.equal(kept.refutation.refuted, true, 'the model majority is recorded as it was');
-  assert.equal(kept.refutation.refuteCount, 3);
+  assert.equal(kept.refutation.refuteCount, 2); // two agreeing votes decide a panel of three; the third is not asked
   assert.equal(kept.refutation.overridden, true);
   assert.equal(kept.refutation.overriddenBy, 'taint-confirmed');
   assert.equal(refuted.some((c) => c.refutation.overridden), false);

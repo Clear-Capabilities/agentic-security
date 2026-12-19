@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 256
+    "environmentVariables": 257
   },
   "surfaces": [
     {
@@ -1427,6 +1427,7 @@
     "AGENTIC_SECURITY_PRIVACY_DEEP",
     "AGENTIC_SECURITY_PRIVACY_FRAMEWORK",
     "AGENTIC_SECURITY_PRIVATE_KEY",
+    "AGENTIC_SECURITY_PROGRESS",
     "AGENTIC_SECURITY_PROOF_TIMEOUT_MS",
     "AGENTIC_SECURITY_PROVE",
     "AGENTIC_SECURITY_PROVENANCE_MODE",
