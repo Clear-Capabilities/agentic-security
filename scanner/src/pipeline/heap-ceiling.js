@@ -12,8 +12,11 @@
 // two ways out: a larger limit, or scanning less.
 //
 // Capacity is the machine's memory, or the container's limit when it is lower (process.constrainedMemory(), the cgroup
-// limit on Linux): half of a 64 GB host is not affordable inside a 2 GB container. Half of capacity goes to the heap; the
-// rest is left for native buffers, Python helpers, worker threads and everything else on the host. Inside a container
+// limit on Linux): half of a 64 GB host is not affordable inside a 2 GB container. What goes to the heap is decided by
+// heapTargetMb: half of a small machine, and on a larger one everything except a reserve (a quarter of the machine, 8 GB at
+// least), because holding a 128 GB workstation to the same share as an 8 GB laptop leaves 64 GB unused by a scan that then
+// skips files for lack of room. The reserve is for native buffers, Python helpers, worker threads and everything else on
+// the host. The ceiling is a limit, not an allocation: a scan that needs 600 MB uses 600 MB under any of them. Inside a container
 // whose limit is below Node's own default, the heap is LOWERED, so running short ends as a reported heap limit rather
 // than the container killing the process without a word.
 //
@@ -37,6 +40,20 @@ export function effectiveCapacityBytes(totalMemBytes, constrainedMemBytes) {
   return Number.isFinite(c) && c > 0 && c < totalMemBytes ? c : totalMemBytes;
 }
 
+// A machine keeps this much for everything that is not the scan's JavaScript heap, or a quarter of itself when that is more.
+export const HOST_RESERVE_MB = 8192;
+
+/**
+ * The heap ceiling for a capacity, in MB. Half of capacity up to 16 GB (8 GB gives 4 GB, 16 GB gives 8 GB), then capacity
+ * less the reserve (32 GB gives 24 GB, 64 GB gives 48 GB, 128 GB gives 96 GB). Inside a container it stays at half: the
+ * limit there is enforced by a kill with no message, and nothing else in the container has been counted.
+ */
+export function heapTargetMb(capacityMb, { contained = false } = {}) {
+  const half = Math.floor(capacityMb / 2);
+  if (contained) return half;
+  return Math.max(half, capacityMb - Math.max(HOST_RESERVE_MB, Math.floor(capacityMb / 4)));
+}
+
 export function decideHeapCeiling({ totalMemBytes, constrainedMemBytes = 0, currentLimitBytes, execArgv = [], nodeOptions = '', env = {} }) {
   const currentMb = Math.floor(currentLimitBytes / 1048576);
   const capacityBytes = effectiveCapacityBytes(totalMemBytes, constrainedMemBytes);
@@ -57,7 +74,7 @@ export function decideHeapCeiling({ totalMemBytes, constrainedMemBytes = 0, curr
     if (targetMb === currentMb) return { relaunch: false, reason: 'setting-equals-current', currentMb, capacityMb, targetMb };
     return { relaunch: true, reason: targetMb > currentMb ? 'setting' : 'setting-lower', currentMb, capacityMb, targetMb };
   }
-  targetMb = Math.floor(capacityMb / 2);
+  targetMb = heapTargetMb(capacityMb, { contained });
   // Inside a container, a current limit above three quarters of its memory can only end in the container killing the process;
   // lowering it turns that into a reported heap limit. Outside one, Node's default is never lowered.
   if (contained && currentMb > Math.floor(capacityMb * 0.75)) {

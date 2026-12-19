@@ -7,17 +7,37 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { decideHeapCeiling, relaunchWithHeap, outOfMemoryMessage, RELAUNCH_MARKER } from '../src/pipeline/heap-ceiling.js';
+import { decideHeapCeiling, heapTargetMb, relaunchWithHeap, outOfMemoryMessage, RELAUNCH_MARKER } from '../src/pipeline/heap-ceiling.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.join(HERE, '..', 'bin', 'agentic-security.js');
 const GB = 1024 ** 3;
 const base = { totalMemBytes: 32 * GB, currentLimitBytes: 4 * GB, execArgv: [], nodeOptions: '', env: {} };
 
-test('decideHeapCeiling: a 32 GB machine gets half its memory', () => {
+test('decideHeapCeiling: a 32 GB machine keeps an 8 GB reserve and gives the scan the rest', () => {
   const d = decideHeapCeiling(base);
   assert.equal(d.relaunch, true);
-  assert.equal(d.targetMb, 16384);
+  assert.equal(d.targetMb, 24576);
+});
+
+test('heapTargetMb: half of a small machine, everything but the reserve on a large one, always half inside a container', () => {
+  const gb = (n) => heapTargetMb(n * 1024) / 1024;
+  assert.deepEqual([4, 8, 16, 24, 32, 64, 128].map(gb), [2, 4, 8, 16, 24, 48, 96]);
+  // More memory never gives a lower ceiling, and the reserve is never less than a quarter of the machine or 8 GB.
+  let prev = 0;
+  for (let mb = 2048; mb <= 512 * 1024; mb += 1024) {
+    const t = heapTargetMb(mb);
+    assert.ok(t >= prev, `${mb}`); prev = t;
+    if (mb > 16 * 1024) assert.ok(mb - t >= Math.max(8192, Math.floor(mb / 4)), `${mb} leaves ${mb - t}`);
+  }
+  assert.equal(heapTargetMb(128 * 1024, { contained: true }), 64 * 1024);
+});
+
+test('decideHeapCeiling: an 8 GB laptop is left on the default, a 128 GB workstation gets 96 GB', () => {
+  const small = decideHeapCeiling({ ...base, totalMemBytes: 8 * GB });
+  assert.deepEqual([small.relaunch, small.reason], [false, 'default-sufficient']);
+  const large = decideHeapCeiling({ ...base, totalMemBytes: 128 * GB });
+  assert.deepEqual([large.relaunch, large.reason, large.targetMb], [true, 'machine-memory', 98304]);
 });
 
 test('decideHeapCeiling: no relaunch when half the machine is not worth it', () => {

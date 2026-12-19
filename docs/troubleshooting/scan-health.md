@@ -43,6 +43,18 @@ Since 0.228.30:
   file is read. Files past it are not read; scan health names how many and
   how much, and the scan is not reported complete.
   `AGENTIC_SECURITY_MAX_SOURCE_MB=<n>` sets the budget; `0` removes it.
+- **Larger machines (since 0.228.39).** Outside a container the limit is
+  half the machine's memory up to 16 GB, and above that everything except
+  a reserve of a quarter of the machine or 8 GB, whichever is more: 4 GB
+  on an 8 GB machine, 8 GB on 16 GB, 24 GB on 32 GB, 48 GB on 64 GB and
+  96 GB on 128 GB. Inside a container it stays at half the container's
+  limit. The limit is a ceiling, not an allocation: a scan that needs
+  600 MB uses 600 MB under any of them. The input and IR budgets below are
+  shares of this limit, so they grow with it. Parallel advisory and
+  registry lookups also follow it (one per 256 MB of heap limit, 8 to 48;
+  `AGENTIC_SECURITY_NET_CONCURRENCY=<n>` sets the number). None of this
+  changes what a scan finds, only how much it can read and how long the
+  dependency stage waits.
 - **IR budget.** The deep analysis builds its intermediate representation
   for at most half the heap (about 1.1 KB per control-flow node). Files
   past it are not analysed by the deep pass, which reports

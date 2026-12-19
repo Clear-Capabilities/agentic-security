@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 255
+    "environmentVariables": 256
   },
   "surfaces": [
     {
@@ -1352,6 +1352,7 @@
     "AGENTIC_SECURITY_MLX_HOST",
     "AGENTIC_SECURITY_MLX_REQUEST_TIMEOUT_MS",
     "AGENTIC_SECURITY_MTTR_DEBUG",
+    "AGENTIC_SECURITY_NET_CONCURRENCY",
     "AGENTIC_SECURITY_NIX_ADVISORIES",
     "AGENTIC_SECURITY_NIX_ADVISORIES_LIVE",
     "AGENTIC_SECURITY_NIX_EVAL",

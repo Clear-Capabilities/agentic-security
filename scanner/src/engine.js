@@ -60,6 +60,7 @@ import { computeCoverageLedger, summarizeCoverageForScanHealth } from './pipelin
 import { runAnnotatorAsync } from './pipeline/annotator-runner.js';
 import { runDetector, setDetectorTimingSink } from './pipeline/detector-runner.js';
 import { createTelemetry, attributeErrors } from './pipeline/telemetry.js';
+import { networkConcurrency, runPool } from './pipeline/resource-profile.js';
 import { registerProducer } from './pipeline/producer-registry.js';
 import { collectProducerResult } from './pipeline/producer-collector.js';
 import { completeEnrichment } from './pipeline/enrichment-completion.js';
@@ -8721,7 +8722,7 @@ function _osvQueryVersion(raw){
 // dependencies must not read as a scan that found none: the stats feed scanHealth.freshness.advisories.
 let _osvStats = null;
 function advisoryCoverageMeta() { return _osvStats; }
-async function queryOSV(components,allFileContents){
+async function queryOSV(components,allFileContents,onStep=()=>{}){
   _osvStats = { source: 'none-needed', componentsChecked: 0, answered: 0, unanswered: 0 };
   const OSV_ECO={npm:'npm',pypi:'PyPI',packagist:'Packagist',rubygems:'RubyGems',golang:'Go',cargo:'crates.io',maven:'Maven',pub:'Pub'};
   const results=[];
@@ -8752,19 +8753,29 @@ async function queryOSV(components,allFileContents){
   _osvStats = { source: queries.length ? (_osvOffline ? 'offline-cache-only' : 'live') : 'cache', componentsChecked: queryable.length, answered: queryable.length - queries.length, unanswered: queries.length };
   if(queries.length&&!_osvOffline){
     let _answered=0;
-    for(let i=0;i<queries.length;i+=1000){
-      const chunkQ=queries.slice(i,i+1000),chunkC=uncached.slice(i,i+1000);
+    onStep({step:'Advisory lookup',current:0,total:queries.length});
+    // Chunks of 250 asked a few at a time: the count on the progress line moves, and a large lockfile is not two requests in a row
+    // of 1,000 each. Replies are applied in chunk order afterwards, so the order of the results does not depend on which reply came first.
+    const _CHUNK=250;const _chunks=[];for(let i=0;i<queries.length;i+=_CHUNK)_chunks.push(i);
+    const _replies=new Map();let _asked=0;
+    await runPool(_chunks,Math.min(4,networkConcurrency()),async(i)=>{
+      const chunkQ=queries.slice(i,i+_CHUNK);
       try{
         const resp=await fetch('https://api.osv.dev/v1/querybatch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queries:chunkQ}),signal:AbortSignal.timeout(8000)});
         const data=await resp.json();
-        for(let idx=0;idx<(data.results||[]).length;idx++){
-          const{comp,ck}=chunkC[idx];
-          const vids=(data.results[idx].vulns||[]).map(v=>v.id).filter(Boolean);
-          _answered++;
-          _osvCacheSet(ck,vids);
-          for(const vid of vids){if(!vulnAffects[vid])vulnAffects[vid]=[];vulnAffects[vid].push(comp);}
-        }
+        _replies.set(i,data.results||[]);
       }catch(_){/* OSV unreachable, use whatever was cached */}
+      _asked+=chunkQ.length;onStep({step:'Advisory lookup',current:Math.min(_asked,queries.length),total:queries.length});
+    });
+    for(const i of _chunks){
+      const res=_replies.get(i);if(!res)continue;const chunkC=uncached.slice(i,i+_CHUNK);
+      for(let idx=0;idx<res.length&&idx<chunkC.length;idx++){
+        const{comp,ck}=chunkC[idx];
+        const vids=((res[idx]&&res[idx].vulns)||[]).map(v=>v.id).filter(Boolean);
+        _answered++;
+        _osvCacheSet(ck,vids);
+        for(const vid of vids){if(!vulnAffects[vid])vulnAffects[vid]=[];vulnAffects[vid].push(comp);}
+      }
     }
     _osvStats.answered += _answered;
     _osvStats.unanswered = queries.length - _answered;
@@ -8780,7 +8791,8 @@ async function queryOSV(components,allFileContents){
   // Fetch missing vuln details in parallel with a concurrency cap so we don't
   // open hundreds of sockets on a large dep tree. OSV has no batch endpoint
   // for /v1/vulns/{id}, so this is the best we can do without API changes.
-  const _VULN_CONCURRENCY = 20;
+  // The cap follows the memory the scan has (pipeline/resource-profile.js), and the lookups run as a pool: a slow reply
+  // no longer holds the nineteen beside it, which is what a fixed batch of twenty did.
   const vulnEntries = Object.entries(vulnAffects);
   const vulnDetails = new Map(); // vid → vuln object (from cache or fresh)
   // First, drain cache hits with no network involvement.
@@ -8823,10 +8835,10 @@ async function queryOSV(components,allFileContents){
       return [vid, vuln];
     } catch (_) { return null; }
   }
-  for (let i = 0; i < fetchQueue.length; i += _VULN_CONCURRENCY) {
-    const batch = fetchQueue.slice(i, i + _VULN_CONCURRENCY);
-    const settled = await Promise.all(batch.map(_fetchOneVuln));
-    for (const r of settled) if (r) vulnDetails.set(r[0], r[1]);
+  if (fetchQueue.length && !_osvOffline) {
+    onStep({step:'Advisory details',current:0,total:fetchQueue.length});
+    await runPool(fetchQueue, networkConcurrency(), async (vid) => { const r = await _fetchOneVuln(vid); if (r) vulnDetails.set(r[0], r[1]); },
+      (done) => onStep({step:'Advisory details',current:done,total:fetchQueue.length}));
   }
   // Materialize results in the original vulnAffects iteration order.
   for (const [vid, affectedComps] of vulnEntries) {
@@ -8883,7 +8895,7 @@ function genOpenAPI(routes,sources){const paths={};for(const r of routes){if(r.p
 
 function genHAR(routes,sources){const baseUrl="http://localhost:3000";const entries=[];for(const r of routes){if(r.path==="(file-based)")continue;const p=r.path.replace(/:(\w+)/g,"$1_example").replace(/<(\w+)(?::[^>]+)?>/g,"$1_example");const method=r.method.toUpperCase();const rp=sources.filter(s=>s.file===r.file&&s.variable);const qParams=rp.filter(s=>s.inputType==="query"||s.category.includes("Param")).map(s=>({name:s.variable,value:exampleForField(s.variable,classifyField(s.variable))}));const qStr=qParams.length?"?"+qParams.map(q=>`${encodeURIComponent(q.name)}=${encodeURIComponent(q.value)}`).join("&"):"";const url=`${baseUrl}${p.startsWith("/")?p:"/"+p}${qStr}`;const headers=[{name:"Content-Type",value:"application/json"},{name:"Accept",value:"application/json"},{name:"User-Agent",value:"Mozilla/5.0 (AttackSurface Scanner)"}];if(r.hasAuth)headers.push({name:"Authorization",value:"Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMSJ9.test"});let postData=null;if(["POST","PUT","PATCH"].includes(method)){const bp=rp.filter(s=>s.inputType==="body"||s.inputType==="http");const body={};bp.forEach(b=>{body[b.variable]=exampleForField(b.variable,classifyField(b.variable));});if(Object.keys(body).length){postData={mimeType:"application/json",text:JSON.stringify(body)};}else{postData={mimeType:"application/json",text:"{}"};}}const entry={startedDateTime:new Date().toISOString(),time:0,request:{method,url,httpVersion:"HTTP/1.1",headers,queryString:qParams,cookies:[],headersSize:-1,bodySize:postData?postData.text.length:0,...(postData?{postData}:{})},response:{status:200,statusText:"OK",httpVersion:"HTTP/1.1",headers:[{name:"Content-Type",value:"application/json"}],cookies:[],content:{size:2,mimeType:"application/json",text:"{}"},redirectURL:"",headersSize:-1,bodySize:2},cache:{},timings:{send:0,wait:0,receive:0}};entries.push(entry);}return{log:{version:"1.2",creator:{name:"AttackSurface Scanner",version:"1.0"},entries}};}
 
-async function queryRegistries(components){
+async function queryRegistries(components,onStep=()=>{}){
   const infoMap=new Map();
   // Registry metadata (latest version, deprecation, age) is optional enrichment. Offline mode (--no-network, --deterministic, AGENTIC_SECURITY_OFFLINE=1)
   // must not touch the network for it: found by the live Hackage feed bench, where an "offline" scan still fetched registry.npmjs.org/jquery.
@@ -8907,7 +8919,12 @@ async function queryRegistries(components){
     try{const r=await fetch(url,{...opts,signal:AbortSignal.timeout(Math.max(1,Math.min(8000,_left())))});_enr.answered++;_streak[eco]=0;return r;}
     catch(e){_enr.failed++;ec.failed++;_streak[eco]=(_streak[eco]||0)+1;throw e;}
   };
-  const _pool=async(items,fn)=>{let next=0;const run=async()=>{while(next<items.length){const it=items[next++];await fn(it);}};await Promise.all(Array.from({length:Math.min(16,items.length)},run));};
+  // One count across every registry, so the progress line moves from the first reply to the last. The total is the number of distinct packages
+  // in the ecosystems looked up below; it is only what the line shows, never what is reported (that is `_enr`).
+  const _REG_ECOS=new Set(['npm','pypi','packagist','cargo','rubygems','pub']);
+  const _regTotal=new Set(components.filter(c=>_REG_ECOS.has(c.ecosystem)||(c.ecosystem==='maven'&&c.group&&c.name)).map(c=>c.ecosystem+':'+(c.ecosystem==='maven'?c.group+'/':'')+c.name)).size;
+  let _regDone=0;const _conc=networkConcurrency();
+  const _pool=async(items,fn)=>{await runPool(items,_conc,fn,()=>{_regDone++;onStep({step:'Registry metadata',current:Math.min(_regDone,Math.max(_regTotal,_regDone)),total:Math.max(_regTotal,_regDone)});});};
   const npmNames=[...new Set(components.filter(c=>c.ecosystem==='npm').map(c=>c.name))];
   // The versions of each npm package the project uses. A packument's `versions` holds every published version's full manifest; keeping
   // it whole for every dependency held gigabytes for the rest of the scan (2 GB on a 2,000-package lockfile) and ran a 100,000-file
@@ -9640,7 +9657,9 @@ function _deterministicFileTimings(timings) {
   setProgress({current:i,total:files.length,file:"Sanitizer effectiveness...",phase:"Linking"});applySanitizerEffectiveness(aF);
   setProgress({current:i,total:files.length,file:"Attack chains...",phase:"Linking"});const chains=crossFindingChain(aF);aF.push(...chains);
   setProgress({current:i,total:files.length,file:"Config file cross-ref...",phase:"Linking"});aLogic.push(...(runDetector(_detectorErrors,'<project>','scanConfigFiles',()=>scanConfigFiles(fc))||[]));
-  setProgress({current:i,total:files.length,file:"OSV vulnerability database...",phase:"SCA"});
+  // The dependency stage waits on the network, so every step reports its own count: a line that does not move for a minute reads as a hang.
+  const _scaStep=(p)=>setProgress({phase:"SCA",current:p.current||0,total:p.total||0,file:p.step});
+  _scaStep({step:"Reading manifests"});
   const allFileContents={...fc, ...depFileContents};
   // Narrowed library model: the shell-interpolation rule's findings in a package that exists to run commands (dataflow/library-sources.js).
   dropLibraryPurposeFindings(aF, { fileContents: fc, manifestContents: depFileContents });
@@ -9684,11 +9703,15 @@ function _deterministicFileTimings(timings) {
     c.isBuildOnly=(c.scope==='optional'&&!c.reachable);
     if(!c.isDirect&&c.isDirect!==false)c.isDirect=!c.depChain||!c.depChain.length||c.depChain.length<=1;
   });
-  let supplyChain=[];try{supplyChain=await queryOSV(components,allFileContents);}catch(_){supplyChain=[];}
+  _scaStep({step:`Advisory lookup (${components.length} components)`});
+  let supplyChain=[];try{supplyChain=await queryOSV(components,allFileContents,_scaStep);}catch(_){supplyChain=[];}
+  _scaStep({step:"Exploit probability (EPSS)"});
   // Feat-9: enrich SCA findings with EPSS abuse-probability scores
   try{supplyChain=await _enrichWithEPSS(supplyChain);}catch(_){}
   // 0.10.0: enrich SCA findings with CISA KEV (CISA KEV catalog)
+  _scaStep({step:"Known-exploited catalog (KEV)"});
   try{supplyChain=await _enrichWithKEV(supplyChain);}catch(_){}
+  _scaStep({step:"Vulnerable function use"});
   try{markUsedVulnFunctions(supplyChain,fc);}catch(_){}
   // R7 (PRD §5): import-aware call-site augmentation for npm/pypi deps. The regex
   // pass above misses aliased / namespace imports (import {merge as deepMerge};
@@ -9702,8 +9725,9 @@ function _deterministicFileTimings(timings) {
   if(process.env.AGENTIC_SECURITY_DEEP==='1'){try{const{validateOsvFunctionsExist}=await import('./sca/py-package-functions.js');for(const sc of supplyChain){if(sc.type!=='vulnerable_dep'||sc.ecosystem!=='pypi')continue;if(!sc.osvVulnFunctions||!sc.osvVulnFunctions.length)continue;const{validated,missing}=validateOsvFunctionsExist(sc.name,sc.osvVulnFunctions,scanRoot);if(validated.length)sc._pyAstValidated=validated;if(missing.length)sc._pyAstMissing=missing;}}catch(_){}}
   // LLM-assisted function extraction for CVEs without hints (opt-in: AGENTIC_SECURITY_LLM_SCA=1)
   if(process.env.AGENTIC_SECURITY_LLM_SCA==='1'){try{const{extractVulnFunctionsViaLLM}=await import('./sca/llm-function-extract.js');const enriched=await extractVulnFunctionsViaLLM(supplyChain);if(enriched.length){markUsedVulnFunctions(supplyChain,fc);}}catch(_){}}
-  setProgress({current:i,total:files.length,file:"Registry metadata...",phase:"SCA"});
-  let registryInfo=new Map();try{registryInfo=await queryRegistries(components);}catch(_){}
+  _scaStep({step:"Registry metadata"});
+  let registryInfo=new Map();try{registryInfo=await queryRegistries(components,_scaStep);}catch(_){}
+  _scaStep({step:"Dependency reachability"});
   // What the optional registry lookups did not get to (time budget, a registry that stopped answering): reported, so an unknown latest version is not read as current.
   const _registryEnrichment=registryInfo&&registryInfo.enrichment?{...registryInfo.enrichment,complete:registryInfo.enrichment.skipped===0&&registryInfo.enrichment.failed===0}:null;
   const dd=(a,k)=>[...new Map(a.map(x=>[k(x),x])).values()];
@@ -9758,6 +9782,7 @@ function _deterministicFileTimings(timings) {
   // Sort findings: critical first, then structural patterns last within same severity
   aF.sort((a,b)=>({critical:0,high:1,medium:2,low:3}[a.severity]??4)-({critical:0,high:1,medium:2,low:3}[b.severity]??4));
   const vulnsByKey={};for(const sc of supplyChain.filter(s=>s.type==='vulnerable_dep')){const k=`${sc.ecosystem}:${sc.name}:${sc.version}`;if(!vulnsByKey[k])vulnsByKey[k]=[];vulnsByKey[k].push(sc);}
+  _scaStep({step:"Linking findings to dependencies"});
   const attackResult=computeAttackPathComponents(aF,components,reach.byFile);
   for(const[key,paths]of attackResult.pathsByKey){const[eco,name,...vp]=key.split(':');const ver=vp.join(':');for(const f of paths){if(!f.linkedComponents)f.linkedComponents=[];if(!f.linkedComponents.some(c=>c.name===name&&c.ecosystem===eco))f.linkedComponents.push({ecosystem:eco,name,version:ver});}}
   // Phase 4 / Item 8 of the SCA improvement plan: reverse pointer.
@@ -9910,7 +9935,10 @@ function _deterministicFileTimings(timings) {
     const moduleFiles = {};
     // (a config can also arrive in the code-file map when a caller passes the project in memory; either map is read)
     for (const src of [fileContents, depFileContents]) for (const [p, t] of Object.entries(src || {})) if (typeof t === 'string' && /(?:^|\/)(?:package|(?:tsconfig|jsconfig)(?:\.[\w-]+)?)\.json$/i.test(p) && !/(?:^|\/)node_modules\//.test(p)) moduleFiles[p] = t;
-    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot });
+    // The program model is built once, by whichever stage needs it first, in one long call: it reports its own steps so the line does not
+    // keep the name of the stage before it.
+    const onProgress = (p) => setProgress({ phase: 'Program model', current: p.current || 0, total: p.total || 0, file: p.step });
+    return _hasJava ? await buildProjectIRAsync(fc, { irCache, haskell, moduleFiles, root: scanRoot, onProgress }) : buildProjectIR(fc, { irCache, haskell, moduleFiles, root: scanRoot, onProgress });
   };
   const _irStatsTarget = irStatsTarget();
   if (_irStatsTarget) {
@@ -9962,6 +9990,8 @@ function _deterministicFileTimings(timings) {
       // deadlineMs hint that the inner loops check; if absent, we still cap
       // function count via fnLimit. Operators who suspect a hung run can
       // kill the process and re-run with AGENTIC_SECURITY_DEEP=0.
+      // What is left of the time budget, as the line shows it: the analysis stops and reports itself incomplete when it is spent.
+      const _budgetLeft = () => { const left = Math.max(0, Math.round((t0 + budgetMs - Date.now()) / 1000)); return `budget ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`; };
       setProgress({ phase: 'Deep analysis', current: 0, total: 0, file: `starting (budget ${Math.round(budgetMs / 1000)}s)` });
       const irFindings = runDeepAnalysis(perFile, callGraph, {
         fnLimit: parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10),
@@ -9979,8 +10009,10 @@ function _deterministicFileTimings(timings) {
         // until this loop begins, then live current/total from here on.
         onProgress: (p) => setProgress({
           phase: 'Deep analysis', current: p.current, total: p.total,
-          file: `${Math.round((Date.now() - t0) / 1000)}s elapsed`,
+          file: `Tracing data flows (${_budgetLeft()})`,
         }),
+        // The passes before and after that loop (function summaries, class fields, caller contexts, the baseline pass): each names itself.
+        onStage: (p) => setProgress({ phase: 'Deep analysis', current: p.current || 0, total: p.total || 0, file: `${p.step} (${_budgetLeft()})` }),
       });
       const elapsed = Date.now() - t0;
       _tel.record('deep-analysis', elapsed);
@@ -10132,7 +10164,7 @@ function _deterministicFileTimings(timings) {
         // single pass over every function (src/lineage/driver.js).
         onProgress: (p) => setProgress({
           phase: 'Lineage graph', current: p.current, total: p.total,
-          file: `${Math.round((Date.now() - _lineageT0) / 1000)}s elapsed`,
+          file: 'Tracing field lineage',
         }),
         // scanRoot can be null (e.g. an MCP scan_diff caller, or
         // runFullScan invoked directly with no scanRoot) — fall back to

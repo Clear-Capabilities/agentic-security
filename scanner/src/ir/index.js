@@ -250,12 +250,19 @@ function requestTyped(ir, file, tsFacts) {
 
 export function buildProjectIR(fileContents, opts = {}) {
   const irBudget = makeIrBudget(opts);
+  // Progress for the caller's status line (opts.onProgress, optional): building the program model is one long call, and the
+  // steps before and after the per-file loop (type facts, the call graph) can each take as long as the loop itself.
+  const _progress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
+  const _step = (step, current = 0, total = 0) => { if (_progress) { try { _progress({ step, current, total }); } catch { /* a status line never fails the build */ } } };
+  const _fileTotal = Object.keys(fileContents || {}).length; let _fileN = 0;
+  _step('Reading type information');
   const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
   const hsFiles = {};
   for (const [file, code] of Object.entries(fileContents || {})) {
+    _step('Parsing files', ++_fileN, _fileTotal);
     if (irBudget.exhausted && !/\.(?:hs|lhs)$/i.test(file)) { irBudget.skip(file); continue; }
     // Each branch is wrapped so one pathological file (e.g. a deeply nested
     // expression tree that blows the regex-parser's recursive descent, seen
@@ -299,6 +306,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   }
   if (pyBatch.length && irBudget.exhausted) { for (const e of pyBatch) irBudget.skip(e.file); pyBatch.length = 0; }
   if (pyBatch.length) {
+    _step(`Parsing ${pyBatch.length} Python ${pyBatch.length === 1 ? 'file' : 'files'}`);
     for (const ir of _parsePythonFiles(pyBatch)) {
       if (ir && ir.file) { perFile[ir.file] = ir; irBudget.add(ir); }
     }
@@ -308,6 +316,7 @@ export function buildProjectIR(fileContents, opts = {}) {
   // the CFGs (SSA numbering included), since PHP's `include` genuinely
   // executes in the caller's variable namespace. See php-include-merge.js's
   // module header for the full rationale and scope.
+  _step('Linking modules');
   const hsCg = mergeHaskellIR(perFile, hsFiles, opts && opts.haskell);
   try { mergePhpIncludes(perFile); } catch {}
   try { linkDjangoUrlCaptures(perFile); } catch {}
@@ -324,7 +333,9 @@ export function buildProjectIR(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
+  _step('Building the call graph');
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents, { checkerCallees: checkerCalleeQids(perFile, tsFacts) }), hsCg);
+  _step('Building the class hierarchy');
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
@@ -361,12 +372,19 @@ function withHaskellCallGraph(cg, hsCg) {
 // Async variant — includes Java IR via java-parser.
 export async function buildProjectIRAsync(fileContents, opts = {}) {
   const irBudget = makeIrBudget(opts);
+  // Progress for the caller's status line (opts.onProgress, optional): building the program model is one long call, and the
+  // steps before and after the per-file loop (type facts, the call graph) can each take as long as the loop itself.
+  const _progress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
+  const _step = (step, current = 0, total = 0) => { if (_progress) { try { _progress({ step, current, total }); } catch { /* a status line never fails the build */ } } };
+  const _fileTotal = Object.keys(fileContents || {}).length; let _fileN = 0;
+  _step('Reading type information');
   const tsFacts = opts && opts.typeChecker === false ? null : typeScriptRequestParams(fileContents, { root: opts && opts.root ? opts.root : null });
   const irCache = opts && opts.irCache ? opts.irCache : null;
   const perFile = {};
   const pyBatch = [];
   const hsFiles = {};
   for (const [file, code] of Object.entries(fileContents || {})) {
+    _step('Parsing files', ++_fileN, _fileTotal);
     if (irBudget.exhausted && !/\.(?:hs|lhs)$/i.test(file)) { irBudget.skip(file); continue; }
     // See buildProjectIR's comment: per-file try/catch so one pathological
     // file can't abort IR construction for the whole project.
@@ -410,6 +428,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   }
   if (pyBatch.length && irBudget.exhausted) { for (const e of pyBatch) irBudget.skip(e.file); pyBatch.length = 0; }
   if (pyBatch.length) {
+    _step(`Parsing ${pyBatch.length} Python ${pyBatch.length === 1 ? 'file' : 'files'}`);
     for (const ir of _parsePythonFiles(pyBatch)) {
       if (ir && ir.file) { perFile[ir.file] = ir; irBudget.add(ir); }
     }
@@ -419,6 +438,7 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // the CFGs (SSA numbering included), since PHP's `include` genuinely
   // executes in the caller's variable namespace. See php-include-merge.js's
   // module header for the full rationale and scope.
+  _step('Linking modules');
   const hsCg = mergeHaskellIR(perFile, hsFiles, opts && opts.haskell);
   try { mergePhpIncludes(perFile); } catch {}
   try { linkDjangoUrlCaptures(perFile); } catch {}
@@ -435,7 +455,9 @@ export async function buildProjectIRAsync(fileContents, opts = {}) {
   // passed — without it, a call to an aliased re-export can never resolve
   // (no function is literally named the alias anywhere), a dropped edge,
   // not just an imprecise one.
+  _step('Building the call graph');
   const cg = withHaskellCallGraph(buildCallGraph(perFile, opts.moduleFiles ? { ...opts.moduleFiles, ...fileContents } : fileContents, { checkerCallees: checkerCalleeQids(perFile, tsFacts) }), hsCg);
+  _step('Building the class hierarchy');
   const cha = buildClassHierarchy(perFile);
   return { perFile, callGraph: cg, cha, typeChecker: typeCheckerSummary(tsFacts), ...(irBudget.skipped ? { irBudget: irBudget.summary() } : {}) };
 }
