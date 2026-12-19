@@ -17,6 +17,13 @@ same thing is `/agentic-security:scan …`.
 npx @clear-capabilities/agentic-security-scanner@latest scan .
 ```
 
+**If npm stops with `EBADDEVENGINES` before the scan starts.** That message comes from npm, not from the scanner. npm 11 reads the `package.json` of the folder you are in (or a folder above it), and when that project pins another package manager (`devEngines.packageManager`, for example pnpm, with `onFail: error`) it refuses every `npx` command there. Either run the command from a folder outside that project and pass the project's path, or add `-g` so npm does not consult the local project:
+
+```bash
+npx -g @clear-capabilities/agentic-security-scanner@latest scan /path/to/project --format html --output report.html
+```
+
+
 That runs the full 12-pillar sweep — SAST, SCA, secrets, IaC, LLM safety,
 MCP/agent-tool audit, auth/authZ, and more — over the current directory and
 prints a verdict. To try it against a known-vulnerable target first, point it

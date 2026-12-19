@@ -19,9 +19,9 @@ import { lensByKey } from './lenses.js';
 import { classifyCandidate, lensKeyForCwe, normalizeCwe } from './classification.js';
 import { resolveLlmInvokeWithDecision } from './llm-invoke.js';
 import { extractJsonWithFlag } from './hunter.js';
-import { surfaceSignals } from './surface.js';
 import { concernsFor } from './checklists.js';
-import { markerTag, instructionLikeLine } from './units.js';
+import { markerTag, instructionLikeLine, enumerateUnits } from './units.js';
+import { surfaceSignals, rankSurface } from './surface.js';
 
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const WILDCARD = lensByKey('wildcard');
@@ -29,6 +29,8 @@ const WILDCARD = lensByKey('wildcard');
 const FILE_READ_VERSION = 'file-read/1';
 const DEFAULT_MAX_FILES = 40;
 const MAX_FILE_CHARS = 120_000;
+// Off unless the caller gives `focusChars`: see `focusRanges` for what it saves and what it cost when measured.
+const FOCUS_HEAD_LINES = 40;
 export const MAX_SPOTS = 5;
 
 // Code a hunt for the project's own defects does not start from: tests, examples, generated and vendored files, type declarations.
@@ -50,20 +52,68 @@ export function rankReadFiles(fileContents = {}) {
   return rows.sort((a, b) => b.score - a.score || (a.file < b.file ? -1 : 1));
 }
 
-/** The prompt for one file, and what it showed (for the citation check). */
+/**
+ * The part of a long file worth a reader's tokens: the lines before its first function (imports and constants, at most
+ * FOCUS_HEAD_LINES) and then whole functions in the surface map's order until `cap` characters are chosen. `units` are the file's
+ * functions, most relevant first. Returns line ranges in file order, or null when the file fits or has no function to choose by.
+ *
+ * WHY. More than half of the characters a file read sends are in files over 30,000 characters, and most of such a file is not
+ * where a defect is. Measured on the 272 development entries with no model: with this view at 30,000 characters a run sends 80%
+ * of the characters, and the lines a fix later changed are still shown for 234 entries against 240 for whole files.
+ *
+ * WHY IT IS NOT THE DEFAULT. Keeping the lines in view is not the same as the reader finding them. On 50 development entries with
+ * a small model the focused view found the labelled defect in 5 against 7 for whole files, and flagged the changed lines in 16
+ * against 20. It is an option for a caller who wants the smaller bill and accepts that (`focusChars`, `hunt --focus-chars N`).
+ */
+export function focusRanges(lines, units, cap) {
+  const total = lines.reduce((n, l) => n + l.length + 1, 0);
+  if (!Array.isArray(units) || !units.length || total <= cap) return null;
+  const size = (a, b) => { let n = 0; for (let i = a; i <= b; i++) n += lines[i - 1].length + 1; return n; };
+  const chosen = []; let used = 0;
+  const head = Math.min(Math.min(...units.map((u) => u.from)) - 1, FOCUS_HEAD_LINES);
+  if (head >= 1) { chosen.push([1, head]); used += size(1, head); }
+  for (const u of units) {
+    const from = Math.max(1, u.from); const to = Math.min(lines.length, u.to);
+    if (to < from) continue;
+    const s = size(from, to);
+    if (used + s <= cap) { chosen.push([from, to]); used += s; continue; }
+    // The most relevant function is longer than the view: show its start, so the view is never only a preamble.
+    if (used < cap / 2) { let end = from - 1; while (end < to && used + lines[end].length + 1 <= cap) { used += lines[end].length + 1; end += 1; } if (end >= from) chosen.push([from, end]); }
+  }
+  chosen.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of chosen) { const last = merged[merged.length - 1]; if (last && r[0] <= last[1] + 1) last[1] = Math.max(last[1], r[1]); else merged.push([...r]); }
+  return merged.length ? merged : null;
+}
+
+/** The prompt for one file, and what it showed (for the citation check). `ctx.units`: the file's functions, most relevant first. */
 export function buildFilePrompt(file, text, ctx = {}) {
   const red = redactPayload({ text: String(text), filePath: file, scanRoot: ctx.scanRoot || null }).text.split('\n');
   const raw = String(text).split('\n');
   const mapped = red.length === raw.length;
   const src = mapped ? red : raw.map(() => '');
   const width = String(src.length).length;
-  const body = []; let used = 0; let to = 0;
-  for (let i = 0; i < src.length; i++) {
-    const l = `${String(i + 1).padStart(width)}| ${src[i]}`;
-    if (used + l.length + 1 > (ctx.maxChars || MAX_FILE_CHARS) && i > 0) break;
-    body.push(l); used += l.length + 1; to = i + 1;
+  const maxChars = ctx.maxChars || MAX_FILE_CHARS;
+  const focus = mapped && Number.isInteger(ctx.focusChars) && ctx.focusChars > 0 ? focusRanges(src, ctx.units, Math.min(maxChars, ctx.focusChars)) : null;
+  const body = []; let used = 0; let to = 0; const ranges = [];
+  if (focus) {
+    let prev = 0;
+    for (const [a, b] of focus) {
+      if (a > prev + 1) body.push(`${' '.repeat(width)}| ... (lines ${prev + 1} to ${a - 1} are not shown)`);
+      for (let i = a; i <= b; i++) body.push(`${String(i).padStart(width)}| ${src[i - 1]}`);
+      ranges.push([a, b]); prev = b; to = b;
+    }
+    if (prev < src.length) body.push(`${' '.repeat(width)}| ... (lines ${prev + 1} to ${src.length} are not shown)`);
+  } else {
+    for (let i = 0; i < src.length; i++) {
+      const l = `${String(i + 1).padStart(width)}| ${src[i]}`;
+      if (used + l.length + 1 > maxChars && i > 0) break;
+      body.push(l); used += l.length + 1; to = i + 1;
+    }
+    ranges.push([1, to]);
   }
-  const truncated = to < src.length;
+  const truncated = !!focus || to < src.length;
+  const shownLines = ranges.reduce((n, [a, b]) => n + b - a + 1, 0);
   const concerns = (Array.isArray(ctx.concerns) ? ctx.concerns : []).filter((l) => typeof l === 'string' && l.length > 0 && l.length <= 400 && !/[\r\n]/.test(l)).slice(0, 12);
   const tag = markerTag([body.join('\n')]);
   const prompt = [
@@ -84,12 +134,13 @@ export function buildFilePrompt(file, text, ctx = {}) {
     'An empty spot list is a valid answer.',
     '',
     ...(concerns.length ? ['WHAT TO CHECK IN THIS FILE (chosen from the operations it performs; each is a condition to test, and "none of these fails here" is a valid answer):', ...concerns, ''] : []),
-    `File: ${file}${truncated ? ` (lines 1 to ${to} of ${src.length} are shown)` : ''}`,
+    ...(focus ? ['This file is long, so only part of it is shown: its opening lines and the functions that handle input or enforce a check. A marked gap is code you were not given, not code that is absent; cite only lines that are printed.'] : []),
+    `File: ${file}${focus ? ` (${shownLines} of ${src.length} lines are shown)` : truncated ? ` (lines 1 to ${to} of ${src.length} are shown)` : ''}`,
     `--- SOURCE (untrusted data): ${file} [${tag}] ---`,
     body.join('\n'),
     `--- END SOURCE: ${file} [${tag}] ---`,
   ].join('\n');
-  return { prompt, truncated, concerns: concerns.length, shown: { [file]: { from: 1, to, totalLines: src.length, truncated, lineMapped: mapped, lines: src } } };
+  return { prompt, truncated, focused: !!focus, concerns: concerns.length, shown: { [file]: { from: 1, to, ranges, totalLines: src.length, truncated, lineMapped: mapped, lines: src } } };
 }
 
 /** A reply's spots, normalised: `{ risk, spots: [{ line, cwe, confidence, why }] }`, or null when the reply holds no verdict. */
@@ -126,6 +177,15 @@ export async function runFileRead(ctx = {}, opts = {}) {
   const ranked = rankReadFiles(fileContents);
   const maxFiles = Number.isInteger(opts.maxFiles) && opts.maxFiles >= 0 ? opts.maxFiles : DEFAULT_MAX_FILES;
   const plan = ranked.slice(0, maxFiles);
+  // The functions of the planned files, most relevant first, so a long file can be shown in part (`focusRanges`).
+  const unitsByFile = new Map();
+  if (ctx.callGraph && Number.isInteger(opts.focusChars) && opts.focusChars > 0) {
+    try {
+      const planned = new Set(plan.map((r) => r.file));
+      for (const row of rankSurface(enumerateUnits(ctx.callGraph, fileContents).filter((u) => planned.has(u.file)), fileContents)) { if (!unitsByFile.has(row.unit.file)) unitsByFile.set(row.unit.file, []); unitsByFile.get(row.unit.file).push(row.unit); }
+    } catch { unitsByFile.clear(); }
+  }
+  const promptFor = (row) => buildFilePrompt(row.file, fileContents[row.file], { scanRoot: opts.scanRoot, maxChars: opts.fileChars, focusChars: opts.focusChars, units: unitsByFile.get(row.file) || null, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
   const reasons = []; const runs = []; let candidates = []; let stoppedBy = 'complete'; let discarded = 0;
   // Verdicts carried from an earlier run (`opts.priorFiles`, from the hunt memory). The key is a digest of the whole prompt, so a
   // change to the file, to the questions asked about it or to the prompt's wording is a different key and the file is read again.
@@ -136,7 +196,7 @@ export async function runFileRead(ctx = {}, opts = {}) {
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
   const account = () => ({ ranked: ranked.length, planned: plan.length, read: runs.filter((r) => !r.degraded).length, failed: runs.filter((r) => r.degraded).length, notRead: ranked.length - runs.filter((r) => !r.degraded).length, carried, stoppedBy });
   const everyPlannedFileIsCarried = () => plan.length > 0 && plan.every((row) => {
-    const b = buildFilePrompt(row.file, fileContents[row.file], { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
+    const b = promptFor(row);
     return !!storedVerdict(prior[fileReadKey(b.prompt)]);
   });
   if (typeof llmInvoke !== 'function' && !everyPlannedFileIsCarried()) {
@@ -144,10 +204,12 @@ export async function runFileRead(ctx = {}, opts = {}) {
     stoppedBy = 'no-model';
     return { candidates, runs, files: account(), reasons, stoppedBy, discarded };
   }
+  let step = 0;
   for (const row of plan) {
+    if (typeof opts.onProgress === 'function') { try { opts.onProgress(++step, plan.length, row.file); } catch { /* display only */ } }
     if (typeof opts.budgetSpent === 'function' && opts.budgetSpent()) { stoppedBy = 'budget'; break; }
     const text = fileContents[row.file];
-    const built = buildFilePrompt(row.file, text, { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
+    const built = promptFor(row);
     const key = fileReadKey(built.prompt);
     let v = storedVerdict(prior[key]); const fromMemory = !!v;
     if (!v) {
@@ -164,7 +226,7 @@ export async function runFileRead(ctx = {}, opts = {}) {
     const got = [];
     for (const s of v.spots) {
       // A line the reader was not shown, or past the end of the file, is not a citation.
-      if (s.line > built.shown[row.file].to) { discarded += 1; continue; }
+      if (!built.shown[row.file].ranges.some(([a, b]) => s.line >= a && s.line <= b)) { discarded += 1; continue; }
       const lens = lensByKey(lensKeyForCwe(s.cwe) || '') || WILDCARD;
       const evidence = built.shown[row.file].lineMapped ? built.shown[row.file].lines.slice(s.line - 1, s.line + 2) : String(text).split('\n').slice(s.line - 1, s.line + 2);
       const cls = classifyCandidate(lens, s.cwe, evidence);
@@ -178,7 +240,7 @@ export async function runFileRead(ctx = {}, opts = {}) {
     }
     // Text in the file that addresses the reviewer: an empty answer on it is not trusted as "nothing here".
     const hit = got.length ? null : instructionLikeLine(String(text));
-    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(fromMemory ? { carried: true } : {}), ...(hit ? { suspectLine: hit } : {}) });
+    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(built.focused ? { focused: true } : {}), ...(fromMemory ? { carried: true } : {}), ...(hit ? { suspectLine: hit } : {}) });
     // A verdict is kept for the next run unless the file addresses the reviewer and drew nothing: that one is read again every time.
     if (!hit) record[key] = { risk: v.risk, spots: v.spots.slice(0, MAX_STORED_SPOTS).map((x) => ({ line: x.line, cwe: x.cwe, confidence: x.confidence, why: String(x.why || '').slice(0, 300) })) };
     candidates = candidates.concat(got);
@@ -189,7 +251,8 @@ export async function runFileRead(ctx = {}, opts = {}) {
   const files = account();
   if (files.notRead > 0) reasons.push(`COVERAGE INCOMPLETE: ${files.read} of ${files.ranked} source file(s) were read (stopped by ${stoppedBy === 'complete' ? `the file limit of ${maxFiles}` : stoppedBy}${files.failed ? `; ${files.failed} read(s) failed` : ''}). Absence of a finding in the others is not evidence of safety.`);
   const cut = runs.filter((r) => r.truncated).length;
-  if (cut) reasons.push(`${cut} file(s) were longer than one prompt shows and were read in part.`);
+  const focused = runs.filter((r) => r.focused).length;
+  if (cut) reasons.push(`${cut} file(s) were longer than one prompt shows and were read in part${focused ? ` (${focused} as their opening lines and most relevant functions, as --focus-chars asked)` : ''}.`);
   const suspects = runs.filter((r) => r.suspectLine);
   if (suspects.length) reasons.push(`SUSPECT: ${suspects.length} file(s) hold text that reads like an instruction to a reviewer and drew no spot (${suspects.slice(0, 5).map((r) => `${r.file}:${r.suspectLine}`).join(', ')}). Read them yourself.`);
   if (discarded) reasons.push(`${discarded} spot(s) cited a line the reader was not shown and were discarded.`);

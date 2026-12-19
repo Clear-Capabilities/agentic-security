@@ -36,10 +36,10 @@ export function loadTree(root) {
   return { fc, cut };
 }
 
-export function unitReadOptions({ model = 'haiku', pool = 40, bin, plan, concurrency = 6, order = 'surface', concerns = true, reader = 'units' }) {
+export function unitReadOptions({ model = 'haiku', pool = 40, bin, plan, concurrency = 6, order = 'surface', concerns = true, reader = 'units', focus = 0 }) {
   const replyCache = path.join(STATE_ROOT, 'replies'); const emptyDir = path.join(STATE_ROOT, 'empty');
   for (const d of [replyCache, emptyDir]) fs.mkdirSync(d, { recursive: true });
-  return { model, pool, bin: bin || path.join(os.homedir(), '.local', 'bin', 'claude'), replyCache, emptyDir, plan, concurrency, order, concerns, reader };
+  return { model, pool, bin: bin || path.join(os.homedir(), '.local', 'bin', 'claude'), replyCache, emptyDir, plan, concurrency, order, concerns, reader, focus };
 }
 
 /** One question to the model on the operator's login, answered from the reply cache when it was asked before. Throws when the plan ceiling stopped the run. */
@@ -90,13 +90,15 @@ export async function triageTree(root, o) {
 /** The product's file read (scanner/src/discovery/file-read.js) over one tree: the first `pool` files of its own ranking. */
 async function readFilesTree(root, o) {
   const { fc, cut } = loadTree(root);
-  const opts = { maxFiles: o.pool, concerns: o.concerns };
+  const opts = { maxFiles: o.pool, concerns: o.concerns, ...(o.focus > 0 ? { focusChars: o.focus } : {}) };
+  // `--focus-chars=N`: the product's partial view of long files, which needs the project's call graph.
+  let callGraph = null; if (o.focus > 0) { try { callGraph = buildProjectIR(fc, { typeChecker: false }).callGraph; } catch { callGraph = null; } }
   const prompts = [];
-  await runFileRead({ fileContents: fc }, { ...opts, llmInvoke: async (p) => { prompts.push(p); return '{"risk":0,"spots":[]}'; } });
+  await runFileRead({ fileContents: fc, callGraph }, { ...opts, llmInvoke: async (p) => { prompts.push(p); return '{"risk":0,"spots":[]}'; } });
   const acct = { calls: 0, usd: 0, stopped: null }; let next = 0;
   const worker = async () => { while (next < prompts.length) { const p = prompts[next++]; try { await ask(p, o, acct); } catch { /* counted by the read below */ } } };
   await Promise.all(Array.from({ length: o.concurrency || 6 }, worker));
-  const read = await runFileRead({ fileContents: fc }, { ...opts, llmInvoke: (p) => ask(p, o, acct) });
+  const read = await runFileRead({ fileContents: fc, callGraph }, { ...opts, llmInvoke: (p) => ask(p, o, acct) });
   // One row per candidate, already in the product's order (most confident first), so the scorer's first N are the product's first N.
   const ranked = read.candidates.map((c, i) => ({ file: c.file, lexical: i + 1, risk: 1 - i / Math.max(1, read.candidates.length), spots: [{ line: c.line, cwe: c.cwe || '' }] }));
   return { pool: prompts.length, failed: read.files.failed, calls: acct.calls, usd: acct.usd, stopped: acct.stopped, unfinished: !!acct.stopped && read.files.read < prompts.length, ranked, cut, files: read.files };

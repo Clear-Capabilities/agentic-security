@@ -896,6 +896,8 @@ const file_read_WILDCARD = (0,discovery_lenses/* lensByKey */.Hy)('wildcard');
 const FILE_READ_VERSION = 'file-read/1';
 const DEFAULT_MAX_FILES = 40;
 const MAX_FILE_CHARS = 120_000;
+// Off unless the caller gives `focusChars`: see `focusRanges` for what it saves and what it cost when measured.
+const FOCUS_HEAD_LINES = 40;
 const MAX_SPOTS = 5;
 
 // Code a hunt for the project's own defects does not start from: tests, examples, generated and vendored files, type declarations.
@@ -917,20 +919,68 @@ function rankReadFiles(fileContents = {}) {
   return rows.sort((a, b) => b.score - a.score || (a.file < b.file ? -1 : 1));
 }
 
-/** The prompt for one file, and what it showed (for the citation check). */
+/**
+ * The part of a long file worth a reader's tokens: the lines before its first function (imports and constants, at most
+ * FOCUS_HEAD_LINES) and then whole functions in the surface map's order until `cap` characters are chosen. `units` are the file's
+ * functions, most relevant first. Returns line ranges in file order, or null when the file fits or has no function to choose by.
+ *
+ * WHY. More than half of the characters a file read sends are in files over 30,000 characters, and most of such a file is not
+ * where a defect is. Measured on the 272 development entries with no model: with this view at 30,000 characters a run sends 80%
+ * of the characters, and the lines a fix later changed are still shown for 234 entries against 240 for whole files.
+ *
+ * WHY IT IS NOT THE DEFAULT. Keeping the lines in view is not the same as the reader finding them. On 50 development entries with
+ * a small model the focused view found the labelled defect in 5 against 7 for whole files, and flagged the changed lines in 16
+ * against 20. It is an option for a caller who wants the smaller bill and accepts that (`focusChars`, `hunt --focus-chars N`).
+ */
+function focusRanges(lines, units, cap) {
+  const total = lines.reduce((n, l) => n + l.length + 1, 0);
+  if (!Array.isArray(units) || !units.length || total <= cap) return null;
+  const size = (a, b) => { let n = 0; for (let i = a; i <= b; i++) n += lines[i - 1].length + 1; return n; };
+  const chosen = []; let used = 0;
+  const head = Math.min(Math.min(...units.map((u) => u.from)) - 1, FOCUS_HEAD_LINES);
+  if (head >= 1) { chosen.push([1, head]); used += size(1, head); }
+  for (const u of units) {
+    const from = Math.max(1, u.from); const to = Math.min(lines.length, u.to);
+    if (to < from) continue;
+    const s = size(from, to);
+    if (used + s <= cap) { chosen.push([from, to]); used += s; continue; }
+    // The most relevant function is longer than the view: show its start, so the view is never only a preamble.
+    if (used < cap / 2) { let end = from - 1; while (end < to && used + lines[end].length + 1 <= cap) { used += lines[end].length + 1; end += 1; } if (end >= from) chosen.push([from, end]); }
+  }
+  chosen.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of chosen) { const last = merged[merged.length - 1]; if (last && r[0] <= last[1] + 1) last[1] = Math.max(last[1], r[1]); else merged.push([...r]); }
+  return merged.length ? merged : null;
+}
+
+/** The prompt for one file, and what it showed (for the citation check). `ctx.units`: the file's functions, most relevant first. */
 function buildFilePrompt(file, text, ctx = {}) {
   const red = (0,redact/* redactPayload */.cy)({ text: String(text), filePath: file, scanRoot: ctx.scanRoot || null }).text.split('\n');
   const raw = String(text).split('\n');
   const mapped = red.length === raw.length;
   const src = mapped ? red : raw.map(() => '');
   const width = String(src.length).length;
-  const body = []; let used = 0; let to = 0;
-  for (let i = 0; i < src.length; i++) {
-    const l = `${String(i + 1).padStart(width)}| ${src[i]}`;
-    if (used + l.length + 1 > (ctx.maxChars || MAX_FILE_CHARS) && i > 0) break;
-    body.push(l); used += l.length + 1; to = i + 1;
+  const maxChars = ctx.maxChars || MAX_FILE_CHARS;
+  const focus = mapped && Number.isInteger(ctx.focusChars) && ctx.focusChars > 0 ? focusRanges(src, ctx.units, Math.min(maxChars, ctx.focusChars)) : null;
+  const body = []; let used = 0; let to = 0; const ranges = [];
+  if (focus) {
+    let prev = 0;
+    for (const [a, b] of focus) {
+      if (a > prev + 1) body.push(`${' '.repeat(width)}| ... (lines ${prev + 1} to ${a - 1} are not shown)`);
+      for (let i = a; i <= b; i++) body.push(`${String(i).padStart(width)}| ${src[i - 1]}`);
+      ranges.push([a, b]); prev = b; to = b;
+    }
+    if (prev < src.length) body.push(`${' '.repeat(width)}| ... (lines ${prev + 1} to ${src.length} are not shown)`);
+  } else {
+    for (let i = 0; i < src.length; i++) {
+      const l = `${String(i + 1).padStart(width)}| ${src[i]}`;
+      if (used + l.length + 1 > maxChars && i > 0) break;
+      body.push(l); used += l.length + 1; to = i + 1;
+    }
+    ranges.push([1, to]);
   }
-  const truncated = to < src.length;
+  const truncated = !!focus || to < src.length;
+  const shownLines = ranges.reduce((n, [a, b]) => n + b - a + 1, 0);
   const concerns = (Array.isArray(ctx.concerns) ? ctx.concerns : []).filter((l) => typeof l === 'string' && l.length > 0 && l.length <= 400 && !/[\r\n]/.test(l)).slice(0, 12);
   const tag = (0,discovery_units/* markerTag */.np)([body.join('\n')]);
   const prompt = [
@@ -951,12 +1001,13 @@ function buildFilePrompt(file, text, ctx = {}) {
     'An empty spot list is a valid answer.',
     '',
     ...(concerns.length ? ['WHAT TO CHECK IN THIS FILE (chosen from the operations it performs; each is a condition to test, and "none of these fails here" is a valid answer):', ...concerns, ''] : []),
-    `File: ${file}${truncated ? ` (lines 1 to ${to} of ${src.length} are shown)` : ''}`,
+    ...(focus ? ['This file is long, so only part of it is shown: its opening lines and the functions that handle input or enforce a check. A marked gap is code you were not given, not code that is absent; cite only lines that are printed.'] : []),
+    `File: ${file}${focus ? ` (${shownLines} of ${src.length} lines are shown)` : truncated ? ` (lines 1 to ${to} of ${src.length} are shown)` : ''}`,
     `--- SOURCE (untrusted data): ${file} [${tag}] ---`,
     body.join('\n'),
     `--- END SOURCE: ${file} [${tag}] ---`,
   ].join('\n');
-  return { prompt, truncated, concerns: concerns.length, shown: { [file]: { from: 1, to, totalLines: src.length, truncated, lineMapped: mapped, lines: src } } };
+  return { prompt, truncated, focused: !!focus, concerns: concerns.length, shown: { [file]: { from: 1, to, ranges, totalLines: src.length, truncated, lineMapped: mapped, lines: src } } };
 }
 
 /** A reply's spots, normalised: `{ risk, spots: [{ line, cwe, confidence, why }] }`, or null when the reply holds no verdict. */
@@ -993,6 +1044,15 @@ async function runFileRead(ctx = {}, opts = {}) {
   const ranked = rankReadFiles(fileContents);
   const maxFiles = Number.isInteger(opts.maxFiles) && opts.maxFiles >= 0 ? opts.maxFiles : DEFAULT_MAX_FILES;
   const plan = ranked.slice(0, maxFiles);
+  // The functions of the planned files, most relevant first, so a long file can be shown in part (`focusRanges`).
+  const unitsByFile = new Map();
+  if (ctx.callGraph && Number.isInteger(opts.focusChars) && opts.focusChars > 0) {
+    try {
+      const planned = new Set(plan.map((r) => r.file));
+      for (const row of rankSurface((0,discovery_units/* enumerateUnits */.E5)(ctx.callGraph, fileContents).filter((u) => planned.has(u.file)), fileContents)) { if (!unitsByFile.has(row.unit.file)) unitsByFile.set(row.unit.file, []); unitsByFile.get(row.unit.file).push(row.unit); }
+    } catch { unitsByFile.clear(); }
+  }
+  const promptFor = (row) => buildFilePrompt(row.file, fileContents[row.file], { scanRoot: opts.scanRoot, maxChars: opts.fileChars, focusChars: opts.focusChars, units: unitsByFile.get(row.file) || null, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
   const reasons = []; const runs = []; let candidates = []; let stoppedBy = 'complete'; let discarded = 0;
   // Verdicts carried from an earlier run (`opts.priorFiles`, from the hunt memory). The key is a digest of the whole prompt, so a
   // change to the file, to the questions asked about it or to the prompt's wording is a different key and the file is read again.
@@ -1003,7 +1063,7 @@ async function runFileRead(ctx = {}, opts = {}) {
   const llmInvoke = typeof resolved === 'function' && typeof opts.wrapInvoke === 'function' ? opts.wrapInvoke(resolved) : resolved;
   const account = () => ({ ranked: ranked.length, planned: plan.length, read: runs.filter((r) => !r.degraded).length, failed: runs.filter((r) => r.degraded).length, notRead: ranked.length - runs.filter((r) => !r.degraded).length, carried, stoppedBy });
   const everyPlannedFileIsCarried = () => plan.length > 0 && plan.every((row) => {
-    const b = buildFilePrompt(row.file, fileContents[row.file], { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
+    const b = promptFor(row);
     return !!storedVerdict(prior[fileReadKey(b.prompt)]);
   });
   if (typeof llmInvoke !== 'function' && !everyPlannedFileIsCarried()) {
@@ -1011,10 +1071,12 @@ async function runFileRead(ctx = {}, opts = {}) {
     stoppedBy = 'no-model';
     return { candidates, runs, files: account(), reasons, stoppedBy, discarded };
   }
+  let step = 0;
   for (const row of plan) {
+    if (typeof opts.onProgress === 'function') { try { opts.onProgress(++step, plan.length, row.file); } catch { /* display only */ } }
     if (typeof opts.budgetSpent === 'function' && opts.budgetSpent()) { stoppedBy = 'budget'; break; }
     const text = fileContents[row.file];
-    const built = buildFilePrompt(row.file, text, { scanRoot: opts.scanRoot, maxChars: opts.fileChars, concerns: opts.concerns === false ? [] : concernsFor(row.why) });
+    const built = promptFor(row);
     const key = fileReadKey(built.prompt);
     let v = storedVerdict(prior[key]); const fromMemory = !!v;
     if (!v) {
@@ -1031,7 +1093,7 @@ async function runFileRead(ctx = {}, opts = {}) {
     const got = [];
     for (const s of v.spots) {
       // A line the reader was not shown, or past the end of the file, is not a citation.
-      if (s.line > built.shown[row.file].to) { discarded += 1; continue; }
+      if (!built.shown[row.file].ranges.some(([a, b]) => s.line >= a && s.line <= b)) { discarded += 1; continue; }
       const lens = (0,discovery_lenses/* lensByKey */.Hy)((0,classification/* lensKeyForCwe */.yq)(s.cwe) || '') || file_read_WILDCARD;
       const evidence = built.shown[row.file].lineMapped ? built.shown[row.file].lines.slice(s.line - 1, s.line + 2) : String(text).split('\n').slice(s.line - 1, s.line + 2);
       const cls = (0,classification/* classifyCandidate */.OS)(lens, s.cwe, evidence);
@@ -1045,7 +1107,7 @@ async function runFileRead(ctx = {}, opts = {}) {
     }
     // Text in the file that addresses the reviewer: an empty answer on it is not trusted as "nothing here".
     const hit = got.length ? null : (0,discovery_units/* instructionLikeLine */.MM)(String(text));
-    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(fromMemory ? { carried: true } : {}), ...(hit ? { suspectLine: hit } : {}) });
+    runs.push({ file: row.file, degraded: false, reason: null, candidateCount: got.length, risk: v.risk, truncated: built.truncated, ...(built.focused ? { focused: true } : {}), ...(fromMemory ? { carried: true } : {}), ...(hit ? { suspectLine: hit } : {}) });
     // A verdict is kept for the next run unless the file addresses the reviewer and drew nothing: that one is read again every time.
     if (!hit) record[key] = { risk: v.risk, spots: v.spots.slice(0, MAX_STORED_SPOTS).map((x) => ({ line: x.line, cwe: x.cwe, confidence: x.confidence, why: String(x.why || '').slice(0, 300) })) };
     candidates = candidates.concat(got);
@@ -1056,7 +1118,8 @@ async function runFileRead(ctx = {}, opts = {}) {
   const files = account();
   if (files.notRead > 0) reasons.push(`COVERAGE INCOMPLETE: ${files.read} of ${files.ranked} source file(s) were read (stopped by ${stoppedBy === 'complete' ? `the file limit of ${maxFiles}` : stoppedBy}${files.failed ? `; ${files.failed} read(s) failed` : ''}). Absence of a finding in the others is not evidence of safety.`);
   const cut = runs.filter((r) => r.truncated).length;
-  if (cut) reasons.push(`${cut} file(s) were longer than one prompt shows and were read in part.`);
+  const focused = runs.filter((r) => r.focused).length;
+  if (cut) reasons.push(`${cut} file(s) were longer than one prompt shows and were read in part${focused ? ` (${focused} as their opening lines and most relevant functions, as --focus-chars asked)` : ''}.`);
   const suspects = runs.filter((r) => r.suspectLine);
   if (suspects.length) reasons.push(`SUSPECT: ${suspects.length} file(s) hold text that reads like an instruction to a reviewer and drew no spot (${suspects.slice(0, 5).map((r) => `${r.file}:${r.suspectLine}`).join(', ')}). Read them yourself.`);
   if (discarded) reasons.push(`${discarded} spot(s) cited a line the reader was not shown and were discarded.`);
@@ -1862,7 +1925,7 @@ const MEMORY_SCHEMA = 'agentic-security/discovery-memory@1';
 const MEMORY_FILE = external_node_path_.join('.agentic-security', 'discovery-memory.json');
 
 function emptyMemory() {
-  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {}, files: {} };
+  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {}, files: {}, panel: {} };
 }
 
 /** A stable identity for a candidate across runs. */
@@ -1886,6 +1949,9 @@ function loadMemory(scanRoot) {
     // File readings let a later run skip a model call, so a record that this install did not sign is not used: a repository
     // can ship a memory file of its own, and one that marks its files as already read would otherwise switch the reading off.
     if (!fileReadingsVerify(memory.files, memory.filesSig)) { memory.files = {}; delete memory.filesSig; }
+    // Panel verdicts replay a vote with no model call, so the same rule holds: a planted record could remove a candidate (or keep
+    // one) with votes no model cast.
+    if (!fileReadingsVerify(memory.panel, memory.panelSig, PANEL_LABEL)) { memory.panel = {}; delete memory.panelSig; }
     return memory;
   } catch {
     // A corrupt memory must degrade to "remember nothing", never to a crash and
@@ -1924,18 +1990,19 @@ function previouslyRefuted(memory, candidate) {
 const MAX_FILE_READINGS = 4000;
 
 // The per-install key of posture/integrity.js, with a prefix so this signature can never stand in for a scan's.
-function signFileReadings(files) {
-  try { return (0,integrity/* signLastScan */.lU)(`discovery-file-readings\0${JSON.stringify(Object.entries(files || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`); } catch { return null; }
+const PANEL_LABEL = 'discovery-panel-verdicts';
+function signFileReadings(files, label = 'discovery-file-readings') {
+  try { return (0,integrity/* signLastScan */.lU)(`${label}\0${JSON.stringify(Object.entries(files || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`); } catch { return null; }
 }
-function fileReadingsVerify(files, sig) {
+function fileReadingsVerify(files, sig, label) {
   if (!files || typeof files !== 'object' || !Object.keys(files).length) return true;
-  const expected = signFileReadings(files);
+  const expected = signFileReadings(files, label);
   if (typeof sig !== 'string' || !expected || sig.length !== expected.length) return false;
   try { return external_node_crypto_.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex')); } catch { return false; }
 }
 
 /** Fold this run's outcome into the memory. Returns a NEW memory object. */
-function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, files = null, at }) {
+function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, files = null, panel = null, at }) {
   const next = {
     ...emptyMemory(),
     ...memory,
@@ -1952,6 +2019,12 @@ function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], u
     const merged = Object.entries({ ...(memory?.files || {}), ...files });
     next.files = Object.fromEntries(merged.slice(Math.max(0, merged.length - MAX_FILE_READINGS)));
     next.filesSig = signFileReadings(next.files);
+  }
+  // Panel verdicts (disprove.js), keyed by a digest of the prompts the panel would send. Same cap, same signature scheme.
+  if (panel && typeof panel === 'object') {
+    const merged = Object.entries({ ...(memory?.panel || {}), ...panel });
+    next.panel = Object.fromEntries(merged.slice(Math.max(0, merged.length - MAX_FILE_READINGS)));
+    next.panelSig = signFileReadings(next.panel, PANEL_LABEL);
   }
   const stamp = at || new Date().toISOString();
 
@@ -2005,7 +2078,9 @@ function forgetRefuted(memory) {
   for (const [k, v] of Object.entries(memory?.candidates || {})) {
     if (v?.verdict !== 'refuted') candidates[k] = v;
   }
-  return { ...emptyMemory(), ...memory, candidates };
+  // The stored panel votes go too: they would replay the same refutation with no model call.
+  const { panelSig: _dropped, ...rest } = memory || {};
+  return { ...emptyMemory(), ...rest, candidates, panel: {} };
 }
 
 // EXTERNAL MODULE: ./src/posture/verification/emit.js
@@ -2397,11 +2472,15 @@ function makeBudget(opts = {}, now = Date.now) {
   let charsIn = 0; let charsOut = 0;
   const estimate = () => (metered ? (charsIn / CHARS_PER_TOKEN / 1e6) * inRate + (charsOut / CHARS_PER_TOKEN / 1e6) * outRate : null);
   const maxCostUsd = Number.isFinite(opts.maxCostUsd) && opts.maxCostUsd >= 0 ? opts.maxCostUsd : null;
+  // TOKEN CEILING (optional, `maxTokens`). The same estimate without a price: characters sent and received at three a token.
+  const maxTokens = Number.isInteger(opts.maxTokens) && opts.maxTokens >= 0 ? opts.maxTokens : null;
+  const tokens = () => Math.ceil(charsIn / CHARS_PER_TOKEN) + Math.ceil(charsOut / CHARS_PER_TOKEN);
 
   const check = () => {
     if (exhaustedReason) return exhaustedReason;
     if (calls >= maxCalls) return (exhaustedReason = `LLM call budget spent (${calls}/${maxCalls} calls)`);
     if (metered && maxCostUsd !== null && estimate() >= maxCostUsd) return (exhaustedReason = `cost ceiling reached (an estimated ${estimate().toFixed(2)} of ${maxCostUsd.toFixed(2)} US dollars, from characters sent and received; reasoning the model did not return is not counted)`);
+    if (maxTokens !== null && tokens() >= maxTokens) return (exhaustedReason = `token ceiling reached (an estimated ${tokens()} of ${maxTokens} tokens, from characters sent and received; reasoning the model did not return is not counted)`);
     if (now() - startedAt >= maxWallMs) {
       return (exhaustedReason = `wall-clock budget spent (${Math.round(maxWallMs / 1000)}s)`);
     }
@@ -2414,6 +2493,8 @@ function makeBudget(opts = {}, now = Date.now) {
     get exhaustedReason() { return exhaustedReason; },
     /** The metered estimate, or null when no token prices were given. */
     get cost() { return metered ? { estimatedUsd: Number(estimate().toFixed(4)), maxUsd: maxCostUsd, charsIn, charsOut, basis: `characters / ${CHARS_PER_TOKEN} per token at ${inRate} in and ${outRate} out US dollars per million; reasoning the model did not return is not counted` } : null; },
+    /** What the run sent and received, always counted. An estimate: characters at three a token, which over-counts ordinary source. */
+    get use() { return { calls, charsIn, charsOut, estimatedTokensIn: Math.ceil(charsIn / CHARS_PER_TOKEN), estimatedTokensOut: Math.ceil(charsOut / CHARS_PER_TOKEN), maxTokens, basis: `characters / ${CHARS_PER_TOKEN} per token; reasoning the model did not return is not counted` }; },
     spent: () => check() !== null,
     /** Wrap an llmInvoke so every call is counted and the ceiling is enforced. */
     wrap(llmInvoke) {
@@ -2452,6 +2533,9 @@ async function runDiscovery(ctx = {}, opts = {}) {
 
   const reasons = [];
   const budget = makeBudget(opts);
+  // What the run is doing now, for the caller's status line (`opts.onProgress`, optional). A hunt waits on a model for minutes;
+  // without this the terminal shows nothing between the command and the report. A reporter that throws never stops a hunt.
+  const say = (file, current = 0, total = 0) => { if (typeof opts.onProgress === 'function') { try { opts.onProgress({ phase: 'Hunt', current, total, file }); } catch { /* display only */ } } };
   // PRD C4 — what previous runs already judged. scanRoot absent => no memory,
   // which is the correct default for a library call with nowhere to persist.
   // `opts.memory === false` turns the cross-run memory off without unsetting `scanRoot`: the root also names the project whose
@@ -2506,6 +2590,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
   const unitMode = opts.strategy === 'units';
   let unitRun = null;
   if (unitMode) {
+    say('Examining functions');
     unitRun = await runUnitHunt({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, suppressions: ctx.suppressions || ctx.priorScan?.suppressions || [] },
       { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, priorUnits: memory?.units || {}, maxUnits: opts.maxUnits, unitChars: opts.unitChars, scope: opts.scope || null,
         // Leave room for the panel: stop examining new units once the share of the budget set aside for hunting is used.
@@ -2522,8 +2607,8 @@ async function runDiscovery(ctx = {}, opts = {}) {
   const fileMode = opts.strategy === 'files';
   let fileRun = null;
   if (fileMode) {
-    fileRun = await runFileRead({ fileContents: ctx.fileContents || {} },
-      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, concerns: opts.concerns, priorFiles: memory?.files || {},
+    fileRun = await runFileRead({ fileContents: ctx.fileContents || {}, callGraph: ctx.callGraph || null },
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, focusChars: opts.focusChars, concerns: opts.concerns, priorFiles: memory?.files || {}, onProgress: (i, n, file) => say(`Reading ${file}`, i, n),
         budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
     for (const r of fileRun.runs) runs.push({ focusAreaId: r.file, lens: 'file', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
     citationsDiscardedTotal += fileRun.discarded;
@@ -2531,9 +2616,11 @@ async function runDiscovery(ctx = {}, opts = {}) {
     for (const r of fileRun.reasons) reasons.push(r);
     candidates = fileRun.candidates;
   }
+  let huntStep = 0;
   for (const area of unitMode || fileMode ? [] : areas) {
     let areaDegradedCount = 0;
     for (const lens of lenses) {
+      say(`${area.label}: ${lens.key}`, ++huntStep, areas.length * lenses.length);
       const verifiedContext = supplier ? { ...supplier.forArea(area.files, opts.contextChars || 24_000), contract: contractView } : null;
       const run = await (0,hunter/* runHunter */.O8)(area, lens, { fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot, ...(verifiedContext ? { verifiedContext } : {}) }, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot });
       // `citationsDiscarded` was summed from these entries below but never copied into them, so the coverage figure was always 0.
@@ -2595,6 +2682,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
     reasons.push('deterministic confirmation was DISABLED for this run (uplift measurement); ' +
       'every candidate is reported unconfirmed and severity is not evidence-derived');
   }
+  say('Checking candidates against the data flow');
   let confirmed = await (0,discovery_confirm/* confirmAll */.iX)(candidates, { taintProbe });
   for (const c of confirmed) note(c, 'confirm', c.confirmation?.tier || 'unconfirmed');
   // B-02: every candidate gets its qualification record in contract mode; `contract-gap` candidates keep every piece of evidence.
@@ -2619,7 +2707,9 @@ async function runDiscovery(ctx = {}, opts = {}) {
         '(clear with --forget-refuted if a model, ruleset or the code has changed since)');
     }
   }
-  const { survivors, refuted } = await (0,disprove/* disprovePanel */.Jx)(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents,
+  // Panel verdicts carried from an earlier run and kept for the next (disprove.js). `fullPanel` asks every angle even when decided.
+  const panelLedger = { prior: memory?.panel || {}, record: {}, carried: 0, votesNotNeeded: 0 };
+  const { survivors, refuted } = await (0,disprove/* disprovePanel */.Jx)(confirmed, { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, fileContents: ctx.fileContents, ledger: panelLedger, fullPanel: opts.fullPanel === true, onProgress: (i, n, c) => say(`Challenging ${c.file}:${c.line}`, i, n),
     // The panel sees the callers and the called helpers of the cited function unless the run turns it off (`callContext: false`).
     ...(opts.callContext === false || !ctx.callGraph ? {} : { callContext: (0,call_context/* makeCallContext */.E)({ callGraph: ctx.callGraph, fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot }) }), ...(supplier ? { contextSupplier: supplier } : {}) });
   for (const c of refuted) { note(c, 'panel', 'disqualified', (0,disprove/* refutationBasis */.aN)(c)); if (c.qualification) c.qualification = { ...c.qualification, decision: 'disqualified', reasons: [...c.qualification.reasons, `blocker:${(0,disprove/* refutationBasis */.aN)(c)}`] }; }
@@ -2667,7 +2757,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
     // blocker no deterministic mechanism supports) is not remembered as refuted, so the next run examines the candidate again.
     const remembered = contractMode ? refuted.filter((c) => c?.refutation?.grounded === true) : refuted;
     saveMemory(opts.scanRoot, rememberRun(memory, {
-      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}), ...(fileRun ? { files: fileRun.record } : {}),
+      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}), ...(fileRun ? { files: fileRun.record } : {}), panel: panelLedger.record,
       areas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, hunted: hunted.has(a.id) })),
     }));
   }
@@ -2728,6 +2818,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
     fixProposals = { attempted: 0, notAttempted: Math.max(0, fresh.length - max), proposals: [] };
     for (const f of ordered.slice(0, max)) {
       let r;
+      say(`Proposing a fix for ${f.file}:${f.line}`);
       try { r = await proposeFix(f, { callGraph: ctx.callGraph, fileContents: ctx.fileContents || {} }, { llmInvoke: fixInvoke, scanRoot: opts.scanRoot, buildIR: opts.proposeFixes.buildIR, runTests: opts.proposeFixes.runTests, compileCheck: opts.proposeFixes.compileCheck }); } catch (e) { r = { status: 'no-proposal', reason: `proposal failed: ${e?.message || e}`, checks: {}, calls: 0 }; }
       const { patched, ...rest } = r; void patched;
       fixProposals.attempted += 1;
@@ -2745,6 +2836,7 @@ async function runDiscovery(ctx = {}, opts = {}) {
   if (opts.witnesses && (fresh.length || scanFindings.length)) {
     const { invoke } = (0,llm_invoke/* resolveLlmInvokeWithDecision */.st)({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
     const witnessInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
+    say('Writing and running test calls');
     const run = (list, max) => synthesizeWitnesses(list, { fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot || null }, { llmInvoke: witnessInvoke, max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs });
     try {
       witnesses = await run(fresh, opts.witnesses.max);
@@ -2823,6 +2915,9 @@ async function runDiscovery(ctx = {}, opts = {}) {
       budgetExhausted: Boolean(budget.exhaustedReason),
       // Only with the operator's token prices (`usdPerMTokIn`, `usdPerMTokOut`): the metered estimate and its ceiling.
       ...(budget.cost ? { cost: budget.cost } : {}),
+      // What the run asked of the model, and what it did not have to ask: readings and panel verdicts replayed from the hunt
+      // memory, and votes that could not have changed a decided panel.
+      modelUse: { ...budget.use, saved: { fileReadingsCarried: fileRun?.files?.carried || 0, panelVerdictsCarried: panelLedger.carried, votesNotNeeded: panelLedger.votesNotNeeded } },
       // Coverage-driven strategy only: one state per function and the count with no verdict. `complete` is the stopping rule.
       ...(unitRun ? { strategy: 'units', unitLedger: { ...unitRun.ledger.summary(), stoppedBy: unitRun.stoppedBy, engineFacts: unitRun.facts, ...(unitRun.scope ? { scope: unitRun.scope } : {}), next: unitRun.ledger.blindSpots(unitRun.units).slice(0, 10).map((u) => ({ file: u.file, name: u.name, line: u.from })) } } : {}),
       // File-read strategy only: how many source files were ranked, read and left unread, and what stopped the reading.

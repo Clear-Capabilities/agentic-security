@@ -49,10 +49,10 @@ test('a 3-0 refutation removes a candidate the taint hit does not corroborate, a
   for (const c of [cand('injection', 'CWE-74'), cand('wildcard', 'CWE-710'), cand('business-logic', 'CWE-840')]) confirmed.push(await confirmCandidate(c, { taintProbe: probe }));
   const { survivors, refuted } = await disprovePanel(confirmed, { llmInvoke: refuteAll });
   assert.deepEqual(survivors.map((c) => c.lens), ['injection']);
-  assert.equal(survivors[0].refutation.refuteCount, 3);
+  assert.equal(survivors[0].refutation.refuteCount, 2); // two agreeing votes decide a panel of three; the third is not asked
   assert.equal(survivors[0].refutation.overridden, true);
   assert.deepEqual(refuted.map((c) => c.lens).sort(), ['business-logic', 'wildcard']);
-  for (const r of refuted) assert.equal(r.refutation.refuteCount, 3);
+  for (const r of refuted) assert.equal(r.refutation.refuteCount, 2);
 });
 
 test('a candidate whose panel ran and cast no vote is marked unvetted with the lowest confidence tier; a voted one is not', () => {

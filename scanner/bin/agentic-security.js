@@ -84,8 +84,11 @@ const SCAN_FORMATS = new Set(['cli', 'json', 'md', 'markdown', 'sarif', 'oscal',
 let _progressLine = null;
 function scanProgressReporter() {
   return (p) => {
-    if (!process.stderr.isTTY) return;
-    (_progressLine ||= createProgressLine()).update(p);
+    // Not a terminal (a pipe, a build log): nothing is redrawn, and a scan that runs long writes one whole line every thirty
+    // seconds with its stage, its clock and its memory, so it does not look hung there either. AGENTIC_SECURITY_PROGRESS=0
+    // turns that off.
+    if (!process.stderr.isTTY && process.env.AGENTIC_SECURITY_PROGRESS === '0') return;
+    (_progressLine ||= createProgressLine({ plain: !process.stderr.isTTY })).update(p);
   };
 }
 // Wipes the progress line printed by scanProgressReporter() above — call
@@ -2847,7 +2850,9 @@ async function cmdHunt(args) {
     return 2;
   }
 
-  const { perFile, callGraph } = buildProjectIR(fileContents);
+  // A hunt reads the project, builds the program model and then waits on a model for minutes: the same status line as a scan.
+  const huntProgress = scanProgressReporter();
+  const { perFile, callGraph } = buildProjectIR(fileContents, { onProgress: (p) => huntProgress({ phase: 'Program model', current: p.current || 0, total: p.total || 0, file: p.step }) });
 
   // Prior scan and triage verdicts feed the judge so a hunt does not re-report
   // what the rule engine already found or what a human already dismissed.
@@ -2907,7 +2912,7 @@ async function cmdHunt(args) {
       lenses,
       // `--strategy units`: the coverage-driven hunt, one verdict per function, resumed from the functions that have none.
       ...(unitStrategy ? { strategy: 'units', maxUnits: intFlag('max-units'), ...(huntScope ? { scope: huntScope } : {}) } : {}),
-      ...(fileStrategy ? { strategy: 'files', maxFiles: intFlag('max-files') } : {}),
+      ...(fileStrategy ? { strategy: 'files', maxFiles: intFlag('max-files'), focusChars: intFlag('focus-chars') } : {}),
       maxAreas: intFlag('max-areas'),
       // PRD Phase 0 / C3. Defaults live in discovery/index.js so the library is
       // bounded even when driven by something other than this CLI.
@@ -2915,6 +2920,10 @@ async function cmdHunt(args) {
       maxWallMs: intFlag('max-wall-ms'),
       maxCandidates: intFlag('max-candidates'),
       maxCostUsd: numFlag('max-cost-usd'),
+      // `--max-tokens N`: stop when the estimate of tokens sent and received reaches N. `--full-panel`: ask every panel angle even
+      // when the votes cast already decide the outcome.
+      maxTokens: intFlag('max-tokens'),
+      fullPanel: !!args.flags['full-panel'],
       usdPerMTokIn: numFlag('usd-per-mtok-in'),
       usdPerMTokOut: numFlag('usd-per-mtok-out'),
       // PRD C4 — persist and consult cross-run memory. `--no-memory` turns the memory off and keeps the root: the root also names the
@@ -2935,8 +2944,10 @@ async function cmdHunt(args) {
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
+      onProgress: huntProgress,
     },
   );
+  clearScanProgressLine();
 
   const c = report.coverage;
   console.log('');
@@ -2960,6 +2971,10 @@ async function cmdHunt(args) {
   console.log(`  budget: ${c.llmCalls}/${c.maxLlmCalls} LLM calls${c.budgetExhausted ? '  ← EXHAUSTED, run is incomplete' : ''}` +
     `${c.candidatesCapped ? `   ${c.candidatesCapped} candidate(s) capped` : ''}` +
     `${c.callsPerFinding !== null && c.callsPerFinding !== undefined ? `   ${c.callsPerFinding} calls/finding` : ''}`);
+  if (c.modelUse) {
+    const u = c.modelUse; const sv = u.saved || {}; const kept = [sv.fileReadingsCarried ? `${sv.fileReadingsCarried} file reading(s) reused` : '', sv.panelVerdictsCarried ? `${sv.panelVerdictsCarried} panel verdict(s) reused` : '', sv.votesNotNeeded ? `${sv.votesNotNeeded} vote(s) not needed` : ''].filter(Boolean);
+    console.log(`  model use: about ${u.estimatedTokensIn} tokens sent, ${u.estimatedTokensOut} received${u.maxTokens !== null ? ` (ceiling ${u.maxTokens})` : ''}, an estimate from characters${kept.length ? `   not asked: ${kept.join(', ')}` : ''}`);
+  }
   if (c.priorRuns !== null && c.priorRuns !== undefined) {
     console.log(`  memory: ${c.priorRuns} prior run(s)` +
       `${c.rememberedRefutals ? `, ${c.rememberedRefutals} candidate(s) skipped as already refuted` : ''}`);

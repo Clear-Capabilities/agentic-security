@@ -145,6 +145,13 @@ shared with the other strategies: a spot is a place to look, never a finding.
   addresses the reviewer and drew no spot is never stored. `memory.js` signs the stored readings with the per-install key and
   drops them when the signature does not verify, because a repository can ship a memory file of its own. `--no-memory` reads
   everything again. The unit verdicts in the same file are older and are not signed.
+- **A long file can be shown in part (0.228.42, `focusRanges`; off by default).** With `focusChars: N` (`hunt --focus-chars N`)
+  and the call graph, a file over N characters is shown as its first lines (up to 40, before its first function) and whole functions in the
+  surface map's order until the cap, each gap marked with the line range left out; lines keep their own numbers and
+  `shown[file].ranges` is what a citation is checked against. Such a file counts as read in part. Measured at 30,000: 80% of the
+  characters, the changed lines still in view for 234 development entries against 240, but the small reader found 5 of 50 against 7
+  of 50 for whole files (changed lines flagged in 16 against 20). That is why it is an option and not the default; do not turn
+  it on by default without a run that shows no loss.
 - **Coverage.** `coverage.fileLedger` carries `ranked`, `planned`, `read`, `failed`, `notRead`, `carried`, `stoppedBy`. A file that was not
   read, a failed call and a reply with no risk figure are gaps in `reasons`, never a clean result. A file that holds text
   addressed to a reviewer and drew no spot is named as suspect.
@@ -282,6 +289,22 @@ numbered, capped at 6000 characters, never from another file), and says that a c
 refutation. `runDiscovery` passes `fileContents`. When the source cannot be shown (file unknown, line past the end, redaction changed
 the line count) the prompt says so. Contract mode is unchanged: it already shows the verified span. `parseVote` reads a reply with
 the hunter's reader, so a vote with one closing brace too many or too few is no longer lost. Pinned in `test/discovery-disprove.test.js`.
+
+## What a run asks of the model, and what it does not ask twice (0.228.42)
+
+- **`coverage.modelUse`** is always present: calls, characters sent and received, the token estimate (three characters a token),
+  and `saved` (`fileReadingsCarried`, `panelVerdictsCarried`, `votesNotNeeded`). `--max-tokens` stops a run at the estimate.
+- **A decided panel stops (`disprove.js` `decided`).** After each vote the panel tries every result the remaining votes could
+  have, a failed call included; when none changes `[refuted, contested]` the rest are not asked. With three angles that is two
+  agreeing votes. `outcomeOf` is the one definition of the outcome, used for the result and for this check, so the two cannot
+  drift. `fullPanel: true` (`hunt --full-panel`) asks every angle, and contract mode always does (its objections are a record). A test runs all 27 patterns of three results against the full
+  panel.
+- **Panel verdicts are carried.** The votes are stored under a digest of every prompt the panel would send and replayed when it
+  is unchanged, signed like the file readings (`memory.js`, its own label). A panel with a failed call is not stored. Grounding is
+  recomputed. `forgetRefuted` drops them all.
+- **Do not add a model call to a path that has a carried answer** without giving it a key in the memory: a second run over
+  unchanged code makes no call at all, and a test pins that. Witness synthesis and fix proposals are not carried: each run with
+  `--witness` or `--propose-fixes` asks again.
 
 ## Hardening after the premortem (0.228.19)
 

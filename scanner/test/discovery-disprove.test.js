@@ -33,7 +33,7 @@ test('buildRefutePrompt frames the candidate rationale as an unverified claim, n
 
 test('a majority of refute votes drops the candidate', async () => {
   const llmInvoke = async () => '{"refuted":true,"reason":"unreachable"}';
-  const out = await disproveCandidate(C, { llmInvoke });
+  const out = await disproveCandidate(C, { llmInvoke, fullPanel: true });
   assert.equal(out.refutation.voterCount, 3);
   assert.equal(out.refutation.refuteCount, 3);
   assert.equal(out.refutation.refuted, true);
@@ -100,7 +100,7 @@ test('a voter is shown the cited line with the lines around it, numbered, and on
   assert.doesNotMatch(prompt, /other\(\)/);
   assert.match(prompt, /cannot see, is not a refutation/);
   const prompts = [];
-  await disproveCandidate(cand, { llmInvoke: async (p) => { prompts.push(p); return '{"refuted":false,"reason":"x"}'; }, fileContents: { 'a.js': body } });
+  await disproveCandidate(cand, { llmInvoke: async (p) => { prompts.push(p); return '{"refuted":false,"reason":"x"}'; }, fileContents: { 'a.js': body }, fullPanel: true });
   assert.equal(prompts.length, 3);
   assert.ok(prompts.every((p) => /60\| line_60\(\);/.test(p)), 'every angle carries the source');
 });
@@ -122,4 +122,71 @@ test('a vote with one closing brace too many is still a vote', async () => {
   assert.equal(parseVote('{"refuted":true,"reason":"x"}}').refuted, true);
   assert.equal(parseVote('{"refuted":false,"reason":"x"').refuted, false);
   assert.equal(parseVote('no json here'), null);
+});
+
+// ---- Votes that are not paid for: a decided panel stops, and a verdict on an unchanged view is replayed ----
+const scripted = (replies) => { let n = 0; const f = async () => { const r = replies[n++]; if (r instanceof Error) throw r; return r; }; f.calls = () => n; return f; };
+const YES = '{"refuted":true,"reason":"r"}', NO = '{"refuted":false,"reason":"k"}';
+
+test('two agreeing votes decide a panel of three and the third is not asked; the outcome equals the full panel on every vote pattern', async () => {
+  const agreeRefute = scripted([YES, YES, NO]);
+  const a = await disproveCandidate(C, { llmInvoke: agreeRefute });
+  assert.equal(agreeRefute.calls(), 2); assert.equal(a.refutation.refuted, true); assert.equal(a.refutation.votesNotNeeded, 1);
+  const agreeKeep = scripted([NO, NO, YES]);
+  const b = await disproveCandidate(C, { llmInvoke: agreeKeep });
+  assert.equal(agreeKeep.calls(), 2); assert.equal(b.refutation.refuted, false);
+  // Every pattern of three results (refute, keep, a failed call): stopping early never changes what the full panel decides.
+  const opts = [YES, NO, new Error('down')];
+  for (const x of opts) for (const y of opts) for (const z of opts) {
+    const full = await disproveCandidate(C, { llmInvoke: scripted([x, y, z]), fullPanel: true });
+    const lean = await disproveCandidate(C, { llmInvoke: scripted([x, y, z]) });
+    assert.equal(lean.refutation.refuted, full.refutation.refuted, `refuted differs on ${[x, y, z].map(String)}`);
+    assert.equal(lean.refutation.undecided, full.refutation.undecided);
+  }
+});
+
+test('a split or a failed first vote keeps the panel asking', async () => {
+  const split = scripted([YES, NO, YES]);
+  const s = await disproveCandidate(C, { llmInvoke: split });
+  assert.equal(split.calls(), 3); assert.equal(s.refutation.refuted, true); assert.equal(s.refutation.votesNotNeeded, undefined);
+  const failedFirst = scripted([new Error('down'), YES, NO]);
+  const f = await disproveCandidate(C, { llmInvoke: failedFirst });
+  assert.equal(failedFirst.calls(), 3); assert.equal(f.refutation.refuted, false, 'one refute of two votes is not a majority');
+});
+
+test('a verdict is replayed with no model call while the view is unchanged, and asked again when the source changes', async () => {
+  const files = { 'src/a.js': 'function f(q) {\n  return db.query(q);\n}\n' };
+  const cand = { ...C, file: 'src/a.js', line: 2 };
+  const first = { prior: {}, record: {} };
+  const llm1 = scripted([YES, YES]);
+  const one = await disproveCandidate(cand, { llmInvoke: llm1, fileContents: files, ledger: first });
+  assert.equal(Object.keys(first.record).length, 1);
+  const none = async () => { throw new Error('the model must not be called'); };
+  const second = { prior: first.record, record: {} };
+  const two = await disproveCandidate(cand, { llmInvoke: none, fileContents: files, ledger: second });
+  assert.equal(two.refutation.carried, true); assert.equal(second.carried, 1);
+  assert.equal(two.refutation.refuted, one.refutation.refuted); assert.equal(two.refutation.refuteCount, one.refutation.refuteCount);
+  assert.deepEqual(second.record, first.record, 'a replayed verdict is kept for the run after');
+  // With no model at all a carried verdict still answers.
+  const offline = await disproveCandidate(cand, { fileContents: files, ledger: { prior: first.record, record: {} } });
+  assert.equal(offline.refutation.refuted, true);
+  // The source changed: another key, so the panel is asked.
+  const llm3 = scripted([NO, NO]);
+  const third = { prior: first.record, record: {} };
+  const three = await disproveCandidate(cand, { llmInvoke: llm3, fileContents: { 'src/a.js': 'function f(q) {\n  return db.query(clean(q));\n}\n' }, ledger: third });
+  assert.equal(llm3.calls(), 2); assert.equal(three.refutation.carried, undefined); assert.equal(three.refutation.refuted, false);
+});
+
+test('a panel with a failed call is not stored, and a malformed stored record is ignored', async () => {
+  const led = { prior: {}, record: {} };
+  await disproveCandidate(C, { llmInvoke: scripted([new Error('down'), YES, YES]), ledger: led });
+  assert.equal(Object.keys(led.record).length, 0);
+  const good = { prior: {}, record: {} };
+  await disproveCandidate(C, { llmInvoke: scripted([YES, YES]), ledger: good });
+  const key = Object.keys(good.record)[0];
+  for (const bad of [{ votes: [] }, { votes: [{ angle: 'nope', refuted: true }] }, { votes: [{ angle: 'reachability', refuted: 'yes' }] }, { votes: [{ angle: 'reachability', refuted: true }, { angle: 'reachability', refuted: true }] }, 'x']) {
+    const llm = scripted([NO, NO]);
+    const out = await disproveCandidate(C, { llmInvoke: llm, ledger: { prior: { [key]: bad }, record: {} } });
+    assert.equal(llm.calls(), 2, JSON.stringify(bad)); assert.equal(out.refutation.carried, undefined);
+  }
 });

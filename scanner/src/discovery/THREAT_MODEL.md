@@ -132,6 +132,23 @@ function with an argument its callers always check), which yields a `confirmed` 
 defect was shown by a direct call, never that an attacker can reach it. The confinement is what `sandbox/CLAUDE.md` says it is
 on each platform.
 
+## Threat 2d: A verdict replayed from the hunt memory, and a long file shown in part (0.228.42)
+
+**Surface.** A file reading and a panel verdict are stored in `.agentic-security/discovery-memory.json` and replayed on a later
+run with no model call. The file lives in the scanned tree, so a repository can ship one. A planted panel record could remove a
+candidate with votes no model cast, or keep one.
+
+**Mitigation.** Readings and panel verdicts each carry an HMAC under the per-install key with their own label; `loadMemory`
+drops a map whose signature does not verify, and the run asks the model as if nothing were stored. The key of a record is a
+digest of every prompt it answers (the claim, the source shown, the call context, the wording), so an edit to the code is
+another key. Grounding of a replayed vote is worked out again from the live context. `--no-memory` and `--forget-refuted` both
+set the stored votes aside.
+
+**The focused view (`--focus-chars`, off by default).** A long file is shown as its opening lines and its highest-ranked functions. An author who
+knows the ranking can write a defect into a function that scores low and so keep it out of view. That is the same limit as the
+file cap (files past it are not read): the run says the file was read in part, a spot on a line in a gap is discarded, and
+nothing unread is reported as examined.
+
 ## Threat 3: Cost/availability abuse via a large or adversarially-structured repository
 
 **Surface.** The pipeline is multiplicative (areas × lenses hunter calls,

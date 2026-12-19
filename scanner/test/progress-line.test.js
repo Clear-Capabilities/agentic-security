@@ -104,3 +104,63 @@ test('a fast counter under one step name is drawn about thirty times a second; n
   for (let i = 1; i <= 50; i++) h.line.update({ phase: 'Scanning', current: i, total: 900, file: `f${i}.js` });
   assert.equal(h.out.length, n + 51);
 });
+
+// ---- The clock on a second thread: the line keeps moving while the main thread is inside one long call ----
+test('progress-ticker: during synchronous work the second thread redraws the line with a moving clock, in the same words formatProgressLine uses', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'progress-ticker-'));
+  try {
+    const mod = new URL('../src/pipeline/progress-line.js', import.meta.url).href;
+    const script = (plain) => `
+      import fs from 'node:fs';
+      import { createProgressLine } from ${JSON.stringify(mod)};
+      const fd = fs.openSync(process.argv[2], 'w');
+      const stream = { fd, columns: 60, write: (s) => fs.writeSync(fd, s) };
+      const line = createProgressLine({ stream, ticker: true, plain: ${plain}, tickMs: 200, heartbeatMs: 700 });
+      line.update({ phase: 'Program model', current: 0, total: 0, file: 'Reading type information for a project with a long name' });
+      await new Promise((r) => setTimeout(r, 400));
+      const end = Date.now() + 2600; let x = 0; while (Date.now() < end) x += Math.sqrt(x + 1);
+      line.clear(); fs.closeSync(fd);`;
+    const run = (plain, name) => {
+      const file = path.join(dir, `${name}.mjs`); const out = path.join(dir, `${name}.out`);
+      fs.writeFileSync(file, script(plain));
+      const r = spawnSync(process.execPath, [file, out], { encoding: 'utf8', timeout: 30_000 });
+      assert.equal(r.status, 0, r.stderr);
+      return fs.readFileSync(out, 'utf8');
+    };
+    // On a terminal: redrawn in place while the loop runs. The main thread drew once (0:00); every later clock is the thread's.
+    const frames = run(false, 'tty').split('\r').map((f) => f.replace(/\x1b\[K/g, '')).filter(Boolean);
+    const clocks = frames.map((f) => (f.match(/ {2}(\d+:\d\d) {2}\d+(?:\.\d)? (?:MB|GB)$/) || [])[1]);
+    assert.ok(clocks.every(Boolean), `every frame carries a clock and a memory figure: ${JSON.stringify(frames)}`);
+    assert.ok(new Set(clocks).size >= 2 && clocks.includes('0:02'), `the clock moved during synchronous work: ${clocks.join(' ')}`);
+    for (const f of frames) {
+      assert.ok(f.length <= 59, `a frame fits the terminal: ${f.length}`);
+      const [, clock, mem] = f.match(/ {2}(\d+:\d\d) {2}(\d+(?:\.\d)? (?:MB|GB))$/);
+      const [m, s] = clock.split(':').map(Number);
+      const same = formatProgressLine({ phase: 'Program model', file: 'Reading type information for a project with a long name' }, { elapsedMs: (m * 60 + s) * 1000, memoryBytes: mem.endsWith('GB') ? parseFloat(mem) * 1073741824 : parseFloat(mem) * 1048576, columns: 60 });
+      assert.equal(f, same, 'the thread writes exactly what the main thread would');
+    }
+    // In a log: nothing is redrawn, whole lines now and then.
+    const plain = run(true, 'plain');
+    assert.ok(!plain.includes('\r') && !plain.includes('\x1b'));
+    const lines = plain.split('\n').filter(Boolean);
+    assert.ok(lines.length >= 2 && lines.length <= 5, `a few heartbeat lines, got ${lines.length}`);
+    for (const l of lines) assert.match(l, /^agentic-security: still working {2}\[Program model\] Reading type information for a project with a long name {2}\d+:\d\d {2}\d+ MB$/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('progress-ticker: an injected stream starts no thread, and clearing twice or before any update is safe with one', async () => {
+  const writes = [];
+  const line = createProgressLine({ stream: { write: (s) => writes.push(s), columns: 0 }, tickMs: 0 });
+  line.clear(); line.update({ phase: 'A', file: 'b' }); line.clear(); line.clear();
+  assert.equal(writes.length, 2);
+  // with the thread: started on the first update, stopped by clear, and never the thing that keeps the process alive
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'progress-ticker-')); const fd = fs.openSync(path.join(dir, 'out'), 'w');
+  try {
+    const threaded = createProgressLine({ stream: { fd, write: () => {}, columns: 0 }, ticker: true, tickMs: 50 });
+    threaded.clear(); threaded.update({ phase: 'A', file: 'b' }); threaded.clear(); threaded.clear();
+    threaded.update({ phase: 'A', file: 'c' }); // left running on purpose: the test process must still exit
+  } finally { fs.closeSync(fd); fs.rmSync(dir, { recursive: true, force: true }); }
+});
