@@ -823,13 +823,53 @@ function computeConfidence(signals) {
 // PUBLIC API
 // ════════════════════════════════════════════════════════════════════════════
 
-export function enrichWithBlastRadius(scan, scanRoot) {
+// THE ORGANISATION PROFILE. A cost range needs to know how many people's data is at stake and what kind of organisation holds
+// it. Until 0.228.43 both were guessed from the code (a project with no sign-in was taken to have 50 users in a "generic"
+// industry) and the resulting range, with a comparable incident, was attached to every finding, including license notes and
+// TODO comments: a default presented as an estimate. Dollar figures are now given only when the operator has stated the two
+// inputs, in `.agentic-security/org-profile.json` or a file named by `--org-profile`: `{ "userCount": 12000, "industry":
+// "financial" }`. Without one a finding keeps what the code itself shows (scope, the kind of data at risk, the regulations in
+// play) and says the estimate was omitted and why.
+const NO_PROFILE_REASON = 'no organisation profile was supplied (.agentic-security/org-profile.json or --org-profile), so no cost range is given: one built from default inputs would not be an estimate';
+
+/** The operator's profile, or null. `{ userCount: positive integer, industry?: a known industry }`; anything else is not a profile. */
+export function readOrgProfile(scanRoot, file = null) {
+  const candidate = file || path.join(scanRoot || process.cwd(), '.agentic-security', 'org-profile.json');
+  let doc; try { doc = JSON.parse(fs.readFileSync(candidate, 'utf8')); } catch { return null; }
+  if (!doc || typeof doc !== 'object' || !Number.isInteger(doc.userCount) || doc.userCount <= 0) return null;
+  const industry = typeof doc.industry === 'string' && Object.hasOwn(INDUSTRY_PROFILES, doc.industry) ? doc.industry : null;
+  return { userCount: doc.userCount, industry };
+}
+
+/** Inventory and maintenance items are not incidents: a license note, a TODO comment, an informational row gets no impact record. */
+function carriesNoImpact(f) {
+  if (!f || f.severity === 'info' || f.hardeningAdvice === true) return true;
+  // "Hardening" is not on this list: a host or service hardening rule (root login over SSH) is a security finding. What is left
+  // out is inventory: a license row, a comment marker, a scanner diagnostic.
+  const kind = `${f.kind || ''} ${f.family || ''} ${f.parser || ''} ${f.type || ''} ${f.category || ''}`.toLowerCase();
+  return /(?:^|[\s-])(?:license|licence|todo|maintenance|inventory|diagnostic)(?:[\s-]|$)/.test(kind) || /\b(?:TODO|FIXME)\b|Code Marker/i.test(String(f.vuln || ''));
+}
+
+const DOLLAR_FIELDS = ['userCount', 'industry', 'dollarBest', 'dollarLikely', 'dollarWorst', 'dollarLow', 'dollarHigh', 'components', 'dominantDriver', 'comparable', 'confidence'];
+/** The record without anything that depends on the two inputs nobody stated. */
+function withoutEstimate(br) {
+  const out = { ...br };
+  for (const k of DOLLAR_FIELDS) delete out[k];
+  out.narrative = String(br.narrative || '').replace(/ Context: .*$/s, '').replace(/ for ~[\d,]+ (?:users|patients|minors|customers|records)\b/g, '').trim();
+  out.estimate = 'omitted'; out.estimateReason = NO_PROFILE_REASON;
+  return out;
+}
+
+export function enrichWithBlastRadius(scan, scanRoot, opts = {}) {
   const signals = collectProjectSignals(scanRoot || process.cwd());
+  const profile = readOrgProfile(scanRoot, opts.profileFile || null);
+  if (profile) { signals.estimatedUsers = profile.userCount; if (profile.industry) { signals.industry = profile.industry; signals.industryConfidence = 'stated'; } }
   let decorated = 0;
   for (const bucket of ['findings', 'secrets', 'logicVulns', 'supplyChain']) {
     for (const f of (scan[bucket] || [])) {
+      if (carriesNoImpact(f)) { delete f.blastRadius; continue; }
       const br = buildNarrative(f, signals);
-      if (br) { f.blastRadius = br; decorated++; }
+      if (br) { f.blastRadius = profile ? { ...br, estimate: 'from-profile' } : withoutEstimate(br); decorated++; }
     }
   }
   scan.blastRadiusSignals = {
@@ -837,7 +877,9 @@ export function enrichWithBlastRadius(scan, scanRoot) {
     industryConfidence: signals.industryConfidence,
     jurisdictions: [...signals.jurisdictions],
     controls: [...signals.controls],
-    estimatedUsers: signals.estimatedUsers,
+    // The user count is stated by the profile or absent: the code-derived guess is no longer published as a figure.
+    estimatedUsers: profile ? profile.userCount : null,
+    profile: profile ? 'supplied' : 'none',
     revenueIndicator: signals.revenueIndicator,
     hasStripe: signals.hasStripe,
     hasAuth: signals.hasAuth,

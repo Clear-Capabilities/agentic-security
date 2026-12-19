@@ -391,6 +391,8 @@ Options:
   --history-depth <n>          Commits to sweep with --secret-history (default 50)
   --no-epss                    Skip EPSS exploit-prediction enrichment (default: enabled)
   --no-blast-radius            Skip blast-radius / cost framing (default: enabled)
+  --org-profile <file>         Your user count and industry ({"userCount":12000,"industry":"financial"}); cost ranges are
+                               given only with one (or .agentic-security/org-profile.json). Never guessed from the code.
   --verbose                    Include fix bodies + taxonomy in CLI output
                                (with --firehose, also prints each finding's git-origin provenance)
   --output <file>              Write report to file instead of stdout
@@ -1108,7 +1110,8 @@ async function cmdScan(args) {
 
   // Blast-radius narrative — purely local, always safe to run.
   if (!args.flags['no-blast-radius']) {
-    try { enrichWithBlastRadius(scan, targetAbs); } catch {}
+    // `--org-profile <file>`: the operator's user count and industry. Without a profile no cost range is printed.
+    try { enrichWithBlastRadius(scan, targetAbs, { profileFile: typeof args.flags['org-profile'] === 'string' ? path.resolve(args.flags['org-profile']) : null }); } catch {}
   }
 
   // v3 next-gen filter flags — operate on the production-aware composite
