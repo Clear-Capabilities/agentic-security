@@ -342,7 +342,7 @@ async function main() {
   if (unseen && (arg('focus') !== 'spots' || arg('triage-label'))) { process.stderr.write('--unseen runs --focus=spots with its own triage (no --triage-label)\n'); return 2; }
   const selected = selectEntries({ entries: manifest.entries || manifest, assignment: splits.assignment, langs, n: Number(arg('n', '50')), cacheDir, ids });
   const LEDGER = path.join(HERE, '..', 'unseen', 'ledger.jsonl');
-  const ledgerBase = () => ({ label, configuration: `hunter-pilot ${arg('focus')}${flag('no-check') ? ' no-check' : ''}`, model: flag('no-check') ? arg('triage-model', 'haiku') : arg('model', 'opus'), access: 'subscription login',
+  const ledgerBase = () => ({ label, configuration: `hunter-pilot ${arg('focus')}${flag('no-check') ? ' no-check' : ''}${arg('reader') ? ` reader=${arg('reader')}${flag('no-concerns') ? ' no-concerns' : ''} pool=${arg('pool', '40')}` : ''}`, model: flag('no-check') ? arg('triage-model', 'haiku') : arg('model', 'opus'), access: 'subscription login',
     manifestSha256: `sha256:${sha(fs.readFileSync(manifestFile))}`, entries: selected.length, language: langs.join(','), sample: `first ${selected.length} of the salted order, round-robin by language` });
   const ledgered = () => fs.existsSync(LEDGER) ? fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((l) => l.label === label) : [];
   if (unseen && !flag('summary')) {
