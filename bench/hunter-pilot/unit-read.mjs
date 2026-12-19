@@ -42,7 +42,8 @@ export function unitReadOptions({ model = 'haiku', pool = 40, bin, plan, concurr
   return { model, pool, bin: bin || path.join(os.homedir(), '.local', 'bin', 'claude'), replyCache, emptyDir, plan, concurrency, order, concerns, reader };
 }
 
-async function ask(prompt, o, acct) {
+/** One question to the model on the operator's login, answered from the reply cache when it was asked before. Throws when the plan ceiling stopped the run. */
+export async function ask(prompt, o, acct) {
   const file = path.join(o.replyCache, `${sha(`${UNIT_READ_VERSION}|${o.model}|${sha(SYSTEM)}|${sha(prompt)}`)}.json`);
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')).reply;
   if (acct.stopped) throw new Error('budget exhausted');

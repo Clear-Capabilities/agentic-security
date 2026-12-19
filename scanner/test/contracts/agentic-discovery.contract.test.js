@@ -46,7 +46,7 @@ test('contract: the report, its coverage block and a fresh candidate have exactl
   const files = await hunt(kept, { strategy: 'files', memory: false, llmInvoke: async () => '{"risk":0,"spots":[]}' });
   sameFields(files.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (files)', ['cost', 'unitLedger']);
   assert.equal(files.report.coverage.strategy, 'files');
-  sameFields(files.report.coverage.fileLedger, ['ranked', 'planned', 'read', 'failed', 'notRead', 'stoppedBy'], 'file ledger');
+  sameFields(files.report.coverage.fileLedger, ['ranked', 'planned', 'read', 'failed', 'notRead', 'carried', 'stoppedBy'], 'file ledger');
   assert.equal(units.report.coverage.strategy, 'units');
   sameFields(report.focusAreas[0], ['id', 'label', 'files', 'size'], 'focus area');
   sameFields(report.runs[0], ['focusAreaId', 'lens', 'degraded', 'reason', 'candidateCount'], 'run');

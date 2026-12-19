@@ -140,7 +140,12 @@ shared with the other strategies: a spot is a place to look, never a finding.
 - **Why it exists.** Measured on the same 50 development entries with a small model: an exploring session with tools found the
   labelled defect in 5, the per-function hunt in 2, the file read in 7 at a small fraction of the cost. Figures for this module
   itself are in the changelog entry that introduced it.
-- **Coverage.** `coverage.fileLedger` carries `ranked`, `planned`, `read`, `failed`, `notRead`, `stoppedBy`. A file that was not
+- **Readings are carried (0.228.41).** A reading is stored in the hunt memory under a digest of the whole prompt (file text,
+  questions, wording), so a second run reads only what changed and `fileLedger.carried` says how many were reused; a file that
+  addresses the reviewer and drew no spot is never stored. `memory.js` signs the stored readings with the per-install key and
+  drops them when the signature does not verify, because a repository can ship a memory file of its own. `--no-memory` reads
+  everything again. The unit verdicts in the same file are older and are not signed.
+- **Coverage.** `coverage.fileLedger` carries `ranked`, `planned`, `read`, `failed`, `notRead`, `carried`, `stoppedBy`. A file that was not
   read, a failed call and a reply with no risk figure are gaps in `reasons`, never a clean result. A file that holds text
   addressed to a reviewer and drew no spot is named as suspect.
 - **It cannot be scoped to a change** (`--changed-since` selects the unit strategy: a scope is a set of functions).
@@ -320,8 +325,19 @@ sandbox. The call is `lambda target, input, env: ...` on one line; it and the tw
 expression mode inside a scope that holds a few plain builtins and nothing of the program, so a call cannot name the token (the
 JavaScript call is now refused for naming it too). Oracles: path traversal, command, code and markup injection, slow match, and
 unsafe deserialization (a pickle or YAML payload that carries a command); no prototype oracle. The sandbox gets the target, the
-`__init__.py` of every directory above it and the project modules it imports; a module is imported by its dotted name so relative
+package init file of every directory above it and the project modules it imports; a module is imported by its dotted name so relative
 imports resolve. Packages installed for the machine's interpreter load; a missing one leaves a lead. `opts.witnesses.scanFindings`
 (`hunt --witness-scan-findings`) sends `ctx.priorScan.findings` through the same gate, reported as `witnesses.scan`. The CLI prints
-confirmed results and leads under separate headings. Tests: `test/witness-python.test.js` (in `test:posture`). Threat: `THREAT_MODEL.md` 2c. Tests:
+confirmed results and leads under separate headings. Tests: `test/witness-python.test.js` (in `test:posture`).
+
+**Installed packages and stages (0.228.41).** `installedPackagesFor(target, scanRoot)` finds the project's `node_modules` directories
+above the target, or a virtual environment's site-packages at the root, and `execution-proof.js` links or path-prepends them
+(`opts.installed`); only a directory named `node_modules` inside the sandbox root can be a link. Each program writes one `STAGE`
+line (`load-failed`, `no-export`, `loaded`, `called`, `call-threw`), which `tierFromRuns` uses to word a lead (`target-not-loaded`)
+and never to set a tier.
+
+**Measured (0.228.41, `bench/hunter-pilot/witness-rate.mjs`).** 50 development entries, 195 attempts on file-read candidates, small
+model: 0 confirmed. 155 declined by the model (73 no checker fits, 82 not drivable by one direct call), 33 targets did not load
+(25 for a missing third-party package), 6 ran with no effect. Of 15 candidates on the changed lines none was tested. A single
+direct call is the wrong shape for most library defects; do not expect a confirmed tier on library code from this design. Threat: `THREAT_MODEL.md` 2c. Tests:
 `test/witness-synthesis.test.js` (in `test:posture`).

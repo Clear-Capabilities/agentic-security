@@ -36,16 +36,18 @@
 // re-reported (it was never fixed), while one previously REFUTED is held back
 // until something changes.
 
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { stateWritesEnabled } from '../posture/state-dir.js';
+import { signLastScan } from '../posture/integrity.js';
 import { writeAdvisoryState } from '../posture/verification/advisory-state.js';
 const MEMORY_SCHEMA = 'agentic-security/discovery-memory@1';
 export const MEMORY_FILE = path.join('.agentic-security', 'discovery-memory.json');
 
 function emptyMemory() {
-  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {} };
+  return { schema: MEMORY_SCHEMA, runs: 0, candidates: {}, areas: {}, units: {}, files: {} };
 }
 
 /** A stable identity for a candidate across runs. */
@@ -65,7 +67,11 @@ export function loadMemory(scanRoot) {
   try {
     const doc = JSON.parse(fs.readFileSync(path.join(scanRoot, MEMORY_FILE), 'utf8'));
     if (doc?.schema !== MEMORY_SCHEMA) return emptyMemory();
-    return { ...emptyMemory(), ...doc };
+    const memory = { ...emptyMemory(), ...doc };
+    // File readings let a later run skip a model call, so a record that this install did not sign is not used: a repository
+    // can ship a memory file of its own, and one that marks its files as already read would otherwise switch the reading off.
+    if (!fileReadingsVerify(memory.files, memory.filesSig)) { memory.files = {}; delete memory.filesSig; }
+    return memory;
   } catch {
     // A corrupt memory must degrade to "remember nothing", never to a crash and
     // never to a partially-trusted record. Re-hunting is cheap next to acting on
@@ -100,8 +106,21 @@ export function previouslyRefuted(memory, candidate) {
   return Boolean(rec && rec.verdict === 'refuted');
 }
 
+const MAX_FILE_READINGS = 4000;
+
+// The per-install key of posture/integrity.js, with a prefix so this signature can never stand in for a scan's.
+function signFileReadings(files) {
+  try { return signLastScan(`discovery-file-readings\0${JSON.stringify(Object.entries(files || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`); } catch { return null; }
+}
+function fileReadingsVerify(files, sig) {
+  if (!files || typeof files !== 'object' || !Object.keys(files).length) return true;
+  const expected = signFileReadings(files);
+  if (typeof sig !== 'string' || !expected || sig.length !== expected.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex')); } catch { return false; }
+}
+
 /** Fold this run's outcome into the memory. Returns a NEW memory object. */
-export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, at }) {
+export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas = [], units = null, files = null, at }) {
   const next = {
     ...emptyMemory(),
     ...memory,
@@ -112,6 +131,13 @@ export function rememberRun(memory, { fresh = [], refutedCandidates = [], areas 
   // Unit verdicts (units.js) are keyed by a digest of the view they were made on; this run's record is merged over the earlier
   // ones, so a verdict on unchanged code is kept and one on changed code is simply never looked up again.
   if (units && typeof units === 'object') next.units = { ...(memory?.units || {}), ...units };
+  // File readings (file-read.js) are keyed by a digest of the prompt they answered. The newest MAX_FILE_READINGS are kept, so a
+  // project whose files keep changing does not grow the memory without bound.
+  if (files && typeof files === 'object') {
+    const merged = Object.entries({ ...(memory?.files || {}), ...files });
+    next.files = Object.fromEntries(merged.slice(Math.max(0, merged.length - MAX_FILE_READINGS)));
+    next.filesSig = signFileReadings(next.files);
+  }
   const stamp = at || new Date().toISOString();
 
   for (const f of fresh) {

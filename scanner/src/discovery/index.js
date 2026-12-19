@@ -281,7 +281,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   let fileRun = null;
   if (fileMode) {
     fileRun = await runFileRead({ fileContents: ctx.fileContents || {} },
-      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, concerns: opts.concerns,
+      { llmInvoke, wrapInvoke, scanRoot: opts.scanRoot, maxFiles: opts.maxFiles, fileChars: opts.fileChars, concerns: opts.concerns, priorFiles: memory?.files || {},
         budgetSpent: () => budget.spent() || budget.calls >= Math.floor(budget.maxCalls * (opts.huntShare ?? 0.6)) });
     for (const r of fileRun.runs) runs.push({ focusAreaId: r.file, lens: 'file', degraded: r.degraded, reason: r.reason, candidateCount: r.candidateCount });
     citationsDiscardedTotal += fileRun.discarded;
@@ -425,7 +425,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
     // blocker no deterministic mechanism supports) is not remembered as refuted, so the next run examines the candidate again.
     const remembered = contractMode ? refuted.filter((c) => c?.refutation?.grounded === true) : refuted;
     saveMemory(opts.scanRoot, rememberRun(memory, {
-      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}),
+      fresh, refutedCandidates: remembered, ...(unitRun ? { units: unitRun.ledger.toRecord() } : {}), ...(fileRun ? { files: fileRun.record } : {}),
       areas: areas.map(a => ({ id: a.id, label: a.label, files: a.files.length, hunted: hunted.has(a.id) })),
     }));
   }
@@ -503,7 +503,7 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   if (opts.witnesses && (fresh.length || scanFindings.length)) {
     const { invoke } = resolveLlmInvokeWithDecision({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
     const witnessInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
-    const run = (list, max) => synthesizeWitnesses(list, { fileContents: ctx.fileContents || {} }, { llmInvoke: witnessInvoke, max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs });
+    const run = (list, max) => synthesizeWitnesses(list, { fileContents: ctx.fileContents || {}, scanRoot: opts.scanRoot || null }, { llmInvoke: witnessInvoke, max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs });
     try {
       witnesses = await run(fresh, opts.witnesses.max);
       if (scanFindings.length) witnesses.scan = await run(scanFindings, opts.witnesses.maxScan ?? opts.witnesses.max);

@@ -9,7 +9,7 @@
 > make the history less accurate, not more.
 
 
-## 0.228.41 - The witness gate runs Python, takes the scan's own findings, and prints its two tiers apart
+## 0.228.41 - The witness gate runs Python and takes the scan's own findings; the file read reuses unchanged readings
 
 The witness gate decides `confirmed` from two sandboxed runs of one small test: the effect must show with an attack input and
 not with a harmless one. Until now it ran JavaScript only and only for what a hunt reported. A default scan is unchanged.
@@ -20,8 +20,7 @@ not with a harmless one. Until now it ran JavaScript only and only for what a hu
   for more than two seconds, and a load that runs the command its payload carries (pickle and YAML), which takes the place of
   the prototype check the language has no use for. The target is imported by its dotted name, so a module inside a package
   with relative imports loads; a coroutine is awaited. The sandbox receives the target, the `__init__.py` files above it and
-  the project modules it imports. No package is installed for a test: what the interpreter already has loads, and a target
-  that needs something else stays a lead with that reason.
+  the project modules it imports.
 - **The call cannot reach the token.** In Python the call and both inputs are carried as text and compiled as single
   expressions in a scope that holds a few plain builtins and none of the program's own names. In JavaScript the per-run token
   was never handed to the call but was in its scope; the call is now refused for naming it or the program's helpers. No
@@ -29,11 +28,49 @@ not with a harmless one. Until now it ran JavaScript only and only for what a hu
 - **The scan's own findings go through the same gate (`hunt --witness-scan-findings`).** The findings of the last scan of the
   project (rules and data flow) are tried the same way and reported in their own block, so `confirmed` is not a property of
   where a finding came from. It needs a model to write the call, like `--witness`.
+- **The file read reuses what it already read (`hunt --strategy files`).** A reading is kept in the hunt memory under a digest
+  of the whole prompt, so a second run asks the model only about files that changed, and a run where nothing changed asks
+  nothing. `coverage.fileLedger.carried` counts the reused readings and the report says so. The stored readings are signed with
+  the per-install key and ignored when the signature does not verify: a repository can ship a memory file, and one that marks
+  its files as read would otherwise switch the reading off. A file that addresses the reviewer and drew no spot is read again
+  every time. `--no-memory` reads everything.
+- **A witness run sees the packages the project has installed.** Nothing is installed or fetched. Every `node_modules` directory
+  between the target and the project root is linked into the throwaway directory, and a virtual environment at the root
+  (`.venv`, `venv`, `env`) has its site-packages put on the Python import path. The sandbox refuses writes outside the throwaway
+  directory, so the run can load those packages and cannot change them (tested: a target that tries to overwrite a linked
+  package leaves it intact, and removing the directory removes the link, not the packages).
+- **A run that showed nothing says how far it got.** A target that could not be loaded is now the outcome `target-not-loaded`
+  with the import error, a missing export says so, and a call that raised carries the exception name. The note is written by
+  code that ran beside the target, so it words a lead and never sets the tier.
 - **Two tiers, two lists.** The output prints what a witness confirmed first and the leads under their own heading. A lead is
   never a rejection.
 
-Not measured on real findings: the tests confirm small vulnerable functions and show nothing on their fixed forms, for every
-oracle, through the real sandbox. How many real findings can be driven by a direct call is the next measurement.
+- **The unseen file-read measurement is complete (`unseen-file-read-f0c9f25d-haiku`, the run 0.228.40 reported at 79 of 100).**
+  All 100 selected entries scored, paired, small model (Claude Haiku 5.5) on the maintainer's subscription login: detected on the
+  vulnerable tree and not on the fixed one 12, on both 1, on the fixed tree only 2, missed 85. Paired recall 12.0% (95% interval
+  7.0 to 19.8), precision 80.0% (12 of 15). TypeScript 8 of 34, Python 3 of 33, JavaScript 1 of 33 detected. The ledger now holds
+  the report line. The figures score the reader's first 15 candidates per package before the confirm, panel and judge stages; the
+  engine with no model scored 1.7% on all 592 entries of the same set, a different sample size.
+
+**Measured on real code, and the result is poor (`bench/hunter-pilot/witness-rate.mjs`, runs `witness-rate-1-haiku` and
+`witness-rate-2-haiku`).** 50 development entries, the file read's candidates on the vulnerable tree, up to four per package
+whose class has a checker, the small model (Claude Haiku 5.5) on the maintainer's subscription login writing the call. 195
+attempts, 0 confirmed.
+
+| Outcome of 195 attempts | Count |
+| --- | --- |
+| The model declined: no checker fits the claim (73) or the code cannot be driven by one direct call (82) | 155 |
+| The code under test could not be loaded: a third-party package is missing (25), other (8) | 33 |
+| Loaded and ran, no effect shown | 6 |
+| The call was refused by the builder | 1 |
+
+Of the 15 candidates that sat on the lines the maintainers later changed, 12 were declined, 2 did not load and 1 was refused:
+none was tested. So on library code a single direct call, with nothing installed, reaches almost nothing; the benchmark trees
+carry no installed packages, so the linking above could not be measured there. What the tests do establish: every oracle
+confirms a small vulnerable function and shows nothing on its fixed form, in both languages, through the real sandbox. The
+gate is sound where it runs; it does not yet run on most real candidates.
+The second run reused the first run's model replies (no new model calls) and differs only in telling a
+  load failure from a run with no effect.
 
 ## 0.228.40 - A file-read hunt strategy, a surface map that decides where a hunt looks, and its first unseen measurement
 

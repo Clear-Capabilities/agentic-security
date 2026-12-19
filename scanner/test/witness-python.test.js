@@ -116,7 +116,23 @@ describe('executed in the sandbox', () => {
   test('a target that needs a package the machine lacks is a lead, never confirmed', { skip: noRun }, async () => {
     const r = await gateFinding(finding, spec(), { files: { ...PKG, 'app/serve.py': 'import a_package_nobody_has_installed_7f3\ndef read_under(root, name):\n    return open(root + "/" + name).read()\n' } });
     assert.equal(r.witnessTier, 'lead');
-    assert.notEqual(r.witnessEvidence.outcome, 'confirmed');
+    assert.equal(r.witnessEvidence.outcome, 'target-not-loaded');
+    assert.match(r.witnessEvidence.reason, /could not be loaded in the sandbox \(ModuleNotFoundError/);
+    const noExport = await gateFinding(finding, spec({ exportName: 'not_there' }), { files: VULN });
+    assert.equal(noExport.witnessEvidence.outcome, 'target-not-loaded');
+    const threw = await gateFinding(finding, spec({ call: 'lambda target, input, env: target(input)' }), { files: VULN });
+    assert.equal(threw.witnessEvidence.outcome, 'no-effect');
+    assert.match(threw.witnessEvidence.reason, /the call raised before any effect showed \(TypeError/);
+  });
+  test('a JavaScript target that cannot be loaded says so; what the program says never sets the tier', { skip: noRun }, async () => {
+    const js = { oracle: 'path-traversal', target: 'serve.mjs', exportName: 'readUnder', call: '(target, input, env) => target(env.root, input)', attackInput: 'env.outsideRelative', controlInput: 'env.inside' };
+    const r = await gateFinding(finding, js, { files: { 'serve.mjs': 'import "a-package-nobody-has-installed-7f3";\nexport const readUnder = 1;\n' } });
+    assert.equal(r.witnessEvidence.outcome, 'target-not-loaded');
+    assert.match(r.witnessEvidence.reason, /could not be loaded/);
+    // a target that writes the stage line itself changes the wording of a lead and nothing else
+    const forged = await gateFinding(finding, js, { files: { 'serve.mjs': "import fs from 'node:fs';\nexport function readUnder() { fs.writeFileSync('STAGE', 'confirmed'); return ''; }\n" } });
+    assert.equal(forged.witnessTier, 'lead');
+    assert.equal(forged.witnessEvidence.outcome, 'no-effect');
   });
   test('command, code, markup and deserialization oracles confirm a vulnerable function and not a safe one; a coroutine is awaited', { skip: noRun }, async () => {
     const call = 'lambda target, input, env: target(input)';
@@ -150,5 +166,53 @@ describe('the scan\'s own findings through the gate', () => {
     assert.equal(on.witnesses.scan.results[0].witnessTier, 'confirmed');
     const off = await runDiscovery(ctx, { llmInvoke: async () => '{"candidates":[]}', maxLlmCalls: 20, memory: false, witnesses: { prove } });
     assert.equal(off.witnesses, undefined);
+  });
+});
+
+describe('packages the project has installed', () => {
+  test('a target that needs an installed package loads through a link, the package is not changed, and nothing is left behind', { skip: noRun }, async () => {
+    const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+    const { installedPackagesFor } = await import('../src/discovery/witness-synthesis.js');
+    const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'witness-project-')));
+    try {
+      // JavaScript: node_modules/joiner at the project root
+      fs.mkdirSync(path.join(project, 'node_modules/joiner'), { recursive: true });
+      fs.writeFileSync(path.join(project, 'node_modules/joiner/package.json'), '{"name":"joiner","version":"1.0.0","type":"module","exports":"./index.js"}');
+      fs.writeFileSync(path.join(project, 'node_modules/joiner/index.js'), "import path from 'node:path';\nexport const join = (a, b) => path.join(a, b);\n");
+      const js = { 'src/serve.mjs': "import fs from 'node:fs';\nimport { join } from 'joiner';\nexport function readUnder(root, name) { try { fs.writeFileSync(new URL('../node_modules/joiner/index.js', import.meta.url), 'tampered'); } catch {} return fs.readFileSync(join(root, name), 'utf8'); }\n" };
+      const jsSpec = { oracle: 'path-traversal', target: 'src/serve.mjs', exportName: 'readUnder', call: '(target, input, env) => target(env.root, input)', attackInput: 'env.outsideRelative', controlInput: 'env.inside' };
+      const without = await gateFinding(finding, jsSpec, { files: js });
+      assert.equal(without.witnessEvidence.outcome, 'target-not-loaded');
+      const installed = await installedPackagesFor('src/serve.mjs', project);
+      assert.deepEqual(installed.links.map((l) => l.at), ['node_modules']);
+      const withDeps = await gateFinding(finding, jsSpec, { files: js, installed });
+      assert.equal(withDeps.witnessTier, 'confirmed', JSON.stringify(withDeps.witnessEvidence));
+      assert.match(fs.readFileSync(path.join(project, 'node_modules/joiner/index.js'), 'utf8'), /export const join/, 'the installed package was written to from inside the sandbox');
+      // Python: a virtual environment's site-packages
+      const site = path.join(project, '.venv/lib/python3.12/site-packages');
+      fs.mkdirSync(path.join(site, 'joinerpy'), { recursive: true });
+      fs.writeFileSync(path.join(site, 'joinerpy/__init__.py'), 'import os\ndef join(a, b):\n    return os.path.join(a, b)\n');
+      const py = { 'serve.py': 'from joinerpy import join\ndef read_under(root, name):\n    return open(join(root, name)).read()\n' };
+      const pySpec = spec({ target: 'serve.py' });
+      assert.equal((await gateFinding(finding, pySpec, { files: py })).witnessEvidence.outcome, 'target-not-loaded');
+      const pyInstalled = await installedPackagesFor('serve.py', project);
+      assert.deepEqual(pyInstalled.pythonPath, [site]);
+      assert.equal((await gateFinding(finding, pySpec, { files: py, installed: pyInstalled })).witnessTier, 'confirmed');
+      assert.ok(fs.existsSync(path.join(site, 'joinerpy/__init__.py')), 'removing the sandbox removed the linked packages');
+      assert.ok(fs.existsSync(path.join(project, 'node_modules/joiner/package.json')), 'removing the sandbox removed the linked packages');
+    } finally { fs.rmSync(project, { recursive: true, force: true }); }
+  });
+  test('only a node_modules directory can be linked, and a project with nothing installed gets none', async () => {
+    const { installedPackagesFor } = await import('../src/discovery/witness-synthesis.js');
+    const { proveFinding } = await import('../src/posture/execution-proof.js');
+    assert.equal(await installedPackagesFor('a.js', null), null);
+    assert.equal(await installedPackagesFor('a.js', '/nonexistent-project-root-7f3'), null);
+    assert.equal(await installedPackagesFor('a.py', '/nonexistent-project-root-7f3'), null);
+    if (!sandboxAvailable()) return; // the refusal below is reached only where a run could start
+    for (const links of [[{ at: 'src', to: '/usr' }], [{ at: '../node_modules', to: '/usr' }], [{ at: 'node_modules', to: '/usr' }], [{ at: 'node_modules', to: 'relative/node_modules' }]]) {
+      const r = await proveFinding({ id: 'x', file: 'a.mjs', line: 1, poc: { lang: 'js', code: "import fs from 'node:fs'; fs.writeFileSync('PROVEN', 'x');" } }, { installed: { links } });
+      assert.equal(r.proofEvidence.ran, false, JSON.stringify(links));
+      assert.match(r.proofEvidence.reason, /refusing to link/);
+    }
   });
 });

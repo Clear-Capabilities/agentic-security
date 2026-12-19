@@ -100,12 +100,17 @@ export function witnessProgram({ oracle, target, exportName = null, call, input 
     "const text = (v) => { try { return typeof v === 'string' ? v : Buffer.isBuffer(v) ? v.toString('utf8') : JSON.stringify(v) ?? String(v); } catch { return String(v); } };",
     "const slurp = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };",
     ...o.setup,
-    `const mod = await import(pathToFileURL(path.resolve(${str(target)})).href);`,
+    "const stage = (s) => { try { fs.writeFileSync('STAGE', String(s).split('\\n')[0].slice(0, 200)); } catch {} };",
+    "const brief = (e) => `${(e && e.name) || 'Error'}: ${String((e && e.message) || e)}`;",
+    'let mod;',
+    `try { mod = await import(pathToFileURL(path.resolve(${str(target)})).href); } catch (e) { stage('load-failed ' + brief(e)); process.exit(0); }`,
     `const target = ${exportName ? `mod[${str(exportName)}] ?? (mod.default && mod.default[${str(exportName)}])` : 'mod.default ?? mod'};`,
     `const call = ${call};`,
     `const input = (${input});`,
     'let out; const started = Date.now();',
-    'try { out = await call(target, input, env); } catch (e) { out = undefined; }',
+    "if (target === undefined || target === null) { stage('no-export'); process.exit(0); }",
+    "stage('loaded');",
+    "try { out = await call(target, input, env); stage('called'); } catch (e) { out = undefined; stage('call-threw ' + brief(e)); }",
     'const elapsedMs = Date.now() - started;',
     `if (${o.effect}) fs.writeFileSync(${str(MARKER)}, 'x');`,
     'process.exit(0);',
@@ -142,7 +147,14 @@ export function buildWitness(w) {
 /** The tier two runs support, and why. Pure. Each run is { ran, shown }. */
 export function tierFromRuns(attack, control) {
   if (!attack || !attack.ran) return { tier: 'lead', reason: `the witness did not run: ${(attack && attack.reason) || 'no detail'}`, outcome: 'not-run' };
-  if (!attack.shown) return { tier: 'lead', reason: 'the witness ran and did not show the effect', outcome: 'no-effect' };
+  if (!attack.shown) {
+    // How far the program says it got. It only words the lead: a run that showed nothing is a lead whatever it says.
+    const stage = typeof attack.stage === 'string' ? attack.stage : '';
+    if (stage.startsWith('load-failed')) return { tier: 'lead', reason: `the code under test could not be loaded in the sandbox (${stage.slice(12) || 'no detail'}), so nothing was tested`, outcome: 'target-not-loaded' };
+    if (stage === 'no-export') return { tier: 'lead', reason: 'the file loaded but has no export of that name, so nothing was tested', outcome: 'target-not-loaded' };
+    if (stage.startsWith('call-threw')) return { tier: 'lead', reason: `the call raised before any effect showed (${stage.slice(11) || 'no detail'})`, outcome: 'no-effect' };
+    return { tier: 'lead', reason: 'the witness ran and did not show the effect', outcome: 'no-effect' };
+  }
   if (!control || !control.ran) return { tier: 'lead', reason: `the control run did not execute, so the effect is not tied to the input: ${(control && control.reason) || 'no detail'}`, outcome: 'control-not-run' };
   if (control.shown) return { tier: 'lead', reason: 'the effect also appears with a harmless input, so the witness does not depend on the attacker input', outcome: 'witness-rejected' };
   return { tier: 'confirmed', reason: null, outcome: 'confirmed' };
@@ -154,17 +166,18 @@ export function tierFromRuns(attack, control) {
  * @param {object} witnessSpec   as for buildWitness
  * @param {object} [opts]
  * @param {object} [opts.files]  rel -> content, written into the sandbox root (the code under test)
+ * @param {object} [opts.installed] the project's installed packages to make visible: { links: [{at, to}], pythonPath: [dir] }
  * @param {Function} [opts.prove] injected for tests; defaults to the sandboxed runner
  * @returns {Promise<object>} the finding with `witnessTier` and `witnessEvidence`
  */
-export async function gateFinding(finding, witnessSpec, { files = {}, timeoutMs, prove = proveFinding } = {}) {
+export async function gateFinding(finding, witnessSpec, { files = {}, timeoutMs, installed = null, prove = proveFinding } = {}) {
   const built = buildWitness(witnessSpec);
   if (!built.ok) return { ...finding, witnessTier: 'lead', witnessEvidence: { outcome: 'not-built', reason: built.reason, oracle: (witnessSpec && witnessSpec.oracle) || null } };
   const w = built.witness;
   const run = async (code) => {
-    const r = await prove({ id: finding.id, file: finding.file, line: finding.line, poc: { lang: w.lang || 'js', code } }, { files, timeoutMs });
+    const r = await prove({ id: finding.id, file: finding.file, line: finding.line, poc: { lang: w.lang || 'js', code } }, { files, timeoutMs, ...(installed ? { installed } : {}) });
     const e = r.proofEvidence || {};
-    return { ran: !!e.ran, shown: r.proofTier === 'execution-proven', reason: e.reason || null, backend: e.backend || null };
+    return { ran: !!e.ran, shown: r.proofTier === 'execution-proven', reason: e.reason || null, backend: e.backend || null, stage: e.stage || null };
   };
   const attack = await run(w.attack);
   // the control is only worth running when the attack showed something

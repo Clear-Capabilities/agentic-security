@@ -122,6 +122,11 @@ the word list. What stays true: the sandbox does not confine reads, and the inte
 the target, so a project file can read what the user can read; it cannot write outside the throwaway directory or reach the
 network. `--witness-scan-findings` runs the same test for findings of the last scan and adds no new surface.
 
+The run is also shown the packages the project has installed (links to its `node_modules` directories, a virtual environment's
+site-packages on the import path). That code now executes inside the sandbox when the target imports it, as it would in any
+run of the project; the sandbox refuses writes outside the throwaway directory, so a linked package cannot be altered, and
+removing the directory removes the links only. Both are covered by tests.
+
 **Residual risk.** The word list is a list. A call can still misuse the target in a way no deployment would (calling an internal
 function with an argument its callers always check), which yields a `confirmed` that overstates reachability; the tier says a
 defect was shown by a direct call, never that an attacker can reach it. The confinement is what `sandbox/CLAUDE.md` says it is

@@ -13,6 +13,7 @@
 // LANGUAGES. JavaScript, TypeScript only as far as the runtime's own type stripping loads the file, and Python (the target's
 // package and what it imports from the project; packages installed for the interpreter load, others leave a lead). Anything
 // else is a lead with the reason stated, without a model call.
+import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { ORACLES, gateFinding, withoutWitness, witnessLanguageOf } from '../posture/witness-gate.js';
 import { PYTHON_ORACLES } from '../posture/witness-python.js';
@@ -130,6 +131,36 @@ function pythonSandboxFilesFor(target, fileContents) {
   return { files, truncated };
 }
 
+/**
+ * The packages the project has installed on this machine, for the sandbox to see: every `node_modules` directory between the
+ * target and the project root, or the site-packages of a virtual environment at the root. Nothing is installed or fetched; a
+ * project with nothing installed gets null and a target that needs a package stays a lead.
+ */
+export async function installedPackagesFor(target, scanRoot) {
+  if (!scanRoot || typeof scanRoot !== 'string') return null;
+  const isDir = async (p) => { try { return (await fsp.stat(p)).isDirectory(); } catch { return false; } };
+  const root = path.resolve(scanRoot);
+  if (witnessLanguageOf(target) === 'python') {
+    for (const env of ['.venv', 'venv', 'env']) {
+      const lib = path.join(root, env, 'lib');
+      let versions = [];
+      try { versions = (await fsp.readdir(lib)).filter((d) => /^python3(\.\d+)?$/.test(d)).sort(); } catch { continue; }
+      const found = [];
+      for (const v of versions) { const p = path.join(lib, v, 'site-packages'); if (await isDir(p)) found.push(p); }
+      if (found.length) return { links: [], pythonPath: found.slice(0, 2) };
+    }
+    return null;
+  }
+  const links = [];
+  for (let dir = path.posix.dirname(String(target).replace(/\\/g, '/')); ; dir = path.posix.dirname(dir)) {
+    const at = dir === '.' ? 'node_modules' : `${dir}/node_modules`;
+    const to = path.join(root, at);
+    if (await isDir(to)) links.push({ at, to });
+    if (dir === '.' || dir === '/' || links.length >= 8) break;
+  }
+  return links.length ? { links, pythonPath: [] } : null;
+}
+
 function excerpt(text, line) {
   if (text.length <= SOURCE_MAX_CHARS) return { text, from: 1 };
   const lines = text.split('\n'); const at = Math.max(1, Number(line) || 1);
@@ -218,7 +249,7 @@ export function parseWitnessReply(raw) {
 /**
  * Try to confirm one finding. Never throws.
  * @param {object} finding  needs `file`, `line`, `cwe`
- * @param {{fileContents:object}} ctx
+ * @param {{fileContents:object, scanRoot?:string}} ctx  `scanRoot` lets the run see the packages the project has installed
  * @param {{llmInvoke:Function, prove?:Function, timeoutMs?:number}} opts
  * @returns {Promise<{finding:object, calls:number}>} the finding with `witnessTier` and `witnessEvidence`
  */
@@ -232,6 +263,7 @@ export async function synthesizeWitness(finding, ctx = {}, opts = {}) {
   if (typeof source !== 'string') return lead('the source of the reported file is not available');
   if (typeof opts.llmInvoke !== 'function') return lead('no model is configured to write a witness');
   const { files, truncated } = sandboxFilesFor(file, ctx.fileContents);
+  const installed = await installedPackagesFor(file, ctx.scanRoot);
   let calls = 0; let previous = null; let last = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let raw;
@@ -240,7 +272,7 @@ export async function synthesizeWitness(finding, ctx = {}, opts = {}) {
     const reply = parseWitnessReply(raw);
     if (reply.kind === 'cannot') return lead(`the model could not drive this code directly: ${reply.reason}`, calls);
     if (reply.kind === 'unparseable') { previous = 'it was not one JSON object'; continue; }
-    try { last = await gateFinding(finding, { oracle: oracle || reply.oracle, target: file, ...reply.spec }, { files, timeoutMs: opts.timeoutMs, ...(opts.prove ? { prove: opts.prove } : {}) }); }
+    try { last = await gateFinding(finding, { oracle: oracle || reply.oracle, target: file, ...reply.spec }, { files, timeoutMs: opts.timeoutMs, ...(installed ? { installed } : {}), ...(opts.prove ? { prove: opts.prove } : {}) }); }
     catch (e) { return lead(`the witness run failed: ${e?.message || e}`, calls); }
     if (last.witnessEvidence.outcome !== 'not-built') break;
     previous = last.witnessEvidence.reason;
