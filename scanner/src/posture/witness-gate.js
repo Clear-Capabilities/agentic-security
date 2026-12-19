@@ -24,12 +24,13 @@
 // fixed code (repair, and the paired scoring of bench/unseen).
 import * as crypto from 'node:crypto';
 import { proveFinding } from './execution-proof.js';
+import { buildPythonWitness } from './witness-python.js';
 
 export const WITNESS_TIERS = Object.freeze(['confirmed', 'lead']);
 const MARKER = 'PROVEN';
 
 // Words a call may not contain: each is a way to produce an oracle's effect without going through the code under test.
-const FORBIDDEN_IN_CALL = /\b(?:require|import|process|globalThis|global|eval|Function|fs|child_process|Deno|Bun|fetch|XMLHttpRequest|WebSocket|__proto__|constructor|prototype)\b/;
+const FORBIDDEN_IN_CALL = /\b(?:require|import|process|globalThis|global|eval|Function|fs|child_process|Deno|Bun|fetch|XMLHttpRequest|WebSocket|__proto__|constructor|prototype|TOKEN|slurp|mod|arguments)\b/;
 const CALL_SHAPE = /^\s*(?:async\s*)?\(\s*target\s*,\s*input\s*,\s*env\s*\)\s*=>/;
 
 const str = (v) => JSON.stringify(String(v));
@@ -83,6 +84,9 @@ export const ORACLES = Object.freeze({
   },
 });
 
+/** The language of a target file as the gate runs it: 'python' or 'js'. Pure. */
+export function witnessLanguageOf(target) { return /\.py$/i.test(String(target || '')) ? 'python' : 'js'; }
+
 /** The program for one run. `input` is an expression over `env` (or a literal) chosen by the witness. Pure. */
 export function witnessProgram({ oracle, target, exportName = null, call, input }) {
   const o = ORACLES[oracle];
@@ -116,17 +120,19 @@ export function witnessProgram({ oracle, target, exportName = null, call, input 
  */
 export function buildWitness(w) {
   if (!w || typeof w !== 'object') return { ok: false, reason: 'no witness' };
-  if (!ORACLES[w.oracle]) return { ok: false, reason: `unknown oracle: ${String(w.oracle)}` };
   if (typeof w.target !== 'string' || !w.target || w.target.startsWith('/') || w.target.split(/[\\/]/).includes('..')) return { ok: false, reason: 'the target must be a path inside the project' };
-  if (w.exportName != null && !/^[A-Za-z_$][\w$]*$/.test(w.exportName)) return { ok: false, reason: 'the export name is not an identifier' };
   for (const k of ['call', 'attackInput', 'controlInput']) if (typeof w[k] !== 'string' || !w[k].trim() || w[k].length > 2000) return { ok: false, reason: `${k} is missing or too long` };
+  if (w.attackInput.trim() === w.controlInput.trim()) return { ok: false, reason: 'the attack and the control input are the same' };
+  // A Python target gets the Python program (posture/witness-python.js): same rule, its own oracles and its own refusals.
+  if (witnessLanguageOf(w.target) === 'python') return buildPythonWitness(w);
+  if (!ORACLES[w.oracle]) return { ok: false, reason: `unknown oracle: ${String(w.oracle)}` };
+  if (w.exportName != null && !/^[A-Za-z_$][\w$]*$/.test(w.exportName)) return { ok: false, reason: 'the export name is not an identifier' };
   if (!CALL_SHAPE.test(w.call)) return { ok: false, reason: 'the call must be written as (target, input, env) => ...' };
   for (const k of ['call', 'attackInput', 'controlInput']) {
     const m = w[k].match(FORBIDDEN_IN_CALL);
     if (m) return { ok: false, reason: `${k} uses '${m[0]}', which could produce the effect without the code under test` };
   }
   if (!/\binput\b/.test(w.call.replace(CALL_SHAPE, ''))) return { ok: false, reason: 'the call never uses its input' };
-  if (w.attackInput.trim() === w.controlInput.trim()) return { ok: false, reason: 'the attack and the control input are the same' };
   const common = { oracle: w.oracle, target: w.target, exportName: w.exportName || null, call: w.call };
   const attack = witnessProgram({ ...common, input: w.attackInput });
   const control = witnessProgram({ ...common, input: w.controlInput });
@@ -156,7 +162,7 @@ export async function gateFinding(finding, witnessSpec, { files = {}, timeoutMs,
   if (!built.ok) return { ...finding, witnessTier: 'lead', witnessEvidence: { outcome: 'not-built', reason: built.reason, oracle: (witnessSpec && witnessSpec.oracle) || null } };
   const w = built.witness;
   const run = async (code) => {
-    const r = await prove({ id: finding.id, file: finding.file, line: finding.line, poc: { lang: 'js', code } }, { files, timeoutMs });
+    const r = await prove({ id: finding.id, file: finding.file, line: finding.line, poc: { lang: w.lang || 'js', code } }, { files, timeoutMs });
     const e = r.proofEvidence || {};
     return { ran: !!e.ran, shown: r.proofTier === 'execution-proven', reason: e.reason || null, backend: e.backend || null };
   };

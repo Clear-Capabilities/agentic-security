@@ -2930,7 +2930,8 @@ async function cmdHunt(args) {
         // A syntax or compile check of the one patched file, with tools that do not execute it (fix/compile-check.js). On unless `--no-compile-check`.
         ...(args.flags['no-compile-check'] ? {} : { compileCheck: async (o) => { const { compileCheck } = await import('../src/fix/compile-check.js'); return compileCheck(o); } }) } } : {}),
       // `--witness [--max-witnesses N]`: a sandboxed attack run and control run per finding; the tier is printed, nothing is changed.
-      ...(args.flags.witness ? { witnesses: { max: intFlag('max-witnesses') } } : {}),
+      // `--witness-scan-findings` (implies --witness) also sends the deterministic scan's findings through the same gate.
+      ...(args.flags.witness || args.flags['witness-scan-findings'] ? { witnesses: { max: intFlag('max-witnesses'), ...(args.flags['witness-scan-findings'] ? { scanFindings: true } : {}) } } : {}),
       // PRD C2 — a comma-separated endpoint list turns on consensus.
       endpoints: args.flags.endpoints,
       costPerCallUsd: numFlag('cost-per-call-usd'),
@@ -3024,8 +3025,21 @@ async function cmdHunt(args) {
     console.log('');
     console.log(`Witnesses: ${w.attempted} attempted${w.notAttempted ? `, ${w.notAttempted} finding(s) past --max-witnesses not attempted` : ''}: ${w.byTier.confirmed || 0} confirmed, ${w.byTier.lead || 0} lead`);
     console.log('  "confirmed" means a sandboxed test showed the defect and the same test with a harmless input did not. A lead is not a');
-    console.log('  rejection: the test could not be written or run, or ran and showed nothing. Third-party packages are not installed.');
-    for (const r of w.results) console.log(`  [${r.witnessTier}] ${r.file}:${r.line}  ${r.witnessEvidence.oracle || ''}${r.witnessEvidence.reason ? `  (${String(r.witnessEvidence.reason).slice(0, 200)})` : ''}`);
+    console.log('  rejection: the test could not be written or run, or ran and showed nothing. No package is installed for a test: a target that');
+    console.log('  needs one the machine lacks stays a lead.');
+    // Confirmed first, leads under their own heading: the two tiers are never one list.
+    const printTiers = (results) => {
+      const line = (r) => console.log(`    ${r.file}:${r.line}  ${r.cwe || ''}  ${r.witnessEvidence.oracle || ''}${r.witnessEvidence.reason ? `  (${String(r.witnessEvidence.reason).slice(0, 200)})` : ''}`);
+      const confirmed = results.filter((r) => r.witnessTier === 'confirmed'); const leads = results.filter((r) => r.witnessTier !== 'confirmed');
+      if (confirmed.length) { console.log('  Confirmed by a witness:'); confirmed.forEach(line); }
+      if (leads.length) { console.log('  Leads (not confirmed, not rejected):'); leads.forEach(line); }
+    };
+    printTiers(w.results);
+    if (w.scan) {
+      console.log('');
+      console.log(`Witnesses for the scan's own findings: ${w.scan.attempted} attempted${w.scan.notAttempted ? `, ${w.scan.notAttempted} past --max-witnesses not attempted` : ''}: ${w.scan.byTier.confirmed || 0} confirmed, ${w.scan.byTier.lead || 0} lead`);
+      printTiers(w.scan.results);
+    }
   }
 
   // PRD C5 — variant analysis. A confirmed finding is rarely alone: the same

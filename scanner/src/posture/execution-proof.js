@@ -9,6 +9,7 @@ import path from 'node:path';
 import { runConfined, sandboxAvailable, detectBackend } from '../sandbox/index.js';
 import { attachProofTier, proofTierOf } from './proof-tier.js';
 import { emitVerification } from './verification/emit.js';
+import { probePythonAvailable } from '../ir/parser-py-cst.js';
 
 const PROOF_MARKER = 'PROVEN';
 
@@ -105,7 +106,15 @@ async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, fo
       witnessStatus: r.status, ...scope,
     }));
   }
-  if (poc.lang !== 'js') {
+  // A Python proof-of-concept (the witness gate's Python programs). Isolated mode: no user site directory, no environment
+  // variables, no script directory on the import path; bytecode files are not written into the sandbox root.
+  let python = null;
+  if (poc.lang === 'python') {
+    const cap = probePythonAvailable();
+    if (!cap.ok) return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: `python3 is not available (${cap.reason}), so the proof-of-concept never executed` }));
+    python = cap.python;
+  }
+  if (poc.lang !== 'js' && !python) {
     return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: `unsupported poc language: ${poc.lang}` }));
   }
   if (!sandboxAvailable()) {
@@ -118,8 +127,8 @@ async function _proveFinding(finding, { timeoutMs = DEFAULT_PROOF_TIMEOUT_MS, fo
     if (badPath) {
       return attachProofTier(finding, _evidence({ tier: proofTierOf(finding), reason: badPath }));
     }
-    fs.writeFileSync(path.join(root, 'poc.mjs'), poc.code, 'utf8');
-    const r = runConfined([process.execPath, 'poc.mjs'], { root, timeoutMs, force });
+    fs.writeFileSync(path.join(root, python ? 'poc.py' : 'poc.mjs'), poc.code, 'utf8');
+    const r = runConfined(python ? [python, '-I', '-B', 'poc.py'] : [process.execPath, 'poc.mjs'], { root, timeoutMs, force });
     const proven = fs.existsSync(path.join(root, PROOF_MARKER));
     const ran = !r.timedOut && !_DID_NOT_EXECUTE.has(r.status);
 

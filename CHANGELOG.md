@@ -9,6 +9,32 @@
 > make the history less accurate, not more.
 
 
+## 0.228.41 - The witness gate runs Python, takes the scan's own findings, and prints its two tiers apart
+
+The witness gate decides `confirmed` from two sandboxed runs of one small test: the effect must show with an attack input and
+not with a harmless one. Until now it ran JavaScript only and only for what a hunt reported. A default scan is unchanged.
+
+- **Python targets (`posture/witness-python.js`).** A finding in a `.py` file gets a Python program, run by the machine's
+  `python3` in isolated mode inside the same sandbox (no network, writes only in a throwaway directory). Six kinds of effect:
+  a file outside the allowed directory read back, a command run, code evaluated, markup returned unescaped, a call that runs
+  for more than two seconds, and a load that runs the command its payload carries (pickle and YAML), which takes the place of
+  the prototype check the language has no use for. The target is imported by its dotted name, so a module inside a package
+  with relative imports loads; a coroutine is awaited. The sandbox receives the target, the `__init__.py` files above it and
+  the project modules it imports. No package is installed for a test: what the interpreter already has loads, and a target
+  that needs something else stays a lead with that reason.
+- **The call cannot reach the token.** In Python the call and both inputs are carried as text and compiled as single
+  expressions in a scope that holds a few plain builtins and none of the program's own names. In JavaScript the per-run token
+  was never handed to the call but was in its scope; the call is now refused for naming it or the program's helpers. No
+  recorded result depended on this.
+- **The scan's own findings go through the same gate (`hunt --witness-scan-findings`).** The findings of the last scan of the
+  project (rules and data flow) are tried the same way and reported in their own block, so `confirmed` is not a property of
+  where a finding came from. It needs a model to write the call, like `--witness`.
+- **Two tiers, two lists.** The output prints what a witness confirmed first and the leads under their own heading. A lead is
+  never a rejection.
+
+Not measured on real findings: the tests confirm small vulnerable functions and show nothing on their fixed forms, for every
+oracle, through the real sandbox. How many real findings can be driven by a direct call is the next measurement.
+
 ## 0.228.40 - A file-read hunt strategy, a surface map that decides where a hunt looks, and its first unseen measurement
 
 The hunt (`agentic-security hunt`, a model reading code for defects the rules do not find) gets the design that measured best,

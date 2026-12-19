@@ -497,11 +497,17 @@ export async function runDiscovery(ctx = {}, opts = {}) {
   // Witnesses (witness-synthesis.js), only when asked for: `opts.witnesses = { max?, prove?, timeoutMs? }`. The model writes the
   // call, the sandbox decides the tier, and every model call counts against this run's budget. The findings are not changed.
   let witnesses = null;
-  if (opts.witnesses && fresh.length) {
+  // `opts.witnesses.scanFindings` sends the deterministic scan's own findings (rules and taint, from `ctx.priorScan`) through the
+  // same gate, reported apart as `witnesses.scan`: the confirmed tier is then not a property of where a finding came from.
+  const scanFindings = opts.witnesses?.scanFindings && Array.isArray(ctx.priorScan?.findings) ? ctx.priorScan.findings.filter((f) => f && f.file && Number.isInteger(f.line)) : [];
+  if (opts.witnesses && (fresh.length || scanFindings.length)) {
     const { invoke } = resolveLlmInvokeWithDecision({ llmInvoke, scanRoot: opts.scanRoot, role: 'verify', purpose: 'discovery-disprove' });
     const witnessInvoke = typeof invoke === 'function' ? (typeof wrapInvoke === 'function' ? wrapInvoke(invoke) : invoke) : null;
-    try { witnesses = await synthesizeWitnesses(fresh, { fileContents: ctx.fileContents || {} }, { llmInvoke: witnessInvoke, max: opts.witnesses.max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs }); }
-    catch (e) { reasons.push(`witness synthesis failed and was skipped: ${e?.message || e}`); }
+    const run = (list, max) => synthesizeWitnesses(list, { fileContents: ctx.fileContents || {} }, { llmInvoke: witnessInvoke, max, prove: opts.witnesses.prove, timeoutMs: opts.witnesses.timeoutMs });
+    try {
+      witnesses = await run(fresh, opts.witnesses.max);
+      if (scanFindings.length) witnesses.scan = await run(scanFindings, opts.witnesses.maxScan ?? opts.witnesses.max);
+    } catch (e) { reasons.push(`witness synthesis failed and was skipped: ${e?.message || e}`); }
   }
 
   return {

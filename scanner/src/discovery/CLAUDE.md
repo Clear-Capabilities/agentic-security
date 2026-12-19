@@ -313,5 +313,15 @@ promotion audit record hashes its hypothesis). The oracle comes from the finding
 the model names one, which gives it no say in the result. A reply the builder refuses is sent back once with the reason. No
 oracle, another language, no source or no model is a lead with no model call. The sandbox gets the target, its relative imports
 (60 files, 2 MB) and the manifests above it; third-party packages are not installed, so a target that needs one stays a lead.
-Calls count against the run's budget. Not measured on real findings yet. Threat: `THREAT_MODEL.md` 2c. Tests:
+Calls count against the run's budget. Not measured on real findings yet.
+
+**Python targets (0.228.41, `posture/witness-python.js`).** A `.py` target gets a Python program run with `python3 -I -B` in the same
+sandbox. The call is `lambda target, input, env: ...` on one line; it and the two inputs are carried as string literals and compiled in
+expression mode inside a scope that holds a few plain builtins and nothing of the program, so a call cannot name the token (the
+JavaScript call is now refused for naming it too). Oracles: path traversal, command, code and markup injection, slow match, and
+unsafe deserialization (a pickle or YAML payload that carries a command); no prototype oracle. The sandbox gets the target, the
+`__init__.py` of every directory above it and the project modules it imports; a module is imported by its dotted name so relative
+imports resolve. Packages installed for the machine's interpreter load; a missing one leaves a lead. `opts.witnesses.scanFindings`
+(`hunt --witness-scan-findings`) sends `ctx.priorScan.findings` through the same gate, reported as `witnesses.scan`. The CLI prints
+confirmed results and leads under separate headings. Tests: `test/witness-python.test.js` (in `test:posture`). Threat: `THREAT_MODEL.md` 2c. Tests:
 `test/witness-synthesis.test.js` (in `test:posture`).
