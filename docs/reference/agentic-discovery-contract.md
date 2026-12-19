@@ -17,7 +17,7 @@ The code is split into focus areas by call graph, and each area is hunted once p
 ## Command
 
 ```bash
-agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units] [--max-units N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--witness] [--max-witnesses N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
+agentic-security hunt [path] [--root <dir>] [--lens a,b] [--max-areas N] [--strategy units|files] [--max-units N] [--max-files N] [--changed-since <ref>] [--propose-fixes] [--max-fixes N] [--run-tests | --run-tests-unconfined] [--no-compile-check] [--test-timeout-ms N] [--witness] [--max-witnesses N] [--max-llm-calls N] [--max-wall-ms N] [--max-candidates N] [--max-cost-usd N] [--usd-per-mtok-in N --usd-per-mtok-out N] [--no-memory] [--forget-refuted] [--no-variants]
 ```
 
 **Exit codes**
@@ -71,7 +71,8 @@ A compatibility test (`scanner/test/contracts/agentic-discovery.contract.test.js
 | `budgetExhausted` | `true` means the run is incomplete |
 | `cost` | Only with `--usd-per-mtok-in` and `--usd-per-mtok-out`: `estimatedUsd`, `maxUsd`, `charsIn`, `charsOut` and `basis`. An estimate from characters sent and received; reasoning the model did not return is not counted (since 0.228.19) |
 | `candidatesCapped` | Candidates not examined because of the candidate cap |
-| `strategy` | `units` on a coverage-driven hunt (`--strategy units`); absent otherwise |
+| `strategy` | `units` on a coverage-driven hunt (`--strategy units`), `files` on a file read (`--strategy files`); absent otherwise |
+| `fileLedger` | File read only: `ranked` (source files the surface map ranked), `planned`, `read`, `failed`, `notRead` and `stoppedBy`. A file that was not read is a gap, never a clean result (since 0.228.40) |
 | `unitLedger` | Coverage-driven hunt only: `units`, `examinedClean`, `examinedInPart` (no candidate, on a function longer than one prompt shows), `examinedSuspect` (no candidate, on a function whose text reads like an instruction to a reviewer; never remembered), `examinedFlagged`, `failed`, `notExamined`, `blindSpots` (functions with no verdict), `complete`, `fullyExamined` (complete, and nothing in part or suspect), `carriedFromEarlierRuns`, `shownTruncated`, `stoppedBy` (`complete`, `unit-cap`, `budget`, `failed-units` or `no-model`), `engineFacts` and `next` (the first functions a later run examines). A run entry then names a function in `focusAreaId` and has `lens: "unit"` |
 | `reasons` | Every coverage gap, in words |
 

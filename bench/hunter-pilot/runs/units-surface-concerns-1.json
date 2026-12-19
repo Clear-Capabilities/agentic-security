@@ -1,0 +1,580 @@
+{
+  "schema": "agentic-security/hunter-pilot/1",
+  "label": "units-surface-concerns-1",
+  "model": "opus",
+  "selected": 50,
+  "languages": [
+    "typescript",
+    "javascript",
+    "python"
+  ],
+  "targeting": {
+    "by": "locations flagged by a small model (null), checked by the session",
+    "spots": 24,
+    "perSession": 5
+  },
+  "promptVersion": "pilot/2",
+  "promptSha256": "771ce60afb1cd09a99e449a3cdb55be49e7d0f1fd0ecdafbedb058e5c820a953",
+  "split": "dev (bench/independent)",
+  "all": {
+    "scored": 50,
+    "candidateRecall": {
+      "n": 1,
+      "d": 50,
+      "interval": {
+        "method": "wilson-95",
+        "level": 0.95,
+        "status": "measured",
+        "point": 0.02,
+        "low": 0.003539259232504602,
+        "high": 0.10495443693896496,
+        "successes": 1,
+        "n": 50
+      }
+    },
+    "detected": 1,
+    "undiscriminated": 0,
+    "anyClassOnChangedLines": 5,
+    "anyCandidateInAdvisoryFile": 10,
+    "meanCandidates": 2.04
+  },
+  "byLanguage": {
+    "javascript": {
+      "scored": 17,
+      "candidateRecall": {
+        "n": 0,
+        "d": 17,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.18431813738065556,
+          "successes": 0,
+          "n": 17
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 1,
+      "anyCandidateInAdvisoryFile": 3,
+      "meanCandidates": 0.82
+    },
+    "python": {
+      "scored": 16,
+      "candidateRecall": {
+        "n": 1,
+        "d": 16,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0.0625,
+          "low": 0.011119344641247308,
+          "high": 0.283287377981482,
+          "successes": 1,
+          "n": 16
+        }
+      },
+      "detected": 1,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 3,
+      "anyCandidateInAdvisoryFile": 4,
+      "meanCandidates": 4.06
+    },
+    "typescript": {
+      "scored": 17,
+      "candidateRecall": {
+        "n": 0,
+        "d": 17,
+        "interval": {
+          "method": "wilson-95",
+          "level": 0.95,
+          "status": "measured",
+          "point": 0,
+          "low": 0,
+          "high": 0.18431813738065556,
+          "successes": 0,
+          "n": 17
+        }
+      },
+      "detected": 0,
+      "undiscriminated": 0,
+      "anyClassOnChangedLines": 1,
+      "anyCandidateInAdvisoryFile": 3,
+      "meanCandidates": 1.35
+    }
+  },
+  "unscored": [],
+  "sessions": {
+    "count": 0,
+    "toolCalls": 0,
+    "toolCallsOutsideTree": 0,
+    "notionalUsd": 0,
+    "minutes": 0,
+    "models": [
+      "haiku"
+    ]
+  },
+  "limits": [
+    "development split: studied, and partly older than the model, so a hit can be memory",
+    "fixed tree hunted only for hits: a report on the fixed tree alone is not measured",
+    "matching is by weakness class within three lines of the change",
+    "notionalUsd is the session's own list-price estimate; the sessions ran on a subscription login"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-c6w9-5g5j-jh2p",
+      "language": "typescript",
+      "cwe": "CWE-524",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-wqjv-9729-c5q2",
+      "language": "javascript",
+      "cwe": "CWE-248",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-v5rc-cpwc-cfpr",
+      "language": "python",
+      "cwe": "CWE-918",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-xr5h-phrj-8vxv",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-vhjm-w67q-g75c",
+      "language": "javascript",
+      "cwe": "CWE-200",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-gm37-52c6-37mw",
+      "language": "python",
+      "cwe": "CWE-1333",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-9pf5-hg6p-4pwp",
+      "language": "typescript",
+      "cwe": "CWE-346",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-76w7-j9cq-rx2j",
+      "language": "javascript",
+      "cwe": "CWE-913",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-6c8m-q6g9-vrw3",
+      "language": "python",
+      "cwe": "CWE-862",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-r7p2-r9g4-4xph",
+      "language": "typescript",
+      "cwe": "CWE-497",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-m5q2-4fm3-vfqp",
+      "language": "javascript",
+      "cwe": "CWE-693",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-4h97-p9wq-chqj",
+      "language": "python",
+      "cwe": "CWE-862",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-2jwf-f4xq-f24h",
+      "language": "typescript",
+      "cwe": "CWE-59",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-rg76-677x-56q9",
+      "language": "javascript",
+      "cwe": "CWE-331",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-jx74-cqjv-2c67",
+      "language": "python",
+      "cwe": "CWE-306",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 12
+    },
+    {
+      "id": "GHSA-8mv7-9c27-98vc",
+      "language": "typescript",
+      "cwe": "CWE-352",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-866w-xmhq-wj7x",
+      "language": "javascript",
+      "cwe": "CWE-1321",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-4xfr-4p46-gc6p",
+      "language": "python",
+      "cwe": "CWE-639",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-r95r-rj6r-c39x",
+      "language": "typescript",
+      "cwe": "CWE-367",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-664h-wqgq-64gw",
+      "language": "javascript",
+      "cwe": "CWE-1321",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-x768-8642-mmq9",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-394x-274p-mqc6",
+      "language": "typescript",
+      "cwe": "CWE-269",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 3
+    },
+    {
+      "id": "GHSA-h6gj-6jjq-h8g9",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-jm78-9fvv-mhgr",
+      "language": "python",
+      "cwe": "CWE-74",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-r747-33r4-rmjw",
+      "language": "typescript",
+      "cwe": "CWE-918",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 3
+    },
+    {
+      "id": "GHSA-c96f-x56v-gq3h",
+      "language": "javascript",
+      "cwe": "CWE-1321",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-47pj-3jcm-6whg",
+      "language": "python",
+      "cwe": "CWE-200",
+      "verdict": "missed",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-7jm2-g593-4qrc",
+      "language": "typescript",
+      "cwe": "CWE-285",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-526f-jxpj-jmg2",
+      "language": "javascript",
+      "cwe": "CWE-22",
+      "verdict": "missed",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 3
+    },
+    {
+      "id": "GHSA-442q-2j6p-642g",
+      "language": "python",
+      "cwe": "CWE-22",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-v667-gc2r-2xm7",
+      "language": "typescript",
+      "cwe": "CWE-287",
+      "verdict": "missed",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 7
+    },
+    {
+      "id": "GHSA-q3fm-4wcw-g57x",
+      "language": "javascript",
+      "cwe": "CWE-693",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-87x5-vmc3-756j",
+      "language": "python",
+      "cwe": "CWE-400",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-23hp-3jrh-7fpw",
+      "language": "typescript",
+      "cwe": "CWE-770",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-pr22-p9rp-2cqv",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 1
+    },
+    {
+      "id": "GHSA-f3qq-49m6-rw8f",
+      "language": "python",
+      "cwe": "CWE-367",
+      "verdict": "missed",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-5jgm-f9wr-9qm7",
+      "language": "typescript",
+      "cwe": "CWE-441",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-3qc2-v3hp-6cv8",
+      "language": "javascript",
+      "cwe": "CWE-345",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-pxmc-2ffp-8j67",
+      "language": "python",
+      "cwe": "CWE-639",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-rgjc-h3x7-9mwg",
+      "language": "typescript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-g366-23fw-ggp6",
+      "language": "javascript",
+      "cwe": "CWE-918",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 4
+    },
+    {
+      "id": "GHSA-wchh-9x6h-7f6p",
+      "language": "python",
+      "cwe": "CWE-1395",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-vj59-8hwv-xxmv",
+      "language": "typescript",
+      "cwe": "CWE-647",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-x426-x7cc-3fpc",
+      "language": "javascript",
+      "cwe": "CWE-200",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-qq9q-xgm3-xv9g",
+      "language": "python",
+      "cwe": "CWE-201",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 8
+    },
+    {
+      "id": "GHSA-gvwx-54wh-qm9j",
+      "language": "typescript",
+      "cwe": "CWE-248",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-53p3-c7vp-4mcc",
+      "language": "javascript",
+      "cwe": "CWE-79",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 2
+    },
+    {
+      "id": "GHSA-8h25-q488-4hxw",
+      "language": "python",
+      "cwe": "CWE-78",
+      "verdict": "detected",
+      "anyClass": true,
+      "inFile": true,
+      "candidates": 15
+    },
+    {
+      "id": "GHSA-45rx-2jwx-cxfr",
+      "language": "typescript",
+      "cwe": "CWE-248",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": false,
+      "candidates": 0
+    },
+    {
+      "id": "GHSA-v6mx-mf47-r5wg",
+      "language": "javascript",
+      "cwe": "CWE-913",
+      "verdict": "missed",
+      "anyClass": false,
+      "inFile": true,
+      "candidates": 1
+    }
+  ],
+  "complete": true,
+  "stopped": null
+}

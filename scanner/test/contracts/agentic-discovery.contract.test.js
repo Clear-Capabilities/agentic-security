@@ -37,11 +37,16 @@ const kept = { hunter: R.hunter.injection, votes: [R.vote.keep] };
 test('contract: the report, its coverage block and a fresh candidate have exactly the documented fields', async () => {
   const { report } = await hunt(kept);
   sameFields(report, fieldsUnder(PAGE, 'Report'), 'report', ['promotions', 'invariantProposals', 'fixProposals', 'witnesses']);
-  sameFields(report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage', ['strategy', 'unitLedger', 'cost']);
-  assert.ok(!('strategy' in report.coverage) && !('unitLedger' in report.coverage), 'the default hunt carries no coverage-driven fields');
+  sameFields(report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage', ['strategy', 'unitLedger', 'fileLedger', 'cost']);
+  assert.ok(!('strategy' in report.coverage) && !('unitLedger' in report.coverage) && !('fileLedger' in report.coverage), 'the default hunt carries no coverage-driven fields');
   // The coverage-driven hunt carries both, and nothing the page does not list.
   const units = await hunt(kept, { strategy: 'units', memory: false, llmInvoke: async () => '{"candidates":[]}' });
-  sameFields(units.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (units)', ['cost']);
+  sameFields(units.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (units)', ['cost', 'fileLedger']);
+  // The file read carries its own ledger and no unit ledger.
+  const files = await hunt(kept, { strategy: 'files', memory: false, llmInvoke: async () => '{"risk":0,"spots":[]}' });
+  sameFields(files.report.coverage, fieldsUnder(PAGE, 'Coverage'), 'coverage (files)', ['cost', 'unitLedger']);
+  assert.equal(files.report.coverage.strategy, 'files');
+  sameFields(files.report.coverage.fileLedger, ['ranked', 'planned', 'read', 'failed', 'notRead', 'stoppedBy'], 'file ledger');
   assert.equal(units.report.coverage.strategy, 'units');
   sameFields(report.focusAreas[0], ['id', 'label', 'files', 'size'], 'focus area');
   sameFields(report.runs[0], ['focusAreaId', 'lens', 'degraded', 'reason', 'candidateCount'], 'run');

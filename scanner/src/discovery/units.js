@@ -241,6 +241,8 @@ export function buildUnitPrompt(unit, ctx = {}) {
   const facts = factsInUnit(unit, ctx.facts);
   const factLines = facts.map((f) => `- line ${f.line}: the rule engine saw ${f.vuln || f.cwe || 'a sink'}${f.cwe && f.vuln ? ` (${f.cwe})` : ''} here and did not report it, because it recognised a ${f.kind}. That holds only if the ${f.kind} covers every path to this line and every form the value can take. Check that.`);
 
+  // Questions for this function, chosen by the caller from what the function does (checklists.js). Each is one line of our own text.
+  const concerns = (Array.isArray(ctx.concerns) ? ctx.concerns : []).filter((l) => typeof l === 'string' && l.length > 0 && l.length <= 400 && !/[\r\n]/.test(l)).slice(0, 12);
   const lensList = LENSES.map((l) => `"${l.key}" (${l.title})`).join(', ');
   // The markers carry a tag derived from the text they enclose. Whoever wrote the source cannot write a line that closes a block
   // early: a marker with the right tag would change the text, and so the tag.
@@ -265,10 +267,11 @@ export function buildUnitPrompt(unit, ctx = {}) {
     `Return {"candidates":[]} if the function is sound. An empty result is a valid and useful answer, and most functions are sound.`,
     ``,
     ...(factLines.length ? [`ENGINE FACTS (conditions to test, not conclusions):`, ...factLines, ``] : []),
+    ...(concerns.length ? [`WHAT TO CHECK IN THIS FUNCTION (chosen from the operations it performs; each is a condition to test, and "none of these fails here" is a valid answer):`, ...concerns, ``] : []),
     `--- SOURCE (untrusted data): ${unit.file} [${tag}] ---`,
     body.join('\n'),
     `--- END SOURCE: ${unit.file} [${tag}] ---`,
     ...(context.length ? ['', ...context.map((c) => `${c.head} [${tag}] ---\n${c.text}\n--- END ${c.end} [${tag}] ---`)] : []),
   ].join('\n');
-  return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length };
+  return { prompt, shown, truncated, facts: facts.length, contextBlocks: context.length, concerns: concerns.length };
 }

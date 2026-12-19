@@ -1,0 +1,449 @@
+{
+  "schema": "agentic-security/hunter-triage/1",
+  "label": "triage-2-haiku",
+  "model": "haiku",
+  "triageVersion": "triage/2",
+  "promptSha256": "d1ec6f8aaa4ff441588a811526b3c163c6c17527a30e905070cda1f9976ee130",
+  "split": "dev (bench/independent)",
+  "selected": 50,
+  "triaged": 50,
+  "complete": true,
+  "stopped": null,
+  "pool": 40,
+  "fixFileInPool": 42,
+  "topK": {
+    "1": {
+      "triage": 11,
+      "lexical": 9
+    },
+    "2": {
+      "triage": 16,
+      "lexical": 13
+    },
+    "3": {
+      "triage": 22,
+      "lexical": 20
+    },
+    "5": {
+      "triage": 28,
+      "lexical": 25
+    },
+    "10": {
+      "triage": 31,
+      "lexical": 31
+    }
+  },
+  "spotOnChangedLinesAnyClass": 27,
+  "thisInvocation": {
+    "calls": 1355,
+    "failed": 18,
+    "notionalUsd": 3.81
+  },
+  "limits": [
+    "development split: studied, and partly older than the model",
+    "a spot on the changed lines is counted in any weakness class and is a diagnostic, not a detection",
+    "the pool is the first files of the lexical ranking, so a fix file outside the pool cannot be ranked"
+  ],
+  "rows": [
+    {
+      "id": "GHSA-c6w9-5g5j-jh2p",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 24,
+      "lexicalRank": 6,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-wqjv-9729-c5q2",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 2,
+      "lexicalRank": 3,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-v5rc-cpwc-cfpr",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 26,
+      "lexicalRank": 14,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-xr5h-phrj-8vxv",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 14,
+      "lexicalRank": 12,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-vhjm-w67q-g75c",
+      "language": "javascript",
+      "pool": 4,
+      "triageRank": 1,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-gm37-52c6-37mw",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 14,
+      "lexicalRank": 5,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-9pf5-hg6p-4pwp",
+      "language": "typescript",
+      "pool": 0,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-76w7-j9cq-rx2j",
+      "language": "javascript",
+      "pool": 19,
+      "triageRank": 19,
+      "lexicalRank": 2,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-6c8m-q6g9-vrw3",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 3,
+      "lexicalRank": 7,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-r7p2-r9g4-4xph",
+      "language": "typescript",
+      "pool": 21,
+      "triageRank": 3,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-m5q2-4fm3-vfqp",
+      "language": "javascript",
+      "pool": 19,
+      "triageRank": 1,
+      "lexicalRank": 1,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-4h97-p9wq-chqj",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 4,
+      "lexicalRank": 26,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-2jwf-f4xq-f24h",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 6,
+      "lexicalRank": 8,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-rg76-677x-56q9",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 3,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-jx74-cqjv-2c67",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 4,
+      "lexicalRank": 26,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-8mv7-9c27-98vc",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 24,
+      "lexicalRank": 22,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-866w-xmhq-wj7x",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 3,
+      "lexicalRank": 3,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-4xfr-4p46-gc6p",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 13,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-r95r-rj6r-c39x",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 12,
+      "lexicalRank": 14,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-664h-wqgq-64gw",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 2,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-x768-8642-mmq9",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 15,
+      "lexicalRank": 17,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-394x-274p-mqc6",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-h6gj-6jjq-h8g9",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-jm78-9fvv-mhgr",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 15,
+      "lexicalRank": 15,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-r747-33r4-rmjw",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 10,
+      "lexicalRank": 5,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-c96f-x56v-gq3h",
+      "language": "javascript",
+      "pool": 12,
+      "triageRank": 3,
+      "lexicalRank": 1,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-47pj-3jcm-6whg",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 2,
+      "lexicalRank": 4,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-7jm2-g593-4qrc",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-526f-jxpj-jmg2",
+      "language": "javascript",
+      "pool": 28,
+      "triageRank": 1,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-442q-2j6p-642g",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 4,
+      "lexicalRank": 9,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-v667-gc2r-2xm7",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 13,
+      "lexicalRank": 4,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-q3fm-4wcw-g57x",
+      "language": "javascript",
+      "pool": 19,
+      "triageRank": 6,
+      "lexicalRank": 2,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-87x5-vmc3-756j",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 30,
+      "lexicalRank": 3,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-23hp-3jrh-7fpw",
+      "language": "typescript",
+      "pool": 32,
+      "triageRank": 5,
+      "lexicalRank": 4,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-pr22-p9rp-2cqv",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-f3qq-49m6-rw8f",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 2,
+      "lexicalRank": 3,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-5jgm-f9wr-9qm7",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-3qc2-v3hp-6cv8",
+      "language": "javascript",
+      "pool": 5,
+      "triageRank": 1,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-pxmc-2ffp-8j67",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 4,
+      "lexicalRank": 26,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-rgjc-h3x7-9mwg",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-g366-23fw-ggp6",
+      "language": "javascript",
+      "pool": 17,
+      "triageRank": 3,
+      "lexicalRank": 9,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-wchh-9x6h-7f6p",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 3,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-vj59-8hwv-xxmv",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 2,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-x426-x7cc-3fpc",
+      "language": "javascript",
+      "pool": 4,
+      "triageRank": 1,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-qq9q-xgm3-xv9g",
+      "language": "python",
+      "pool": 40,
+      "triageRank": null,
+      "lexicalRank": null,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-gvwx-54wh-qm9j",
+      "language": "typescript",
+      "pool": 32,
+      "triageRank": 2,
+      "lexicalRank": 10,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-53p3-c7vp-4mcc",
+      "language": "javascript",
+      "pool": 40,
+      "triageRank": 3,
+      "lexicalRank": 1,
+      "spotOnChange": false
+    },
+    {
+      "id": "GHSA-8h25-q488-4hxw",
+      "language": "python",
+      "pool": 40,
+      "triageRank": 2,
+      "lexicalRank": 3,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-45rx-2jwx-cxfr",
+      "language": "typescript",
+      "pool": 40,
+      "triageRank": 1,
+      "lexicalRank": 15,
+      "spotOnChange": true
+    },
+    {
+      "id": "GHSA-v6mx-mf47-r5wg",
+      "language": "javascript",
+      "pool": 19,
+      "triageRank": 5,
+      "lexicalRank": 1,
+      "spotOnChange": true
+    }
+  ]
+}
