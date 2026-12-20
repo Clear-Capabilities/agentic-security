@@ -220,6 +220,7 @@ import { scanKotlin } from './sast/kotlin.js';
 import { scanRuby, scanRubyPathJoin, scanRubyKernelOpen } from './sast/ruby.js';
 import { scanPhp } from './sast/php.js';
 import { classifySecretCandidate as _entropyClassifySecret } from './sast/_secret-entropy.js';
+import { classifyCredentialRole as _classifyCredentialRole, assignedName as _credAssignedName, maskSecret as _maskSecret, redactLine as _redactLine } from './sast/_credential-role.js';
 // Phase 1 — precision-engineering posture modules.
 import { annotateConfidence, applyUnvalidatedPenalty } from './posture/confidence.js';
 import { backfillFindingDefaults } from './posture/finding-defaults.js';
@@ -2209,7 +2210,11 @@ const LOGIC_PATTERNS=[
   {regex:/\.(?:isAdmin|isRole|role)\s*(?:===?\s*(?:true|['"]admin['"])|\)\s*\{)/g,vuln:"Inline Privilege Check",severity:"medium",cwe:"CWE-863",stride:"Elevation of Privilege",fix:"Use middleware-based RBAC instead of inline role checks.",code:"// BEFORE\nif (user.isAdmin) deleteAll();\n\n// AFTER\nrouter.delete('/all', requireRole('admin'), handler);"},
   {regex:/(?:privateKey|secretKey|signingKey|jwtSecret)\s*[=:]\s*['"`][-]{5}BEGIN/gi,vuln:"Exposed Private Key",severity:"critical",cwe:"CWE-321",stride:"Information Disclosure",kind:"secret",fix:"Never hardcode private keys. Load from environment variables or a secrets manager.",code:"// BEFORE\nconst privateKey = '-----BEGIN RSA PRIVATE KEY-----...';"+"\n\n// AFTER\nconst privateKey = process.env.RSA_PRIVATE_KEY;"},
   {regex:/createHmac\s*\(\s*['"][^'"]+['"]\s*,\s*['"][^'"]{8,}['"]/g,vuln:"Hardcoded HMAC Secret",severity:"critical",cwe:"CWE-321",stride:"Information Disclosure",kind:"secret",fix:"Use environment variables for HMAC signing secrets.",code:"// BEFORE\ncrypto.createHmac('sha256', 'hardcoded_secret');"+"\n\n// AFTER\ncrypto.createHmac('sha256', process.env.HMAC_SECRET);"},
-  {regex:/(?:quantity|amount|price|total)\s*(?:<|>|<=|>=|!==?|===?)\s*0/g,vuln:"Missing Unsigned Numeric Validation",severity:"medium",cwe:"CWE-20",stride:"Tampering",langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs|py|rb|php)$/i,fix:"Validate that numeric inputs are positive integers server-side before processing.",code:"// BEFORE\nawait BasketItem.update({ quantity: req.body.quantity });"+"\n\n// AFTER\nif (!Number.isInteger(req.body.quantity) || req.body.quantity < 1)\n  return res.status(400).json({ error: 'Invalid quantity' });"},
+  // The earlier pattern matched `amount < 0`, which IS the check, so every report was the presence of a validation read as its absence
+  // (a constraint, a signed ledger query, direction logic, display formatting, a zero guard). The rule now needs the unsigned contract
+  // itself: a quantity, amount, price or total destructured from the request body and written with no comparison or validation between
+  // (the predicate in _logicPredicateFor). The inline `req.body.amount` form stays with the positive-integer rule below.
+  {regex:/(?:const|let|var)\s*\{[^}]{0,200}\b(?:quantity|amount|price|total)\b[^}]{0,200}\}\s*=\s*(?:await\s+)?(?:req|request|ctx\s*\.\s*request|ctx)\s*\.\s*body\b/g,vuln:"Missing Unsigned Numeric Validation",severity:"medium",cwe:"CWE-20",stride:"Tampering",langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Validate that numeric inputs are positive integers server-side before processing.",code:"// BEFORE\nawait BasketItem.update({ quantity: req.body.quantity });"+"\n\n// AFTER\nif (!Number.isInteger(req.body.quantity) || req.body.quantity < 1)\n  return res.status(400).json({ error: 'Invalid quantity' });"},
   // Juice Shop: feedback/review without purchase check
   {regex:/(?:Feedback|Review|Comment)\.create\s*\(/g,vuln:"Feedback Without Purchase Verification",severity:"medium",cwe:"CWE-840",stride:"Tampering",fix:"Verify user has purchased the product before allowing reviews.",code:"const order = await Order.findOne({ userId: req.user.id, ProductId: req.body.ProductId });\nif (!order) return res.status(403).json({ error: 'Not purchased' });"},
   // Juice Shop: zero-star / forced rating
@@ -2242,7 +2247,7 @@ const LOGIC_PATTERNS=[
   // declaration from matching a call-shaped rule — the same declaration-vs-
   // call confusion that made the Python case fire, reproduced once more
   // inside JS/TS itself (a local polyfill/wrapper named `fetch`).
-  {regex:/(?<!\bfunction\s)(?:await\s+)?\b(?:fetch|axios\.(?:get|post|put|patch|delete|request)|http\.(?:get|request)|https\.(?:get|request)|got)\s*\(/gi,vuln:"Missing Timeout on Outbound HTTP Request (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Set a timeout on all outbound requests to prevent event-loop starvation from stalled upstreams.",code:"// fetch (Node 18+)\nconst resp = await fetch(url, { signal: AbortSignal.timeout(5000) });\n\n// axios\nawait axios.get(url, { timeout: 5000 });\n\n// node http\nconst req = http.get(url, cb);\nreq.setTimeout(5000, () => req.destroy());"},
+  {regex:/(?<!\bfunction\s)(?:await\s+)?\b(?:fetch|axios\.(?:get|post|put|patch|delete|request)|http\.(?:get|request)|https\.(?:get|request)|got)\s*\(/gi,vuln:"Missing Timeout on Outbound HTTP Request (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],stripsStrings:true,langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Set a timeout on all outbound requests to prevent event-loop starvation from stalled upstreams.",code:"// fetch (Node 18+)\nconst resp = await fetch(url, { signal: AbortSignal.timeout(5000) });\n\n// axios\nawait axios.get(url, { timeout: 5000 });\n\n// node http\nconst req = http.get(url, cb);\nreq.setTimeout(5000, () => req.destroy());"},
   // ── #24: ORM collection queries without pagination limit (DoS) ───────────────
   {regex:/\.\s*(?:findAll|findMany|findAndCountAll)\s*\(\s*\{[^}]{0,500}\}/g,vuln:"ORM Collection Query Without Pagination Limit (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],fix:"Always set limit/take on collection queries to bound memory and DB load.",code:"const items = await Model.findAll({\n  where: { userId: req.user.id },\n  limit: Math.min(Number(req.query.limit) || 50, 100),\n  offset: Number(req.query.offset) || 0,\n});"},
   // ── #27: Missing audit log on sensitive mutations (Repudiation) ──────────────
@@ -2638,10 +2643,16 @@ function _cookiePredicate(matchText){
   return {fire: missing.length>0, reason:'flags-missing', missing};
 }
 // Predicate: examine cors() args. Returns {fire,reason}.
-function _corsPredicate(matchText){
+function _corsPredicate(matchText, ctx){
   // Match: cors(<args>)
   const am = matchText.match(/cors\s*\(([\s\S]*)\)$/);
   const inside = am ? am[1].trim() : '';
+  // The rule describes the JavaScript CORS middleware. A function that happens to be called `cors` in another language has other
+  // defaults (a Rust layer built with no origins allows none), so nothing is claimed there.
+  if (ctx && ctx.file && !/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(ctx.file)) return {fire:false, reason:'cors-not-javascript'};
+  // With no explicit origin the claim rests on the middleware's default, so the file has to load that middleware.
+  const loadsMiddleware = !ctx || typeof ctx.raw !== 'string' || /(?:require\s*\(|from|import)\s*\(?\s*['"`](?:cors|@fastify\/cors|@koa\/cors|koa2?-cors|@elysiajs\/cors|hono\/cors|@middy\/http-cors)['"`]/.test(ctx.raw);
+  if (!/origin\s*:/.test(inside) && !/^['"`]\*['"`]$/.test(inside) && !loadsMiddleware) return {fire:false, reason:'cors-callee-not-the-middleware'};
   if (!inside) return {fire:true, reason:'cors-no-options'};       // cors() defaults allow *
   if (/^['"`]\*['"`]$/.test(inside)) return {fire:true, reason:'cors-star-string'};
   const opts = _parseOptsObject(inside);
@@ -2653,7 +2664,7 @@ function _corsPredicate(matchText){
   }
   const origin = opts.get('origin') || '';
   if (!origin) return {fire:true, reason:'cors-no-origin'};
-  if (/^['"`]\*['"`]$/.test(origin) || /\bcb\s*\(\s*null\s*,\s*true\s*\)/.test(origin) || /^true$/.test(origin)) {
+  if (/^['"`]\*['"`]$/.test(origin) || /\b(?:cb|callback|done|next)\s*\(\s*null\s*,\s*true\s*\)/.test(origin) || /^true$/.test(origin) || /\b(?:req|request|ctx)\b[\w.?]*\.(?:headers?\b[\w.?[\]'"]*origin|get\s*\(\s*['"`]origin['"`]\s*\))/i.test(origin)) {
     return {fire:true, reason:'cors-permissive-origin'};
   }
   return {fire:false};
@@ -2942,9 +2953,9 @@ const _SQL_TEMPLATE_INTERP_RE = /['"]\s*\$\{|\$\{[^}]*\}['"]/;
 // OAuth/URL-fragment anchors: literal strings like '#access_token=' are spec
 // constants used to route OAuth implicit-grant callbacks. Not credentials.
 const _OAUTH_FRAGMENT_RE = /^#?(?:access_token|id_token|refresh_token|token_type|expires_in|state|code|scope)=$/;
-function _isFalsePositiveCredential(fp, snippet, fullMatch){
+function _isFalsePositiveCredential(fp, snippet, fullMatch, opts){
   const pathLC = fp.replace(/\\\\/g,'/').toLowerCase();
-  if (_CRED_PATH_RE.test(pathLC) || _CRED_FILE_RE.test(pathLC)) return {skip:true, reason:'path-filter'};
+  if (!(opts && opts.ignorePath) && (_CRED_PATH_RE.test(pathLC) || _CRED_FILE_RE.test(pathLC))) return {skip:true, reason:'path-filter'};
   // Extract LHS identifier from the snippet (handles `const x =`, `x =`, `{ x:`, etc.)
 // Well-known protocol / spec vocabulary that is public by definition: OAuth
 // and OIDC grant, token and response types, URN token-type identifiers, HTTP
@@ -3428,6 +3439,49 @@ function _analysisContextDigest(scanRoot){
   return h.digest('hex');
 }
 
+const _COUPON_REDEEM_RE = /\b(?:redeem\w*|apply(?:Coupon|Discount|Promo|Voucher)?|use(?:Coupon|Voucher|Promo)|consume\w*|checkout|placeOrder)\b/i;
+const _COUPON_WRITE_RE = /\.\s*(?:update|save|create|destroy|increment|decrement|insert\w*|upsert|set|push)\s*\(|\b(?:INSERT\s+INTO|UPDATE\s+\w+\s+SET)\b/;
+// An earlier redemption is looked for: a branch on the used/redeemed state, a lookup on a redemption record, or a conditional update.
+const _COUPON_EXISTENCE_CHECK_RE = /\bif\s*\([^)\n]*\b(?:used|isUsed|redeemed\w*|already\w*|usageCount|timesUsed|maxUses|maxRedemptions|redemptions?|exists?|count|remaining)\b|\b\w*(?:Used|Redemption|Redeemed)\w*\s*\.\s*(?:findOne|findFirst|findUnique|findBy\w*|exists|count)\s*\(|\bwhere\b[^;]{0,160}\b(?:used|redeemed)\w*\s*:\s*(?:false|null|0)\b/i;
+const _STATE_CHANGING_CALL_RE = /(?:\.|\b)(?:delete|destroy|remove|drop|truncate|update|save|create|insert|upsert|write|unlink|grant|revoke|ban|suspend|promote|demote|approve|reject|reset|refund|transfer|pay|publish|deploy|exec(?:ute)?|set[A-Z]|put|post|patch)\w*\s*\(/;
+const _SECRET_VALUE_WORDS = new Set(['token', 'tokens', 'secret', 'nonce', 'salt', 'csrf', 'xsrf', 'password', 'passwd', 'otp', 'pin', 'session', 'sid', 'reset', 'verification', 'captcha', 'jwt', 'bearer', 'signing', 'signature', 'apikey', 'invite', 'activation', 'confirmation', 'auth', 'passcode', 'credential']);
+function _isSecretValueName(name){
+  const w = _splitIdentifierWords(String(name || '')).toLowerCase().split(/\s+/).filter(Boolean);
+  if (w.some((x) => _SECRET_VALUE_WORDS.has(x))) return true;
+  return w.length >= 2 && w.includes('key') && w.some((x) => /^(?:api|secret|private|signing|session|encryption|access|master)$/.test(x));
+}
+const _BROWSER_BUNDLE_PATH_RE = /(?:^|\/)(?:public|static|assets|dist|build|bundles?|wwwroot|\.next|\.nuxt|\.storybook|storybook-static)\/|\.(?:min|bundle|chunk)\.[cm]?js$/i;
+const _HTTP_DEADLINE_RE = /timeout|AbortSignal|AbortController|\bsignal\b|deadline/i;
+// The text from an opening bracket to its match, strings skipped. Null when the bracket never closes within the cap.
+function _balancedText(src, open, o, c){
+  if (src[open] !== o) return null;
+  let depth = 0;
+  const end = Math.min(src.length, open + 6000);
+  for (let i = open; i < end; i++) {
+    const ch = src[i];
+    if (ch === '"' || ch === "'" || ch === '`') { const q = ch; i++; while (i < end && src[i] !== q) { if (src[i] === '\\') i++; i++; } continue; }
+    if (ch === o) depth++;
+    else if (ch === c && --depth === 0) return src.slice(open, i + 1);
+  }
+  return null;
+}
+// Is this comparison operand a value the request supplies: read from the request directly, or a local bound from it above?
+const _REQUEST_READ_RE = /\b(?:req|request|ctx|context|event)\s*(?:\??\.|\[)\s*['"]?(?:headers?|body|query|params|cookies|get|header|request|queryStringParameters|authorization)\b|\bheaders\s*(?:\.|\[)|\bsearchParams\.get\(/;
+function _isRequestDerivedOperand(operand, lines, lineNo){
+  if (_REQUEST_READ_RE.test(operand)) return true;
+  const base = (/^[A-Za-z_$][\w$]*/.exec(operand) || [''])[0];
+  if (!base) return false;
+  const bind = new RegExp('(?:\\b' + base.replace(/\$/g, '\\$') + '\\s*=(?!=)|\\{[^}]*\\b' + base.replace(/\$/g, '\\$') + '\\b[^}]*\\}\\s*=)\\s*(.*)$');
+  for (let k = lineNo - 2; k >= Math.max(0, lineNo - 40); k--) {
+    const bm = bind.exec(lines[k] || '');
+    if (bm) return _REQUEST_READ_RE.test(bm[1]) || /\b(?:req|request|ctx)\b/.test(bm[1]);
+  }
+  // A parameter of the enclosing handler named for what the caller presents.
+  for (let k = lineNo - 1; k >= Math.max(0, lineNo - 25); k--) {
+    if (new RegExp('(?:function\\b[^(]*|=>|\\b[A-Za-z_$][\\w$]*\\s*)\\([^)]*\\b' + base.replace(/\$/g, '\\$') + '\\b[^)]*\\)\\s*(?:=>|\\{)').test(lines[k] || '')) return /token|secret|key|password|signature|provided|supplied|candidate|presented|input|given|hmac|digest/i.test(base);
+  }
+  return false;
+}
 const _COUPON_MUTATION_RE = /\b(?:apply|redeem|validate|use|deduct|decrement|increment|update|save|consume|create|destroy|remove|insert)\b/i;
 const _REAUTH_PRESENT_RE  = /\b(?:bcrypt\.compare|crypto\.timingSafeEqual|currentPassword|recentLogin|verifyTotp|verifyMfa|mfaToken|requireRecentLogin|requireFreshSession|step[-_]?up|requireFreshAuth|verifyPassword)\b/;
 
@@ -3438,13 +3492,67 @@ function _logicPredicateFor(vuln){
         ? { fire: true }
         : { fire: false, reason: 'no-ecommerce-context' };
   }
+  // Reading a discount field is not reuse. The report needs a redemption handler: code that redeems or applies the coupon AND writes,
+  // with no lookup of an earlier redemption anywhere in the handler.
   if (vuln === 'Coupon/Discount Reuse Risk') {
     return (matchText, ctx) => {
       const lines = ctx.lines || [];
-      const surround = lines.slice(Math.max(0, ctx.line-5), Math.min(lines.length, ctx.line+5)).join('\n');
-      return _COUPON_MUTATION_RE.test(surround)
-        ? { fire: true }
-        : { fire: false, reason: 'coupon-display-only' };
+      const surround = lines.slice(Math.max(0, ctx.line-13), Math.min(lines.length, ctx.line+12)).join('\n');
+      if (!_COUPON_REDEEM_RE.test(surround)) return { fire: false, reason: 'coupon-display-only' };
+      if (!_COUPON_WRITE_RE.test(surround)) return { fire: false, reason: 'coupon-no-write' };
+      if (_COUPON_EXISTENCE_CHECK_RE.test(surround)) return { fire: false, reason: 'coupon-redemption-checked' };
+      return { fire: true };
+    };
+  }
+  // A role comparison is a finding only as a branch that guards a state-changing call. A Boolean read used for display, logging or a
+  // return value is not an authorization decision.
+  if (vuln === 'Inline Privilege Check') {
+    return (matchText, ctx) => {
+      const lines = ctx.lines || [];
+      const lineText = lines[ctx.line - 1] || '';
+      if (!/\b(?:if|else\s+if|while)\s*\(|&&|\?/.test(lineText)) return { fire: false, reason: 'not-a-branch' };
+      const at = lineText.indexOf(matchText);
+      // What the branch guards: its braced block, or the single statement after the condition.
+      const cond = at >= 0 ? at + matchText.length - (/\{\s*$/.test(matchText) ? 1 : 0) : 0;
+      const rest = [lineText.slice(cond), ...lines.slice(ctx.line, Math.min(lines.length, ctx.line + 12))].join('\n');
+      const lead = (/^[\s)]*/.exec(rest) || [''])[0].length; const semi = rest.indexOf(';');
+      const guarded = rest[lead] === '{' ? (_balancedText(rest, lead, '{', '}') || rest.slice(lead, lead + 600)) : rest.slice(0, semi >= 0 ? semi + 1 : 200);
+      return _STATE_CHANGING_CALL_RE.test(guarded) ? { fire: true } : { fire: false, reason: 'no-state-changing-call-guarded' };
+    };
+  }
+  // Math.random() is a finding only where its value becomes a security value: assigned or bound to a secret-named variable or
+  // property, or returned from a function named for one. Jitter, retry timing, sampling and display ids are not.
+  if (vuln === 'Weak Randomness') {
+    return (matchText, ctx) => {
+      const lines = ctx.lines || [];
+      const lineText = lines[ctx.line - 1] || '';
+      const at = lineText.indexOf('Math.random');
+      const before = at >= 0 ? lineText.slice(0, at) : lineText;
+      let name = (/([A-Za-z_$][\w$]*)\s*(?:\+=|[:=])\s*[^=;]*$/.exec(before) || [])[1] || '';
+      if (!name && (/^\s*return\b/.test(lineText) || /=>\s*$/.test(before.trim()))) {
+        for (let k = ctx.line - 1; k >= Math.max(0, ctx.line - 8) && !name; k--) {
+          const fm = /(?:function\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*[:=]\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)|^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{)/.exec(lines[k] || '');
+          if (fm) name = fm[1] || fm[2] || fm[3] || '';
+        }
+      }
+      return _isSecretValueName(name) ? { fire: true } : { fire: false, reason: 'not-a-security-value' };
+    };
+  }
+  // The unsigned contract: a destructured request amount that reaches a write with no comparison or validation on the way.
+  if (vuln === 'Missing Unsigned Numeric Validation') {
+    return (matchText, ctx) => {
+      if (/(?:^|\/)(?:migrations?|migrate|seeds?|seeders?)\//i.test(String(ctx.file || '').replace(/\\/g, '/'))) return { fire: false, reason: 'migration-or-seed' };
+      const names = (/\{([^}]*)\}/.exec(matchText) || ['', ''])[1].split(',').map((x) => x.trim().split(/\s*[:=]\s*/)[0]).filter((x) => /^(?:quantity|amount|price|total)$/.test(x));
+      const lines = ctx.lines || [];
+      const body = lines.slice(ctx.line, Math.min(lines.length, ctx.line + 40)).join('\n');
+      for (const n of names) {
+        const write = new RegExp('\\b(?:create|update|insert|save|upsert|increment|decrement|bulkCreate|findOneAndUpdate|updateOne|updateMany|insertOne|query|execute)\\w*\\s*\\([^;]{0,300}\\b' + n + '\\b').exec(body);
+        if (!write) continue;
+        const upto = body.slice(0, write.index);
+        const guard = new RegExp('\\b' + n + '\\s*(?:<=?|>=?)|(?:<=?|>=?)\\s*' + n + '\\b|Number\\.is(?:Integer|Finite|SafeInteger)\\s*\\(\\s*' + n + '\\b|isNaN\\s*\\(\\s*' + n + '\\b|Math\\.(?:abs|max|min)\\s*\\([^)]*\\b' + n + '\\b|\\b(?:validate|safeParse|parse|assert|check|clamp|ensure)\\w*\\s*\\(');
+        if (!guard.test(upto)) return { fire: true };
+      }
+      return { fire: false, reason: 'compared-or-never-written' };
     };
   }
   if (vuln === 'Sensitive Account Mutation Without Re-Authentication') {
@@ -3457,6 +3565,24 @@ function _logicPredicateFor(vuln){
   if (vuln === 'Missing Timeout on Outbound HTTP Request (DoS)') {
     return (matchText, ctx) => {
       const lines = ctx.lines || [];
+      const fpn = String(ctx.file || '').replace(/\\/g, '/');
+      // Code bundled for or written for the browser has no server event loop to starve.
+      if (_BROWSER_BUNDLE_PATH_RE.test(fpn) || /^\s*(['"])use client\1/.test(ctx.raw || '')) return { fire: false, reason: 'browser-bundle' };
+      // The whole call expression, however many lines its options span, then any options object it names.
+      if (typeof ctx.raw === 'string' && Number.isInteger(ctx.index)) {
+        const call = _balancedText(ctx.raw, ctx.index + matchText.length - 1, '(', ')');
+        if (call && _HTTP_DEADLINE_RE.test(call)) return { fire: false, reason: 'timeout-in-call' };
+        const seen = new Set();
+        for (const im of (call || '').matchAll(/(?:\.\.\.)?\b([A-Za-z_$][\w$]*)\b(?!\s*[(:.])/g)) {
+          const id = im[1];
+          if (seen.has(id) || seen.size >= 8) continue;
+          seen.add(id);
+          const dm = new RegExp('\\b(?:const|let|var)\\s+' + id.replace(/\$/g, '\\$') + '\\s*(?::[^=\\n]{0,80})?=\\s*\\{').exec(ctx.raw);
+          if (!dm) continue;
+          const obj = _balancedText(ctx.raw, dm.index + dm[0].length - 1, '{', '}');
+          if (obj && _HTTP_DEADLINE_RE.test(obj)) return { fire: false, reason: 'timeout-in-resolved-options' };
+        }
+      }
       const surround = lines.slice(Math.max(0, ctx.line - 3), Math.min(lines.length, ctx.line + 6)).join('\n');
       if (/\b(?:timeout|AbortSignal|AbortController|signal)\b/.test(surround)) return { fire: false, reason: 'timeout-present' };
       return { fire: true };
@@ -3497,6 +3623,23 @@ function _logicPredicateFor(vuln){
   if (vuln === 'Timing Oracle — Non-Constant-Time Secret Comparison') {
     return (matchText, ctx) => {
       const SECRET_NAME = /(?:token|secret|key|hash|password|hmac|api[_-]?key|auth|cred|jwt|signature|hex|digest)/i;
+      // The other operand decides. A literal (`process.env.MODE === 'production'`, `!== undefined`) is a configuration test with nothing
+      // for a caller to probe; a timing oracle needs a value the request supplies compared with a secret-named one.
+      {
+        const lt = (ctx.lines || [])[ctx.line - 1] || '';
+        const env = (matchText.match(/process\.env\.(\w+)/) || [])[1] || '';
+        const OPND = '((?:typeof\\s+)?[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*|\\[[^\\]]{0,60}\\]|\\([^()]{0,80}\\))*|[\'"`][^\'"`]*[\'"`]|-?\\d[\\w.]*)';
+        const left = new RegExp(OPND + '\\s*(?:===|!==|==|!=)\\s*process\\.env\\.' + env + '\\b').exec(lt);
+        const right = new RegExp('process\\.env\\.' + env + '\\s*(?:===|!==|==|!=)\\s*' + OPND).exec(lt);
+        const other = (left && left[1]) || (right && right[1]) || '';
+        if (other) {
+          if (/^(?:['"`]|-?\d)|^(?:true|false|null|undefined|NaN|Infinity)$|^typeof\b/.test(other)) return { fire: false, reason: 'compared-with-literal' };
+          if (/^process\.env\./.test(other)) return { fire: false, reason: 'compared-with-configuration' };
+          if (!SECRET_NAME.test(env) && !SECRET_NAME.test(other)) return { fire: false, reason: 'compared-value-not-secret-shaped' };
+          if (!_isRequestDerivedOperand(other, ctx.lines || [], ctx.line)) return { fire: false, reason: 'operand-not-request-derived' };
+          return { fire: true };
+        }
+      }
       // 1. Env var name itself looks secret-shaped
       const envVarMatch = matchText.match(/process\.env\.(\w+)/);
       if (envVarMatch && SECRET_NAME.test(envVarMatch[1])) return { fire: true };
@@ -3538,9 +3681,34 @@ function scanLogicVulns(fp,raw,_suppOut){
       const snippet=lines[line-1]?.trim()||"";
       let outSnippet=snippet;
       // FP-2: credential FP filter
+      let outSeverity=pat.severity,outExtra=null;
       if(pat.vuln==='Hardcoded Secret'||pat.vuln==='Hardcoded Credential Check'){
-        const fpCheck=_isFalsePositiveCredential(fp,snippet,m[0]);
-        if(fpCheck.skip){_supp.push({vuln:pat.vuln,file:fp,line,snippet,reason:fpCheck.reason});continue;}
+        // The value is masked BEFORE anything is recorded: the suppression log is written to reports, caches and feedback exports
+        // too, and it used to carry the raw source line.
+        const _cv=(m[0].match(/['"]([^'"]{3,})['"]/)||[])[1]||'';
+        const _maskedSnip=_redactLine(snippet,_cv);
+        let fpCheck=_isFalsePositiveCredential(fp,snippet,m[0]);
+        // A path name alone never dismisses key material: the other filters are asked again without it, and what survives is
+        // reported at info, scoped to where it lives.
+        let pathScoped=false;
+        if(fpCheck.skip&&fpCheck.reason==='path-filter'&&pat.vuln==='Hardcoded Secret'){
+          const again=_isFalsePositiveCredential(fp,snippet,m[0],{ignorePath:true});
+          if(!again.skip){fpCheck=again;pathScoped=true;}
+        }
+        if(fpCheck.skip){_supp.push({vuln:pat.vuln,file:fp,line,snippet:_maskedSnip,reason:fpCheck.reason});continue;}
+        if(pat.vuln==='Hardcoded Secret'){
+          // The name says "secret"; the VALUE decides (sast/_credential-role.js). A reference, a header or field name, a path or a
+          // public value is not a credential. Critical needs a provider format or key-shaped entropy; a weak literal is a pattern
+          // match at medium; a value declared synthetic, or living under a fixture path, is info with the evidence of isolation.
+          const role=_classifyCredentialRole(_cv,{name:_credAssignedName(snippet,_cv),line:snippet,file:fp});
+          const roleInfo=role.role==='synthetic'||(role.role==='public-value'&&(role.annotation||role.reason==='public-name'));
+          if((!roleInfo&&role.role!=='secret-material')||(pathScoped&&role.strength==='weak')){
+            _supp.push({vuln:pat.vuln,file:fp,line,snippet:_maskedSnip,reason:pathScoped&&role.role==='secret-material'?'path-filter':'credential-role:'+role.role+':'+role.reason});continue;
+          }
+          const evidence=role.annotation?`annotated in source: "${role.annotation}"`:role.reason==='public-name'?'assigned to a name that says the value is public':role.isolation?`isolated: ${role.isolation}`:pathScoped?'isolated: the file is under a path this rule treats as non-production':null;
+          outSeverity=(roleInfo||pathScoped)?'info':role.strength==='weak'?'medium':'critical';
+          outExtra={credentialRole:role.role,credentialStrength:role.strength,...(evidence?{roleEvidence:evidence}:{})};
+        }
         // Stage 4 correctness audit (coverage breadth, secrets): same
         // unredacted-snippet leak found in engine.js's scanEntropySecrets/
         // scanCredentials and sast/secret-concat.js — this is a THIRD,
@@ -3551,19 +3719,18 @@ function scanLogicVulns(fp,raw,_suppOut){
         const valMatch=m[0].match(/['"]([^'"]{3,})['"]/);
         if(valMatch){
           const val=valMatch[1];
-          const masked=val.length>8?val.substring(0,4)+"…"+val.substring(val.length-4):"••••";
-          outSnippet=snippet.split(val).join(masked);
+          outSnippet=_redactLine(snippet,val);
         }
       }
       // FP-6: operational-context gate for selected logic patterns
       if (predicate) {
-        const verdict = predicate(m[0], {file:fp, line, snippet, lines});
+        const verdict = predicate(m[0], {file:fp, line, snippet, lines, raw, index:m.index});
         if (verdict && !verdict.fire) {
           _supp.push({vuln:pat.vuln, file:fp, line, snippet, reason:'logic-gate:'+verdict.reason});
           continue;
         }
       }
-      results.push({vuln:pat.vuln,severity:pat.severity,cwe:pat.cwe,stride:pat.stride,kind:pat.kind,fix:pat.fix,code:pat.code,file:fp,line,snippet:outSnippet});
+      results.push({vuln:pat.vuln,severity:outSeverity,cwe:pat.cwe,stride:pat.stride,kind:pat.kind,fix:pat.fix,code:pat.code,file:fp,line,snippet:outSnippet,...(outExtra||{})});
     }
   }
   const routeRe=/(?:app|router)\s*\.\s*(?:get|post|all)\s*\(\s*['"`](\/(?:debug|admin|test|internal|__)[^'"`]*)/gi;let rm;
@@ -6495,9 +6662,19 @@ function scanEntropySecrets(fp,raw,_suppOut){
       // Same redaction concern as the main finding below applies to the
       // suppression log — it's exposed via --include-suppressed, and a
       // heuristic "probably not a real secret" call can be wrong.
-      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:ctx.trim().split(v).join(masked),reason:'entropy-'+nonSecretReason});
+      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),reason:'entropy-'+nonSecretReason});
       continue;
     }
+    // The role of the candidate, from the classifier every secret rule shares (sast/_credential-role.js). A qualified name, a path, a
+    // typed resource id or a reference is not a credential however random its characters look. A value the author annotated as allowed
+    // or public, or bound to a public or synthetic name, stays visible at info with that evidence quoted.
+    const role=_classifyCredentialRole(v,{name:_credAssignedName(ctx,v),line:ctx,file:fp});
+    const roleInfo=role.role==='synthetic'||(role.role==='public-value'&&(role.annotation||role.reason==='public-name'));
+    if(!roleInfo&&role.role!=='secret-material'){
+      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),reason:'entropy-role:'+role.role+':'+role.reason});
+      continue;
+    }
+    const roleEvidence=role.annotation?`annotated in source: "${role.annotation}"`:role.reason==='public-name'?'assigned to a name that says the value is public':role.isolation?`isolated: ${role.isolation}`:null;
     // Stage 4 correctness audit (coverage breadth, secrets): `snippet` used
     // to carry the RAW, unmasked source line — including the full secret
     // value — even though `masked` right next to it was correctly
@@ -6509,10 +6686,12 @@ function scanEntropySecrets(fp,raw,_suppOut){
     // `masked` already is.
     out.push({
       vuln:"High-Entropy Credential Candidate",
-      severity:"high",cwe:"CWE-798",stride:"Information Disclosure",
-      fix:"Replace with environment variable or secrets manager reference; rotate the value immediately.",
+      severity:roleInfo?"info":"high",cwe:"CWE-798",stride:"Information Disclosure",
+      // Entropy is evidence that a string is random, not that it is a live credential: only a provider format earns rotation advice.
+      fix:role.rotate?"Replace with environment variable or secrets manager reference; rotate the value immediately.":roleInfo?"No action if the value is what its annotation or name says it is. Keep real credentials out of source.":"Confirm whether this value is a live credential. If it is, load it from an environment variable or a secrets manager.",
       code:`// BEFORE\nconst secret = "${masked}";\n\n// AFTER\nconst secret = process.env.APP_SECRET;`,
-      file:fp,line,snippet:ctx.trim().split(v).join(masked),masked,entropy:e.toFixed(2)
+      file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),masked,entropy:e.toFixed(2),
+      credentialRole:role.role,...(roleEvidence?{roleEvidence}:{})
     });
   }
   return out;
@@ -6534,25 +6713,92 @@ function _isMarkerComment(ln){
   const text=m[1];
   return /^(?:TODO|FIXME|HACK|XXX|BUG|TEMP)\b/.test(text)||/\b(?:TODO|FIXME|HACK|XXX|BUG|TEMP)(?::|\()/.test(text);
 }
-function scanTodosNearSecurity(fp,raw){
+// A marker is a security TODO only when ITS OWN text names a security subject and says something is absent or switched off. A word in
+// a neighbouring identifier or module path says nothing about the note, and the earlier window of three lines either side made four
+// out of five reports an ordinary refactoring note. "verify" and "check" are gap words here, never the subject.
+const _TODO_SECURITY_TERM_RE=/\b(?:auth|authn|authz|authenticat(?:e|ed|es|ion|or)|authoriz(?:e|ed|es|ation|er)|unauthenticated|unauthorized|jwts?|tokens?|passwords?|passwd|credentials?|secrets?|hash(?:ed|es|ing)?|crypto|cryptograph\w*|encrypt(?:s|ed|ion)?|decrypt(?:s|ed|ion)?|signatures?|sessions?|cookies?|login|logins|permissions?|privileges?|roles?|rbac|acl|admins?|administrator|csrf|xss|injection|saniti[sz](?:e|ed|es|ation|er)|tls|ssl|certificates?|access control|rate limit(?:s|ing)?|security|insecure|vulnerab\w*)\b/i;
+const _TODO_GAP_TERM_RE=/\b(?:add(?:s|ed|ing)?|missing|verif(?:y|ies|ied|ication)|check(?:s|ed|ing)?|validat(?:e|es|ed|ion)|restrict(?:s|ed|ion)?|enforc(?:e|es|ed|ement)|not yet|should require|requir(?:e|es|ed)|bypass(?:es|ed|ing)?|temporar(?:y|ily)|skip(?:s|ped|ping)?|disabl(?:e|es|ed)|implement(?:s|ed)?|without|unprotected|hardcoded|hard coded|insecure|unsafe|no auth)\b/i;
+const _TODO_COMMENT_RE=/(?:\/\/+|#+|--+|\/\*+|^\s*\*+|;+|%+|<!--)\s*(.*)$/;
+const _TODO_MARKER_RE=/\b(TODO|FIXME|HACK|XXX|BUG|TEMP)\b/;
+// The note's own words: the marker line's comment text, plus the comment-only lines that continue it (no marker of their own).
+function _todoCommentText(lines,i){
+  const first=(_TODO_COMMENT_RE.exec(lines[i])||[])[1]||"";
+  const parts=[first];
+  for(let j=i+1;j<lines.length&&j<=i+3;j++){
+    const m=/^\s*(?:\/\/+|#+|--+|\*+(?!\/)|;+|%+)\s*(\S.*)$/.exec(lines[j]);
+    if(!m||_TODO_MARKER_RE.test(m[1]))break;
+    parts.push(m[1]);
+  }
+  return parts.join(" ").replace(/\*\/\s*$|-->\s*$/,"").replace(/\s+/g," ").trim();
+}
+// Identical notes are one finding: the text without its marker, owner tag and punctuation, case folded.
+function _todoGroupKey(text){
+  return text.replace(/^.*?\b(?:TODO|FIXME|HACK|XXX|BUG|TEMP)\b(?:\([^)]*\))?\s*[:\-–.]?\s*/,"").replace(/[\s.!]+$/,"").replace(/\s+/g," ").toLowerCase();
+}
+// One pass per file. Returns the security TODOs (identical text in one file already merged) and, last, one tally record
+// (`_maintenanceTally`) that runFullScan sums into `maintenanceMarkers` and removes: ordinary TODO and FIXME comments are not findings,
+// but they stay countable as maintenance items.
+function _scanTodosWithTally(fp,raw){
   const lines=raw.split("\n");
-  const out=[];
+  const byKey=new Map();
+  const tally={_maintenanceTally:true,file:fp,markers:0,security:0,ordinary:0,byMarker:{}};
   for(let i=0;i<lines.length;i++){
     const ln=lines[i];
     if(!_isMarkerComment(ln))continue;
-    const window=lines.slice(Math.max(0,i-3),Math.min(lines.length,i+4)).join(" ");
-    if(!_SECURITY_WORD_RE.test(_splitIdentifierWords(window)))continue;
-    out.push({
-      vuln:"Known-Broken Code Marker Near Security-Sensitive Logic",
+    const text=_todoCommentText(lines,i);
+    const marker=(_TODO_MARKER_RE.exec(text)||[])[1]||"TODO";
+    tally.markers++;tally.byMarker[marker]=(tally.byMarker[marker]||0)+1;
+    const words=_splitIdentifierWords(text);
+    if(!_TODO_SECURITY_TERM_RE.test(words)||!_TODO_GAP_TERM_RE.test(words)){tally.ordinary++;continue;}
+    tally.security++;
+    const key=_todoGroupKey(text);
+    const prev=byKey.get(key);
+    if(prev){prev.locations.push({file:fp,line:i+1});prev.clusterSize=prev.locations.length;continue;}
+    byKey.set(key,{
+      vuln:"Security TODO",
       // A developer note is a code-quality note, not a vulnerability, unless it is tied to a present weakness (PRD FR 07).
       kind:"hardening",hardeningAdvice:true,
-      severity:"low",cwe:"CWE-1077",stride:"Tampering",
-      fix:"Review the TODO/FIXME. Known-broken comments next to auth/crypto code often indicate unfinished hardening.",
+      severity:"low",cwe:"CWE-546",stride:"Tampering",
+      fix:"Read the note and either do the security work it describes or record why it is not needed. The comment says a control is absent or switched off; it is not evidence that the code is exploitable.",
       code:`// File: ${fp}:${i+1}\n// ${ln.trim()}`,
-      file:fp,line:i+1,snippet:ln.trim()
+      file:fp,line:i+1,snippet:ln.trim(),todoText:text.slice(0,300),todoKey:key,
+      locations:[{file:fp,line:i+1}],clusterSize:1
     });
   }
-  return out;
+  return [...byKey.values(),tally];
+}
+function scanTodosNearSecurity(fp,raw){
+  return _scanTodosWithTally(fp,raw).filter(f=>!f._maintenanceTally);
+}
+// Project step: take the per-file tallies out of the logic findings, and merge security TODOs with identical text across files into
+// one finding that lists every location. Returns the totals for the scan's metadata.
+function _groupSecurityTodos(list){
+  const totals={markersSeen:0,securityTodosReported:0,ordinaryNotReported:0,securityTodoFindings:0,byMarker:{}};
+  const groups=new Map();
+  for(let k=list.length-1;k>=0;k--){
+    const f=list[k];
+    if(f&&f._maintenanceTally){
+      totals.markersSeen+=f.markers||0;totals.securityTodosReported+=f.security||0;totals.ordinaryNotReported+=f.ordinary||0;
+      for(const[m,n]of Object.entries(f.byMarker||{}))totals.byMarker[m]=(totals.byMarker[m]||0)+n;
+      list.splice(k,1);continue;
+    }
+    if(f&&f.vuln==="Security TODO"&&typeof f.todoKey==="string"){
+      if(!groups.has(f.todoKey))groups.set(f.todoKey,[]);
+      groups.get(f.todoKey).push(f);
+      list.splice(k,1);
+    }
+  }
+  const cmp=(a,b)=>a.file<b.file?-1:a.file>b.file?1:a.line-b.line;
+  const merged=[];
+  for(const members of groups.values()){
+    const locations=members.flatMap(f=>f.locations||[{file:f.file,line:f.line}]).sort(cmp);
+    const head=members.slice().sort(cmp)[0];
+    merged.push({...head,file:locations[0].file,line:locations[0].line,locations,clusterSize:locations.length});
+  }
+  merged.sort(cmp);
+  list.push(...merged);
+  totals.securityTodoFindings=merged.length;
+  return totals;
 }
 
 // ─── Config-file cross-ref (.env.example, docker-compose.yml) ───────────────
@@ -9106,7 +9352,7 @@ async function queryRegistries(components,onStep=()=>{}){
   // rather than reaching into shared memory it would not have access to.
   export function _runFileCascade(p, c, scanRoot, _detectorErrors) {
     const _aR=[],_aF=[],_aSrc=[],_aSink=[],_aSan=[],_aLogic=[],_aSecrets=[],_aCiphersRest=[],_aCiphersTransit=[],_aSupp=[];
-    const cc=_blankCached(c,_commentLangFor(p));_aR.push(...(runDetector(_detectorErrors,p,'scanRoutes',()=>scanRoutes(p,cc))||[]));const ta=performAnalysis(p,c);_aF.push(...ta.findings);_aSrc.push(...ta.sources);_aSink.push(...ta.sinks);_aSan.push(...ta.sanitizers);_aLogic.push(...(runDetector(_detectorErrors,p,'scanLogicVulns',()=>scanLogicVulns(p,cc,_aSupp))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanCredentials',()=>scanCredentials(p,c))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanStructuralVulns',()=>scanStructuralVulns(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanExtraStructural',()=>scanExtraStructural(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanAliasedSinks',()=>scanAliasedSinks(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaSAST',()=>scanJavaSAST(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaBenchExtras',()=>scanJavaBenchExtras(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanMiddlewareOrdering',()=>scanMiddlewareOrdering(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanReDoS',()=>scanReDoS(p,cc))||[]));if(/\.(?:java|cs|kt|py|php|phtml|rb)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc))||[]));}else if(/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc,{assembledOnly:true}))||[]));}_aLogic.push(...(runDetector(_detectorErrors,p,'scanTodosNearSecurity',()=>scanTodosNearSecurity(p,c))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanEntropySecrets',()=>scanEntropySecrets(p,c,_aSupp))||[]));const cp=scanCiphers(p,cc);_aCiphersRest.push(...cp.atRest);_aCiphersTransit.push(...cp.inTransit);if(/\.(graphql|gql)$/i.test(p))_aF.push(...(runDetector(_detectorErrors,p,'scanGraphQL',()=>scanGraphQL(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanIaC',()=>scanIaC(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanTerraform',()=>scanTerraform(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanCloudTemplates',()=>scanCloudTemplates(p,c))||[]));
+    const cc=_blankCached(c,_commentLangFor(p));_aR.push(...(runDetector(_detectorErrors,p,'scanRoutes',()=>scanRoutes(p,cc))||[]));const ta=performAnalysis(p,c);_aF.push(...ta.findings);_aSrc.push(...ta.sources);_aSink.push(...ta.sinks);_aSan.push(...ta.sanitizers);_aLogic.push(...(runDetector(_detectorErrors,p,'scanLogicVulns',()=>scanLogicVulns(p,cc,_aSupp))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanCredentials',()=>scanCredentials(p,c))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanStructuralVulns',()=>scanStructuralVulns(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanExtraStructural',()=>scanExtraStructural(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanAliasedSinks',()=>scanAliasedSinks(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaSAST',()=>scanJavaSAST(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaBenchExtras',()=>scanJavaBenchExtras(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanMiddlewareOrdering',()=>scanMiddlewareOrdering(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanReDoS',()=>scanReDoS(p,cc))||[]));if(/\.(?:java|cs|kt|py|php|phtml|rb)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc))||[]));}else if(/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc,{assembledOnly:true}))||[]));}_aLogic.push(...(runDetector(_detectorErrors,p,'scanTodosNearSecurity',()=>_scanTodosWithTally(p,c))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanEntropySecrets',()=>scanEntropySecrets(p,c,_aSupp))||[]));const cp=scanCiphers(p,cc);_aCiphersRest.push(...cp.atRest);_aCiphersTransit.push(...cp.inTransit);if(/\.(graphql|gql)$/i.test(p))_aF.push(...(runDetector(_detectorErrors,p,'scanGraphQL',()=>scanGraphQL(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanIaC',()=>scanIaC(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanTerraform',()=>scanTerraform(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanCloudTemplates',()=>scanCloudTemplates(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLLM',()=>scanLLM(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLLMOwasp',()=>scanLLMOwasp(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLlmCost',()=>scanLlmCost(p,c))||[]));
@@ -9490,6 +9736,9 @@ function _deterministicFileTimings(timings) {
   } finally {
     if (_cascadePool) await _cascadePool.shutdown();
   }
+  // Security TODOs: identical notes become one finding with every location, and the per-file marker tallies become scan metadata.
+  let _maintenanceMarkers=null;
+  try{_maintenanceMarkers=_groupSecurityTodos(aLogic);}catch(_){}
   // Deserialization-gadget detector runs once with full-tree context (it needs
   // manifest contents to know which gadget libs are on the classpath).
   try {
@@ -11894,7 +12143,7 @@ function _deterministicFileTimings(timings) {
   attributeErrors(_tel, { annotatorErrors: _annotatorErrors, detectorErrors: (typeof _detectorErrors !== 'undefined' ? _detectorErrors : []), deepFailure: _deepFailure, filesTimedOut: (_scanMeta && _scanMeta.filesTimedOut) || 0 });
   _tel.set('files.scanned', (_scanMeta && _scanMeta.filesScanned) || 0); _tel.set('files.skipped', (_scanMeta && _scanMeta.filesSkipped) || 0);
   try { unregisterProjectCatalogEntries(scanRoot); } catch (_) {}
-  return{telemetry:_tel.snapshot(),entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),registryEnrichment:_registryEnrichment,routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
+  return{telemetry:_tel.snapshot(),maintenanceMarkers:_maintenanceMarkers,entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),registryEnrichment:_registryEnrichment,routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
 
 // A scan runs inside its own owner scope, so project-declared catalog entries registered for one root are matched only by the scan of that
 // root, even when scans overlap in one process, and are removed on every exit, including a thrown error.
