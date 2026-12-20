@@ -16,14 +16,27 @@ A compatibility test (`scanner/test/contracts/dependency-finding.contract.test.j
 |---|---|
 | `type` | `vulnerable_dep` |
 | `name` | The package name |
-| `version` | The resolved version |
+| `version` | The version the advisory was matched against: the locked version, or the lowest version a declared requirement admits when there is no lockfile |
+| `declaredVersion` | The requirement as the manifest writes it, such as `^7.0.3`, or `null` when no manifest of the workspace names the package |
+| `resolvedVersion` | The version the lockfile of the same workspace selects, or `null` when there is no lockfile or the evidence conflicts |
+| `versionResolution` | `locked`, `pinned` (no lockfile, but the manifest names one exact release), `declared-constraint` (a range with no lockfile) or `unresolved` (ambiguous or conflicting evidence, such as a Go checksum entry the module file does not select) |
+| `resolutionNote` | Why the version is a declared constraint or unresolved, or `null` |
+| `versionConfidence` | `locked`, or `reduced` for a declared constraint or an unresolved version |
 | `ecosystem` | `npm`, `pypi`, `maven`, and the other ecosystems the scanner reads |
 | `purl` | The package URL |
 | `osvId` | The advisory identifier |
 | `cveAliases` | CVE identifiers for the same advisory |
 | `description` | The advisory summary |
-| `fixedVersions` | Versions that fix it, possibly empty |
-| `severity` | `critical`, `high`, `medium` or `low`, after the reachability tier is applied |
+| `fixedVersions` | Fixed releases of this package above the installed version, the one for the installed version's release line first; empty when that line has no fix |
+| `advisoryFixedVersions` | Every fixed version the advisory lists, for any release line or package |
+| `patchedVersion` | The fixed release of the affected range that contains the installed version, or `null` when that line has no fix |
+| `suggestedUpgrade` | The lowest release above the installed one that is outside every affected range of the advisory, or `null` |
+| `fixExplanation` | Why `patchedVersion` is `null`, or how it was chosen when no range contains the installed version; otherwise `null` |
+| `severity` | `critical`, `high`, `medium`, `low` or `info`, after the reachability tier is applied. A maintenance notice is `info`, a soundness advisory `low`, and an advisory nobody rated is listed at `low` with `severityRating` `unrated` |
+| `severityRating` | `rated`, `unrated` (no severity label and no CVSS score) or `not-applicable` (an informational advisory) |
+| `severityBasis` | Where the severity came from, in words |
+| `advisoryClass` | `vulnerability`, `maintenance` (unmaintained), `unsound` or `notice` |
+| `allAliases` | Every alias the advisory source lists, not only CVE identifiers |
 | `cvssVector` | The CVSS vector, or `null` |
 | `hasKnownAttackRef` | `true` when the advisory links a public exploit reference |
 | `osvVulnFunctions` | Functions the advisory names as vulnerable, possibly empty |
@@ -31,7 +44,13 @@ A compatibility test (`scanner/test/contracts/dependency-finding.contract.test.j
 | `scope` | `required`, `optional` or `dev` |
 | `file` | The manifest or lockfile the component came from |
 | `filePath` | The same path, for tools that read `filePath` |
-| `isDirect` | Whether your manifest names it, as opposed to a dependency of a dependency |
+| `isDirect` | `true` for `direct`, `false` for `transitive`, `null` when the relationship is unknown |
+| `relationship` | `direct`, `transitive` or `unknown` |
+| `relationshipEvidence` | What the relationship rests on: `kind` (`manifest-entry`, `lockfile-root-entry`, `lockfile-graph-edge`, `module-file-indirect`, `lockfile-local-package` or `none`), the file, the parents for a graph edge, `missingInput` when an input was absent, and an explanation |
+| `workspace` | The directory of the manifest or lockfile the component was read from |
+| `packageOrigin` | `registry`, or `local`, `path`, `workspace`, `link` or `vcs` for a package with no registry source |
+| `occurrenceId` | An identifier unique to this row |
+| `issueFingerprint` | A stable identifier for the issue: workspace, package origin, resolved version and advisory identity. Two rows whose advisory ids are aliases share one; the same package in two workspaces does not |
 | `line` | A line in the file, or 0 |
 | `depChain` | The chain from your manifest to the component |
 | `advisory` | The advisory text with its identifier |
@@ -48,7 +67,8 @@ A compatibility test (`scanner/test/contracts/dependency-finding.contract.test.j
 | `kevRansomware` | Whether the catalog notes ransomware use |
 | `usedVulnerableFunctions` | Vulnerable functions your code calls |
 | `vulnerableFunctionCallSites` | Where it calls them: `pkg`, `fn`, `file` and `line` |
-| `functionReachable` | `reachable`, `unreachable` or `unknown` |
+| `functionReachable` | `reachable` (a named affected function is called and the path to the call is recorded), `unreachable`, `imported` (the package is imported and no call path was shown) or `unknown` |
+| `reachabilityEvidence` | The symbol, the call site and the path for `reachable`; otherwise what was and was not found |
 | `routeReachable` | Whether a call site is reached from a route handler |
 | `reachabilityTier` | One of the tiers below |
 | `reverseExposure` | How many files import it, how many routes reach it, and a sample of each |

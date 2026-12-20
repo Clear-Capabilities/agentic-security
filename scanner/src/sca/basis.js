@@ -9,6 +9,8 @@
 //   resolved-graph       a resolved dependency graph (not produced by this scanner today)
 //   deployment-evidence  an artifact or runtime inventory (never inferred from the repository)
 
+import { dependencyIdentity, workspaceOf } from './resolve.js';
+
 const LOCK_FILES = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|poetry\.lock|Pipfile\.lock|go\.sum|Gemfile\.lock|composer\.lock|gradle\.lockfile|packages\.lock\.json|stack\.yaml\.lock|cabal\.project\.freeze|flake\.lock|mix\.lock|pubspec\.lock)$/;
 
 export function versionBasisOf(file) {
@@ -24,19 +26,27 @@ function rangesOf(sc) {
 export function annotateScaBasis(supplyChain) {
   for (const sc of supplyChain || []) {
     if (!sc || sc.type !== 'vulnerable_dep') continue;
-    const vb = versionBasisOf(sc.file);
+    // What reconciliation decided wins over the file name: a lockfile entry can be unresolved (a checksum with no module file), and
+    // a manifest entry can only ever be a declared constraint.
+    const vb = sc.versionResolution === 'unresolved' ? 'unresolved' : sc.versionResolution === 'declared-constraint' ? 'declared-constraint' : versionBasisOf(sc.file);
     const gaps = [];
     if (!rangesOf(sc)) gaps.push('affected range not recorded for this advisory');
     if (!sc.advisoryModified) gaps.push('advisory timestamp not recorded');
-    if (!sc.fixedVersions || !sc.fixedVersions.length) gaps.push('no fixed version known');
+    if (!sc.fixedVersions || !sc.fixedVersions.length) gaps.push(sc.fixExplanation || 'no fixed version known');
     if (vb === 'declared-constraint') gaps.push('version comes from a declared constraint; the installed version may differ');
+    if (vb === 'unresolved') gaps.push(sc.resolutionNote || 'the evidence for the installed version is ambiguous or conflicting');
+    if (sc.relationship === 'unknown') gaps.push((sc.relationshipEvidence && sc.relationshipEvidence.missingInput) || 'direct or transitive: not established');
     gaps.push('no deployment evidence: a dependency listed here is not proof that it is deployed');
     sc.basis = {
       schema: 'sca-basis/1',
       ecosystem: sc.ecosystem || null,
       package: sc.name || null,
       resolvedVersion: sc.version || null,
+      declaredVersion: sc.declaredVersion ?? null,
       versionBasis: vb,
+      relationship: sc.relationship || null,
+      relationshipEvidence: sc.relationshipEvidence || null,
+      fix: { patchedVersion: sc.patchedVersion ?? null, suggestedUpgrade: sc.suggestedUpgrade ?? null, explanation: sc.fixExplanation ?? null },
       source: { file: sc.file || null, line: sc.line ?? null, direct: sc.isDirect ?? null, chain: sc.depChain || [] },
       advisory: {
         id: sc.osvId || null,
@@ -68,8 +78,9 @@ export function dedupeAdvisoryAliases(supplyChain) {
   const groups = new Map(); // component key -> [{ids:Set, primary}]
   for (const sc of supplyChain || []) {
     if (!sc || sc.type !== 'vulnerable_dep') { out.push(sc); continue; }
-    const ck = `${sc.ecosystem}\0${sc.name}\0${sc.version}`;
-    const ids = new Set([sc.osvId, ...(sc.cveAliases || [])].filter(Boolean));
+    // The workspace is part of the key: the same release with the same advisory in two workspaces is two things to fix.
+    const ck = `${sc.ecosystem}\0${sc.name}\0${sc.version}\0${sc.workspace || workspaceOf(sc.file)}`;
+    const ids = new Set([sc.osvId, ...(sc.cveAliases || []), ...(sc.allAliases || [])].filter(Boolean));
     const list = groups.get(ck) || groups.set(ck, []).get(ck);
     const hit = list.find((g) => [...ids].some((i) => g.ids.has(i)));
     const occ = { file: sc.file || null, line: sc.line ?? null, direct: sc.isDirect ?? null, chain: sc.depChain || [] };
@@ -83,6 +94,19 @@ export function dedupeAdvisoryAliases(supplyChain) {
     hit.primary.advisoryIds = [...hit.ids].sort();
     if (!hit.primary.occurrences.some((o) => o.file === occ.file && o.line === occ.line)) hit.primary.occurrences.push(occ);
     if (sc.osvId && sc.osvId !== hit.primary.osvId) (hit.primary.mergedAdvisories ||= []).push(sc.osvId);
+    // One record of an alias pair may carry the rating the other lacks (a language vulnerability database entry and its GHSA
+    // twin). The merged issue keeps the rating that exists.
+    if (hit.primary.severityRating === 'unrated' && sc.severityRating === 'rated') {
+      hit.primary.severity = sc.severity; hit.primary.severityRating = 'rated'; hit.primary.severityBasis = sc.severityBasis || null;
+      if (!hit.primary.cvssVector && sc.cvssVector) hit.primary.cvssVector = sc.cvssVector;
+    }
+    if (!hit.primary.patchedVersion && sc.patchedVersion) { hit.primary.patchedVersion = sc.patchedVersion; hit.primary.suggestedUpgrade = sc.suggestedUpgrade ?? null; hit.primary.fixExplanation = sc.fixExplanation ?? null; hit.primary.fixedVersions = sc.fixedVersions || []; hit.primary.range = sc.range; }
+  }
+  // REP-02: every row gets an id of its own and a fingerprint that is the same for the same issue on the next scan.
+  for (const sc of out) {
+    if (!sc || sc.type !== 'vulnerable_dep') continue;
+    const idn = dependencyIdentity(sc);
+    sc.workspace = idn.workspace; sc.issueFingerprint = idn.issueFingerprint; sc.occurrenceId = idn.occurrenceId;
   }
   return out;
 }

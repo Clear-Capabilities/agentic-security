@@ -242,6 +242,10 @@ import { validateMany as llmValidateMany, applyValidatorVerdicts, localRejectCau
 import { applyDispositions, assignDisposition } from './llm-validator/disposition.js';
 import { groupEquivalentClaims, reconcileCounts } from './llm-validator/claim-groups.js';
 import { annotateScaBasis, dedupeAdvisoryAliases } from './sca/basis.js';
+import { reconcileWithLockfiles, workspaceOf, dependencyIdentity } from './sca/resolve.js';
+import { selectFix, compareVersions as _scaCompareVersions } from './sca/versions.js';
+import { cvssV3BaseScore, levelFromScore } from './language/cvss.js';
+import { npmLicense, pypiLicense, normalizeLicenseField, resolveComponentLicense, lookupLicensesBatch, batchKeyOf, BATCH_ENDPOINT } from './sca/license-data.js';
 import { applyOidcTrust, resolveOwnRepository } from './sast/oidc-trust.js';
 import { readProjectModelFile, loadProjectModels, projectFileExists } from './language/haskell-project-models.js';
 import { parseBudgetOverrides as parseHaskellBudgetOverrides } from './language/haskell-budget-state.js';
@@ -7235,6 +7239,26 @@ function _reverseCallGraphReachable(callGraph, startFn, maxDepth){
   return visited;
 }
 
+// Distribution names whose import name differs. Not exhaustive: a package missing here whose import name differs is reported as
+// `imported` or `unknown` rather than `reachable`, which errs toward claiming less.
+const _PY_IMPORT_NAME = { pyyaml: 'yaml', pillow: 'PIL', beautifulsoup4: 'bs4', 'scikit-learn': 'sklearn', 'python-jose': 'jose', pyjwt: 'jwt', 'opencv-python': 'cv2', 'python-dateutil': 'dateutil', protobuf: 'google', pycryptodome: 'Crypto', attrs: 'attr', 'python-multipart': 'multipart', 'msgpack-python': 'msgpack' };
+// Does the file that holds a call site import the package the call is attributed to?
+function _siteAttributable(site, sc, fc){
+  const content = fc && fc[site.file];
+  if (typeof content !== 'string') return false;
+  const name = String(sc.name || '');
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (sc.ecosystem === 'npm') return new RegExp('[\'"`]' + esc(name) + '(?:/[^\'"`]*)?[\'"`]').test(content);
+  if (sc.ecosystem === 'pypi') {
+    const mods = [name.toLowerCase().replace(/[-.]/g, '_'), _PY_IMPORT_NAME[name.toLowerCase()]].filter(Boolean);
+    return mods.some((m) => new RegExp('^\\s*(?:import|from)\\s+' + esc(m) + '\\b', 'mi').test(content));
+  }
+  if (sc.ecosystem === 'cargo') { const m = esc(name.replace(/-/g, '_')); return new RegExp('\\b' + m + '::|\\bextern\\s+crate\\s+' + m + '\\b|\\buse\\s+' + m + '\\b').test(content); }
+  if (sc.ecosystem === 'golang') return content.includes('"' + name);
+  // Ecosystems that load packages without an import in the calling file (Bundler, Composer autoload), or for which no import
+  // form is read here: the older, looser rule stands.
+  return true;
+}
 function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
   const routeHandlers = _buildRouteHandlerSet(routes, fc);
   // Pre-extract just the unqualified names too — the call-graph traversal
@@ -7247,8 +7271,20 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
 
   for (const sc of (supplyChain || [])) {
     if (sc.type !== 'vulnerable_dep') continue;
-    const sites = sc.vulnerableFunctionCallSites || [];
-    if (!sites.length) { sc.functionReachable = 'unknown'; sc.routeReachable = false; continue; }
+    // A call site counts only when the file it is in imports the package. The symbol search matches a name (`.x(`, `.parse(`),
+    // and a name alone is not a call into this package: in a large repository every short method name occurs somewhere.
+    const _allSites = sc.vulnerableFunctionCallSites || [];
+    const sites = _allSites.filter((s) => s && (s._r7 === true || _siteAttributable(s, sc, fc)));
+    if (sites.length !== _allSites.length) {
+      sc._unattributedCallSites = _allSites.length - sites.length;
+      sc.vulnerableFunctionCallSites = sites;
+      sc.usedVulnerableFunctions = [...new Set(sites.map((s) => s.fn))];
+    }
+    // P2-5: without a named symbol and a call path the honest answers are "imported" (the package is used, nothing more is
+    // shown) and "unknown".
+    const _noPath = () => (sc.reachable ? 'imported' : 'unknown');
+    if (!sites.length) { sc.functionReachable = _noPath(); sc.routeReachable = false; sc.reachabilityEvidence = { symbol: null, callSite: null, path: null, explanation: sc.reachable ? 'the package is imported; no call into a function the advisory or the hint table names was found in a file that imports it' : 'no import of the package and no call into a named function was found' }; continue; }
+    let _evidence = null;
     let functionReachable = false;
     let routeReachable = false;
     // Did ANY call site yield enough structure to reason about? If not, the
@@ -7269,6 +7305,7 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
           if (!/function\s+\w+\s*\(/.test(between)) {
             functionReachable = true;
             routeReachable = true;
+            _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`route ${route.method || ''} ${route.path || ''}`.trim() + ` (${route.file}:${route.line})`, `${site.fn}() at ${site.file}:${site.line}`] };
             break;
           }
         }
@@ -7289,11 +7326,13 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
       if (encInfo.exported) { publicApiSite = true; continue; }
       analysable = true;
       const callers = _reverseCallGraphReachable(callGraph, enclosing, 4);
-      if (callers.size > 1) functionReachable = true; // at least one caller exists
+      if (callers.size > 1) { functionReachable = true; // at least one caller exists
+        if (!_evidence) _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`${[...callers].find((c) => c !== enclosing && !c.includes('::')) || 'a caller'}()`, `${enclosing}()`, `${site.fn}() at ${site.file}:${site.line}`] }; }
       for (const callerFn of callers) {
         if (routeHandlerNames.has(callerFn) || routeHandlers.has(site.file + '::' + callerFn)) {
           routeReachable = true;
           functionReachable = true;
+          _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`route handler ${String(callerFn).split('::').pop()}()`, ...(String(callerFn).split('::').pop() === enclosing ? [] : [`${enclosing}()`]), `${site.fn}() at ${site.file}:${site.line}`] };
           break;
         }
       }
@@ -7325,10 +7364,15 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
     // the taint engine (F2.3, "for a library the caller IS the attacker"),
     // showing up here as a false demotion instead of a false negative.
     const projectHasRoutes = Array.isArray(routes) && routes.length > 0;
-    sc.functionReachable = functionReachable
+    // `reachable` needs both halves: a named symbol and the path that reaches it. Either missing, the claim is not made.
+    const _proven = functionReachable && _evidence && _evidence.symbol && Array.isArray(_evidence.path) && _evidence.path.length > 0;
+    sc.functionReachable = _proven
       ? 'reachable'
-      : (analysable && projectHasRoutes && !publicApiSite ? 'unreachable' : 'unknown');
-    sc.routeReachable = routeReachable;
+      : (analysable && projectHasRoutes && !publicApiSite && !functionReachable ? 'unreachable' : _noPath());
+    sc.routeReachable = _proven ? routeReachable : false;
+    sc.reachabilityEvidence = _proven
+      ? { ..._evidence, explanation: `${_evidence.symbol}() of ${sc.name} is called at ${_evidence.callSite.file}:${_evidence.callSite.line}` }
+      : { symbol: sites[0].fn, callSite: { file: sites[0].file, line: sites[0].line }, path: null, explanation: sc.functionReachable === 'unreachable' ? `${sites[0].fn}() is called only from a private function that nothing calls` : `${sites[0].fn}() appears at ${sites[0].file}:${sites[0].line}, but no path to that call could be shown` };
   }
 }
 // The declaration form of the function enclosing `line`, scanning backwards.
@@ -7983,17 +8027,30 @@ function _findManifestLine(text, sectionKey, depName) {
   return null;
 }
 
+// Where an npm requirement points when it is not a registry range: `workspace:*`, `link:../x`, `file:./x`, a git or tarball URL.
+function _npmSpecOrigin(spec){
+  const s=String(spec||'').trim();
+  if(/^workspace:/i.test(s))return'workspace';
+  if(/^(?:link|portal):/i.test(s))return'link';
+  if(/^file:/i.test(s)||/^(?:\.{1,2}\/|\/|~\/)/.test(s))return'path';
+  if(/^(?:git(?:\+\w+)?:|github:|gitlab:|bitbucket:|https?:)/i.test(s)||/^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(s))return'vcs';
+  return null;
+}
 function _parsePackageJson(text,filePath){
   const out=[];try{const d=JSON.parse(text);
     for(const[depKey,scope]of[['dependencies','required'],['devDependencies','optional']]){
       for(const[name,verRange]of Object.entries(d[depKey]||{})){
+        if(typeof verRange!=='string')continue;
         const ver=verRange.replace(/^[\^~>=<\s*]+/,'').split(/\s/)[0]||verRange;
         const scoped=name.startsWith('@');
         const parts=scoped?name.slice(1).split('/'):['',name];
         const group=scoped?`@${parts[0]}`:'';
         const pkgName=scoped?parts[1]:name;
+        // A workspace, link, file or git requirement has no registry release behind it: it is this repository's own code or a checkout.
+        const _origin=_npmSpecOrigin(verRange);
         out.push({name,version:ver,group,scope,purl:_makePurl('npm',pkgName,ver,group),ecosystem:'npm',filePath,
           isUnpinned:verRange==='*'||verRange==='latest'||verRange===''||verRange==='>=0.0.0',
+          declaredVersion:verRange,...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),
           line:_findManifestLine(text,depKey,name)});
       }
     }
@@ -8013,9 +8070,14 @@ function _parsePackageLockJson(text,filePath){
       const group=scoped?`@${parts[0]}`:'';
       const pkgName=scoped?parts[1]:name;
       const depChain=path.split('node_modules/').filter(Boolean);
-      const isDirect=depChain.length<=1;
+      // Where a package sits under node_modules says how npm hoisted it, not who asked for it: the relationship is decided from
+      // the lockfile's own dependency lists (sca/resolve.js), so no `isDirect` is claimed here.
+      // A workspace member (a path outside node_modules), a link, or a `file:` resolution is this repository's own code.
+      const _local=!path.includes('node_modules/')||info.link===true||/^file:/.test(String(info.resolved||''));
       out.push({name,version:ver,group,scope:info.dev?'optional':'required',
-        depChain,isDirect,
+        depChain,..._local?{noRegistrySource:true,packageOrigin:'workspace'}:{},
+        // npm copies the installed package's own license into the lock entry: evidence about exactly this version, available offline.
+        ...(info.license!==undefined&&npmLicense(info)?{lockLicense:npmLicense(info)}:{}),
         purl:_makePurl('npm',pkgName,ver,group),ecosystem:'npm',filePath,isUnpinned:false});
     }
   }catch(_){}return out;
@@ -8027,9 +8089,9 @@ function _parseRequirementsTxt(text,filePath){
   for(let i=0;i<lines.length;i++){
     const t=lines[i].trim();
     if(!t||t.startsWith('#')||t.startsWith('-'))continue;
-    const m=t.match(/^([A-Za-z0-9_.-]+)\s*[=~<>!]+\s*([^\s;#,]*)/);
-    if(m)out.push({name:m[1],version:m[2],group:'',scope:'required',
-      purl:_makePurl('pypi',m[1].toLowerCase(),m[2],''),ecosystem:'pypi',filePath,isUnpinned:false,line:i+1});
+    const m=t.match(/^([A-Za-z0-9_.-]+)\s*([=~<>!]+)\s*([^\s;#,]*)/);
+    if(m)out.push({name:m[1],version:m[3],group:'',scope:'required',declaredVersion:m[2]+m[3],
+      purl:_makePurl('pypi',m[1].toLowerCase(),m[3],''),ecosystem:'pypi',filePath,isUnpinned:false,line:i+1});
   }return out;
 }
 
@@ -8042,7 +8104,7 @@ function _parseComposerJson(text,filePath){
         const parts=name.split('/');
         const group=parts.length>1?parts[0]:'';
         const pkgName=parts.length>1?parts[1]:name;
-        out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),
+        out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),declaredVersion:verRange,
           ecosystem:'packagist',filePath,isUnpinned:verRange==='*'||verRange===''||verRange.includes('*')});
       }
     }
@@ -8059,6 +8121,7 @@ function _parseComposerLock(text,filePath){
         const group=parts.length>1?parts[0]:'';
         const pkgName=parts.length>1?parts[1]:name;
         out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),
+          ...(normalizeLicenseField(pkg.license)?{lockLicense:normalizeLicenseField(pkg.license)}:{}),
           ecosystem:'packagist',filePath,isUnpinned:false});
       }
     }
@@ -8067,13 +8130,17 @@ function _parseComposerLock(text,filePath){
 
 function _parseGemfile(text,filePath){
   const out=[];
-  for(const line of text.split('\n')){
-    const t=line.trim();if(!t||t.startsWith('#'))continue;
+  const _lines=text.split('\n');
+  for(let i=0;i<_lines.length;i++){
+    const t=_lines[i].trim();if(!t||t.startsWith('#'))continue;
     const m=t.match(/^\s*gem\s+['"]([^'"]+)['"]\s*(?:,\s*['"]([^'"]+)['"])?/);
     if(m){
       const name=m[1];const verRaw=m[2]||'';
+      // With no version the entry is a placeholder (0.0.0): the release in use is whatever Gemfile.lock resolved, never 0.0.0.
       const ver=verRaw.replace(/^[\^~>=<!\s]+/,'').trim()||'0.0.0';
-      out.push({name,version:ver,group:'',scope:'required',purl:_makePurl('rubygems',name,ver,''),
+      const _origin=/[,\s](?:path:|:path\s*=>)/.test(t)?'path':/[,\s](?:git:|github:|:git\s*=>)/.test(t)?'vcs':null;
+      out.push({name,version:ver,group:'',scope:'required',purl:_makePurl('rubygems',name,ver,''),declaredVersion:verRaw,
+        ...(verRaw?{}:{versionPlaceholder:true}),...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),line:i+1,
         ecosystem:'rubygems',filePath,isUnpinned:!verRaw||verRaw==='*'||verRaw.startsWith('>')});
     }
   }return out;
@@ -8092,8 +8159,9 @@ function _parseGemfileLock(text,filePath){
 }
 
 function _parseGoMod(text,filePath){
-  const out=[];let inReq=false;
+  const out=[];let inReq=false;let _ln=0;
   for(const line of text.split('\n')){
+    _ln++;
     const t=line.trim();if(!t||t.startsWith('//'))continue;
     if(t.startsWith('require (')){inReq=true;continue;}
     if(t===')'){inReq=false;continue;}
@@ -8109,15 +8177,16 @@ function _parseGoMod(text,filePath){
       const name=m[1];const ver=m[2];
       const isIndirect=t.includes('// indirect');
       out.push({name,version:ver,group:name.split('/').slice(0,2).join('/'),
-        scope:isIndirect?'optional':'required',purl:_makePurl('golang',name,ver,''),
+        scope:isIndirect?'optional':'required',purl:_makePurl('golang',name,ver,''),goIndirect:isIndirect,line:_ln,
         ecosystem:'golang',filePath,isUnpinned:false});
     }
   }return out;
 }
 
 function _parseCargoToml(text,filePath){
-  const out=[];let section='';
+  const out=[];let section='';let _ln=0;
   for(const line of text.split('\n')){
+    _ln++;
     const t=line.trim();if(!t||t.startsWith('#'))continue;
     const secM=t.match(/^\[([^\]]+)\]/);if(secM){section=secM[1];continue;}
     if(!section.includes('dependencies'))continue;
@@ -8125,13 +8194,17 @@ function _parseCargoToml(text,filePath){
     const simple=t.match(/^([a-zA-Z0-9_\-]+)\s*=\s*"([^"]+)"/);
     if(simple){
       const ver=simple[2].replace(/^[\^~>=<\s*]+/,'').split(',')[0].trim();
-      out.push({name:simple[1],version:ver,group:'',scope,purl:_makePurl('cargo',simple[1],ver,''),
+      out.push({name:simple[1],version:ver,group:'',scope,purl:_makePurl('cargo',simple[1],ver,''),declaredVersion:simple[2],line:_ln,
         ecosystem:'cargo',filePath,isUnpinned:ver==='*'||ver===''});continue;
     }
     const tbl=t.match(/^([a-zA-Z0-9_\-]+)\s*=\s*\{[^}]*version\s*=\s*"([^"]+)"/);
     if(tbl){
       const ver=tbl[2].replace(/^[\^~>=<\s*]+/,'').split(',')[0].trim();
-      out.push({name:tbl[1],version:ver,group:'',scope,purl:_makePurl('cargo',tbl[1],ver,''),
+      // `{ path = "../x", version = "1" }` is a crate of this repository; `git = ...` is a checkout. Neither is the crates.io
+      // release of the same name, and neither may be matched against that release's advisories.
+      const _origin=/[{,\s]path\s*=/.test(t)?'path':/[{,\s]git\s*=/.test(t)?'vcs':null;
+      out.push({name:tbl[1],version:ver,group:'',scope,purl:_makePurl('cargo',tbl[1],ver,''),declaredVersion:tbl[2],line:_ln,
+        ...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),
         ecosystem:'cargo',filePath,isUnpinned:ver==='*'||ver===''});
     }
   }return out;
@@ -8139,17 +8212,21 @@ function _parseCargoToml(text,filePath){
 
 function _parseCargoLock(text,filePath){
   const out=[];let cur={};
+  // An entry with no `source` is a crate of this workspace (or a path dependency). One with a git source is a checkout. Only a
+  // registry source is the published crate, so only that may be looked up by name in an advisory database or a registry.
+  const emit=()=>{
+    if(!cur.name||!cur.version)return;
+    const origin=!cur.source?'local':/^registry\+/.test(cur.source)?null:/^git\+/.test(cur.source)?'vcs':'other';
+    out.push({name:cur.name,version:cur.version,group:'',scope:'required',
+      ...(origin?{noRegistrySource:true,packageOrigin:origin}:{}),
+      purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
+  };
   for(const line of text.split('\n')){
     const t=line.trim();
-    if(t==='[[package]]'){
-      if(cur.name&&cur.version)out.push({name:cur.name,version:cur.version,group:'',scope:'required',
-        purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
-      cur={};continue;
-    }
-    const m=t.match(/^(name|version)\s*=\s*"([^"]+)"/);if(m)cur[m[1]]=m[2];
+    if(t==='[[package]]'){emit();cur={};continue;}
+    const m=t.match(/^(name|version|source)\s*=\s*"([^"]+)"/);if(m)cur[m[1]]=m[2];
   }
-  if(cur.name&&cur.version)out.push({name:cur.name,version:cur.version,group:'',scope:'required',
-    purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
+  emit();
   return out;
 }
 
@@ -8343,7 +8420,10 @@ function _parseYarnLock(text,filePath){
     const scoped=name.startsWith('@');
     const parts=scoped?name.slice(1).split('/'):['',name];
     const group=scoped?`@${parts[0]}`:'';const pkgName=scoped?parts[1]:name;
+    // `name@workspace:packages/x`, `@link:`, `@portal:` and `@file:` entries are this repository's own packages.
+    const _local=/@(?:workspace|link|portal|file):/.test(lines[0])||/^\s+resolution:\s*["']?[^"'\n]*@(?:workspace|link|portal|file):/m.test(block);
     out.push({name,version:ver,group,scope:'required',purl:_makePurl('npm',pkgName,ver,group),
+      ...(_local?{noRegistrySource:true,packageOrigin:'workspace'}:{}),
       ecosystem:'npm',filePath,isUnpinned:false});
   }return out;
 }
@@ -8351,7 +8431,8 @@ function _parseYarnLock(text,filePath){
 function _parsePnpmLock(text,filePath){
   const out=[];const seen=new Set();
   // Matches both v5 (/name/version:) and v6+ (/name@version:) package entries
-  const re=/^\s+\/((?:@[^/@\s]+\/)?[^/@\s]+)[@/]([0-9][^:\s(_]*)/gm;
+  // v9 dropped the leading slash and quotes scoped keys ('@scope/name@1.2.3':), so both are optional here.
+  const re=/^\s+['"]?\/?((?:@[^/@\s'"]+\/)?[^/@\s'":]+)[@/]([0-9][^:\s(_'"]*)/gm;
   let m;while((m=re.exec(text))!==null){
     const name=m[1];const ver=m[2];
     if(!ver||!/^\d/.test(ver))continue;
@@ -8383,7 +8464,7 @@ function _parsePyprojectToml(text,filePath){
   const add=(name,verRaw,scope)=>{
     const ver=verRaw.replace(/^[\^~>=<!\s*]+/,'').split(/[,\s]/)[0].trim()||'0.0.0';
     if(!name||name==='python'||seen.has(name))return;seen.add(name);
-    out.push({name,version:ver,group:'',scope,purl:_makePurl('pypi',name.toLowerCase(),ver,''),
+    out.push({name,version:ver,group:'',scope,purl:_makePurl('pypi',name.toLowerCase(),ver,''),declaredVersion:verRaw,
       ecosystem:'pypi',filePath,isUnpinned:ver==='0.0.0'||verRaw.includes('*')});
   };
   // Poetry: [tool.poetry.dependencies] / [tool.poetry.dev-dependencies] / [tool.poetry.group.*.dependencies]
@@ -8607,16 +8688,33 @@ function parseManifests(allFileContents){
   const _REQ_FILE=/^requirements(?:[._-][\w.-]+)?\.txt$/i;
   const _REQ_DIR=/(?:^|\/)requirements\/[\w.-]+\.txt$/i;
   const _pick=(fp,base)=>PARSERS[base]||((_REQ_FILE.test(base)||_REQ_DIR.test(fp))?_parseRequirementsTxt:null);
-  const out=[],seen=new Set();
+  const perFile=[];
   for(const[fp,content]of Object.entries(allFileContents)){
     const base=fp.split('/').pop();
     const parser=_pick(fp.split('\\').join('/'),base);
     if(!parser)continue;
-    for(const comp of parser(content,fp)){
-      const key=`${comp.ecosystem}:${comp.name}:${comp.version}`;
-      if(!seen.has(key)){seen.add(key);out.push(comp);}
+    perFile.push({fp,comps:parser(content,fp)});
+  }
+  // A manifest states a requirement; the lockfile of the same workspace states what was selected. Reconcile the two before anything
+  // is matched against an advisory, and record how the project relates to each package and on what evidence (sca/resolve.js).
+  let _rec={suppressed:[],unresolved:[]};
+  try{_rec=reconcileWithLockfiles(perFile,allFileContents);}catch(_){}
+  const out=[],seen=new Map();
+  const _occ=(c)=>({filePath:c.filePath,workspace:workspaceOf(c.filePath),line:c.line??c.declaredLine??null,scope:c.scope,depChain:c.depChain,
+    declaredVersion:c.declaredVersion??null,resolvedVersion:c.resolvedVersion??null,versionResolution:c.versionResolution||null,resolutionNote:c.resolutionNote||null,
+    relationship:c.relationship||null,relationshipEvidence:c.relationshipEvidence||null,packageOrigin:c.packageOrigin||(c.noRegistrySource?'local':'registry')});
+  for(const{comps}of perFile){
+    for(const comp of comps){
+      // A local package and a registry package of the same name and version are different packages, so the key keeps them apart.
+      const key=`${comp.ecosystem}:${comp.name}:${comp.version}${comp.noRegistrySource?':local':''}`;
+      const first=seen.get(key);
+      if(!first){seen.set(key,comp);comp.occurrences=[_occ(comp)];out.push(comp);continue;}
+      // The same release in another workspace is another occurrence: one component, every place it was found.
+      if(!first.occurrences.some(o=>o.workspace===workspaceOf(comp.filePath)))first.occurrences.push(_occ(comp));
     }
-  }return out;
+  }
+  Object.defineProperty(out,'resolution',{value:{suppressed:_rec.suppressed,unresolved:_rec.unresolved},enumerable:false});
+  return out;
 }
 
 function buildReachabilitySet(fc){
@@ -8721,12 +8819,36 @@ function _osvQueryVersion(raw){
 // What the advisory lookup could and could not answer on the last scan. A scan that never consulted advisories for some
 // dependencies must not read as a scan that found none: the stats feed scanHealth.freshness.advisories.
 let _osvStats = null;
+// What kind of record an advisory is, and how it is rated.
+//
+// Not every advisory reports a vulnerability. The Rust advisory database also publishes informational records: "unmaintained"
+// says nobody is looking after the crate, "unsound" says an API can be misused into undefined behaviour, "notice" is an
+// announcement. Reporting those as medium vulnerabilities puts a maintenance question in the security queue. And an advisory
+// with no severity label and no CVSS score has not been rated by anyone: it is "unrated", which is not the same as medium.
+function _classifyAdvisory(d, cvssVector) {
+  const db = (d && d.database_specific) || {};
+  const info = String(db.informational || ((d && d.affected) || []).map((a) => ((a && a.database_specific) || {}).informational).find(Boolean) || '').toLowerCase();
+  if (info === 'unmaintained') return { severity: 'info', severityRating: 'not-applicable', severityBasis: 'maintenance notice (informational: unmaintained): the package is no longer maintained; no vulnerability is reported', advisoryClass: 'maintenance' };
+  if (info === 'notice') return { severity: 'info', severityRating: 'not-applicable', severityBasis: 'informational notice: no vulnerability is reported', advisoryClass: 'notice' };
+  if (info === 'unsound') return { severity: 'low', severityRating: 'not-applicable', severityBasis: 'soundness advisory (informational: unsound): an API can be misused into undefined behaviour; no exploit path is asserted', advisoryClass: 'unsound' };
+  if (db.severity) { const sv = String(db.severity).toLowerCase(); return { severity: sv === 'moderate' ? 'medium' : sv, severityRating: 'rated', severityBasis: `severity "${db.severity}" stated by the advisory`, advisoryClass: 'vulnerability' }; }
+  if (cvssVector) {
+    const r = cvssV3BaseScore(cvssVector); const level = r.ok ? levelFromScore(r.score) : null;
+    if (level) return { severity: level, severityRating: 'rated', severityBasis: `CVSS v${r.version} base score ${r.score.toFixed(1)} from the advisory`, advisoryClass: 'vulnerability' };
+    // A vector this tool cannot score (CVSS v4) is still a rating by the source: the level it had before is kept.
+    return { severity: 'medium', severityRating: 'rated', severityBasis: 'the advisory carries a CVSS vector this tool does not score; medium is a placeholder for it', advisoryClass: 'vulnerability' };
+  }
+  return { severity: 'low', severityRating: 'unrated', severityBasis: 'unrated: the advisory carries no severity label and no CVSS score; it is listed at low until a rating exists, and that is not an assessment of its impact', advisoryClass: 'vulnerability' };
+}
 function advisoryCoverageMeta() { return _osvStats; }
 async function queryOSV(components,allFileContents,onStep=()=>{}){
   _osvStats = { source: 'none-needed', componentsChecked: 0, answered: 0, unanswered: 0 };
   const OSV_ECO={npm:'npm',pypi:'PyPI',packagist:'Packagist',rubygems:'RubyGems',golang:'Go',cargo:'crates.io',maven:'Maven',pub:'Pub'};
   const results=[];
-  const queryable=components.filter(c=>OSV_ECO[c.ecosystem]&&c.version&&/\d+\.\d+/.test(c.version));
+  // A package with no registry source (a path or workspace crate, a linked package) is this repository's own code. Its name may
+  // coincide with a published package; asking an advisory database about it by name would report that other package's advisories.
+  // A manifest entry with no version (the 0.0.0 placeholder) names no release, so there is nothing to ask about either.
+  const queryable=components.filter(c=>OSV_ECO[c.ecosystem]&&c.version&&/\d+\.\d+/.test(c.version)&&!c.noRegistrySource&&!c.versionPlaceholder);
   if(!queryable.length){
     // still check unpinned / no-lockfile even when nothing to query
     for(const c of components.filter(c=>c.isUnpinned))
@@ -8795,12 +8917,16 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
   // no longer holds the nineteen beside it, which is what a fixed batch of twenty did.
   const vulnEntries = Object.entries(vulnAffects);
   const vulnDetails = new Map(); // vid → vuln object (from cache or fresh)
+  const _staleVulns = new Map(); // vid → older cached record, used only when the fresh fetch fails
   // First, drain cache hits with no network involvement.
   const fetchQueue = [];
   for (const [vid, _comps] of vulnEntries) {
     const cached = _osvCacheGet('vuln:' + vid);
-    if (cached) vulnDetails.set(vid, cached);
-    else fetchQueue.push(vid);
+    // A record cached before the per-package ranges, the full alias list and the informational class were kept cannot choose a fix
+    // for the right release line or tell a maintenance notice from a vulnerability. Online it is fetched again; offline it is used
+    // as it is, and the finding says less.
+    if (cached && (cached.schema >= 2 || _osvOffline)) vulnDetails.set(vid, cached);
+    else { if (cached) _staleVulns.set(vid, cached); fetchQueue.push(vid); }
   }
   // Then fetch uncached vulns with bounded concurrency.
   async function _fetchOneVuln(vid){
@@ -8816,20 +8942,25 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
         if (Array.isArray(es.vulnerable_functions)) osvVulnFunctions.push(...es.vulnerable_functions);
         if (Array.isArray(es.imports)) for (const imp of es.imports) if (Array.isArray(imp.symbols)) osvVulnFunctions.push(...imp.symbols);
       }
-      let severity = 'medium';
       const db = d.database_specific || {};
-      if (db.severity) severity = db.severity.toLowerCase() === 'moderate' ? 'medium' : db.severity.toLowerCase();
       let cvssVector = null;
       for (const s of (d.severity || [])) if (s.type === 'CVSS_V3' || s.type === 'CVSS_V4') { cvssVector = s.score; break; }
+      if (!cvssVector) for (const aff of (d.affected || [])) { for (const s of (aff.severity || [])) if (s.type === 'CVSS_V3' || s.type === 'CVSS_V4') { cvssVector = s.score; break; } if (cvssVector) break; }
+      const { severity, severityRating, severityBasis, advisoryClass } = _classifyAdvisory(d, cvssVector);
       const hasKnownAttackRef = (d.references || []).some(r => _KNOWN_PUBLIC_POC_DOMAINS.some(x => (r.url || '').toLowerCase().includes(x)));
       const vuln = { id: vid,
         description: (d.summary || d.details || 'No description.').slice(0, 300),
         fixedVersions: [...fixedVersions].sort(),
         aliases: (d.aliases || []).filter(a => a.startsWith('CVE-')),
+        // Every identifier the source gives this advisory, not only the CVE ones: two records that are aliases of each other are one issue.
+        allAliases: [...new Set((d.aliases || []).filter(a => typeof a === 'string' && a))].sort(),
+        schema: 2, severityRating, severityBasis, advisoryClass,
         osvVulnFunctions: [...new Set(osvVulnFunctions)],
         // PRD FR 08: the advisory's own timestamps and affected ranges, so a finding can say what it matched and when that was published.
         advisoryModified: d.modified || null, advisoryPublished: d.published || null,
-        affectedRanges: (d.affected || []).flatMap((aff) => (aff.ranges || []).map((r) => ({ type: r.type, events: (r.events || []).map((ev) => ({ ...ev })) }))),
+        // Each range keeps the package it speaks about: an advisory often covers several packages or Go module paths, and a fixed
+        // release of one is not a fix for another.
+        affectedRanges: (d.affected || []).flatMap((aff) => (aff.ranges || []).map((r) => ({ type: r.type, package: (aff.package && aff.package.name) || null, ecosystem: (aff.package && aff.package.ecosystem) || null, events: (r.events || []).map((ev) => ({ ...ev })) }))),
         severity, cvssVector, hasKnownAttackRef };
       _osvCacheSet('vuln:' + vid, vuln);
       return [vid, vuln];
@@ -8837,7 +8968,7 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
   }
   if (fetchQueue.length && !_osvOffline) {
     onStep({step:'Advisory details',current:0,total:fetchQueue.length});
-    await runPool(fetchQueue, networkConcurrency(), async (vid) => { const r = await _fetchOneVuln(vid); if (r) vulnDetails.set(r[0], r[1]); },
+    await runPool(fetchQueue, networkConcurrency(), async (vid) => { const r = await _fetchOneVuln(vid); if (r) vulnDetails.set(r[0], r[1]); else if (_staleVulns.has(vid)) vulnDetails.set(vid, _staleVulns.get(vid)); },
       (done) => onStep({step:'Advisory details',current:done,total:fetchQueue.length}));
   }
   // Materialize results in the original vulnAffects iteration order.
@@ -8845,14 +8976,35 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
     const vuln = vulnDetails.get(vid);
     if (!vuln) continue;
     for (const comp of affectedComps) {
-      const cveStr = vuln.aliases.length ? ` (${vuln.aliases[0]})` : '';
-      const fixStr = vuln.fixedVersions.length ? vuln.fixedVersions[0] : null;
+     const cveStr = vuln.aliases.length ? ` (${vuln.aliases[0]})` : '';
+     // The fix is read off the affected interval that contains THIS version, on THIS package (sca/versions.js). The advisory's first
+     // fixed version belongs to its oldest release line and is, for anyone on a newer line, older than what they run.
+     const fix = selectFix({ installed: _osvQueryVersion(comp.version) || comp.version, affectedRanges: vuln.affectedRanges, fixedVersions: vuln.fixedVersions, pkg: { name: comp.name, osvEcosystem: OSV_ECO[comp.ecosystem] } });
+     const _installed = _osvQueryVersion(comp.version) || comp.version;
+     const _applicable = fix.patchedVersion ? [fix.patchedVersion, ...fix.fixedAbove.filter((f) => f !== fix.patchedVersion)] : [];
+     const fixStr = fix.patchedVersion;
+     // One row per workspace the release was found in: the same package in two workspaces is two things to fix.
+     for (const occ of (Array.isArray(comp.occurrences) && comp.occurrences.length ? comp.occurrences : [{ filePath: comp.filePath, line: comp.line, scope: comp.scope, depChain: comp.depChain, relationship: comp.relationship, relationshipEvidence: comp.relationshipEvidence, declaredVersion: comp.declaredVersion, resolvedVersion: comp.resolvedVersion, versionResolution: comp.versionResolution, resolutionNote: comp.resolutionNote, packageOrigin: comp.packageOrigin }])) {
+      const _declaredOnly = occ.versionResolution === 'declared-constraint';
+      const _rel = occ.relationship || (comp.isDirect === true ? 'direct' : comp.isDirect === false ? 'transitive' : 'unknown');
       results.push({ type: 'vulnerable_dep', name: comp.name, version: comp.version, ecosystem: comp.ecosystem,
         purl: comp.purl, osvId: vid, cveAliases: vuln.aliases, description: vuln.description,
-        fixedVersions: vuln.fixedVersions, severity: vuln.severity, cvssVector: vuln.cvssVector,
+        fixedVersions: _applicable, advisoryFixedVersions: vuln.fixedVersions || [],
+        // DEP-02: the patch for the matching release line, a suggested upgrade that clears every range of this advisory, and, when
+        // the line has no fix, null with the reason in words.
+        patchedVersion: fix.patchedVersion, suggestedUpgrade: fix.suggestedUpgrade, fixExplanation: fix.explanation,
+        // DEP-01: what the manifest asked for and what the lockfile selected are different facts and are kept apart.
+        declaredVersion: occ.declaredVersion ?? null, resolvedVersion: _declaredOnly ? null : (occ.resolvedVersion ?? (occ.versionResolution === 'unresolved' ? null : comp.version)),
+        versionResolution: occ.versionResolution || 'locked', resolutionNote: _declaredOnly ? `declared as "${occ.declaredVersion ?? comp.version}" with no lockfile: the advisory was matched against ${comp.version}, the lowest version the requirement admits, and the installed version may differ` : (occ.resolutionNote || null),
+        versionConfidence: _declaredOnly || occ.versionResolution === 'unresolved' ? 'reduced' : 'locked',
+        // DEP-03: the relationship, with the evidence it rests on or the input that was missing.
+        relationship: _rel, relationshipEvidence: occ.relationshipEvidence || { kind: 'none', file: occ.filePath || null, missingInput: 'the relationship was not established for this component', explanation: 'whether the project depends on it directly is not known' },
+        workspace: occ.workspace || workspaceOf(occ.filePath), packageOrigin: occ.packageOrigin || 'registry',
+        allAliases: vuln.allAliases || vuln.aliases || [], advisoryClass: vuln.advisoryClass || 'vulnerability', severityRating: vuln.severityRating || 'rated', severityBasis: vuln.severityBasis || null,
+        severity: vuln.severity, cvssVector: vuln.cvssVector,
         advisoryModified: vuln.advisoryModified || null, advisoryPublished: vuln.advisoryPublished || null, affectedRanges: vuln.affectedRanges || null,
-        hasKnownAttackRef: vuln.hasKnownAttackRef, osvVulnFunctions: vuln.osvVulnFunctions || [], reachable: comp.reachable, scope: comp.scope,
-        file: comp.filePath,
+        hasKnownAttackRef: vuln.hasKnownAttackRef, osvVulnFunctions: vuln.osvVulnFunctions || [], reachable: comp.reachable, scope: occ.scope || comp.scope,
+        file: occ.filePath || comp.filePath,
         // `isDirect` is backfilled onto every component just above the queryOSV
         // call, but was never carried onto the entry materialized from it — so
         // every consumer asking "is this a direct dependency" got `undefined`.
@@ -8861,10 +9013,11 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
         // member as the primary instead of the direct one, and the provenance
         // pass's direct-only filter had nothing to filter on. `line` is Task
         // 12's declaration line, which the SCA provenance evidence node reads.
-        isDirect: comp.isDirect, line: comp.line, depChain: Array.isArray(comp.depChain) ? comp.depChain.map((s) => s.replace(/\/$/, '')) : [],
+        isDirect: _rel === 'direct' ? true : _rel === 'transitive' ? false : null, line: occ.line ?? comp.line, depChain: Array.isArray(occ.depChain || comp.depChain) ? (occ.depChain || comp.depChain).map((s) => s.replace(/\/$/, '')) : [],
         // kept for generateRecs() compat
         advisory: `${vid}${cveStr}, ${vuln.description}`,
-        range: fixStr ? `< ${fixStr}` : 'see advisory' });
+        range: fixStr ? `< ${fixStr}` : 'no fixed release on this line' });
+     }
     }
   }
 
@@ -8895,11 +9048,29 @@ function genOpenAPI(routes,sources){const paths={};for(const r of routes){if(r.p
 
 function genHAR(routes,sources){const baseUrl="http://localhost:3000";const entries=[];for(const r of routes){if(r.path==="(file-based)")continue;const p=r.path.replace(/:(\w+)/g,"$1_example").replace(/<(\w+)(?::[^>]+)?>/g,"$1_example");const method=r.method.toUpperCase();const rp=sources.filter(s=>s.file===r.file&&s.variable);const qParams=rp.filter(s=>s.inputType==="query"||s.category.includes("Param")).map(s=>({name:s.variable,value:exampleForField(s.variable,classifyField(s.variable))}));const qStr=qParams.length?"?"+qParams.map(q=>`${encodeURIComponent(q.name)}=${encodeURIComponent(q.value)}`).join("&"):"";const url=`${baseUrl}${p.startsWith("/")?p:"/"+p}${qStr}`;const headers=[{name:"Content-Type",value:"application/json"},{name:"Accept",value:"application/json"},{name:"User-Agent",value:"Mozilla/5.0 (AttackSurface Scanner)"}];if(r.hasAuth)headers.push({name:"Authorization",value:"Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMSJ9.test"});let postData=null;if(["POST","PUT","PATCH"].includes(method)){const bp=rp.filter(s=>s.inputType==="body"||s.inputType==="http");const body={};bp.forEach(b=>{body[b.variable]=exampleForField(b.variable,classifyField(b.variable));});if(Object.keys(body).length){postData={mimeType:"application/json",text:JSON.stringify(body)};}else{postData={mimeType:"application/json",text:"{}"};}}const entry={startedDateTime:new Date().toISOString(),time:0,request:{method,url,httpVersion:"HTTP/1.1",headers,queryString:qParams,cookies:[],headersSize:-1,bodySize:postData?postData.text.length:0,...(postData?{postData}:{})},response:{status:200,statusText:"OK",httpVersion:"HTTP/1.1",headers:[{name:"Content-Type",value:"application/json"}],cookies:[],content:{size:2,mimeType:"application/json",text:"{}"},redirectURL:"",headersSize:-1,bodySize:2},cache:{},timings:{send:0,wait:0,receive:0}};entries.push(entry);}return{log:{version:"1.2",creator:{name:"AttackSurface Scanner",version:"1.0"},entries}};}
 
-async function queryRegistries(components,onStep=()=>{}){
+async function queryRegistries(components,onStep=()=>{},opts={}){
   const infoMap=new Map();
+  // A package with no registry source is this repository's own code: its name is not sent to a public registry, and whatever a
+  // registry says about a published package of the same name is not about it.
+  components=(components||[]).filter(c=>c&&!c.noRegistrySource);
+  // Version licenses, as resolved on an earlier scan, are read from the same disk cache the advisory lookups use. They are filled
+  // in first, online or offline, so a license that was resolved once does not become unknown when the network is away.
+  const _licKey=(c)=>`lic:${c.ecosystem}:${c.ecosystem==='maven'&&c.group&&!String(c.name).includes(':')?c.group+'/':''}${c.name}:${c.version}`;
+  const _riKey=(c)=>c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;
+  const _setVersionLicense=(c,license,source)=>{
+    if(!license)return;
+    let e=infoMap.get(_riKey(c));if(!e){e={latestVersion:'',license:'',versions:{}};infoMap.set(_riKey(c),e);}
+    if(!e.versions)e.versions={};
+    const v=(e.versions[c.version]||={});
+    if(!v.license){v.license=license;v.licenseSource=source;}
+  };
+  const _licStats={cached:0,resolved:0,unresolved:0,batch:null};
+  Object.defineProperty(infoMap,'licenseLookup',{value:_licStats,enumerable:false});
+  const _fillFromCache=()=>{for(const c of components){if(!c.version)continue;const hit=_osvCacheGet(_licKey(c));if(hit&&typeof hit.license==='string'&&hit.license){_setVersionLicense(c,hit.license,hit.source||'registry-version-record');_licStats.cached++;}}};
+  const _versionLicenseOf=(c)=>{const e=infoMap.get(_riKey(c));return e&&e.versions&&e.versions[c.version]&&e.versions[c.version].license||'';};
   // Registry metadata (latest version, deprecation, age) is optional enrichment. Offline mode (--no-network, --deterministic, AGENTIC_SECURITY_OFFLINE=1)
   // must not touch the network for it: found by the live Hackage feed bench, where an "offline" scan still fetched registry.npmjs.org/jquery.
-  if(process.env.AGENTIC_SECURITY_OFFLINE==='1')return infoMap;
+  if(process.env.AGENTIC_SECURITY_OFFLINE==='1'){_fillFromCache();return infoMap;}
 
   // The lookups below are optional enrichment (latest version, deprecation). They must never decide how long a scan takes: measured on a
   // 3,531-file Java project, 181 Maven Central lookups of which 76 timed out held the scan for 184 of its 273 seconds, because each batch
@@ -8931,14 +9102,18 @@ async function queryRegistries(components,onStep=()=>{}){
   // project out of heap here. Only the used versions' `deprecated` and `license` are read later (annotatedComponents), so only they are kept.
   const npmUsed=new Map();for(const c of components){if(c.ecosystem!=='npm')continue;if(!npmUsed.has(c.name))npmUsed.set(c.name,new Set());npmUsed.get(c.name).add(c.version);}
   const pypiNames=[...new Set(components.filter(c=>c.ecosystem==='pypi').map(c=>c.name))];
+  const _usedOf=(eco)=>{const m=new Map();for(const c of components){if(c.ecosystem!==eco)continue;if(!m.has(c.name))m.set(c.name,new Set());m.get(c.name).add(c.version);}return m;};
+  const pypiUsed=_usedOf('pypi'),packagistUsed=_usedOf('packagist'),cargoUsed=_usedOf('cargo'),gemUsed=_usedOf('rubygems');
   {
     await (_pool(npmNames,async name=>{
       try{
         const resp=await _rfetch('npm','https://registry.npmjs.org/'+name,{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
-        const latest=d['dist-tags']?.latest||'';const lic=d.license||(latest&&d.versions?.[latest]?.license)||'';
-        const versions={};for(const v of npmUsed.get(name)||[]){const m=d.versions?.[v];if(!m||typeof m!=='object')continue;const keep={};if(m.deprecated!==undefined)keep.deprecated=m.deprecated;if(m.license!==undefined)keep.license=m.license;versions[v]=keep;}
+        // The package-level license describes the latest release. Each used version keeps its OWN license (the string form, the
+        // older object form, or the legacy `licenses` array), which is what the license check reads first.
+        const latest=d['dist-tags']?.latest||'';const lic=npmLicense(d)||(latest?npmLicense(d.versions?.[latest]):'')||'';
+        const versions={};for(const v of npmUsed.get(name)||[]){const m=d.versions?.[v];if(!m||typeof m!=='object')continue;const keep={};if(m.deprecated!==undefined)keep.deprecated=m.deprecated;if(m.license!==undefined)keep.license=m.license;else if(npmLicense(m))keep.license=npmLicense(m);versions[v]=keep;}
         infoMap.set('npm:'+name,{latestVersion:latest,license:lic,versions});
       }catch(_){}
     }));
@@ -8967,7 +9142,11 @@ async function queryRegistries(components,onStep=()=>{}){
             if(!versions[ver])versions[ver]={deprecated:msg||'Package marked as deprecated or inactive on PyPI.'};
           }
         }
-        infoMap.set('pypi:'+name,{latestVersion:info.version||'',license:info.license||'',versions});
+        // This record describes the latest release. Its license is the installed version's only when they are the same release;
+        // otherwise it is kept as the package-level value and the version's own license is looked up below.
+        const pl=pypiLicense(info);
+        for(const v of pypiUsed.get(name)||[]){if(pl&&v===info.version){(versions[v]||={}).license=pl;versions[v].licenseSource='registry-version-record';}}
+        infoMap.set('pypi:'+name,{latestVersion:info.version||'',license:pl,versions});
       }catch(_){}
     }));
   }
@@ -8987,28 +9166,43 @@ async function queryRegistries(components,onStep=()=>{}){
           for(const ver of Object.keys(pkg.versions||{}))versions[ver]={deprecated:msg};
         }
         const latest=Object.keys(pkg.versions||{}).find(v=>!/dev/.test(v))||'';
-        infoMap.set('packagist:'+name,{latestVersion:latest,license:'',versions});
+        for(const v of packagistUsed.get(name)||[]){const rec=(pkg.versions||{})[v]||(pkg.versions||{})['v'+v];const vl=rec?normalizeLicenseField(rec.license):'';if(vl){(versions[v]||={}).license=vl;versions[v].licenseSource='registry-version-record';}}
+        infoMap.set('packagist:'+name,{latestVersion:latest,license:latest?normalizeLicenseField(((pkg.versions||{})[latest]||{}).license):'',versions});
       }catch(_){}
     }));
   }
   // crates.io (Rust) — versions[].yanked per release; requires User-Agent per policy
   const cargoNames=[...new Set(components.filter(c=>c.ecosystem==='cargo').map(c=>c.name))];
   const CRATES_UA={'User-Agent':'agentic-security/scanner (security@clearcapabilities.com)'};
-  {
-    await (_pool(cargoNames,async name=>{
+  // crates.io asks crawlers for at most one request per second. These lookups are therefore made one at a time, spaced out, and
+  // LAST, so that the wait cannot use up the time the other registries need. Whatever does not fit in the budget is counted as
+  // skipped (`enrichment.stopped.cargo`). The licenses do not depend on it: they come from the batch lookup below, in one request.
+  // The spacing is a parameter only so a test can shorten the wait; a scan always uses one second.
+  const _cratesIntervalMs=Number.isFinite(opts&&opts.cratesIntervalMs)&&opts.cratesIntervalMs>=0?opts.cratesIntervalMs:1000;
+  const _cargoLookups=async()=>{
+    let first=true;
+    for(const name of cargoNames){
+      if(!first&&_left()>0&&!_down('cargo')&&_cratesIntervalMs>0)await new Promise(r=>setTimeout(r,Math.min(_cratesIntervalMs,Math.max(0,_left()))));
+      first=false;
       try{
         const resp=await _rfetch('cargo','https://crates.io/api/v1/crates/'+encodeURIComponent(name),{headers:CRATES_UA,signal:AbortSignal.timeout(8000)});
-        if(!resp.ok)return;
-        const d=await resp.json();
-        const versions={};
-        for(const v of (d.versions||[])){
-          if(v.yanked)versions[v.num]={deprecated:`Version ${v.num} has been yanked from crates.io.`};
+        if(resp.ok){
+          const d=await resp.json();
+          const versions={...((infoMap.get('cargo:'+name)||{}).versions||{})};
+          const used=cargoUsed.get(name)||new Set();
+          for(const v of (d.versions||[])){
+            if(v.yanked)versions[v.num]={...(versions[v.num]||{}),deprecated:`Version ${v.num} has been yanked from crates.io.`};
+            // The license of the release in use, from that release's own record. Older crates write "MIT/Apache-2.0" for a choice.
+            if(used.has(v.num)&&typeof v.license==='string'&&v.license.trim()){versions[v.num]={...(versions[v.num]||{}),license:v.license.trim(),licenseSource:'registry-version-record'};}
+          }
+          const latest=(d.crate||{}).newest_version||'';
+          const latestRec=(d.versions||[]).find(v=>v.num===latest);
+          infoMap.set('cargo:'+name,{latestVersion:latest,license:latestRec&&typeof latestRec.license==='string'?latestRec.license.trim():'',versions});
         }
-        const latest=(d.crate||{}).newest_version||'';
-        infoMap.set('cargo:'+name,{latestVersion:latest,license:'',versions});
       }catch(_){}
-    }));
-  }
+      _regDone++;onStep({step:'Registry metadata',current:Math.min(_regDone,Math.max(_regTotal,_regDone)),total:Math.max(_regTotal,_regDone)});
+    }
+  };
   // RubyGems — /api/v1/versions/<name>.json returns [{number, yanked, ...}]
   const gemNames=[...new Set(components.filter(c=>c.ecosystem==='rubygems').map(c=>c.name))];
   {
@@ -9019,11 +9213,14 @@ async function queryRegistries(components,onStep=()=>{}){
         const list=await resp.json();
         const versions={};
         let latest='';
+        let latestLic='';const used=gemUsed.get(name)||new Set();
         for(const v of (Array.isArray(list)?list:[])){
-          if(!latest&&!v.prerelease&&!v.yanked)latest=v.number;
+          if(!latest&&!v.prerelease&&!v.yanked){latest=v.number;latestLic=normalizeLicenseField(v.licenses);}
           if(v.yanked)versions[v.number]={deprecated:`Version ${v.number} has been yanked from RubyGems.`};
+          // Each release lists its own licenses; more than one means the gem is offered under any of them.
+          if(used.has(v.number)){const vl=normalizeLicenseField(v.licenses);if(vl){versions[v.number]={...(versions[v.number]||{}),license:vl,licenseSource:'registry-version-record'};}}
         }
-        infoMap.set('rubygems:'+name,{latestVersion:latest,license:'',versions});
+        infoMap.set('rubygems:'+name,{latestVersion:latest,license:latestLic,versions});
       }catch(_){}
     }));
   }
@@ -9065,6 +9262,27 @@ async function queryRegistries(components,onStep=()=>{}){
         infoMap.set(`maven:${c.group}/${c.name}`,{latestVersion:latest,license:'',versions});
       }catch(_){}
     }));
+  }
+  // Version licenses nobody has answered yet (Go and Cargo have no per-package lookup above that carries one; a PyPI release
+  // that is not the latest is not described by the package record): cached answers first, then one batch request per thousand.
+  _fillFromCache();
+  {
+    const need=components.filter(c=>c.version&&!_versionLicenseOf(c)&&batchKeyOf(c));
+    if(need.length){
+      // Counted on its own (`licenseLookup.batch`), not in the per-registry enrichment figures: it is a different service, and a
+      // failure here leaves licenses unknown without saying anything about whether the latest-version lookups completed.
+      const res=await lookupLicensesBatch(need,async(body)=>{if(_left()<=0)throw new Error('registry budget spent');const r=await fetch(BATCH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(Math.max(1,Math.min(15000,_left())))});if(!r||!r.ok)throw new Error('license batch refused');return r.json();});
+      _licStats.batch={asked:res.asked,notAsked:res.notAsked,failedBatches:res.failedBatches};
+      for(const c of need){const k=batchKeyOf(c);const lic=res.licenses.get(`${k.system}\0${k.name}\0${k.version}`);if(lic)_setVersionLicense(c,lic,'registry-version-record');}
+    }
+  }
+  await _cargoLookups();
+  // Remember every version license that is now known, and count what is still unknown so the report can say so in one line.
+  for(const c of components){
+    if(!c.version)continue;
+    const e=infoMap.get(_riKey(c));const v=e&&e.versions&&e.versions[c.version];
+    if(v&&v.license){_licStats.resolved++;if(!_osvCacheGet(_licKey(c)))_osvCacheSet(_licKey(c),{license:v.license,source:v.licenseSource||'registry-version-record'});}
+    else _licStats.unresolved++;
   }
   return infoMap;
 }
@@ -9701,7 +9919,10 @@ function _deterministicFileTimings(timings) {
   components.forEach(c=>{
     c.reachable=reachabilitySet.has(c.name.toLowerCase())||(c.ecosystem==='pypi'&&reachabilitySet.has(c.name.replace(/-/g,'_').toLowerCase()));
     c.isBuildOnly=(c.scope==='optional'&&!c.reachable);
-    if(!c.isDirect&&c.isDirect!==false)c.isDirect=!c.depChain||!c.depChain.length||c.depChain.length<=1;
+    // The relationship decided from manifest and lockfile evidence (sca/resolve.js) is the answer where there is one; `unknown`
+    // stays unknown (null) rather than being counted as direct. Components that never went through it keep the older rule.
+    if(c.relationship)c.isDirect=c.relationship==='direct'?true:c.relationship==='transitive'?false:null;
+    else if(!c.isDirect&&c.isDirect!==false)c.isDirect=!c.depChain||!c.depChain.length||c.depChain.length<=1;
   });
   _scaStep({step:`Advisory lookup (${components.length} components)`});
   let supplyChain=[];try{supplyChain=await queryOSV(components,allFileContents,_scaStep);}catch(_){supplyChain=[];}
@@ -9823,7 +10044,7 @@ function _deterministicFileTimings(timings) {
       sc.hasLinkedSastFindings = sc.linkedFindings.length > 0;
     }
   }
-  const annotatedComponents=components.map(c=>{const key=`${c.ecosystem}:${c.name}:${c.version}`;const vulns=vulnsByKey[key]||[];const riKey=c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;const ri=registryInfo.get(riKey)||{};const latestVersion=ri.latestVersion||'';const vd=(ri.versions||{})[c.version]||{};const isDeprecated=typeof vd.deprecated==='string'&&vd.deprecated.length>0;const deprecationMessage=isDeprecated?vd.deprecated:'';const isOutdated=!isDeprecated&&typeof vd.outdated==='string'&&vd.outdated.length>0;const outdatedMessage=isOutdated?vd.outdated:'';const license=ri.license||vd.license||'';return{...c,vulns,hasVulns:vulns.length>0,hasAttackPath:attackResult.flagged.has(key),attackPaths:attackResult.pathsByKey.get(key)||[],latestVersion,isDeprecated,deprecationMessage,isOutdated,outdatedMessage,license};});
+  const annotatedComponents=components.map(c=>{const key=`${c.ecosystem}:${c.name}:${c.version}`;const vulns=vulnsByKey[key]||[];const riKey=c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;const ri=registryInfo.get(riKey)||{};const latestVersion=ri.latestVersion||'';const vd=(ri.versions||{})[c.version]||{};const isDeprecated=typeof vd.deprecated==='string'&&vd.deprecated.length>0;const deprecationMessage=isDeprecated?vd.deprecated:'';const isOutdated=!isDeprecated&&typeof vd.outdated==='string'&&vd.outdated.length>0;const outdatedMessage=isOutdated?vd.outdated:'';const{license,licenseSource,licenseEvidence}=resolveComponentLicense(c,ri,{offline:process.env.AGENTIC_SECURITY_OFFLINE==='1'});return{...c,vulns,hasVulns:vulns.length>0,hasAttackPath:attackResult.flagged.has(key),attackPaths:attackResult.pathsByKey.get(key)||[],latestVersion,isDeprecated,deprecationMessage,isOutdated,outdatedMessage,license,licenseSource,licenseEvidence};});
   // X-010: Hackage and Nix components, dependency edges and target provenance. Kept beside (not inside) the ordinary
   // component list so the existing consumers are untouched; the BOM emitters and the SBOM diff read it explicitly.
   let _languageBom=null;try{if(Object.keys(allFileContents).some(f=>/\.(?:l?hs|nix)$|\.cabal$|(?:^|\/)(?:cabal\.project(?:\.freeze)?|package\.yaml|stack\.yaml(?:\.lock)?|flake\.lock)$/i.test(f))){const{languageBom}=await import('./language/bom.js');const{resolvedHaskellGraph,nixClosureOf}=await import('./language/resolved-pass.js');const _rg=resolvedHaskellGraph(allFileContents);const _nc=nixClosureOf(allFileContents);_languageBom=languageBom(allFileContents,{...(_rg?{resolved:_rg.graph}:{}),...(_nc&&!_nc.refused.length?{closure:_nc.closure}:{})});}}catch(_){_languageBom=null;}
@@ -11248,7 +11469,7 @@ function _deterministicFileTimings(timings) {
   // the honest generic CWE-20/'multi-sink-taint-chain' label.
   try{const srcGroups=new Map();for(const f of finalFindings){const src=f.chain?.[0]?.label;if(!src)continue;if(f.severity==='info')continue;if(!srcGroups.has(src))srcGroups.set(src,[]);srcGroups.get(src).push(f);}for(const[src,group]of srcGroups){if(group.length<2)continue;const groupId=`multi-sink:${src}:${group.length}`;for(const f of group)f._multiSinkGroupId=groupId;const sharedFamily=group.every(f=>f.family&&f.family===group[0].family)?group[0].family:null;const sharedCwe=group.every(f=>f.cwe&&f.cwe===group[0].cwe)?group[0].cwe:null;const sinks=group.map(f=>({file:f.file,line:f.line,vuln:f.vuln}));if(sharedFamily&&sharedCwe){for(const f of group)f.multiSinkChain={source:src,sinkCount:group.length,sinks};continue;}finalFindings.push({id:groupId,file:group[0].file,line:group[0].line,vuln:`Multi-Sink Taint Chain — ${src} reaches ${group.length} sinks`,severity:group.some(f=>f.severity==='critical')?'critical':'high',cwe:'CWE-20',family:'multi-sink-taint-chain',parser:'MULTI-SINK',confidence:0.85,sinks,_aggregated:true});}}catch(_){}
   // SCA transitive dedup: collapse duplicate CVEs across dep chains
-  try{const osvGroups=new Map();for(const sc of supplyChain){if(sc.type!=='vulnerable_dep'||!sc.osvId)continue;if(!osvGroups.has(sc.osvId))osvGroups.set(sc.osvId,[]);osvGroups.get(sc.osvId).push(sc);}for(const[osvId,group]of osvGroups){if(group.length<=1)continue;const primary=group.find(s=>s.isDirect)||group[0];primary.dependents=group.filter(s=>s!==primary).map(s=>({name:s.name,version:s.version,depChain:s.depChain,isDirect:s.isDirect}));primary._transitiveDeduped=group.length-1;for(const dup of group){if(dup!==primary)dup._deduplicatedInto=primary.osvId;}supplyChain.splice(0,supplyChain.length,...supplyChain.filter(s=>!s._deduplicatedInto));}}catch(_){}
+  try{const osvGroups=new Map();for(const sc of supplyChain){if(sc.type!=='vulnerable_dep'||!sc.osvId)continue;const _gk=sc.osvId+'\0'+(sc.workspace||'');if(!osvGroups.has(_gk))osvGroups.set(_gk,[]);osvGroups.get(_gk).push(sc);}for(const[osvId,group]of osvGroups){if(group.length<=1)continue;const primary=group.find(s=>s.isDirect)||group[0];primary.dependents=group.filter(s=>s!==primary).map(s=>({name:s.name,version:s.version,depChain:s.depChain,isDirect:s.isDirect,relationship:s.relationship||null,patchedVersion:s.patchedVersion??null,fixExplanation:s.fixExplanation??null,occurrenceId:s.occurrenceId||null,issueFingerprint:s.issueFingerprint||null}));primary._transitiveDeduped=group.length-1;for(const dup of group){if(dup!==primary)dup._deduplicatedInto=primary.osvId;}supplyChain.splice(0,supplyChain.length,...supplyChain.filter(s=>!s._deduplicatedInto));}}catch(_){}
   // ── World-class post-scan artifact emitters ──────────────────────────
   // Each is opt-in via env var. They produce machine-readable artifacts
   // (threat-model.json/.md, dpia.md, compliance-evidence.json/.md,
@@ -12252,7 +12473,7 @@ function generateRecs(findings,routes,sinks,sources,logicVulns,supplyChain,compo
       const cveStr=sc.cveAliases&&sc.cveAliases.length?` (${sc.cveAliases[0]})`:"";
       const fixRec=sc.fixedVersions&&sc.fixedVersions.length?`Upgrade ${sc.name} to ${sc.fixedVersions[0]}.`:`Update ${sc.name} to the latest patched version.`;
       const fixCmd=sc.ecosystem==="pypi"?`pip install --upgrade ${sc.name}${sc.fixedVersions&&sc.fixedVersions.length?`==${sc.fixedVersions[0]}`:""}`:sc.fixedVersions&&sc.fixedVersions.length?`npm install ${sc.name}@${sc.fixedVersions[0]}`:`npm update ${sc.name}`;
-      recs.push({id:id++,category:"Supply Chain",severity:effSev,priority:effPri,title:`${reachTag}Vulnerable: ${sc.name}@${sc.version}${cveStr}`,description:`${attackNote}${sc.description||sc.advisory} (affected: ${sc.range})`,file:sc.file,lines:"N/A",recommendation:`${fixRec} Run: ${fixCmd}`,codeExample:`// File: ${sc.file}\n// Current: "${sc.name}": "${sc.version}"\n// Advisory: ${sc.osvId||sc.advisory}${cveStr}\n// Affected range: ${sc.range}${sc.fixedVersions&&sc.fixedVersions.length?`\n// Fixed in: ${sc.fixedVersions[0]}`:""}${sc.hasKnownAttackRef?"\n// ⚠ Known abuse vector available":""}\n\n// Fix: ${fixCmd}`,cwe:"CWE-1395",stride:"Tampering"});
+      recs.push({id:id++,category:"Supply Chain",severity:effSev,priority:effPri,title:`${reachTag}${sc.advisoryClass==='maintenance'?'Unmaintained':sc.advisoryClass==='notice'?'Notice':'Vulnerable'}: ${sc.name}@${sc.version}${cveStr}`,description:`${attackNote}${sc.description||sc.advisory} (affected: ${sc.range})`,file:sc.file,lines:"N/A",recommendation:`${fixRec} Run: ${fixCmd}`,codeExample:`// File: ${sc.file}\n// Current: "${sc.name}": "${sc.version}"\n// Advisory: ${sc.osvId||sc.advisory}${cveStr}\n// Affected range: ${sc.range}${sc.fixedVersions&&sc.fixedVersions.length?`\n// Fixed in: ${sc.fixedVersions[0]}`:""}${sc.hasKnownAttackRef?"\n// ⚠ Known abuse vector available":""}\n\n// Fix: ${fixCmd}`,cwe:"CWE-1395",stride:"Tampering"});
     }
     if(sc.type==="unpinned_dep")recs.push({id:id++,category:"Supply Chain",severity:"medium",priority:"Medium",title:`Unpinned: ${sc.name}@${sc.version}`,description:`Dependency uses wildcard/latest version. Pin to specific version.`,file:sc.file,lines:"N/A",recommendation:`Pin ${sc.name} to an exact version in package.json.`,codeExample:`// BEFORE\n"${sc.name}": "${sc.version}"\n\n// AFTER\n"${sc.name}": "^1.2.3"  // pin to specific range`,cwe:"CWE-1395",stride:"Tampering"});
     if(sc.type==="no_lockfile")recs.push({id:id++,category:"Supply Chain",severity:"high",priority:"High",title:"No lock file detected",description:"Dependency manifest found but no lock file. Builds are non-deterministic and vulnerable to supply chain attacks.",file:sc.file,lines:"N/A",recommendation:"Generate and commit a lock file: npm install (creates package-lock.json) or pip freeze > requirements.txt",codeExample:"# Generate lock file:\nnpm install          # creates package-lock.json\nyarn install         # creates yarn.lock\npip freeze > req.txt # pins Python deps",cwe:"CWE-1395",stride:"Tampering"});
@@ -12388,4 +12609,5 @@ export {
 export const _internals = {
   _isLikelyUnsafeRegex, _isAnchoredRegex, _hasNestedQuantifier, _extractRegexLiterals, _hasLeadingUnboundedQuantifier,
   SUPPLY_CHAIN_ABSENCE_TYPES,
+  _annotateFunctionReachability, _classifyAdvisory,
 };

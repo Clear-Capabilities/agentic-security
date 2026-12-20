@@ -84,10 +84,16 @@ export function evaluateLicensePolicy(components, policy) {
   }];
   const findings = [];
   for (const c of components || []) {
+    // A package of this repository (no registry source) is not a third-party license to judge.
+    if (c && c.noRegistrySource) continue;
+    // No policy verdict follows from missing metadata alone: a component whose license could not be resolved is reported once per
+    // ecosystem by the license graph ("license data unavailable for N packages") and listed for review there.
+    if (!c || typeof c.license !== 'string' || !c.license.trim()) continue;
     const verdict = classifyLicense(c.license || '', policy);
     if (verdict === 'allow') continue;
     const sev = verdict === 'deny' ? 'high' : 'low';
-    const lic = c.license || '(none)';
+    // Missing metadata reads "license unknown": it is a gap in the data, never a statement that the package has none.
+    const lic = c.license || 'license unknown';
     findings.push({
       id: `license-policy:${c.ecosystem}:${c.name}@${c.version}:${verdict}`,
       kind: 'license', severity: sev,
@@ -95,9 +101,9 @@ export function evaluateLicensePolicy(components, policy) {
         ? `Denied license: ${lic} in ${c.name}@${c.version}`
         : verdict === 'review'
           ? `License requires review: ${lic} in ${c.name}@${c.version}`
-          : `Component without declared license: ${c.name}@${c.version}`,
+          : `License unknown: ${c.name}@${c.version}`,
       file: c.filePath || 'package.json', line: 0,
-      snippet: `${c.ecosystem}:${c.name}@${c.version} — license ${lic}`,
+      snippet: `${c.ecosystem}:${c.name}@${c.version}: ${c.license ? `license ${lic}` : lic}`,
       fix: verdict === 'deny'
         ? 'Replace this dependency with a license-compatible alternative, or move it under .agentic-security/license-policy.yml `review:` if your legal team approves a one-off exception.'
         : verdict === 'review'

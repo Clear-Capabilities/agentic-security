@@ -36,13 +36,14 @@ test('Function-level reachability — unreachable: vuln fn lives in unused helpe
     `expected functionReachable='unreachable' on every lodash CVE; got: ${sc.map(s => s.functionReachable).join(', ')}`);
 });
 
-test('Function-level reachability — unknown: dep imported, no vuln fn invoked', async () => {
+test('Function-level reachability, imported: dep imported, no vuln fn invoked', async () => {
   const { scan } = await runScan(FIX('not-called'));
   const sc = lodashSc(scan);
   assert.ok(sc.length >= 1, `expected ≥1 lodash CVE finding, got ${sc.length}`);
-  // No call sites for vulnerable functions → unknown reachability
-  assert.ok(sc.every(s => s.functionReachable === 'unknown'),
-    `expected functionReachable='unknown' on every lodash CVE; got: ${sc.map(s => s.functionReachable).join(', ')}`);
+  // No call sites for vulnerable functions, and the package is imported: "imported" says exactly that and no more.
+  // It is not "reachable" (no call path was shown) and not "unreachable" (nothing was proven absent).
+  assert.ok(sc.every(s => s.functionReachable === 'imported'),
+    `expected functionReachable='imported' on every lodash CVE; got: ${sc.map(s => s.functionReachable).join(', ')}`);
 });
 
 test('R7 — aliased import: lodash merge via {merge as deepMerge} is reachable (regex pass misses it)', async () => {

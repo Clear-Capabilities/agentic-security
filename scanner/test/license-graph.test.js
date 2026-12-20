@@ -70,8 +70,12 @@ test('license-graph: dual-license trap (GPL OR Commercial) flagged', () => {
 });
 
 test('license-graph: known relicensing event (elasticsearch) is flagged', () => {
-  const r = analyzeLicenseGraph([mkComp('npm', 'elasticsearch', '7.15.0', 'Elastic-2.0')], { distributionMode: 'saas' });
+  // A relicense rule names one exact package in one ecosystem. The server artifact on Maven changed license at 7.11.0; the npm
+  // package that happens to share its name is a client under its own license and is not that artifact.
+  const r = analyzeLicenseGraph([mkComp('maven', 'elasticsearch', '7.15.0', 'SSPL-1.0 OR Elastic-2.0', { group: 'org.elasticsearch' })], { distributionMode: 'saas' });
   assert.ok(r.findings.some(f => f.family === 'license-relicense'));
+  const npm = analyzeLicenseGraph([mkComp('npm', 'elasticsearch', '7.15.0', 'Apache-2.0')], { distributionMode: 'saas' });
+  assert.ok(!npm.findings.some(f => f.family === 'license-relicense'), 'a same-named package in another ecosystem is not the relicensed one');
 });
 
 test('license-graph: LGPL is review under binary mode, allow under saas', () => {
@@ -88,9 +92,10 @@ test('license-graph: classifier handles compound expressions correctly', () => {
   assert.equal(_lg._classify('GPL-3.0'), 'strong_copyleft');
   assert.equal(_lg._classify('AGPL-3.0'), 'network_copyleft');
   assert.equal(_lg._classify('SSPL-1.0'), 'source_available');
-  // Compound: pick worst.
-  assert.equal(_lg._classify('(MIT OR GPL-3.0)'), 'strong_copyleft');
-  assert.equal(_lg._classify('(GPL-3.0 OR AGPL-3.0)'), 'network_copyleft');
+  // An OR offers a choice, so it is as permissive as its most permissive branch; an AND imposes every branch, so the worst decides.
+  assert.equal(_lg._classify('(MIT OR GPL-3.0)'), 'permissive');
+  assert.equal(_lg._classify('(GPL-3.0 OR AGPL-3.0)'), 'strong_copyleft');
+  assert.equal(_lg._classify('(MIT AND GPL-3.0)'), 'strong_copyleft');
   assert.equal(_lg._classify(''), 'unknown');
 });
 
