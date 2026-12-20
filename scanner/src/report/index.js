@@ -2,6 +2,8 @@
 import { reviewTierOf, isPossibleTier } from '../posture/review-tier.js';
 import { WITNESS_TIERS } from '../posture/witness-gate.js';
 import { viewLine } from './disposition-view.js';
+// REP-01 / REP-03: the one decision record every format reads, the count reconciliation and path normalization.
+import { attachDecisions, buildReportSummary, summaryLines, decisionLines, relativizeFindings, relativizePaths, sectionsFor, REPORT_DISPOSITIONS } from './decision-record.js';
 import * as crypto from 'node:crypto';
 import { _isCustomSuppressed } from '../engine.js';
 import { alertFace, approveFace } from './mascot.js';
@@ -221,17 +223,22 @@ function _normalizedProvenance(f) {
   });
 }
 
-export function normalizeFindings(scan){
+export function normalizeFindings(scan, { root = null } = {}){
   let out = [];
+  // The engine object each normalized row was built from, index-aligned with `out` until the decision records are attached.
+  const raws = [];
   // Feat-4: filter findings via custom suppressions, recording the suppression
   // in scan.suppressions so it shows up under --include-suppressed.
   const suppress = (vuln, file, line, snippet) => {
     const sup = _isCustomSuppressed(vuln, file || '');
     if (!sup) return false;
-    (scan.suppressions = scan.suppressions || []).push({
-      vuln, file, line, snippet: snippet || '',
-      reason: 'custom-rule:' + (sup.reason || 'rule.yml suppression'),
-    });
+    const reason = 'custom-rule:' + (sup.reason || 'rule.yml suppression');
+    // Every format normalizes the scan again, so the same suppression used to be appended once per call and the suppressed
+    // count grew with the number of formats written. One ledger entry per suppressed row.
+    const ledger = (scan.suppressions = scan.suppressions || []);
+    if (!ledger.some((e) => e && e.reason === reason && e.vuln === vuln && e.file === file && e.line === line && e.snippet === (snippet || ''))) {
+      ledger.push({ vuln, file, line, snippet: snippet || '', reason });
+    }
     return true;
   };
   const advisoryExcluded = [];
@@ -240,6 +247,7 @@ export function normalizeFindings(scan){
     // exit code derives from, and the exclusion is recorded (never silent) as `advisoryExcluded`.
     if (isAdvisoryHypothesis(f)) { advisoryExcluded.push({ id: f.id ?? null, stableId: f.stableId ?? null, reason: 'advisory hunt hypothesis: not a finding until promoted by a verifier receipt and policy' }); continue; }
     if (suppress(f.vuln || f.type, f.file, f.line || f.source?.line || 0, f.snippet)) continue;
+    raws.push(f);
     out.push({
       id: f.id || fingerprint(f),
       kind: f.isCrossFile ? 'sast' : (f.kind || 'sast'),
@@ -486,6 +494,7 @@ export function normalizeFindings(scan){
   }
   for (const s of (scan.secrets||[])) {
     if (suppress(s.vuln || 'Hardcoded Secret', s.file, s.line, s.snippet)) continue;
+    raws.push(s);
     out.push({
       id: s.id || fingerprint(s),
       kind: 'secret',
@@ -516,11 +525,13 @@ export function normalizeFindings(scan){
       // channel needs it for, since `annotateStableIds(aSecrets)` (engine.js)
       // already backfills a real one before provenance resolution runs.
       stableId: s.stableId || null,
+      ...(s.disposition ? { disposition: s.disposition, dispositionDetail: s.dispositionDetail || null } : {}),
       findingProvenance: _normalizedProvenance(s),
     });
   }
   for (const lv of (scan.logicVulns||[])) {
     if (suppress(lv.vuln, lv.file, lv.line, lv.snippet)) continue;
+    raws.push(lv);
     out.push({
       id: lv.id || fingerprint(lv),
       kind: lv.kind || 'logic',
@@ -552,6 +563,7 @@ export function normalizeFindings(scan){
       // that backfill and stay `null` here — honest, since they also stay on
       // the permanent not_available provenance path (posture/CLAUDE.md).
       stableId: lv.stableId || null,
+      ...(lv.disposition ? { disposition: lv.disposition, dispositionDetail: lv.dispositionDetail || null } : {}),
       findingProvenance: _normalizedProvenance(lv),
     });
   }
@@ -559,6 +571,7 @@ export function normalizeFindings(scan){
     const scVuln = sc.vuln || sc.advisory || 'Vulnerable Dependency';
     const scFile = sc.filePath || sc.file || 'package.json';
     if (suppress(scVuln, scFile, 0, sc.description || '')) continue;
+    raws.push(sc);
     out.push({
       id: fingerprint(sc),
       kind: 'sca',
@@ -624,6 +637,7 @@ export function normalizeFindings(scan){
       // through it (e.g. `unpinned_dep`/`no_lockfile` types) honestly stays
       // `null` here rather than fabricating one.
       stableId: sc.stableId || null,
+      ...(sc.disposition ? { disposition: sc.disposition, dispositionDetail: sc.dispositionDetail || null } : {}),
       findingProvenance: _normalizedProvenance(sc),
     });
   }
@@ -632,6 +646,10 @@ export function normalizeFindings(scan){
   // all derive from this one function) — one place, covers every output
   // format, matches this function's own role as "the canonical shape".
   for (const f of out) applyLegacyCompat(f);
+  // No absolute host path leaves the normalizer: the scan root prefix is removed and a home directory is written `~`.
+  relativizeFindings(out, { root });
+  // REP-01 / REP-03: one decision record per row (unique key, one disposition, evidence kept apart from severity).
+  attachDecisions(out, raws);
   if (advisoryExcluded.length) scan.advisoryExcluded = advisoryExcluded; else delete scan.advisoryExcluded;
   // Review tier (posture/review-tier.js). A caller that presents results to a person sets
   // `scan.hidePossible`; the possible tier then leaves the list every output and the exit code derive from, and is kept, in the
@@ -702,7 +720,7 @@ export function bundleFindingsByRootCause(findings){
 }
 
 export function toJSON(scan, meta={}, opts={}){
-  const findings = normalizeFindings(scan);
+  const findings = normalizeFindings(scan, { root: meta && meta.root });
   // Feat-5: surface root-cause bundles alongside individual findings.
   // Each child finding now has bundleId set so the fixer subagent can
   // detect "this is one of N findings that share a helper".
@@ -819,6 +837,11 @@ export function toJSON(scan, meta={}, opts={}){
     ...invariantCoverageFields(scan.invariantCoverage),
   };
   if (opts.includeSuppressed) out.suppressed = scan.suppressions||[];
+  // REP-01: the counts every other format prints, from the same decision records, with the reconciliation check already run.
+  // A mismatch is listed in `reportSummary.diagnostics`; it is never printed as a figure.
+  out.reportSummary = buildReportSummary(findings, scan);
+  // No absolute host path in the artifact. `findings` went through the normalizer; this covers every other key.
+  for (const k of Object.keys(out)) { if (k !== 'findings') out[k] = relativizePaths(out[k], { root: meta && meta.root }); }
   return out;
 }
 
@@ -941,7 +964,8 @@ export function toCSV(scan){
 // Each finding becomes one <testcase> with a <failure> child. The whole report
 // is one <testsuite> wrapped in <testsuites>.
 export function toJUnit(scan, meta={}){
-  const findings = normalizeFindings(scan);
+  const findings = normalizeFindings(scan, { root: meta && meta.root });
+  const summary = buildReportSummary(findings, scan);
   const esc = v => {
     if (v == null) return '';
     return String(v)
@@ -957,6 +981,25 @@ export function toJUnit(scan, meta={}){
   lines.push('<?xml version="1.0" encoding="UTF-8"?>');
   lines.push(`<testsuites name="agentic-security" tests="${failures}" failures="${failures}" timestamp="${esc(ts)}">`);
   lines.push(`  <testsuite name="agentic-security" tests="${failures}" failures="${failures}" timestamp="${esc(ts)}">`);
+  // REP-01: the same reconciled counts every other format carries. JUnit lists every row of the report as a testcase, so
+  // nothing is omitted here; the items that are not rows (suppressed, history, filtered) are named with their counts.
+  const prop = (name, value) => lines.push(`      <property name="${esc(name)}" value="${esc(value)}"/>`);
+  lines.push('    <properties>');
+  prop('reportSummary.total', summary.total);
+  prop('reportSummary.confirmed', summary.confirmed);
+  prop('reportSummary.reconciles', summary.reconciles);
+  for (const [k, v] of Object.entries(summary.bySeverity)) prop(`reportSummary.bySeverity.${k}`, v);
+  for (const [k, v] of Object.entries(summary.byKind)) prop(`reportSummary.byKind.${k}`, v);
+  for (const [k, v] of Object.entries(summary.byView)) prop(`reportSummary.byView.${k}`, v);
+  for (const [k, v] of Object.entries(summary.byDisposition)) prop(`reportSummary.byDisposition.${k}`, v);
+  prop('reportSummary.omitted', 0);
+  prop('reportSummary.separate.suppressed', summary.separate.suppressed);
+  prop('reportSummary.separate.historical', summary.separate.historical);
+  prop('reportSummary.separate.filtered.possibleTier', summary.separate.filtered.possibleTier);
+  prop('reportSummary.separate.filtered.advisoryHypotheses', summary.separate.filtered.advisoryHypotheses);
+  prop('reportSummary.separate.filtered.groupedClaims', summary.separate.filtered.groupedClaims);
+  summary.diagnostics.forEach((d, i) => prop(`reportSummary.diagnostic.${i + 1}`, d));
+  lines.push('    </properties>');
   for (const f of findings) {
     const classname = esc(f.cwe || f.kind || 'finding');
     const name = esc(`${f.file || '?'}:${f.line || 0} ${f.vuln || ''}`.trim());
@@ -967,6 +1010,8 @@ export function toJUnit(scan, meta={}){
       f.cwe ? `cwe: ${f.cwe}` : null,
       `file: ${f.file || '?'}:${f.line || 0}`,
       f.snippet ? `snippet: ${f.snippet}` : null,
+      // The decision record, in the wording the terminal output uses (key, disposition, evidence, every gate reason).
+      ...decisionLines(f.decision),
       f.fix?.description ? `\nremediation: ${f.fix.description}` : null,
       f.fix?.code ? `\nfix:\n${f.fix.code}` : null,
     ].filter(Boolean).join('\n');
@@ -1148,7 +1193,7 @@ function haskellCoverageLine(scan) {
 }
 
 export function toSARIF(scan, meta={}){
-  const findings = normalizeFindings(scan);
+  const findings = normalizeFindings(scan, { root: meta && meta.root });
   const ruleMap = new Map();
   for (const f of findings) if (f.vuln && !ruleMap.has(f.vuln)) ruleMap.set(f.vuln, {
     id: f.vuln.replace(/[^a-zA-Z0-9]/g, '_'),
@@ -1198,6 +1243,8 @@ export function toSARIF(scan, meta={}){
         properties: {
           ...(haskellCoverageSummary(scan) ? { haskellCoverage: haskellCoverageSummary(scan) } : {}),
           ...(scan.reportView ? { reportView: scan.reportView } : {}),
+          // REP-01: reconciled counts from the decision records; a mismatch is in `reportSummary.diagnostics`.
+          reportSummary: buildReportSummary(findings, scan),
           ...(scan && scan._rulesetVersion ? { rulesetVersion: scan._rulesetVersion } : {}),
           ...(scan && scan._rulesetVersionSource ? { rulesetVersionSource: scan._rulesetVersionSource } : {}),
           ...(scan && scan._rulesetVersionMismatch ? { rulesetVersionMismatch: scan._rulesetVersionMismatch } : {}),
@@ -1294,6 +1341,8 @@ export function toSARIF(scan, meta={}){
           // second redaction pass and never a read of a raw pre-normalization
           // finding.
           ...(f.findingProvenance ? { findingProvenance: f.findingProvenance } : {}),
+          // REP-01 / REP-03: the decision record (key, kind, one disposition, evidence fields, gate reasons), as in JSON.
+          decision: f.decision,
         },
       };}),
     }],
@@ -1353,12 +1402,16 @@ export function toVex(scan, meta = {}) {
 export function toHTML(scan, meta = {}) {
   // Attach the "likely lower risk" note + inline explain depth (computed
   // server-side) so the browser render shows them without a second command.
-  const findings = normalizeFindings(scan).map(f => {
+  const normalized = normalizeFindings(scan, { root: meta && meta.root });
+  // REP-01: counts come from the decision records, already reconciled; the sections come from the kinds present in the data.
+  const summary = buildReportSummary(normalized, scan);
+  const SECTIONS = sectionsFor(normalized).map((s) => ({ kind: s.kind, label: s.label, view: s.view, color: s.color, fallback: s.fallback, count: s.count }));
+  const findings = normalized.map(f => {
     const ex = explainParts(f, { verbose: true });
     return { ...f, _riskNote: riskNote(f), _explainWhy: ex.why, _explainHow: ex.how, _explainProvenance: explainProvenance(f) };
   });
-  const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
+  // Security severity counts leave out license inventory and hardening / maintenance rows, which have their own views.
+  const counts = summary.byViewSeverity.security;
   const stride = {};
   for (const f of findings) if (f.stride) stride[f.stride] = (stride[f.stride] || 0) + 1;
   const byFile = {};
@@ -1373,18 +1426,24 @@ export function toHTML(scan, meta = {}) {
   const generatedAt = meta.startedAt || new Date().toISOString();
   const SEV_HEX = { critical: '#ff2d55', high: '#ff6b35', medium: '#ffb800', low: '#34d058', info: '#82aaff' };
   const sevBars = Object.entries(counts).map(([k, v]) =>
-    `<div class="sev-row"><span class="sev-tag" style="background:${SEV_HEX[k]}22;color:${SEV_HEX[k]}">${k}</span><span class="sev-bar" style="width:${Math.min(100, v * 4)}%;background:${SEV_HEX[k]}"></span><span class="sev-num">${v}</span></div>`
+    `<div class="sev-row"><span class="sev-tag" style="background:${SEV_HEX[k] || '#888'}22;color:${SEV_HEX[k] || '#888'}">${_esc(k)}</span><span class="sev-bar" style="width:${Math.min(100, v * 4)}%;background:${SEV_HEX[k] || '#888'}"></span><span class="sev-num">${v}</span></div>`
   ).join('');
   const strideRows = ['Spoofing','Tampering','Repudiation','Information Disclosure','Denial of Service','Elevation of Privilege']
     .map(s => `<tr><td>${_esc(s)}</td><td class="num">${stride[s] || 0}</td></tr>`).join('');
   const hotRows = hotspots.map(([f, n]) => `<tr><td><code>${_esc(f)}</code></td><td class="num">${n}</td></tr>`).join('');
-  const SECTIONS = [
-    { kind: 'iac',    label: 'IaC',     color: '#ffb800', icon: '🏗️' },
-    { kind: 'logic',  label: 'Logic',   color: '#a78bfa', icon: '⚙️' },
-    { kind: 'sast',   label: 'SAST',    color: '#38bdf8', icon: '🔍' },
-    { kind: 'sca',    label: 'SCA',     color: '#34d058', icon: '📦' },
-    { kind: 'secret', label: 'Secrets', color: '#f97316', icon: '🔑' },
-  ];
+  const VIEW_LABEL = { security: 'security', license: 'license inventory', maintenance: 'hardening / maintenance' };
+  const sectionRows = SECTIONS.map((s) => `<tr><td><a href="#sec-${_esc(encodeURIComponent(s.kind))}" style="color:${_esc(s.color)}">${_esc(s.label)}</a></td><td>${_esc(VIEW_LABEL[s.view] || s.view)}</td><td class="num">${s.count}</td></tr>`).join('')
+    + `<tr><td><b>Total</b></td><td></td><td class="num"><b>${summary.total}</b></td></tr>`;
+  const dispRows = REPORT_DISPOSITIONS.map((d) => `<tr><td>${_esc(d)}</td><td class="num">${summary.byDisposition[d] || 0}</td></tr>`).join('')
+    + `<tr><td><b>Total</b></td><td class="num"><b>${summary.total}</b></td></tr>`;
+  const sep = summary.separate;
+  const separateRows = [
+    ['Suppressed', sep.suppressed], ['Refuted history', sep.historical], ['Possible tier (not listed)', sep.filtered.possibleTier],
+    ['Advisory hypotheses', sep.filtered.advisoryHypotheses], ['Grouped duplicate claims', sep.filtered.groupedClaims],
+  ].map(([k, v]) => `<tr><td>${_esc(k)}</td><td class="num">${v}</td></tr>`).join('');
+  const diagnostics = summary.diagnostics.map((d) => `<div class="diag">${_esc(d)}</div>`).join('');
+  const kindOptions = SECTIONS.map((s) => `<option value="${_esc(s.kind)}">${_esc(s.label)} (${s.count})</option>`).join('');
+  const dispOptions = REPORT_DISPOSITIONS.map((d) => `<option value="${_esc(d)}">${_esc(d)} (${summary.byDisposition[d] || 0})</option>`).join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>agentic-security — scan report</title>
@@ -1412,8 +1471,10 @@ export function toHTML(scan, meta = {}) {
   .btn:hover{background:#273549;color:#e2e8f4}
   .section{margin-bottom:28px}
   .section-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer;user-select:none}
+  .section-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
   .section-title{font-size:15px;font-weight:700;letter-spacing:0.02em}
   .section-count{font-size:12px;color:#94a3b8;background:#1e293b;padding:2px 8px;border-radius:10px;font-variant-numeric:tabular-nums}
+  .section-view{font-size:11px;color:#64748b}
   .section-toggle{color:#475569;font-size:11px;margin-left:auto}
   .section-body{display:flex;flex-direction:column;gap:8px}
   .section-body.collapsed{display:none}
@@ -1426,6 +1487,7 @@ export function toHTML(scan, meta = {}) {
   .f-cwe{color:#64748b;font-size:11px;font-family:ui-monospace,monospace}
   .f-epss{font-size:11px;font-weight:600;color:#f59e0b;background:#f59e0b18;padding:1px 6px;border-radius:3px;white-space:nowrap}
   .f-note{font-size:11px;font-weight:600;color:#a3a3a3;background:#a3a3a318;padding:1px 6px;border-radius:3px;white-space:nowrap}
+  .f-disp{font-size:11px;font-weight:600;color:#cbd5e1;background:#33415588;padding:1px 6px;border-radius:3px;white-space:nowrap}
   .f-body{display:none;margin-top:12px;padding-top:12px;border-top:1px solid #1e293b;font-size:12px}
   .f.expanded .f-body{display:block}
   .f-body pre{background:#020617;padding:10px;border-radius:4px;overflow-x:auto;font-size:11px;line-height:1.5}
@@ -1435,26 +1497,42 @@ export function toHTML(scan, meta = {}) {
   .f-fix{background:#0d1f3d;border-left:3px solid #38bdf8;padding:8px 12px;margin-top:8px;border-radius:0 4px 4px 0}
   .f-provenance{background:#0f1f14;border-left:3px solid #34d058;padding:8px 12px;margin-top:8px;border-radius:0 4px 4px 0}
   .f-provenance pre{background:transparent;padding:0;margin:4px 0 0 0}
+  .f-decision{background:#16162a;border-left:3px solid #a78bfa;padding:8px 12px;margin-top:8px;border-radius:0 4px 4px 0;color:#cbd5e1}
+  .f-decision ul{margin:4px 0 0 0;padding-left:18px}
+  .f-decision code{font-family:ui-monospace,monospace;font-size:11px}
+  .diag{background:#3b0d18;border:1px solid #ff2d55;color:#ffd0d9;border-radius:4px;padding:8px 12px;margin-top:8px;font-size:12px}
+  .status{color:#94a3b8;font-size:12px;font-variant-numeric:tabular-nums}
   .hidden{display:none!important}
 </style></head>
 <body>
 <header>
   <h1>agentic-security &mdash; scan report</h1>
-  <div class="meta">${_esc(findings.length)} findings &middot; ${_esc(scan.filesScanned||0)} files scanned &middot; generated ${_esc(generatedAt)}</div>
+  <div class="meta">${_esc(summary.total)} findings &middot; ${_esc(scan.filesScanned||0)} files scanned &middot; generated ${_esc(generatedAt)}</div>
+  <div class="meta" id="summary-line">${_esc(summary.byView.security)} security &middot; ${_esc(summary.byView.license)} license inventory &middot; ${_esc(summary.byView.maintenance)} hardening / maintenance &middot; ${_esc(summary.confirmed)} confirmed</div>
 </header>
+<!-- scan-status-banner-slot: the incomplete-scan banner is rendered here by its own change; nothing is drawn by this report section -->
 <main>
   <div class="grid">
-    <div class="card"><h2>By severity</h2>${sevBars}</div>
+    <div class="card"><h2>Security findings by severity (${_esc(summary.byView.security)})</h2>${sevBars}<div class="meta">License inventory (${_esc(summary.byView.license)}) and hardening / maintenance (${_esc(summary.byView.maintenance)}) rows are listed in their own sections and are not counted here.</div></div>
     <div class="card"><h2>STRIDE coverage</h2><table><tbody>${strideRows}</tbody></table></div>
     <div class="card"><h2>Top files</h2><table><tbody>${hotRows}</tbody></table></div>
   </div>
-  ${(() => { const vl = viewLine(scan.reportView); return vl ? `<div class="card" style="margin-bottom:24px"><h2>Findings by disposition</h2><div class="meta">${_esc(vl)}</div></div>` : ''; })()}
+  <div class="grid">
+    <div class="card" id="card-sections"><h2>Sections by kind (${_esc(summary.total)})</h2><table><tbody>${sectionRows}</tbody></table></div>
+    <div class="card" id="card-dispositions"><h2>By disposition (${_esc(summary.total)})</h2><table><tbody>${dispRows}</tbody></table><div class="meta">Confirmed: ${_esc(summary.confirmed)}. A finding is confirmed only by an executed proof or an independent reviewer verdict; a model opinion, a skipped validation or a severity label never confirms one. A row nobody assigned a disposition to is unclassified.</div></div>
+    <div class="card" id="card-separate"><h2>Not in the total</h2><table><tbody>${separateRows}</tbody></table><div class="meta">These items are not rows of this report and are not part of any count on this page.</div></div>
+  </div>
+  ${diagnostics ? `<div class="card" style="margin-bottom:24px" id="card-diagnostics"><h2>Report diagnostics</h2>${diagnostics}</div>` : ''}
+  ${(() => { const vl = viewLine(scan.reportView); return vl ? `<div class="card" style="margin-bottom:24px"><h2>Command-line view filter</h2><div class="meta">${_esc(vl)}</div></div>` : ''; })()}
   ${(() => { const h = haskellCoverageSummary(scan); if (!h) return ''; return `<div class="card" style="margin-bottom:24px"><h2>Haskell coverage &mdash; ${_esc(h.status)}</h2><div class="meta">${_esc(haskellCoverageLine(scan))}</div><div class="meta">Rule families: ${h.ruleFamilies.map((f) => `${_esc(f.id)} (${_esc(f.status)})`).join(', ')}</div>${h.reasons.map((r) => `<div class="meta">&bull; ${_esc(r)}</div>`).join('')}${h.limitations.map((r) => `<div class="meta">&bull; ${_esc(r)}</div>`).join('')}</div>`; })()}
   <div class="filters">
-    <input id="q" placeholder="Filter by file, vuln, CWE&hellip;" />
+    <input id="q" placeholder="Filter by file, vuln, CWE, key&hellip;" />
     <select id="sev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select>
-    <select id="kind"><option value="">All scan types</option><option value="iac">IaC</option><option value="logic">Logic</option><option value="sast">SAST</option><option value="sca">SCA</option><option value="secret">Secrets</option></select>
+    <select id="kind"><option value="">All kinds (${_esc(summary.total)})</option>${kindOptions}</select>
+    <select id="disp"><option value="">All dispositions</option>${dispOptions}</select>
+    <button class="btn" id="reset">Reset filters</button>
     <button class="btn" id="toggleAll">Collapse All</button>
+    <span class="status" id="status"></span>
   </div>
   <div id="findings"></div>
 </main>
@@ -1462,9 +1540,53 @@ export function toHTML(scan, meta = {}) {
 const FINDINGS = ${data};
 const SEV_HEX = ${JSON.stringify(SEV_HEX)};
 const SECTIONS = ${JSON.stringify(SECTIONS)};
+const PAGE = 200;
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
 
+/*view-logic:start*/
+// Pure: which rows each section holds before and after the filter. A row whose section is not in SECTIONS gets a section
+// made for it here, so no row can be unreachable. With an empty filter, shown equals the total.
+function sectionKeyOf(f){ return (f.decision && f.decision.section) || f.kind || 'unknown'; }
+function matchesFilter(f, st){
+  if (st.sev && f.severity !== st.sev) return false;
+  if (st.kind && sectionKeyOf(f) !== st.kind) return false;
+  if (st.disp && (!f.decision || f.decision.disposition !== st.disp)) return false;
+  if (st.q) {
+    var q = st.q;
+    var key = (f.decision && f.decision.key) || '';
+    if (!((f.file||'').toLowerCase().includes(q) || (f.vuln||'').toLowerCase().includes(q) || (f.cwe||'').toLowerCase().includes(q) || key.includes(q))) return false;
+  }
+  return true;
+}
+function computeView(findings, sections, st){
+  var out = { total: findings.length, shown: 0, sections: [] };
+  var bySec = {};
+  for (var i = 0; i < sections.length; i++) {
+    var s = sections[i];
+    bySec[s.kind] = { kind: s.kind, label: s.label, view: s.view, color: s.color, fallback: s.fallback, before: 0, after: 0, rows: [] };
+    out.sections.push(bySec[s.kind]);
+  }
+  for (var j = 0; j < findings.length; j++) {
+    var f = findings[j];
+    var k = sectionKeyOf(f);
+    var b = bySec[k];
+    if (!b) { b = bySec[k] = { kind: k, label: 'Other: ' + k, view: 'security', color: '#e879f9', fallback: true, before: 0, after: 0, rows: [] }; out.sections.push(b); }
+    b.before++;
+    if (matchesFilter(f, st)) { b.after++; b.rows.push(f); out.shown++; }
+  }
+  return out;
+}
+/*view-logic:end*/
+
 let allCollapsed = false;
+
+function decisionHtml(d) {
+  if (!d) return '';
+  return '<div class="f-decision"><b>Decision:</b> ' + esc(d.disposition) + ' &middot; key <code>' + esc(d.key) + '</code>' +
+    '<div>validation: ' + esc(d.validationState) + ' &middot; proof: ' + esc(d.proof.state) + ' &middot; reachability: ' + esc(d.reachability.state) +
+    ' &middot; deployment evidence: ' + esc(d.deploymentEvidence.state) + ' &middot; raw severity: ' + esc(d.rawSeverity) + '</div>' +
+    '<ul>' + d.gateReasons.map(function (g) { return '<li>' + esc(g.gate) + ': ' + esc(g.reason) + '</li>'; }).join('') + '</ul></div>';
+}
 
 function makeCard(f) {
   const hex = SEV_HEX[f.severity] || '#888';
@@ -1474,6 +1596,7 @@ function makeCard(f) {
   div.dataset.file = (f.file||'').toLowerCase();
   div.dataset.vuln = (f.vuln||'').toLowerCase();
   div.dataset.cwe = (f.cwe||'').toLowerCase();
+  div.dataset.key = (f.decision && f.decision.key) || '';
   const epssHtml = f.epssScore != null
     ? '<span class="f-epss" title="EPSS: probability of abuse in the next 30 days">EPSS ' + Math.round(f.epssScore * 100) + '%</span>'
     : '';
@@ -1483,6 +1606,7 @@ function makeCard(f) {
       '<span class="f-loc">' + esc(f.file) + ':' + esc(f.line) + '</span>' +
       '<span class="f-vuln">' + esc(f.vuln) + '</span>' +
       '<span class="f-cwe">' + esc(f.cwe||'') + '</span>' +
+      (f.decision ? '<span class="f-disp">' + esc(f.decision.disposition) + '</span>' : '') +
       epssHtml +
       (f._riskNote ? '<span class="f-note" title="The reachability / confidence pipeline marked this down from its rule-default severity">↓ ' + esc(f._riskNote) + '</span>' : '') +
     '</div>' +
@@ -1492,38 +1616,53 @@ function makeCard(f) {
       (f.snippet ? '<pre>' + esc(f.snippet) + '</pre>' : '') +
       (f.masked ? '<pre style="color:#f97316">' + esc(f.masked) + ' (masked)</pre>' : '') +
       (f.fix && f.fix.description ? '<div class="f-fix"><b>Fix:</b> ' + esc(f.fix.description) + (f.fix.code ? '<pre>' + esc(f.fix.code) + '</pre>' : '') + '</div>' : '') +
+      decisionHtml(f.decision) +
       (f._explainProvenance ? '<div class="f-provenance"><b>Provenance:</b><pre>' + esc(f._explainProvenance) + '</pre></div>' : '') +
     '</div>';
   div.addEventListener('click', () => div.classList.toggle('expanded'));
   return div;
 }
 
+function appendRows(body, rows, from) {
+  const end = Math.min(rows.length, from + PAGE);
+  for (let i = from; i < end; i++) body.appendChild(makeCard(rows[i]));
+  if (end < rows.length) {
+    const more = document.createElement('button');
+    more.className = 'btn';
+    more.textContent = 'Show more (' + (rows.length - end) + ' of ' + rows.length + ' not yet drawn)';
+    more.addEventListener('click', () => { more.remove(); appendRows(body, rows, end); });
+    body.appendChild(more);
+  }
+}
+
 function render() {
-  const q = document.getElementById('q').value.toLowerCase();
-  const sev = document.getElementById('sev').value;
-  const kind = document.getElementById('kind').value;
+  const st = {
+    q: document.getElementById('q').value.toLowerCase(),
+    sev: document.getElementById('sev').value,
+    kind: document.getElementById('kind').value,
+    disp: document.getElementById('disp').value,
+  };
   const root = document.getElementById('findings');
   root.innerHTML = '';
   allCollapsed = false;
   document.getElementById('toggleAll').textContent = 'Collapse All';
+  const view = computeView(FINDINGS, SECTIONS, st);
+  const filtered = !!(st.q || st.sev || st.kind || st.disp);
+  document.getElementById('status').textContent = 'Showing ' + view.shown + ' of ' + view.total + (filtered ? ' (filter active; Reset filters returns ' + view.total + ')' : '');
 
-  for (const sec of SECTIONS) {
-    if (kind && sec.kind !== kind) continue;
-    const secFindings = FINDINGS.filter(f => f.kind === sec.kind);
-    const visible = secFindings.filter(f =>
-      (!sev || f.severity === sev) &&
-      (!q || (f.file||'').toLowerCase().includes(q) || (f.vuln||'').toLowerCase().includes(q) || (f.cwe||'').toLowerCase().includes(q))
-    );
-
+  for (const sec of view.sections) {
     const section = document.createElement('div');
     section.className = 'section';
+    section.id = 'sec-' + encodeURIComponent(sec.kind);
 
     const hdr = document.createElement('div');
     hdr.className = 'section-header';
     hdr.innerHTML =
-      '<span style="color:' + sec.color + ';font-size:16px">' + sec.icon + '</span>' +
-      '<span class="section-title" style="color:' + sec.color + '">' + esc(sec.label) + '</span>' +
-      '<span class="section-count">' + visible.length + ' of ' + secFindings.length + '</span>' +
+      '<span class="section-dot" style="background:' + esc(sec.color) + '"></span>' +
+      '<span class="section-title" style="color:' + esc(sec.color) + '">' + esc(sec.label) + '</span>' +
+      '<span class="section-count" title="shown after the filter, of the rows in this section before it">' + sec.after + ' of ' + sec.before + '</span>' +
+      (sec.view !== 'security' ? '<span class="section-view">not counted in security severity</span>' : '') +
+      (sec.fallback ? '<span class="section-view">kind without a dedicated section</span>' : '') +
       '<span class="section-toggle">▾</span>';
 
     const body = document.createElement('div');
@@ -1534,13 +1673,13 @@ function render() {
       hdr.querySelector('.section-toggle').textContent = collapsed ? '▸' : '▾';
     });
 
-    if (visible.length === 0) {
+    if (sec.rows.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'section-empty';
-      empty.textContent = secFindings.length === 0 ? 'No findings.' : 'All findings filtered out.';
+      empty.textContent = sec.before === 0 ? 'No findings.' : 'All ' + sec.before + ' findings in this section are filtered out.';
       body.appendChild(empty);
     } else {
-      for (const f of visible) body.appendChild(makeCard(f));
+      appendRows(body, sec.rows, 0);
     }
 
     section.appendChild(hdr);
@@ -1559,9 +1698,17 @@ document.getElementById('toggleAll').addEventListener('click', () => {
   });
 });
 
+document.getElementById('reset').addEventListener('click', () => {
+  document.getElementById('q').value = '';
+  document.getElementById('sev').value = '';
+  document.getElementById('kind').value = '';
+  document.getElementById('disp').value = '';
+  render();
+});
 document.getElementById('q').addEventListener('input', render);
 document.getElementById('sev').addEventListener('change', render);
 document.getElementById('kind').addEventListener('change', render);
+document.getElementById('disp').addEventListener('change', render);
 render();
 </script>
 </body></html>`;
@@ -1575,8 +1722,8 @@ const BOLD = '\x1b[1m';
 // `provenance` defaults to FALSE on purpose: the block is five-plus extra
 // lines per finding, and the default CLI listing is already dense. It prints
 // only when the operator asks for it.
-export function toCLI(scan, { verbose=false, color=true, provenance=false }={}){
-  const findings = normalizeFindings(scan);
+export function toCLI(scan, { verbose=false, color=true, provenance=false, root=null }={}){
+  const findings = normalizeFindings(scan, { root });
   const lines = [];
   const c = (s, code) => color ? `${code}${s}${RESET}` : s;
   lines.push(c(BOLD+`Agentic Security — ${findings.length} finding(s) across ${scan.filesScanned||0} file(s)`, ''));
@@ -1601,6 +1748,8 @@ export function toCLI(scan, { verbose=false, color=true, provenance=false }={}){
     if (ex.how) lines.push(`        ${c('how:', DIM)} ${ex.how}`);
     if (ex.fix) lines.push(`        ${c('fix:', DIM)} ${ex.fix}`);
     if (ex.fixCode) for (const ln of ex.fixCode.split('\n').slice(0, 6)) lines.push(`           ${c(ln, DIM)}`);
+    // REP-01 / REP-03: the decision record, worded by the same function JUnit uses. Every gate reason is listed.
+    for (const ln of decisionLines(f.decision, { compact: true })) lines.push(`        ${c(sanitizeForTerminal(ln), DIM)}`);
     const vblock = verificationBlock(f);
     if (vblock) for (const ln of vblock) lines.push(`        ${c(ln, DIM)}`);
     const bblock = boundaryBlock(f);
@@ -1620,6 +1769,9 @@ export function toCLI(scan, { verbose=false, color=true, provenance=false }={}){
   if (findings.some(f => f.boundaryContext)) lines.push(boundaryCoverage(findings.map(f => f.boundaryContext).filter(Boolean)).lines[0]);
   { const ic = invariantCoverageFields(scan.invariantCoverage); if (ic.invariantCoverage) lines.push(...ic.invariantCoverage.lines); }
   lines.push(`${c('Critical:', SEV_COLOR.critical)} ${counts.critical}    ${c('High:', SEV_COLOR.high)} ${counts.high}    ${c('Medium:', SEV_COLOR.medium)} ${counts.medium}    ${c('Low:', SEV_COLOR.low)} ${counts.low}    ${c('Info:', SEV_COLOR.info)} ${counts.info}`);
+  // REP-01: the severity line above counts every row; these lines say how many of them are security findings, how many are
+  // license inventory or upkeep, how they split by disposition, and what is not in the total. Same figures as every other format.
+  for (const ln of summaryLines(buildReportSummary(findings, scan))) lines.push(c(ln, DIM));
   return lines.join('\n');
 }
 
@@ -1725,7 +1877,9 @@ export function toShipVerdict(scan, options = {}) {
   const sev = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const f of findings) sev[f.severity] = (sev[f.severity] || 0) + 1;
   const kevCount = findings.filter(f => f.kev === true).length;
-  const confirmedCount = findings.filter(f => f.validated === true || f.confirmed === true).length;
+  // REP-03: confirmed is read from the decision record (an executed proof or an independent reviewer verdict). The flags this
+  // line used to read (`validated`, `confirmed`) are not fields of a normalized finding, so the count was always zero.
+  const confirmedCount = findings.filter(f => f.decision && f.decision.confirmed === true).length;
   const cats = categoryScores(findings);
 
   // FR-206: "a partial zero-finding scan never says clean." `scanHealth`
@@ -1782,7 +1936,7 @@ export function toShipVerdict(scan, options = {}) {
   // CONFIRMED: surface validator-confirmed criticals as a trust signal —
   // distinguishes "tool said so" from "tool built a PoC and it ran."
   if (confirmedCount > 0) {
-    lines.push(c(`  ✓  ${confirmedCount} CONFIRMED (PoC built by /triage --validate)`, '\x1b[1;32m'));
+    lines.push(c(`  ✓  ${confirmedCount} CONFIRMED (executed proof or independent reviewer)`, '\x1b[1;32m'));
   }
   lines.push('');
 
@@ -1885,7 +2039,11 @@ export function toProTable(scan, options = {}) {
   const color = options.color !== false;
   const c = (s, code) => color ? `${code}${s}${RESET}` : s;
   const columns = options.columns || 'standard'; // 'standard' | 'mitre' | 'capec' | 'owasp'
-  const findings = _withConfidence(normalizeFindings(scan), profile.confidenceMin ?? CONF_DEFAULT_PRO);
+  const allFindings = normalizeFindings(scan);
+  const proMin = profile.confidenceMin ?? CONF_DEFAULT_PRO;
+  const findings = _withConfidence(allFindings, proMin);
+  // REP-01: this table restricts scope on purpose (a confidence floor). The rows it leaves out are counted, with the reason.
+  const omittedLowConfidence = allFindings.length - findings.length;
 
   // Rank by compositeRisk (the canonical priority key, per composite-risk.js's
   // own header) when present, falling back to the older triage score, then
@@ -1944,6 +2102,9 @@ export function toProTable(scan, options = {}) {
     `${c('Low:', SEV_COLOR.low)} ${counts.low}  ` +
     `${c('Info:', SEV_COLOR.info)} ${counts.info}`
   );
+  if (omittedLowConfidence > 0) lines.push(c(`Omitted from this table: ${omittedLowConfidence} of ${allFindings.length} (reason: confidence below ${proMin}). The counts above cover the ${findings.length} listed; JSON, SARIF, JUnit and HTML carry all ${allFindings.length}.`, DIM));
+  // The whole report's reconciled counts (all rows, not only the listed ones), as every other format states them.
+  for (const ln of summaryLines(buildReportSummary(allFindings, scan))) lines.push(c(ln, DIM));
   lines.push('');
   lines.push(c('Machine-readable output written to .agentic-security/findings.{sarif,json,csv}', DIM));
   return lines.join('\n');

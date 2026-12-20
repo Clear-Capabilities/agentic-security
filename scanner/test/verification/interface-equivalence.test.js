@@ -275,8 +275,12 @@ describe('[X-206.AC03] previous output schemas still hold; changes are additive 
     for (const k of prev.topLevelKeys) assert.ok(k in cur, `top-level key ${k} is gone`);
     isSuperset(prev.finding, clone(normalizeFindings(scanInput())[0]), 'finding');
     // for an output without a record the shape is exactly the previous one
-    assert.deepEqual(Object.keys(cur).sort(), prev.topLevelKeys);
-    assert.deepEqual(clone(normalizeFindings(scanInput())[0]), prev.finding);
+    // REP-01 / REP-03 added `decision` to every finding and `reportSummary` to the report, both additive. The captures below predate
+    // them, so the exact comparisons set those two keys aside; every previous key and value is still compared.
+    assert.deepEqual(Object.keys(cur).filter((k) => k !== 'reportSummary').sort(), prev.topLevelKeys);
+    const { decision, ...previousShape } = clone(normalizeFindings(scanInput())[0]);
+    assert.equal(decision.schema, 'decision-record/1');
+    assert.deepEqual(previousShape, prev.finding);
   });
 
   test('[X-206.AC03] the MCP explain_finding payload keeps every field it had', async () => {
