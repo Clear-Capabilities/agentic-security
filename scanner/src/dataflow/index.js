@@ -23,16 +23,32 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   // Optional status hook for the passes around the taint engine's main loop (see runTaintEngine's opts.onStage).
   const _onStage = typeof opts.onStage === 'function' ? opts.onStage : null;
   const _stage = (step, current = 0, total = 0) => { if (_onStage) { try { _onStage({ step, current, total }); } catch { /* a status line never fails the analysis */ } } };
+  // COV-02: every phase of this call is timed, and the phases that walk every function check the deadline. Before this the path-feasibility
+  // pass, the class hierarchy and the baseline pass ran to the end whatever the clock said, so on a large project the analysis could hold
+  // the scan long after its budget was spent. `opts.now` is the clock (a test injects one); the deadline is `opts.deadlineMs`.
+  const _clock = typeof opts.now === 'function' ? opts.now : Date.now;
+  const _deadline = typeof opts.deadlineMs === 'number' ? opts.deadlineMs : Infinity;
+  const _phases = [];
+  let _phaseName = null; let _phaseStart = 0;
+  const _phase = (name) => { const t = _clock(); if (_phaseName) _phases.push({ phase: _phaseName, ms: Math.max(0, t - _phaseStart) }); _phaseName = name; _phaseStart = t; };
+  const _skipped = [];
+  const _callStartedAt = _clock();
   _stage('Path feasibility');
+  _phase('path-feasibility');
   // Path-feasibility pass over every function before the taint walk.
   // W2.1: build the trivially-constant-helper map ONCE, from every function
   // in the scan, before folding any single function's conditions — a
   // constant helper in file A must resolve when called from file B.
   const constFns = buildConstantFnMap(callGraph.functions.values());
   let totalPruned = 0;
-  for (const fn of callGraph.functions.values()) {
-    const r = applyPathFeasibility(fn, constFns);
-    totalPruned += r.pruned;
+  { let i = 0; let cut = 0;
+    for (const fn of callGraph.functions.values()) {
+      // Pruning is a precision step: a function left unpruned is analysed with every branch, never dropped. Checked every 64 functions.
+      if ((i++ & 0x3f) === 0 && _clock() > _deadline) { cut = callGraph.functions.size - (i - 1); break; }
+      const r = applyPathFeasibility(fn, constFns);
+      totalPruned += r.pruned;
+    }
+    if (cut) _skipped.push({ phase: 'path-feasibility', reason: 'deadline', functions: cut });
   }
   // P2.1 — RHS-lite reachability slice. When AGENTIC_SECURITY_RHS=1 the
   // engine narrows analysis to sink-reachable functions. Default OFF
@@ -59,6 +75,7 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   // every consumer degrades to today's behavior when it finds no useful type.
   let classHierarchy = null;
   _stage('Class hierarchy');
+  _phase('class-hierarchy');
   try {
     classHierarchy = buildClassHierarchy(perFileIR, callGraph);
     // PRD W2.5 (SARD_80_F1_EXECUTION_PRD.md) — RTA-annotate so
@@ -83,18 +100,26 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   // context-sensitive flows the k=2 cache joined out. Deduped by sink+line.
   // DAG-05: the session decides warm or cold from content fingerprints (it needs the
   // call graph and class hierarchy built above) and restores typed contexts.
+  _phase('incremental-session');
   const incrementalSession = beginIncrementalSession({ enabled: incrementalEnabled, opts, perFileIR, callGraph, cha: classHierarchy });
   // Narrowed library model (library-sources.js): a first pass with the library source held off says which findings exist without it. It
   // gets a fresh summary cache and no incremental hooks, so it cannot disturb the cached state of the real pass below.
-  const libraryBase = (libraryMode() === 'narrow' && hasCallerControlledParams(callGraph.functions.values()))
+  _phase('library-baseline');
+  const _wantBaseline = libraryMode() === 'narrow' && hasCallerControlledParams(callGraph.functions.values());
+  // The baseline pass is a whole second run of the engine. With the budget already spent it would produce nothing and only delay the real pass.
+  if (_wantBaseline && _clock() > _deadline) _skipped.push({ phase: 'library-baseline', reason: 'deadline' });
+  const libraryBase = (_wantBaseline && !(_clock() > _deadline))
     ? withLibrarySourcesSuppressed(() => runTaintEngine(perFileIR, callGraph, { ...opts, onStage: undefined, onProgress: _onStage ? (p) => _stage('Baseline pass without library sources', p.current, p.total) : undefined, _pointsTo: pointsToGraph || undefined, _cha: classHierarchy || undefined }))
     : null;
+  _phase('taint-engine');
   let findings = runTaintEngine(perFileIR, callGraph, {
     ...opts,
     ...engineOptionsFor(incrementalSession),
     _pointsTo: pointsToGraph || undefined,
     _cha: classHierarchy || undefined,
   });
+  const _engineBudget = findings.budgetRecord || null;
+  _phase('post-passes');
   _stage('Merging results');
   if (libraryBase) mergeLibraryDifferential(libraryBase, findings);
   const engineOutput = findings;
@@ -202,6 +227,23 @@ export function runDeepAnalysis(perFileIR, callGraph, opts = {}) {
   }
   // The sink sites the taint walk found clean, for the scan assembly's cross-layer check (engine.js, before the deep findings are merged).
   try { findings.cleanSinkSites = cleanSinkSites(); } catch { /* informational */ }
+  // COV-02: the deep-analysis record. The engine's own numbers (functions eligible, processed, unprocessed, the stop reason, how long after
+  // the deadline it stopped) plus this call's phases; the time spent after the engine stopped is cleanup and is reported apart from it.
+  _phase(null);
+  {
+    const postMs = (_phases.find((x) => x.phase === 'post-passes') || { ms: 0 }).ms;
+    const e = _engineBudget || {};
+    const partial = e.status === 'partial' || _skipped.length > 0;
+    Object.defineProperty(findings, 'budgetRecord', { enumerable: false, configurable: true, value: {
+      ...e,
+      status: partial ? 'partial' : 'complete',
+      stopReason: e.stopReason || (_skipped.length ? 'deadline' : null),
+      phases: _phases,
+      ...(_skipped.length ? { skippedPhases: _skipped } : {}),
+      cleanupMs: (e.cleanupMs || 0) + postMs,
+      elapsedMs: Math.max(0, _clock() - _callStartedAt),
+    } });
+  }
   return findings;
 }
 

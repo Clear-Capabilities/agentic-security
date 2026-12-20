@@ -110,11 +110,13 @@ test('E5/wiring-4: AGENTIC_SECURITY_LINEAGE_TIMEOUT_MS=-1 forces the over-budget
     // The build must still succeed (budget is measured, not enforced by
     // interruption) — only the info finding is new.
     assert.ok(scan.lineageGraph, 'an over-budget build still completes and produces a graph');
-    const timeoutFindings = (scan.findings || []).filter(f => typeof f.id === 'string' && f.id.startsWith('lineage-timeout:'));
-    assert.equal(timeoutFindings.length, 1, `expected exactly one lineage-timeout finding, got: ${JSON.stringify(scan.findings?.map(f => f.id))}`);
-    const f = timeoutFindings[0];
+    // The notice is a scanner diagnostic (scanHealth.diagnostics), no longer a finding with a pseudo-file whose id held the scan root.
+    assert.equal((scan.findings || []).filter(f => typeof f.id === 'string' && f.id.startsWith('lineage-timeout')).length, 0, 'a scanner diagnostic is not a finding');
+    const timeoutDiagnostics = (scan.scanHealth?.diagnostics || []).filter(d => d.id === 'lineage-timeout');
+    assert.equal(timeoutDiagnostics.length, 1, `expected exactly one lineage-timeout diagnostic, got: ${JSON.stringify(scan.scanHealth?.diagnostics?.map(d => d.id))}`);
+    const f = timeoutDiagnostics[0];
     assert.equal(f.severity, 'info');
-    assert.equal(f.parser, 'LINEAGE');
+    assert.equal(f.kind, 'lineage-time-budget');
   } finally {
     if (prevLineage === undefined) delete process.env.AGENTIC_SECURITY_LINEAGE_DEEP; else process.env.AGENTIC_SECURITY_LINEAGE_DEEP = prevLineage;
     if (prevTimeout === undefined) delete process.env.AGENTIC_SECURITY_LINEAGE_TIMEOUT_MS; else process.env.AGENTIC_SECURITY_LINEAGE_TIMEOUT_MS = prevTimeout;

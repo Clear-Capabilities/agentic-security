@@ -1321,19 +1321,25 @@ export function exposedModuleIndex(manifests, opts = {}) {
   EXPOSED_INDEX_WORK.builds++;
   const budgets = budgetsOf(opts);
   const entries = Object.entries(manifests || {}).map(([p, text]) => [String(p).replace(/\\/g, '/'), typeof text === 'string' ? text : '']).filter(([p]) => { const k = classifyManifest(p); return k === 'cabal' || k === 'hpack'; }).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  if (!entries.length) return { modules: null, reason: 'no-manifest', packages: 0, libraries: 0 };
+  if (!entries.length) return { modules: null, reason: 'no-manifest', packages: 0, libraries: 0, failed: [] };
   const cabalDirs = new Set(entries.filter(([p]) => classifyManifest(p) === 'cabal').map(([p]) => path.posix.dirname(p)));
   const modules = new Set();
   let packages = 0; let libraries = 0; let unknown = null;
   const fail = (why) => { if (!unknown) unknown = why; };
+  // Every manifest that could not be read is NAMED (path, reason, the parser's own first diagnostic): the answer for the project stays
+  // "unknown", as before, and the coverage record says which file to fix. The other manifests are still read.
+  const failed = [];
+  const hole = (manifest, reason, detail) => { failed.push({ manifest, reason, ...(detail ? { detail: String(detail).slice(0, 300) } : {}) }); fail(reason); };
+  const firstDiag = (r) => { const d = (r && r.diagnostics || []).find((x) => x && x.severity === 'error') || (r && r.diagnostics || [])[0]; return d ? `${d.kind || d.code || 'diagnostic'}: ${d.message || ''}${d.line ? ` (line ${d.line})` : ''}` : null; };
   for (const [p, text] of entries) {
     const kind = classifyManifest(p);
     if (kind === 'hpack' && cabalDirs.has(path.posix.dirname(p))) continue;   // the generated .cabal beside it is what the build reads
     EXPOSED_INDEX_WORK.manifestParses++;
     let r;
-    try { r = kind === 'cabal' ? parseCabalFile(text, { file: p, budgets }) : parseHpackFile(text, { file: p, budgets }); } catch { fail('manifest-parse-failure'); continue; }
-    if (r.incomplete) { fail('manifest-incomplete'); continue; }
-    if ((r.diagnostics || []).some((d) => d.code === 'budget_exceeded' || d.kind === 'budget_exceeded')) { fail('manifest-budget'); continue; }
+    try { r = kind === 'cabal' ? parseCabalFile(text, { file: p, budgets }) : parseHpackFile(text, { file: p, budgets }); } catch (err) { hole(p, 'manifest-parse-failure', err && err.message); continue; }
+    if (!r || typeof r !== 'object' || !Array.isArray(r.components)) { hole(p, 'manifest-parse-failure', 'the manifest parser returned no component list'); continue; }
+    if (r.incomplete) { hole(p, 'manifest-incomplete', firstDiag(r)); continue; }
+    if ((r.diagnostics || []).some((d) => d.code === 'budget_exceeded' || d.kind === 'budget_exceeded')) { hole(p, 'manifest-budget', firstDiag(r)); continue; }
     packages++;
     if ((r.topOpaque || []).length) fail(`build-${r.topOpaque[0]}`);
     for (const c of r.components) {
@@ -1347,8 +1353,8 @@ export function exposedModuleIndex(manifests, opts = {}) {
       for (const m of c.exposedModules || []) modules.add(m);
     }
   }
-  if (unknown) return { modules: null, reason: unknown, packages, libraries };
-  return { modules, reason: null, packages, libraries };
+  if (unknown) return { modules: null, reason: unknown, packages, libraries, failed };
+  return { modules, reason: null, packages, libraries, failed };
 }
 
 // ---------------------------------------------------------------------------
@@ -1389,6 +1395,7 @@ export function testComponentIndex(manifests, opts = {}) {
   const budgets = budgetsOf(opts);
   const entries = Object.entries(manifests || {}).map(([p, text]) => [String(p).replace(/\\/g, '/'), typeof text === 'string' ? text : '']).filter(([p]) => { const k = classifyManifest(p); return k === 'cabal' || k === 'hpack'; }).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const dirs = [];
+  const failed = [];    // manifests that contributed nothing, by path (the others are still read)
   const runtime = [];   // { dirs:Set, modules:Set|null, mainIs, manifestDir }
   let reason = entries.length ? null : 'no-manifest';
   const cabalDirs = new Set(entries.filter(([p]) => classifyManifest(p) === 'cabal').map(([p]) => path.posix.dirname(p)));
@@ -1397,11 +1404,11 @@ export function testComponentIndex(manifests, opts = {}) {
     const manifestDir = path.posix.dirname(p) === '.' ? '' : path.posix.dirname(p);
     if (kind === 'hpack' && cabalDirs.has(path.posix.dirname(p))) continue;
     let r;
-    try { r = kind === 'cabal' ? parseCabalFile(text, { file: p, budgets }) : parseHpackFile(text, { file: p, budgets }); } catch { reason = reason || 'manifest-parse-failure'; continue; }
-    if (!r || r.incomplete || (r.diagnostics || []).some((d) => d.code === 'budget_exceeded' || d.kind === 'budget_exceeded')) { reason = reason || 'manifest-incomplete'; continue; }
-    const comps = r.components || [];
+    try { r = kind === 'cabal' ? parseCabalFile(text, { file: p, budgets }) : parseHpackFile(text, { file: p, budgets }); } catch { reason = reason || 'manifest-parse-failure'; failed.push({ manifest: p, reason: 'manifest-parse-failure' }); continue; }
+    if (!r || r.incomplete || (r.diagnostics || []).some((d) => d.code === 'budget_exceeded' || d.kind === 'budget_exceeded')) { reason = reason || 'manifest-incomplete'; failed.push({ manifest: p, reason: 'manifest-incomplete' }); continue; }
+    const comps = Array.isArray(r.components) ? r.components : [];
     const common = new Map(comps.filter((c) => c.kind === 'common').map((c) => [c.name, sourceDirsOf(c, manifestDir)]));
-    const dirsOf = (c) => { const s = sourceDirsOf(c, manifestDir); for (const i of c.imports || []) for (const d of common.get(i.name) || []) s.add(d); return s; };
+    const dirsOf = (c) => { const s = sourceDirsOf(c, manifestDir); for (const i of (Array.isArray(c.imports) ? c.imports : [])) for (const d of common.get(i && i.name) || []) s.add(d); return s; };
     const runtimeDirs = new Set();
     for (const c of comps) {
       if (!RUNTIME_KINDS.has(c.kind)) continue;
@@ -1439,7 +1446,7 @@ export function testComponentIndex(manifests, opts = {}) {
     const f = String(file || '').replace(/\\/g, '/').replace(/^\.\//, '');
     return dirs.find((d) => isUnder(f, d.dir)) || null;
   };
-  return { dirs, reason, ownerOf, dirOwnerOf };
+  return { dirs, reason, ownerOf, dirOwnerOf, failed };
 }
 
 const WALK_SKIP = new Set(['node_modules', '.git', '.hg', '.svn']);

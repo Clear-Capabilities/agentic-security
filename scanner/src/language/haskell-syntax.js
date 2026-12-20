@@ -438,8 +438,10 @@ export function parseSyntax(src, opts = {}) {
     return null;
   }
   function fixityOf(op) {
-    if (op.backtick) return BT_FIX[op.name] || [9, 'l'];
-    return FIX[op.name] || (op.name[0] === ':' ? [5, 'r'] : [9, 'l']);
+    // Own keys only: an operator spelled like an inherited object property (a backticked function named after one) would otherwise read that
+    // property, which is not a [precedence, associativity] pair, and the caller's destructuring would throw.
+    if (op.backtick) return (Object.hasOwn(BT_FIX, op.name) && BT_FIX[op.name]) || [9, 'l'];
+    return (Object.hasOwn(FIX, op.name) && FIX[op.name]) || (op.name[0] === ':' ? [5, 'r'] : [9, 'l']);
   }
   function skipType() {
     pos++;

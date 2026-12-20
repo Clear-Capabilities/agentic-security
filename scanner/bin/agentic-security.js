@@ -55,6 +55,7 @@ function writeStdout(s) {
     }
   }
 }
+import { combineDecisions } from '../src/pipeline/scan-completeness.js';
 import { toJSON, toMarkdown, toSARIF, toSTIX, toCSV, toJUnit, toCLI, toCLIByProfile, toShipVerdict, toProTable, toHTML, toSummary, toVex, exitCodeFor, normalizeFindings, possibleTierLine } from '../src/report/index.js';
 import { toOSCAL } from '../src/report/oscal.js';
 
@@ -351,6 +352,12 @@ Options:
   --fail-on-new                (ci) block ONLY on findings this PR introduced vs
                                the baseline ref — never the pre-existing backlog
   --policy <file.rego>         ci-mode policy-as-code gate; deny[] rules fail the build (FR-SDLC-9)
+  --allow-incomplete           (scan, ci) do not raise the exit code when the scan is incomplete. A scan is
+                               incomplete when a rule family failed, or semantic analysis completed for under
+                               90% of the files, of a language that is over 20% of the scanned source. By
+                               default such a scan prints "Scan incomplete" first and exits 2 (or the higher
+                               severity code). The banner and the recorded decision are unchanged by this flag,
+                               and --assurance strict fails on an incomplete scan with or without it.
   --assurance advisory|standard|strict  (ci) incomplete-analysis behavior (default: standard).
                                strict fails the build when any analyzer failed, timed out,
                                or was silently skipped by policy — independent of --fail-on (FR-204)
@@ -594,7 +601,7 @@ async function writeMachineOutput(targetAbs, scan, meta, profile, args) {
   }
 }
 
-const SCOPE_BOOLEAN_FLAGS = new Set(['explain-scope', 'respect-gitignore', 'no-respect-gitignore', 'include-possible']);
+const SCOPE_BOOLEAN_FLAGS = new Set(['explain-scope', 'respect-gitignore', 'no-respect-gitignore', 'include-possible', 'allow-incomplete']);
 function parseArgs(argv) {
   const args = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i++) {
@@ -1172,6 +1179,11 @@ async function cmdScan(args) {
   // A JSON document (the scan report, SARIF, OSCAL, STIX, the SBOM, VEX, PBOM and AI-BOM formats) is written as it is serialised (review
   // M08), never held as one string; `body` stays null for it.
   let jsonReport = null;
+  // COV-03: two independent decisions. The severity decision is the exit code the findings alone give; the completeness decision can only
+  // raise it (to 2) and `--allow-incomplete` restores the severity code. Recorded on the scan before any report is rendered, so the JSON
+  // artifact, the first screen and the process exit code state the same thing.
+  const _decisions = combineDecisions({ severityCode: exitCodeFor(scan), completeness: scan.scanHealth && scan.scanHealth.completeness, allowIncomplete: !!args.flags['allow-incomplete'] });
+  scan.decisions = _decisions;
   if (format === 'json') jsonReport = toJSON(scan, meta, { includeSuppressed });
   else if (format === 'md' || format === 'markdown') body = toMarkdown(scan, meta);
   else if (format === 'sarif') jsonReport = toSARIF(scan, meta);
@@ -1400,7 +1412,12 @@ async function cmdScan(args) {
     }
   } catch {}
 
-  return exitCodeFor(scan);
+  if (!_decisions.completeness.ok) {
+    process.stderr.write(`[scan] Scan incomplete: ${_decisions.completeness.reason}\n` + (_decisions.completeness.enforced
+      ? `[scan] exit code ${_decisions.exitCode} (severity decision alone: ${_decisions.severity.exitCode}). Pass --allow-incomplete to exit with the severity code.\n`
+      : `[scan] --allow-incomplete: exit code ${_decisions.exitCode} is the severity decision alone.\n`));
+  }
+  return _decisions.exitCode;
 }
 
 // /scan-all — vibecoder one-screen verdict (internal CLI subcommand: `ship`).
@@ -1508,6 +1525,15 @@ async function cmdCi(args) {
   // passing build whose findings were never evaluated against --fail-on at
   // all. The write and the gate are orthogonal: "we couldn't persist
   // artifacts" is not evidence about "the scan is clean."
+  const scanCode = exitCodeFor(scan);
+  // COV-03: the severity decision (`--fail-on` over the findings) and the completeness decision are separate. Both are recorded on the
+  // scan before the artifacts are written, and both are printed.
+  const _ciDecisions = combineDecisions({
+    severityCode: ciExitCode(scanCode, failOn),
+    severityReason: ciExitCode(scanCode, failOn) ? `findings at or above --fail-on ${failOn} (scan exit ${scanCode})` : `no finding at or above --fail-on ${failOn}`,
+    completeness: scan.scanHealth && scan.scanHealth.completeness, allowIncomplete: !!args.flags['allow-incomplete'],
+  });
+  scan.decisions = _ciDecisions;
   const stateDirPath = stateDir(targetAbs);
   const { isSafeStateDir: _isSafeCi, stateWritesEnabled: _writesOnCi } = await import('../src/posture/state-dir.js');
   const _canWriteCi = _writesOnCi() && _isSafeCi(stateDirPath);
@@ -1521,7 +1547,6 @@ async function cmdCi(args) {
       toJUnit(scan, meta));
   }
 
-  const scanCode = exitCodeFor(scan);
   const findings = normalizeFindings(scan);
   const sev = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const f of findings) sev[f.severity] = (sev[f.severity] || 0) + 1;
@@ -1546,7 +1571,9 @@ async function cmdCi(args) {
     (_canWriteCi
       ? `[ci] artifacts: .agentic-security/findings.{json,sarif,junit.xml}\n`
       : `[ci] artifacts: NOT written (state writes refused — set AGENTIC_SECURITY_DEBUG=1 for the reason)\n`) +
-    `[ci] fail-on=${failOn}  scan-exit=${scanCode}\n`
+    `[ci] fail-on=${failOn}  scan-exit=${scanCode}\n` +
+    `[ci] severity decision: ${_ciDecisions.severity.ok ? 'pass' : 'FAIL'} (${_ciDecisions.severity.reason})\n` +
+    `[ci] completeness decision: ${_ciDecisions.completeness.ok ? 'pass' : (_ciDecisions.completeness.enforced ? 'FAIL' : 'incomplete, allowed by --allow-incomplete')}${_ciDecisions.completeness.reason ? ` (Scan incomplete: ${_ciDecisions.completeness.reason})` : ''}\n`
   );
   // FR-SDLC-9: when --policy <file.rego> is supplied, evaluate against the
   // findings and fail the gate if the policy denies anything. Policy runs
@@ -1582,6 +1609,11 @@ async function cmdCi(args) {
     console.error(`[ci] assurance gate FAILED (mode=${assuranceMode}): ${assuranceVerdict.reason}`);
     return 1;
   }
+  // Strict assurance fails on an incomplete scan whether or not --allow-incomplete was passed: that flag relaxes the default exit code, not strict.
+  if (assuranceMode === 'strict' && !_ciDecisions.completeness.ok) {
+    console.error(`[ci] assurance gate FAILED (mode=strict): Scan incomplete: ${_ciDecisions.completeness.reason}`);
+    return 1;
+  }
   if (assuranceMode === 'strict') process.stderr.write(`[ci] assurance gate PASSED (mode=strict)\n`);
   // R24 (PRD §5): PR-native net-new gate. With --fail-on-new and a baseline
   // ref, block ONLY on findings this PR INTRODUCED (vs the base ref), never on
@@ -1600,13 +1632,15 @@ async function cmdCi(args) {
         `[ci] net-new vs ${baseRef}: +${delta.introduced.length} introduced · -${delta.resolved.length} resolved · ${delta.persistent.length} pre-existing (not gated)\n` +
         `[ci] net-new gate fail-on=${failOn} → ${gate.fail ? 'FAIL' : 'pass'}${gate.blocked.length ? ' (' + gate.blocked.length + ' blocking)' : ''}\n`);
       for (const f of gate.blocked.slice(0, 20)) process.stderr.write(`  + [${(f.severity || '').toUpperCase()}] ${f.vuln || f.type} ${f.file}:${f.line}\n`);
-      return gate.fail ? 1 : 0;
+      return gate.fail ? 1 : (_ciDecisions.completeness.enforced ? _ciDecisions.exitCode : 0);
     } catch (e) {
       process.stderr.write(`[ci] net-new gate error: ${(e && e.message) || e} — falling back to full --fail-on gate\n`);
       // Fall through to the full gate rather than passing silently.
     }
   }
-  return ciExitCode(scanCode, failOn);
+  // The completeness decision raises the exit code to 2 and never lowers a failing severity decision. (The policy, assurance and net-new
+  // gates above return on their own failure; a pass from the net-new gate is the one early return that the completeness decision still applies to.)
+  return _ciDecisions.exitCode;
 }
 
 // /accept --finding <id> --reason "..."  (vibecoder soft 30-day suppression)

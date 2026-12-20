@@ -264,7 +264,9 @@ import { ingestLogicClaims } from './posture/logic-claims.js';
 import { annotateNarration } from './posture/flow-narration.js';
 import { applyPathConstraints } from './posture/path-predicates.js';
 // Phase 3 (Sentinel-parity Layer 1 + 2) — IR + interprocedural taint engine.
-import { buildProjectIR, buildProjectIRAsync } from './ir/index.js';
+import { buildProjectIR, buildProjectIRAsync, lastHaskellIrFailure } from './ir/index.js';
+import { describeFailure, BoundaryTypeError } from './language/failure-record.js';
+import { evaluateScanCompleteness } from './pipeline/scan-completeness.js';
 import { openIrCache } from './dataflow/ir-cache.js';
 import _v8 from 'node:v8';
 import _vm from 'node:vm';
@@ -10231,12 +10233,28 @@ function _deterministicFileTimings(timings) {
   let _deepFailure = null;
   let _deepIncomplete = null;
   let _deepIncremental = null; // DAG-05 R05.7: cache provenance of the deep pass, when AGENTIC_SECURITY_INCREMENTAL=1
+  // P2-4: scanner diagnostics (a budget that ran out, a function limit, a skipped leg, a rule family that threw) are NOT findings. They used
+  // to be pushed into the findings list under a pseudo-file, one of them with the scan root's absolute path in its id. They are collected
+  // here and published in the coverage block (`scanHealth.diagnostics`), with repository-relative paths only.
+  const _scanDiagnostics = [];
+  let _deepBudget = null;     // COV-02: the deep-analysis record (phase, elapsed, budget, function limit, cancellation delay, unprocessed functions)
+  let _hsIrFailure = null;    // the Haskell project IR could not be built: the Haskell data-flow layer did not run
+  let _deepFailureRecord = null;
   if (_deepEnabled) {
     const budgetMs = parseInt(process.env.AGENTIC_SECURITY_DEEP_TIMEOUT_MS || '300000', 10);
-    const t0 = Date.now();
+    const _fnLimit = parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10);
+    // The program model (the IR of every file, type facts, the call graph) is built before the analysis and shared with other stages. It used
+    // to be built INSIDE the budget window with nothing checking the clock, so on a large project the "deep analysis" could run several
+    // times past its budget before the first function was traced. It is now timed as its own phase, and the budget is the analysis's own.
+    const tModel0 = Date.now();
+    let t0 = tModel0;
     try {
+      const _hadIR = !!_sharedIR;
       const { perFile, callGraph } = _sharedIR || (_sharedIR = await _buildIR());
+      const programModelMs = _hadIR ? 0 : Date.now() - tModel0;
+      t0 = Date.now();
       _deepCallGraph = callGraph;
+      { const e = lastHaskellIrFailure(); if (e && _hasHaskellSource) _hsIrFailure = describeFailure(e, { root: scanRoot, stage: 'haskell-project-ir' }); }
       // The runDeepAnalysis call is synchronous in this codebase; we can't
       // truly interrupt it without re-architecting the worklist. We pass a
       // deadlineMs hint that the inner loops check; if absent, we still cap
@@ -10246,7 +10264,7 @@ function _deterministicFileTimings(timings) {
       const _budgetLeft = () => { const left = Math.max(0, Math.round((t0 + budgetMs - Date.now()) / 1000)); return `budget ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`; };
       setProgress({ phase: 'Deep analysis', current: 0, total: 0, file: `starting (budget ${Math.round(budgetMs / 1000)}s)` });
       const irFindings = runDeepAnalysis(perFile, callGraph, {
-        fnLimit: parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10),
+        fnLimit: _fnLimit,
         deadlineMs: t0 + budgetMs,
         // v0.69 — incremental cache inputs (used when AGENTIC_SECURITY_INCREMENTAL=1).
         scanRoot,
@@ -10269,18 +10287,30 @@ function _deterministicFileTimings(timings) {
       const elapsed = Date.now() - t0;
       _tel.record('deep-analysis', elapsed);
       if (irFindings.analysisIncomplete && irFindings._summaryCache && typeof irFindings._summaryCache.stats === 'function') { const st = irFindings._summaryCache.stats(); _tel.set('cache.summary.hits', st.hits); _tel.set('cache.summary.misses', st.misses); }
+      // COV-02: the record of what the limits did. Published as `scanHealth.deepAnalysis.budget`.
+      {
+        const b = irFindings.budgetRecord || {};
+        _deepBudget = {
+          phase: 'deep-analysis', status: b.status || 'complete', stopReason: b.stopReason || null,
+          elapsedMs: elapsed, timeBudgetMs: budgetMs, programModelMs,
+          functionLimit: _fnLimit, functionLimitSource: process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT ? 'AGENTIC_SECURITY_DEEP_FN_LIMIT' : 'default',
+          functionsEligible: b.functionsEligible ?? null, functionsProcessed: b.functionsProcessed ?? null, functionsUnprocessed: b.functionsUnprocessed ?? null,
+          coveragePct: b.coveragePct ?? null, selection: b.selection || null,
+          cancellationDelayMs: b.cancellationDelayMs ?? 0, cleanupMs: b.cleanupMs ?? 0,
+          ...(Array.isArray(b.phases) ? { phases: [{ phase: 'program-model', ms: programModelMs }, ...b.phases] } : {}),
+          ...(Array.isArray(b.skippedPhases) ? { skippedPhases: b.skippedPhases } : {}),
+        };
+        if (b.functionsEligible > b.functionsProcessed && b.stopReason === 'function-limit') {
+          _scanDiagnostics.push({ id: 'ir-taint-fn-limit', kind: 'deep-analysis-function-limit', severity: 'info', message: `Deep analysis traced ${b.functionsProcessed} of ${b.functionsEligible} functions (${b.coveragePct}%), chosen by reachability from entry points; the function limit is ${_fnLimit} (AGENTIC_SECURITY_DEEP_FN_LIMIT). Results are incomplete for the rest.` });
+        }
+      }
       if (elapsed > budgetMs) {
-        // We exceeded budget — surface a single info finding so operators see it.
-        aF.push({
-          id: `ir-taint-timeout:${scanRoot || ''}`,
-          file: '(deep-engine)', line: 0,
-          vuln: `IR-TAINT deep mode exceeded ${budgetMs}ms budget (${elapsed}ms used) — results may be incomplete`,
-          severity: 'info',
-          parser: 'IR-TAINT',
-          confidence: 0.5,
-        });
+        // The analysis ran past its time budget (the in-flight function and the passes that report completed work are all that may).
+        _scanDiagnostics.push({ id: 'ir-taint-timeout', kind: 'deep-analysis-time-budget', severity: 'info', message: `Deep analysis used ${elapsed}ms against a ${budgetMs}ms budget (AGENTIC_SECURITY_DEEP_TIMEOUT_MS); results may be incomplete.` });
       }
       if (Array.isArray(irFindings.analysisIncomplete) && irFindings.analysisIncomplete.length) _deepIncomplete = irFindings.analysisIncomplete;
+      // Past the budget with no stage having recorded why is still not a complete result: it is named, so scan health reads partial.
+      if (elapsed > budgetMs && !(_deepIncomplete || []).some((x) => x && x.reason === 'deadline')) _deepIncomplete = [...(_deepIncomplete || []), { reason: 'time-budget-exceeded', count: 1, example: `${elapsed}ms used of ${budgetMs}ms` }];
       // Review M06: files the IR budget left without IR are not analysed by the deep pass either.
       if (_sharedIR && _sharedIR.irBudget && _sharedIR.irBudget.skippedFiles) _deepIncomplete = [...(_deepIncomplete || []), { reason: 'ir-node-budget', count: _sharedIR.irBudget.skippedFiles, maxNodes: _sharedIR.irBudget.maxNodes, sample: _sharedIR.irBudget.sample }];
       if (irFindings._incrementalStats) {
@@ -10318,18 +10348,13 @@ function _deterministicFileTimings(timings) {
       // swallowed) so scanHealth (FR-206) can report the downgrade instead of
       // looking identical to a scan where deep mode simply wasn't requested.
       _deepFailure = String((e && e.message) || e);
+      _deepFailureRecord = describeFailure(e, { root: scanRoot, stage: 'deep-analysis' });
+      _scanDiagnostics.push({ id: 'deep-analysis-failure', kind: 'deep-analysis-failure', severity: 'error', ..._deepFailureRecord });
     }
   } else if (_deepRequested && _inCi) {
-    // Operator asked for deep but we're in CI — emit a non-blocking notice
-    // so they know it was skipped and how to override.
-    aF.push({
-      id: 'ir-taint-ci-skipped',
-      file: '(deep-engine)', line: 0,
-      vuln: 'IR-TAINT deep mode skipped in CI environment (set AGENTIC_SECURITY_DEEP_IN_CI=1 to opt in)',
-      severity: 'info',
-      parser: 'IR-TAINT',
-      confidence: 1.0,
-    });
+    // Operator asked for deep but we're in CI: a named diagnostic (not a finding) says it was skipped and how to override. Scan health
+    // already carries the matching condition ("deep analysis was requested but did not run").
+    _scanDiagnostics.push({ id: 'ir-taint-ci-skipped', kind: 'deep-analysis-skipped-in-ci', severity: 'info', message: 'Deep analysis was skipped in a CI environment (set AGENTIC_SECURITY_DEEP_IN_CI=1 to opt in).' });
   }
   // FR-205/FR-206: make the deep-analysis decision explicit in machine
   // output, not just as an occasional info-severity finding. Covers the case
@@ -10362,6 +10387,7 @@ function _deterministicFileTimings(timings) {
           ? (_inCi ? 'requested, but running in CI without AGENTIC_SECURITY_DEEP_IN_CI=1' : 'unknown')
           : (_inCi ? 'not requested (deep analysis defaults to off in CI)' : 'not requested')),
     failure: _deepFailure,
+    ...(_deepBudget ? { budget: _deepBudget } : {}),
     // E2-05: where the deep analysis stopped short (budget, deadline, function limit, a thrown analysis). Present only when something did.
     ...(_deepIncomplete ? { incomplete: _deepIncomplete } : {}),
     // DAG-05 R05.7: which facts were reused from the cache and which were analysed afresh, and why a run was cold.
@@ -10473,14 +10499,7 @@ function _deterministicFileTimings(timings) {
           // Same "measured, not truly interrupted" disclosure _deepEnabled's
           // own elapsed > budgetMs branch already makes for IR-taint — see
           // src/lineage/DESIGN_GRAPH_BUILDER.md §9.5.
-          aF.push({
-            id: `lineage-timeout:${scanRoot || ''}`,
-            file: '(lineage-engine)', line: 0,
-            vuln: `Lineage graph build exceeded ${_lineageBudgetMs}ms budget (${_lr.elapsedMs}ms used) — results may be incomplete`,
-            severity: 'info',
-            parser: 'LINEAGE',
-            confidence: 0.5,
-          });
+          _scanDiagnostics.push({ id: 'lineage-timeout', kind: 'lineage-time-budget', severity: 'info', message: `Lineage graph build used ${_lr.elapsedMs}ms against a ${_lineageBudgetMs}ms budget; results may be incomplete.` });
         }
       } else if (_lr.status === 'failed') {
         _lineageStatus.failure = _lr.failure;
@@ -10539,12 +10558,20 @@ function _deterministicFileTimings(timings) {
   // and the severity is lowered here with the original kept.
   // FR 02: which Haskell rule families really executed (a thrown family is recorded as failed, never as clean).
   const _hsRuleRuns={};
-  try{const _r=analyzeHaskellRules(fc,{reachability:_hsReachCtx()}).findings.map((f)=>f&&f.rule==='hs-unsafe-io-boundary'?{...f,originalSeverity:f.severity,severity:'info'}:f);aF.push(..._r);_hsRuleRuns['hs-security-rules']={ran:true,findings:_r.length};}catch(e){_hsRuleRuns['hs-security-rules']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
-  try{const _r=analyzeHaskellLlmRules(fc);aF.push(..._r);_hsRuleRuns['hs-llm']={ran:true,findings:_r.length};}catch(e){_hsRuleRuns['hs-llm']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
+  // P0-1: a family that throws is recorded with the stage, the expected and received types (when the failure is a malformed value at a
+  // boundary) and the whole stack, never a 120-character message; each family's outcome is its own (one failing says nothing about another).
+  // A module, route or manifest the family could not process is a named hole on a family that still ran.
+  // Fault injection for the tests of this path only: AGENTIC_SECURITY_FAULT_INJECT=<family>[,<family>] makes the named family throw at its
+  // boundary. It can only make a scan fail loudly (a failed family, the banner, a non-zero exit); it cannot remove or hide a finding.
+  const _hsFault=(id)=>{if(String(process.env.AGENTIC_SECURITY_FAULT_INJECT||'').split(',').map((x)=>x.trim()).includes(id))throw new BoundaryTypeError(id,'injected fault (AGENTIC_SECURITY_FAULT_INJECT)','a completed rule family',undefined);};
+  const _hsFamilyFailed=(id,e)=>{const failure=describeFailure(e,{root:scanRoot,stage:id});_hsRuleRuns[id]={ran:false,failed:failure.message.slice(0,300),failure};};
+  const _hsHolesOf=(list)=>(Array.isArray(list)?list:[]).map((h)=>({kind:h.kind,file:h.file||null,...(h.line?{line:h.line}:{}),...(h.detail?{detail:h.detail}:{}),failure:h.failure?{...h.failure,message:describeFailure({message:h.failure.message},{root:scanRoot}).message}:null}));
+  try{_hsFault('hs-security-rules');const _res=analyzeHaskellRules(fc,{reachability:_hsReachCtx()});const _r=_res.findings.map((f)=>f&&f.rule==='hs-unsafe-io-boundary'?{...f,originalSeverity:f.severity,severity:'info'}:f);aF.push(..._r);_hsRuleRuns['hs-security-rules']={ran:true,findings:_r.length,holes:_hsHolesOf(_res.holes)};}catch(e){_hsFamilyFailed('hs-security-rules',e);}
+  try{_hsFault('hs-llm');const _r=analyzeHaskellLlmRules(fc);aF.push(..._r);_hsRuleRuns['hs-llm']={ran:true,findings:_r.length};}catch(e){_hsFamilyFailed('hs-llm',e);}
   try{const{analyzeLanguageFindings}=await import('./language/engine-pass.js');aF.push(...analyzeLanguageFindings(allFileContents).findings);}catch(_){}
   let _languageBridges=null;try{if(Object.keys(allFileContents).some(f=>/\.(?:l?hs|nix)$/i.test(f))){const{analyzePolyglotBridges}=await import('./language/bridges.js');_languageBridges=analyzePolyglotBridges(allFileContents);}}catch(_){}
   try{for(const[_p,_t]of Object.entries(allFileContents))if(typeof _t==='string')aF.push(...scanDependencyUrlCredentials(_p,_t));}catch(_){}
-  try{const _hw=analyzeHaskellWeb(fc,{reachability:_hsReachCtx()});aF.push(..._hw.findings);aR.push(...toEngineRoutes(_hw));_hsRuleRuns['hs-web']={ran:true,findings:_hw.findings.length};}catch(e){_hsRuleRuns['hs-web']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
+  try{_hsFault('hs-web');const _hw=analyzeHaskellWeb(fc,{reachability:_hsReachCtx()});aF.push(..._hw.findings);aR.push(...toEngineRoutes(_hw));_hsRuleRuns['hs-web']={ran:true,findings:_hw.findings.length,holes:_hsHolesOf(_hw.holes)};}catch(e){_hsFamilyFailed('hs-web',e);}
   let finalFindings;try{finalFindings=dedupeFindingsWithEvidence(aF);}catch(_){finalFindings=dd(aF,f=>f.id);}
   // Inline `agentic-security-ignore` pragmas, pass 1 of 2. This covers every
   // finding that exists BY THIS POINT — the pattern detectors, the cross-file
@@ -12112,7 +12139,8 @@ function _deterministicFileTimings(timings) {
         ...(() => { const o = parseHaskellBudgetOverrides(env.AGENTIC_SECURITY_HASKELL_PARSE_BUDGETS); return { parseBudgets: o.budgets, parseBudgetRejected: o.rejected }; })(),
         projectModels: _projectModels,
         sourceMap: haskellSourceMap,
-        ruleRuns: { ..._hsRuleRuns, 'ir-taint': { ran: _deepEnabled, findings: finalFindings.filter((f) => f && f.parser === 'IR-TAINT' && /\.l?hs$/i.test(f.file || '')).length }, 'hs-sca': { ran: true } },
+        ruleRuns: { ..._hsRuleRuns, 'ir-taint': (_hsIrFailure || _deepFailureRecord) ? { ran: false, failed: (_hsIrFailure || _deepFailureRecord).message.slice(0, 300), failure: _hsIrFailure || _deepFailureRecord } : { ran: _deepEnabled, findings: finalFindings.filter((f) => f && f.parser === 'IR-TAINT' && /\.l?hs$/i.test(f.file || '')).length }, 'hs-sca': { ran: true } },
+        manifests: _hsReachCtx().manifests, reachContext: _hsReachCtx(),
         supplyGaps: _languageSupplyGaps,
         licenseUnavailable: ((_languageBom && _languageBom.components) || []).filter((c) => c && !c.license && !(Array.isArray(c.licenses) && c.licenses.length)).length,
         optional: { 'nix-eval': { selected: env.AGENTIC_SECURITY_NIX_EVAL === '1', result: _nixEvalResult }, 'cabal-plan': { selected: false }, 'hackage-live': liveFeedOptionalState(env)},
@@ -12128,7 +12156,11 @@ function _deterministicFileTimings(timings) {
     lineageStatus: _lineageStatus,
     languageCoverage: _languageCoverage,
     supplyChain,
+    diagnostics: _scanDiagnostics,
   });
+  // P0-1 item 4 / COV-03: the completeness decision, kept apart from the severity decision. Computed from the coverage record, so every
+  // report form and the exit code read one answer.
+  try { _scanHealth = { ..._scanHealth, completeness: evaluateScanCompleteness({ scanHealth: _scanHealth, files: Object.keys(fc) }) }; } catch (e) { _scanHealth = { ..._scanHealth, completeness: { status: 'unknown', complete: false, reasons: [{ kind: 'completeness-not-computed', detail: String((e && e.message) || e).slice(0, 200) }] } }; }
   // FR-207: stale vulnerability feeds, calibration data, and compliance
   // evidence are real assurance gaps, not just findings the feed omits --
   // surfaced the same way every other scan-health condition is, so
