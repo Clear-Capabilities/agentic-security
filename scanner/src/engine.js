@@ -32,6 +32,7 @@ import { scanLlmCost } from './sast/llm-cost-advisor.js';
 import { scanBusinessLogic } from './sast/logic.js';
 import { scanPipeline, scanPipelineProject } from './sast/pipeline.js';
 import { capUndetermined } from './sast/workflow-flow.js';
+import { applyCodeRole, applyEvidenceCap } from './posture/severity-evidence.js';
 import { scanMCP } from './sast/mcp-audit.js';
 import { detectRugPull as _detectRugPull, saveBaseline as _saveMcpBaseline, fingerprintConfig as _fingerprintMcp } from './posture/mcp-rug-pull.js';
 import { scanClaudeSettings } from './sast/claude-settings.js';
@@ -11235,6 +11236,8 @@ function _deterministicFileTimings(timings) {
   try { const _own = finalFindings.some((x) => x && /^Pipeline: OIDC id-token: write/.test(String(x.vuln || ''))) ? resolveOwnRepository(scanRoot) : null; applyOidcTrust(finalFindings, depFileContents && Object.keys(depFileContents).length ? { ...allFileContents, ...depFileContents } : allFileContents, _own ? { ownRepository: _own.name, ownRepositoryBasis: _own.basis } : {}); } catch (e) { _annotatorErrors.push({ phase: 'applyOidcTrust', err: String((e && e.message) || e) }); }
   // A finding whose own claim is "could not be determined" is a question, capped at info (sast/workflow-flow.js capUndetermined).
   try { capUndetermined(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'capUndetermined', err: String((e && e.message) || e) }); }
+  // Severity by where the code runs, then high and critical only with evidence (posture/severity-evidence.js).
+  try { applyCodeRole(finalFindings); applyEvidenceCap(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'severityEvidence', err: String((e && e.message) || e) }); }
   // PRD FR 05: final disposition. Runs whether or not a model was configured,
   // so every actionable finding says why it is confirmed, needs review,
   // hardening, refuted or unvalidated. Only an evidence-backed refutation or a
