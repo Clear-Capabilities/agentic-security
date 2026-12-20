@@ -159,8 +159,12 @@ describe('[X-307.AC01] reports expose an inspectable path, environment, provenan
   test('[X-307.AC01] previous output schemas are unchanged when no finding carries a context (pinned against a capture of the earlier code)', async () => {
     const prev = boundaryCompat();
     const cur = clone(toJSON(scanInput(), META));
-    assert.deepEqual(Object.keys(cur).sort(), prev.reportJson.topLevelKeys);
-    assert.deepEqual(clone(normalizeFindings(scanInput())[0]), prev.reportJson.finding);
+    // REP-01 / REP-03 added `decision` to every finding and `reportSummary` to the report, both additive. The captures below predate
+    // them, so the exact comparisons set those two keys aside; every previous key and value is still compared.
+    assert.deepEqual(Object.keys(cur).filter((k) => k !== 'reportSummary').sort(), prev.reportJson.topLevelKeys);
+    const { decision, ...previousShape } = clone(normalizeFindings(scanInput())[0]);
+    assert.equal(decision.schema, 'decision-record/1');
+    assert.deepEqual(previousShape, prev.reportJson.finding);
     assert.equal(toMarkdown(scanInput(), META), prev.markdown);
     const mcpPrev = verificationCompat('mcp-explain-finding.v0.json').payload;
     assert.deepEqual(await mcpExplain(cur), mcpPrev);
@@ -170,10 +174,11 @@ describe('[X-307.AC01] reports expose an inspectable path, environment, provenan
     const prev = boundaryCompat();
     const withCtx = clone(toJSON(scanWith(defaultContext()), META));
     for (const k of prev.reportJson.topLevelKeys) assert.ok(k in withCtx, k);
-    assert.deepEqual(Object.keys(withCtx).filter((k) => !prev.reportJson.topLevelKeys.includes(k)), ['boundaryCoverage']);
+    // `reportSummary` is the REP-01 addition every report carries; the boundary change itself adds only `boundaryCoverage`.
+    assert.deepEqual(Object.keys(withCtx).filter((k) => !prev.reportJson.topLevelKeys.includes(k) && k !== 'reportSummary'), ['boundaryCoverage']);
     const f = withCtx.findings[0];
     for (const [k, v] of Object.entries(prev.reportJson.finding)) assert.deepEqual(f[k], v, k);
-    assert.deepEqual(Object.keys(f).filter((k) => !(k in prev.reportJson.finding)).sort(), ['boundaryContext', 'boundaryView']);
+    assert.deepEqual(Object.keys(f).filter((k) => !(k in prev.reportJson.finding) && k !== 'decision').sort(), ['boundaryContext', 'boundaryView']);
   });
 
   test('[X-307.AC01] the feature flag gates the only producer: off leaves findings (and so every output) untouched, on attaches', () => {

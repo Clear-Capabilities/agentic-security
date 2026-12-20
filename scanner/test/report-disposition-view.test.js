@@ -5,7 +5,8 @@ import { toSARIF } from '../src/report/index.js';
 
 const scan = () => ({
   findings: [
-    { id: '1', file: 'a/Main.hs', line: 1, vuln: 'x', severity: 'high', disposition: 'confirmed', confidence: 0.9 },
+    // REP-03: a row counts as confirmed only with confirming evidence, so the fixture carries the executed proof.
+    { id: '1', file: 'a/Main.hs', line: 1, vuln: 'x', severity: 'high', disposition: 'confirmed', proofTier: 'execution-proven', confidence: 0.9 },
     { id: '2', file: 'a/B.hs', line: 1, vuln: 'x', severity: 'high', disposition: 'needs-review', confidence: 0.5 },
     { id: '3', file: 'web/c.js', line: 1, vuln: 'x', severity: 'low', disposition: 'hardening' },
     { id: '4', file: 'dist/gen.js', line: 1, vuln: 'x', severity: 'low', disposition: 'unvalidated' },
@@ -20,6 +21,18 @@ test('groups separate by disposition and raw reconciles with shown plus hidden',
   assert.deepEqual([v.counts.confirmed, v.counts.needsReview, v.counts.hardening, v.counts.history], [1, 1, 1, 1]);
   assert.equal(v.raw, 7); assert.equal(v.reconciles, true);
   assert.equal(v.actionable, 2);
+  // REP-01: the two dependency rows carry no disposition. They are unclassified, not unvalidated.
+  assert.equal(v.counts.unclassified, 2); assert.equal(v.counts.unvalidated, 2);
+  // The listed groups add up to `shown`; refuted history is stated apart and is not part of that sum.
+  const c = v.counts;
+  assert.equal(c.confirmed + c.needsReview + c.unvalidated + c.hardening + c.refuted + c.unclassified, v.shown);
+  assert.match(viewLine(v), /7 shown = 1 confirmed, 1 needs review, 2 unvalidated, 1 hardening advice, 2 unclassified; separately, not in that total: 1 refuted history/);
+});
+
+test('a row recorded as confirmed without confirming evidence is not counted as confirmed', () => {
+  const s = scan(); delete s.findings[0].proofTier;
+  const v = buildDispositionView(s);
+  assert.equal(v.counts.confirmed, 0); assert.equal(v.counts.needsReview, 2); assert.equal(v.reconciles, true);
 });
 
 test('hiding SCA does not mutate the scan and is reported as hidden, not assessed', () => {

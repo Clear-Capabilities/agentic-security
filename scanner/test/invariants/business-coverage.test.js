@@ -399,15 +399,22 @@ describe('[X-407.AC03] CLI and MCP offer reproducible scenario export without ex
 describe('[X-407.AC03] additive report fields: pinned previous output is unchanged, and the feature flag gates the new key', () => {
   const pinned = (name) => fs.readFileSync(path.join(SCANNER, 'test', 'fixtures', 'invariant-compat', name), 'utf8');
   const coverage = () => businessCoverage({ entries: [{ invariant: contract('tenant'), result: fakeResult([{ exercise: tenantExercise }]) }] });
+  // REP-01 / REP-03 added `decision` to every finding, `reportSummary` to the JSON report and, to the terminal text, a
+  // `decision:` and a `gates:` line per finding plus the reconciled summary lines. All additive. The captures predate them,
+  // so they are set aside here and everything the captures hold is still compared byte for byte.
+  const preRep = (report) => { const { reportSummary, ...rest } = report; return { ...rest, findings: rest.findings.map(({ decision, ...f }) => f) }; };
+  const jsonOf = (scan) => preRep(JSON.parse(JSON.stringify(toJSON(scan, META))));
+  const REP_LINE = /^\s*(?:\x1b\[2m)?(?:decision: |gates: |Confirmed: |By disposition: |By kind: |Security findings: |Not in the total: )/;
+  const cliOf = (scan) => toCLI(scan, META).split('\n').filter((l) => !REP_LINE.test(l)).join('\n');
 
   test('[X-407.AC03] flag off (the default): the JSON and CLI reports are byte-identical to the pinned previous output, even with coverage supplied', () => {
     delete process.env[FEATURE_ENV];
-    const plain = `${JSON.stringify(JSON.parse(JSON.stringify(toJSON(scanInput(), META))), null, 2)}\n`;
+    const plain = `${JSON.stringify(jsonOf(scanInput()), null, 2)}\n`;
     assert.equal(plain, pinned('report-json.pre-x407.json'));
-    assert.equal(`${toCLI(scanInput(), META)}\n`, pinned('report-cli.pre-x407.txt'));
+    assert.equal(`${cliOf(scanInput())}\n`, pinned('report-cli.pre-x407.txt'));
     const supplied = { ...scanInput(), invariantCoverage: coverage() };
-    assert.equal(`${JSON.stringify(JSON.parse(JSON.stringify(toJSON(supplied, META))), null, 2)}\n`, pinned('report-json.pre-x407.json'), 'supplying coverage with the flag off changes nothing');
-    assert.equal(`${toCLI(supplied, META)}\n`, pinned('report-cli.pre-x407.txt'));
+    assert.equal(`${JSON.stringify(jsonOf(supplied), null, 2)}\n`, pinned('report-json.pre-x407.json'), 'supplying coverage with the flag off changes nothing');
+    assert.equal(`${cliOf(supplied)}\n`, pinned('report-cli.pre-x407.txt'));
     assert.deepEqual(invariantCoverageFields(coverage(), { config: undefined }), {}, 'default config: off');
   });
 
@@ -415,10 +422,10 @@ describe('[X-407.AC03] additive report fields: pinned previous output is unchang
     process.env[FEATURE_ENV] = '1';
     try {
       const prev = JSON.parse(pinned('report-json.pre-x407.json'));
-      const without = JSON.parse(JSON.stringify(toJSON(scanInput(), META)));
+      const without = jsonOf(scanInput());
       assert.deepEqual(without, prev, 'flag on but nothing to report: unchanged');
-      assert.equal(`${toCLI(scanInput(), META)}\n`, pinned('report-cli.pre-x407.txt'));
-      const withCov = JSON.parse(JSON.stringify(toJSON({ ...scanInput(), invariantCoverage: coverage() }, META)));
+      assert.equal(`${cliOf(scanInput())}\n`, pinned('report-cli.pre-x407.txt'));
+      const withCov = jsonOf({ ...scanInput(), invariantCoverage: coverage() });
       const { invariantCoverage, ...rest } = withCov;
       assert.deepEqual(rest, prev, 'all previous fields keep their values');
       assert.equal(invariantCoverage.schema, COVERAGE_SCHEMA);

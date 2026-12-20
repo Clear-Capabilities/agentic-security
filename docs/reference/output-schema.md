@@ -63,6 +63,7 @@ which is not part of scan output at all.
 | `gitIgnored` | Present when the default walk skipped paths Git ignores (since 0.228.28): `directories` and `files` are exact counts of ignored entries (an ignored directory counts once and is never entered), `sample` lists up to 20 of them. Absent when the root is not in a Git work tree, the root itself is ignored, Git ignore filtering is off (`--no-respect-gitignore` or `AGENTIC_SECURITY_RESPECT_GITIGNORE=0`), or the scan used Git-aware scope, which records its own skips in `scope`. Tracked files are never skipped. |
 | `scope` | Present when the scan used Git-aware scope (a scope flag, or `AGENTIC_SECURITY_GIT_SCOPE=1`). It holds the policy and rule digest; exact `includedCount`, `skippedCount` and `skippedByReason`; `overrides`; `coverageConditions`; and `inventoryDigest`, a digest of every eligibility decision computed before any cap. `included` is listed only up to 5000 files (`includedOmitted: true` beyond that) and `skipped` only up to 500 (`skippedSampled: true` beyond that); the counts and the digest are always complete. `read` says how many eligible files were actually read and how many were too large to read: eligibility is not analysis. The preview (`--explain-scope`) prints the same digest. A report without `scope` was not Git-scoped, and cannot satisfy a release scope check. |
 | `suppressed` | Only present with `--include-suppressed`. |
+| `reportSummary` | Counts for this report, built from the decision records (see below) with the reconciliation check already run: `total`, `confirmed`, `bySeverity`, `byKind`, `bySection`, `byView` (`security`, `license`, `maintenance`), `byViewSeverity`, `byDisposition`, `separate`, `sections[]`, `reconciles` and `diagnostics[]`. Every breakdown sums to `total`. `separate` lists what is not a row of the report and is in no count: `suppressed`, `historical` (refuted history kept in the ledger), `filtered` (`possibleTier`, `advisoryHypotheses`, `groupedClaims`), plus `hiddenByViewFilter` for rows that are in `total` but that `--exclude-kind` or a view filter asked not to display. A count that does not add up is written to `diagnostics[]` and `reconciles` is `false`. The same object is in SARIF at `runs[0].invocations[0].properties.reportSummary`, in JUnit as `reportSummary.*` properties of the test suite, and in the HTML and terminal summaries. |
 
 Fields prefixed `_` (`_v3`, `_scanMeta`) are internal/engine-detail and not
 part of the documented contract.
@@ -112,6 +113,43 @@ there field by field, not repeated here:
   "chain": [{ "file": "report.py", "line": 13, "label": "request.args/form/values/headers/cookies/json/data.get() (Flask/Django)", "provenance": "url-param" }]
 }
 ```
+
+---
+
+## `findings[].decision` (one decision record per finding)
+
+Additive. Every finding in `findings[]` carries a `decision` object, and every report format (HTML, terminal text, JSON,
+SARIF, JUnit) reads it, so the same scope gives the same keys and the same decisions in each. No existing field changed
+or moved: `severity`, `disposition`, `dispositionDetail`, `proofTier`, `validator_verdict`, `unreachable` and the rest
+are still where they were.
+
+| Field | What it is |
+|---|---|
+| `schema` | `decision-record/1`. |
+| `key` | Unique within the report, including for rows whose `id` repeats (dependency rows often share one). A content digest of kind, ids, file, line, title, package, version and advisory, with an ordinal suffix (`-2`, `-3`) for rows identical in all of them. Not derived from severity. |
+| `kind`, `section`, `view` | The finding's `kind`, the report section it is listed in, and the view that section belongs to: `security`, `license` (license inventory) or `maintenance` (hardening and upkeep). Only `security` rows are counted in the security severity figures. A kind with no section of its own gets a fallback section named after it and is counted under `security`. |
+| `disposition` | Exactly one of `confirmed`, `needs-review`, `unvalidated`, `hardening`, `refuted`, `unclassified`. A row nobody assigned a disposition to is `unclassified`; it is never counted as `unvalidated`. |
+| `dispositionSource` | `engine` (the stored `disposition`), `none` (no stored value), `unrecognised` (a stored value outside the vocabulary) or `demoted` (stored as `confirmed` without confirming evidence, reported as `needs-review`). |
+| `rawSeverity`, `severityAdjusted` | The detector's severity before any adjustment (`originalSeverity` when the engine recorded one, else `severity`), and whether it differs from `severity`. |
+| `validationState` | `not-run`, `not-applicable`, `model-accept`, `model-reject` or `model-escalate`. A model opinion, not evidence. |
+| `proof` | `{state, executed, reviewed, basis[]}`. `state` is the proof tier (`execution-proven`, `proof-failed`, `taint-proven`, `unproven`) or `none`. |
+| `reachability` | `{state, basis[]}` with `state` one of `reachable`, `unreachable`, `not-shown-reachable`, `unknown`. |
+| `deploymentEvidence` | `{state, basis[]}` with `state` `present` or `none`; `basis` names the deployment facts the finding carries (production exposure, boundary context, runtime explanation, mitigations, feature flag). |
+| `confirmed` | `true` only when the disposition is `confirmed` and the row carries an executed proof or an independent reviewer verdict with references. A model verdict, a validation that did not run, a missing proof or a severity label never sets it. `reportSummary.confirmed` counts these rows and is zero when there are none. |
+| `gateReasons[]` | `{gate, reason}` entries: why the row has its disposition, why it is or is not confirmed, each piece of missing evidence, and a reachability demotion when there is one. |
+
+None of the evidence fields (`validationState`, `proof`, `reachability`, `deploymentEvidence`, `gateReasons`,
+`disposition`, `confirmed`) is derived from `severity`: changing a severity changes `severity`, `severityAdjusted` and
+nothing else.
+
+Where each format carries it: JSON `findings[].decision`; SARIF `runs[0].results[].properties.decision`; HTML in the
+embedded data and in each finding's expanded panel; JUnit as `key:`, `disposition:`, `evidence:` and `gate ...:` lines in
+each failure body; terminal text (`toCLI`) as a `decision:` line and a `gates:` line under each finding. The pro table
+restricts scope on purpose (a confidence floor) and prints how many rows it left out and why.
+
+Paths: `file` and every other string on a finding are repository-relative. The scan root prefix is removed in the
+normalizer, and the remainder of a home directory (a path outside the root) is written `~`. Other top-level keys of the
+JSON report go through the same rewrite.
 
 ---
 
