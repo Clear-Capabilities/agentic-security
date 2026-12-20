@@ -285,12 +285,13 @@ export function normalizeFindings(scan, { root = null } = {}){
       corroboration: f.corroboration || null,
       // One finding per defect: what this finding absorbed (every original location and detector), the other rules that fire at
       // the same site without being the same weakness, and the evidence that decided a rating or an origin.
-      mergedFrom: Array.isArray(f.mergedFrom) && f.mergedFrom.length ? f.mergedFrom : null,
+      ...(Array.isArray(f.mergedFrom) && f.mergedFrom.length ? { mergedFrom: f.mergedFrom } : {}),
       // Where the code runs and what the severity rests on (posture/severity-evidence.js).
-      codeRole: f.codeRole || null, evidenceBasis: f.evidenceBasis || null, validation: f.validation || null,
-      originalSeverity: f.originalSeverity || null, severityNote: f.severityNote || null, severityAdjustments: Array.isArray(f.severityAdjustments) ? f.severityAdjustments : null,
-      relatedAtSite: Array.isArray(f.relatedAtSite) && f.relatedAtSite.length ? f.relatedAtSite : null,
-      decisiveEvidence: f.decisiveEvidence || null,
+      // Additive since 0.228.43, present only when set, so a record without them has exactly its earlier shape.
+      ...(f.codeRole ? { codeRole: f.codeRole } : {}), ...(f.evidenceBasis ? { evidenceBasis: f.evidenceBasis } : {}), ...(f.validation ? { validation: f.validation } : {}),
+      ...(f.originalSeverity ? { originalSeverity: f.originalSeverity } : {}), ...(f.severityNote ? { severityNote: f.severityNote } : {}), ...(Array.isArray(f.severityAdjustments) && f.severityAdjustments.length ? { severityAdjustments: f.severityAdjustments } : {}),
+      ...(Array.isArray(f.relatedAtSite) && f.relatedAtSite.length ? { relatedAtSite: f.relatedAtSite } : {}),
+      ...(f.decisiveEvidence ? { decisiveEvidence: f.decisiveEvidence } : {}),
       multiSignal: f.multiSignal === true ? true : null,
       // R13: proof verdict — `provablySafe` means a flow proof discharged this
       // finding (parameterizer on every path / sanitizer excludes metachars).
@@ -574,14 +575,14 @@ export function normalizeFindings(scan, { root = null } = {}){
       ...(lv.disposition ? { disposition: lv.disposition, dispositionDetail: lv.dispositionDetail || null } : {}),
       findingProvenance: _normalizedProvenance(lv),
       // same three fields as the SAST channel: merges, cross-references at the site, deciding evidence
-      corroborationCount: typeof lv.corroborationCount === 'number' ? lv.corroborationCount : null,
-      corroboration: lv.corroboration || null,
-      mergedFrom: Array.isArray(lv.mergedFrom) && lv.mergedFrom.length ? lv.mergedFrom : null,
+      ...(typeof lv.corroborationCount === 'number' ? { corroborationCount: lv.corroborationCount } : {}), ...(lv.corroboration ? { corroboration: lv.corroboration } : {}),
+      ...(Array.isArray(lv.mergedFrom) && lv.mergedFrom.length ? { mergedFrom: lv.mergedFrom } : {}),
       // Where the code runs and what the severity rests on (posture/severity-evidence.js).
-      codeRole: lv.codeRole || null, evidenceBasis: lv.evidenceBasis || null, validation: lv.validation || null,
-      originalSeverity: lv.originalSeverity || null, severityNote: lv.severityNote || null, severityAdjustments: Array.isArray(lv.severityAdjustments) ? lv.severityAdjustments : null,
-      relatedAtSite: Array.isArray(lv.relatedAtSite) && lv.relatedAtSite.length ? lv.relatedAtSite : null,
-      decisiveEvidence: lv.decisiveEvidence || null,
+      // Additive since 0.228.43, present only when set, so a record without them has exactly its earlier shape.
+      ...(lv.codeRole ? { codeRole: lv.codeRole } : {}), ...(lv.evidenceBasis ? { evidenceBasis: lv.evidenceBasis } : {}), ...(lv.validation ? { validation: lv.validation } : {}),
+      ...(lv.originalSeverity ? { originalSeverity: lv.originalSeverity } : {}), ...(lv.severityNote ? { severityNote: lv.severityNote } : {}), ...(Array.isArray(lv.severityAdjustments) && lv.severityAdjustments.length ? { severityAdjustments: lv.severityAdjustments } : {}),
+      ...(Array.isArray(lv.relatedAtSite) && lv.relatedAtSite.length ? { relatedAtSite: lv.relatedAtSite } : {}),
+      ...(lv.decisiveEvidence ? { decisiveEvidence: lv.decisiveEvidence } : {}),
     });
   }
   for (const sc of (scan.supplyChain||[])) {

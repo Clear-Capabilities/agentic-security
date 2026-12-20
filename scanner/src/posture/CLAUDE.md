@@ -1135,3 +1135,21 @@ deserialization. The call (`lambda target, input, env: ...`, one line) and the i
 mode in a scope of a few plain builtins, so they cannot name the token or the helpers; `refusePythonText` refuses the same things
 by word so the model gets a reason. The JavaScript word list gained `TOKEN`, `slurp`, `mod` and `arguments`: the token was in
 scope of a JavaScript call before, though never handed to it. Tests: `test/witness-python.test.js` (`test:posture`).
+
+## Severity evidence, cost ranges and the field scorer (0.228.43)
+
+- `severity-evidence.js` runs after every detector (wired in `engine.js` after `capUndetermined`, over findings, logic findings
+  and secrets). `applyCodeRole` lowers severity one step for build and CI code and two for tooling, tests and fixtures, read
+  from the path; it never drops a finding and leaves advisories, real secret material and rules about a configuration file
+  alone. `applyEvidenceCap` caps at medium a finding that claims outside input reaches an operation (`FLOW_CLAIM_CWES`) and
+  carries no flow, no outside source in the reported expression and no proof. A missing control is not a flow claim and is not
+  capped: an earlier version capped everything pattern-based and lowered missing-CSRF and always-true-authorization findings,
+  which was wrong. Both record `originalSeverity`, `severityNote` and `severityAdjustments`, and are idempotent.
+- `blast-radius.js` gives dollar figures only with a stated organisation profile (`readOrgProfile`: `org-profile.json` in the
+  state directory, or `--org-profile`), and gives no impact record to license rows, comment markers or informational rows.
+- `license-graph.js` and `license-policy.js`: the installed version's license decides; SPDX expressions are parsed; a license
+  that cannot be resolved is "license unknown" in the inventory and one summary line per ecosystem, never a per-package
+  finding. A relicense rule names one exact package and is tested against the registry's record at the boundary version.
+- `bench/field-accuracy/score.mjs` scores a scan against a private labelled set (`npm run bench:field-accuracy`); it prints
+  counts only. Test: `test/field-accuracy-score.test.js` (in `test:eval`).
+- Tests: `test/accuracy-severity.test.js`, `test/accuracy-impact.test.js`, `test/accuracy-sca.test.js`.

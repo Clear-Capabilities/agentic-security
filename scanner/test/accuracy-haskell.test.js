@@ -424,6 +424,7 @@ test('P2-4: deep-analysis diagnostics are not findings, and no report carries th
 
 test('P2-4: deep analysis skipped in CI is a diagnostic with the same id, not a finding', async () => {
   const dir = project({ 'app.js': 'const cp = require("child_process");\nmodule.exports = (req, res) => { cp.exec("ls " + req.query.dir); res.end(); };\n', 'package.json': '{"name":"x","version":"1.0.0"}' });
+  // ci-parity-exempt: the subject of this case is the skip path, so deep mode is enabled without the in-CI opt-in on purpose.
   const scan = await withEnv({ CI: '1', AGENTIC_SECURITY_DEEP: '1', AGENTIC_SECURITY_DEEP_IN_CI: undefined }, () => scanDir(dir, { deep: true }));
   assert.deepEqual(scan.findings.filter((f) => f.id === 'ir-taint-ci-skipped' || f.file === '(deep-engine)'), []);
   const d = scan.scanHealth.diagnostics.find((x) => x.id === 'ir-taint-ci-skipped');

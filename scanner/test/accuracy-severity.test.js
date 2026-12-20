@@ -49,7 +49,10 @@ test('P2-1: what a finding rests on is read from what it carries', () => {
   assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'IR-TAINT' }), 'data-flow');
   assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'STRUCTURAL', chain: [{ label: 'req.query.id' }, { label: 'db.query' }] }), 'data-flow');
   assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'JS', proof: { verdict: 'feasible' } }), 'proof');
-  assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'JS', proof: { verdict: 'unproven' }, snippet: 'const t = Math.random()' }), 'pattern');
+  assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'JS', cwe: 'CWE-78', proof: { verdict: 'unproven' }, snippet: 'raise "found `#{name}`"' }), 'pattern');
+  // a missing control is a statement about the code as written, not a claim that outside input reaches a sink
+  assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'JS', cwe: 'CWE-352', vuln: 'Missing CSRF protection' }), 'code-structure');
+  assert.equal(evidenceBasisOf({ kind: 'logic', cwe: 'CWE-863', vuln: 'Always-True Authorization Clause' }), 'code-structure');
   assert.equal(evidenceBasisOf({ kind: 'sast', parser: 'JS', snippet: 'exec("ls " + req.query.dir)' }), 'pattern-with-source');
   assert.equal(evidenceBasisOf({ kind: 'logic', vuln: 'Sensitive Route Without Auth: GET /users/:id' }), 'route-declaration');
   assert.equal(evidenceBasisOf({ kind: 'iac', vuln: 'SSH root login enabled' }), 'configuration');
@@ -59,15 +62,16 @@ test('P2-1: what a finding rests on is read from what it carries', () => {
 
 test('P2-1: a pattern-only match is capped at medium and labelled; evidence keeps high and critical', () => {
   const fs = [
-    { id: 'p', kind: 'sast', parser: 'JS', severity: 'critical', vuln: 'Command Injection', snippet: 'raise "found `#{name}`"', proof: { verdict: 'unproven' } },
-    { id: 'q', kind: 'sast', parser: 'JS', severity: 'high', vuln: 'Weak Randomness', snippet: 'const jitter = Math.random()' },
+    { id: 'p', kind: 'sast', parser: 'JS', cwe: 'CWE-78', severity: 'critical', vuln: 'Command Injection', snippet: 'raise "found `#{name}`"', proof: { verdict: 'unproven' } },
+    { id: 'q', kind: 'sast', parser: 'JS', cwe: 'CWE-22', severity: 'high', vuln: 'Path Traversal', snippet: 'fs.readFileSync(TARGET_ROOT + name)' },
     { id: 'r', kind: 'sast', parser: 'IR-TAINT', severity: 'critical', vuln: 'SQL injection' },
     { id: 's', kind: 'sast', parser: 'JS', severity: 'critical', vuln: 'Command Injection', snippet: 'cp.exec("ls " + req.query.d)' },
     { id: 't', kind: 'sca', osvId: 'OSV-T-2', severity: 'critical' },
-    { id: 'u', kind: 'sast', parser: 'JS', severity: 'low', vuln: 'x', snippet: 'y' },
+    { id: 'u', kind: 'sast', parser: 'JS', cwe: 'CWE-79', severity: 'low', vuln: 'x', snippet: 'y' },
+    { id: 'v', kind: 'sast', parser: 'JS', cwe: 'CWE-352', severity: 'high', vuln: 'Missing CSRF protection on state-changing route' },
   ];
   assert.equal(applyEvidenceCap(fs), 2);
-  assert.deepEqual(fs.map((f) => f.severity), ['medium', 'medium', 'critical', 'critical', 'critical', 'low']);
+  assert.deepEqual(fs.map((f) => f.severity), ['medium', 'medium', 'critical', 'critical', 'critical', 'low', 'high']);
   assert.equal(fs[0].validation, 'pattern match, not validated'); assert.equal(fs[0].originalSeverity, 'critical'); assert.equal(fs[0].severityCap, 'pattern-only');
   assert.equal(fs[5].validation, 'pattern match, not validated', 'a low pattern match is labelled too');
   assert.equal(fs[2].validation, undefined);

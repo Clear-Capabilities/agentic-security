@@ -133,11 +133,12 @@ test('the CI-skip notice is still emitted under the IR-TAINT parser (the reason 
     fs.writeFileSync(path.join(dir, 'app.py'),
       'import subprocess\ndef h(name):\n    return subprocess.run("x " + name, shell=True)\n');
     const { scan } = await runScan(dir);
-    const notices = (scan.findings || []).filter(
-      (f) => f.parser === 'IR-TAINT' && /deep mode skipped/i.test(String(f.vuln || '')));
+    // Since 0.228.43 the notice is a scan-health diagnostic, not a finding (a scanner's own limits are not findings).
+    const notices = (scan.scanHealth?.diagnostics || []).filter((d) => d.id === 'ir-taint-ci-skipped');
     assert.equal(notices.length, 1,
-      'expected exactly one CI-skip notice carrying parser:"IR-TAINT" — if this '
+      'expected exactly one CI-skip diagnostic (id ir-taint-ci-skipped) in scanHealth.diagnostics; if this '
       + 'changed, update the rationale in this file and in the invariant message above');
+    assert.equal((scan.findings || []).filter((f) => /deep mode skipped/i.test(String(f.vuln || ''))).length, 0, 'and it is no longer in the findings list');
   } finally {
     if (prevCi === undefined) delete process.env.CI; else process.env.CI = prevCi;
     if (prevGha === undefined) delete process.env.GITHUB_ACTIONS; else process.env.GITHUB_ACTIONS = prevGha;

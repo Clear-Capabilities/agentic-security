@@ -175,3 +175,14 @@ if a detector forgets to set them.
   `apply_sca_upgrade`) — Phase 3.
 - `.agentic-security/sca-policy.yml` for per-CVE / per-package accept-risk +
   SLA — Phase 4.
+
+## Version resolution, fix selection and license data (0.228.43)
+
+- `versions.js`: version ordering and `selectFix`, which returns the patch for the installed release line, a suggested upgrade
+  as a separate value, or null with an explanation. A fix at or below the installed version is never returned.
+- `resolve.js`: reconciles a manifest entry with the lockfile of its own workspace (a requirement the lockfile resolves is not
+  reported; one with no lockfile is a declared constraint), reads lockfile graphs for direct, transitive or unknown with the
+  evidence, and gives each finding an occurrence id and an issue fingerprint. A checksum file alone is unresolved, never clean.
+- `license-data.js`: reads registry license fields, decides a component's license with its evidence source, and does the batch
+  version-license lookup (one more public host, under the same offline and budget rules as the registry lookups).
+- Tests: `test/accuracy-sca.test.js` (in `test:posture`); registry responses are stubbed.

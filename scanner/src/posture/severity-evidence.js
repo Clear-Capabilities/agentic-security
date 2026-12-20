@@ -70,6 +70,13 @@ export function applyCodeRole(findings) {
 // An outside source named in the reported expression: the request, the command line, the environment of a server, a message.
 const OUTSIDE_SOURCE = /\b(?:req(?:uest)?\s*\.\s*(?:query|params|body|headers|cookies|files|url|path|args|form|json|values|data|GET|POST)|request\.(?:get|args|form|json|values|data)|params\s*\[|ctx\.(?:query|request|params)|event\.(?:body|queryStringParameters|pathParameters|headers)|process\.argv|sys\.argv|ARGV|argv\[|getParameter\s*\(|\$_(?:GET|POST|REQUEST|COOKIE|FILES|SERVER)|input\s*\(|readline|stdin|location\.(?:search|hash|href)|document\.(?:cookie|URL|referrer)|window\.name|message\.data|postMessage)\b/;
 
+// The weaknesses whose claim is "a value from outside reaches this operation": injection of every kind, path and URL control,
+// deserialization, unsafe reflection, log and header injection. For these a match on the operation alone says nothing about
+// whether anything outside reaches it, which is what the cap is for. A missing control (no ownership check, no CSRF token, an
+// authorization clause that is always true, a weak cipher) is a statement about the code as written and needs no such path.
+const FLOW_CLAIM_CWES = new Set([20, 22, 23, 36, 73, 74, 77, 78, 79, 80, 88, 89, 90, 91, 93, 94, 95, 96, 98, 113, 117, 134, 400, 434, 470, 501, 502, 601, 610, 611, 643, 776, 915, 917, 918, 943, 1236, 1321, 1333, 1336]);
+const cweNumber = (f) => { const m = /(\d+)/.exec(String(f.cwe || '')); return m ? Number(m[1]) : null; };
+
 /** Why a finding is believed, from what it carries. */
 export function evidenceBasisOf(f) {
   if (!f || typeof f !== 'object') return 'pattern';
@@ -79,10 +86,13 @@ export function evidenceBasisOf(f) {
   // A statement about a route the framework registers (no sign-in on it, no rate limit) rests on the registration itself.
   if (f.route || f.endpoint || (f.method && f.path) || /\b(?:GET|POST|PUT|PATCH|DELETE)\s+\//.test(String(f.vuln || ''))) return 'route-declaration';
   if (typeof f.file === 'string' && CONFIG_FILE.test(f.file)) return 'configuration';
+  // A language analyser's finding (Haskell, Nix) carries its own evidence record and a measured rule, not a line match.
+  if (f.evidenceKind || f.producer || f.capability || /^(?:hs|nix|nixos)[-:]/i.test(String(f.rule || f.ruleId || ''))) return 'language-analysis';
   const proof = String(f.proof?.verdict || f.proofTier || '').toLowerCase();
   if (/proven|feasible|confirmed/.test(proof) && !/unproven|infeasible/.test(proof)) return 'proof';
   if (/TAINT|DATAFLOW|FLOW/i.test(String(f.parser || '')) || (f.source && f.sink) || (Array.isArray(f.chain) && f.chain.length > 1) || (Array.isArray(f.exampleFlows) && f.exampleFlows.length) || f.confirmation?.tier === 'taint-confirmed') return 'data-flow';
   if (OUTSIDE_SOURCE.test(`${f.snippet || ''}\n${f.code || ''}`)) return 'pattern-with-source';
+  if (!FLOW_CLAIM_CWES.has(cweNumber(f))) return 'code-structure';
   return 'pattern';
 }
 

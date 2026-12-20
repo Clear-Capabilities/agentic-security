@@ -329,3 +329,20 @@ trailing comment; hackage-server's uncalled exported `testBlobsExist store blobs
 that puts the parameter under a fixed directory, or roots the path at another argument, keeps the finding. Tests:
 `test/haskell/haskell-trust-rooted-helper.test.js` (the positive fails with the resolver switched off).
 
+## Field-accuracy round (0.228.43)
+
+- **The whole-project model must not throw for one site.** `buildHaskellCallGraph` once overwrote a call record's candidate list
+  with a number (a record field holding a wrapper around a class method), and the next loop over it stopped every Haskell rule
+  family. Values are now validated at that boundary and a malformed one is a reported gap, never an empty success.
+  `failure-record.js` builds the record of a failed family (stage, expected and received types, the full stack, paths made
+  relative). Modules are keyed `<name>@<file>`, so two files that declare one module name are both analysed. Record-field
+  candidates are resolved within their own constructor and capped (`FIELD_CANDIDATE_CAP`, 16).
+- **Coverage record.** `holes` names every module, route or manifest that could not be processed; `counts.files` and
+  `counts.functions` carry eligible, completed, unresolved, failed, timedOut, notRun and excluded. `pipeline/scan-completeness.js`
+  turns a failed family or under 90% semantic completion of a major language into "Scan incomplete" and exit code 2
+  (`--allow-incomplete` restores the old code; strict assurance fails either way).
+- **Nix script taint.** A function argument is followed to its call sites in the scanned files and is a finding only when a
+  caller passes an operator option, an environment read or outside content. Store paths and their helpers, a `readFile` of a
+  repository file or of the expression's own derivation, and builder variables in build phases are not findings. Findings
+  carry `externalControl`; quoting advice carries `advice: 'quoting'`.
+- Tests: `test/accuracy-haskell.test.js` (in `test:haskell`; it spawns the CLI about fifteen times), `test/accuracy-nixci.test.js`.

@@ -7201,6 +7201,8 @@ const _WEAKNESS_CLASS_BY_FAMILY={'weak-rng':'weak-rng','memory-safety':'memory-s
 const _WEAKNESS_CLASS_BY_CWE={'CWE-330':'weak-rng','CWE-331':'weak-rng','CWE-335':'weak-rng','CWE-336':'weak-rng','CWE-337':'weak-rng','CWE-338':'weak-rng','CWE-94':'code-injection','CWE-95':'code-injection'};
 const _CATCH_ALL_CWES=new Set(['CWE-20','CWE-200','CWE-284','CWE-285','CWE-400','CWE-664','CWE-691','CWE-693','CWE-703','CWE-707','CWE-710','CWE-1059','CWE-16','CWE-758']);
 function weaknessClassOf(f){
+  // A checklist or advice row is its own item: five pieces of advice about one manifest line are five things to do, not one defect.
+  if(f.hardeningAdvice===true||/^\[[^\]]*Checklist\]/i.test(String(f.vuln||'')))return 'advice:'+String(f.vuln||f.id||'');
   const fam=f.family||familyFor(f.vuln);
   if(_WEAKNESS_CLASS_BY_FAMILY[fam])return _WEAKNESS_CLASS_BY_FAMILY[fam];
   const cwe=f.cwe?String(f.cwe).toUpperCase():null;

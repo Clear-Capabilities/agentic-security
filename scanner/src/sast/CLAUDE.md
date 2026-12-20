@@ -174,3 +174,26 @@ is `operatorOriginNotReported`. Fixture `test/fixtures/round-24/operator-base-ur
 
 Tests: `test/round-24-mechanisms.test.js`, fixtures `test/fixtures/round-24/`. One-edit repairs for four of these findings are in
 `posture/deterministic-fix-api.js` (`test/deterministic-fix-api.test.js`).
+
+## Field-accuracy round (0.228.43)
+
+A hand-labelled scan of a large monorepo found most false positives in a handful of rules. What changed, and what to keep true:
+
+- `_credential-role.js` classifies a credential candidate's role (secret material, runtime reference, name or label, public
+  value, path, synthetic) for the entropy rule, the name-based hardcoded-secret rule, `secret-concat.js`, `language/secrets.js`
+  and `language/nix-secrets.js`. Rotation advice needs a provider format; a path can move a candidate to synthetic (info, with
+  the isolation evidence) and never dismisses it. `maskSecret` and `redactLine` mask snippets and suppression records.
+- `ruby-lex.js` decides whether a backtick is a command or text (string, heredoc, comment). `input-origin.js` holds the origin
+  recognisers and `withheld()`, which makes an info-level sanitized record the engine files in the suppression ledger.
+  `redos-confirm.js` times a pattern on generated input in a `node:vm` context with a 400 ms cap; `redos-nfa.js` (Python, Ruby)
+  has no timing confirmation yet.
+- Workflows: `scanPipelineProject` follows an outsider's event field through callers into reusable workflows and local actions;
+  dispatch and reusable-workflow inputs are trusted otherwise. "Shell context" is a `run:` script or a script input of an
+  action. `scanOidcTrustPolicy` (`oidc-trust.js`) reports a trust policy file with no subject condition; a workflow that only
+  requests a token is one info note per repository. `capUndetermined` lowers any "could not determine" finding to info.
+- The marker rule is "Security TODO" (CWE-546): the comment's own text must name a security subject and a gap; identical text is
+  one finding with `locations`. Totals are in `scan.maintenanceMarkers`.
+- A rule that matches a word must require the behaviour it names. Eight pattern rules were rewritten on that principle; when
+  adding one, write the positive control and the look-alike that must stay silent in the same test.
+- Tests: `test/accuracy-secrets.test.js`, `test/accuracy-detectors.test.js`, `test/accuracy-nixci.test.js`,
+  `test/accuracy-severity.test.js` (all in `test:sast`).

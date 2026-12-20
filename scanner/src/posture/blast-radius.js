@@ -30,6 +30,7 @@
 //     narrative
 //   }
 
+import { statePath } from './state-dir.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -826,7 +827,7 @@ function computeConfidence(signals) {
 // THE ORGANISATION PROFILE. A cost range needs to know how many people's data is at stake and what kind of organisation holds
 // it. Until 0.228.43 both were guessed from the code (a project with no sign-in was taken to have 50 users in a "generic"
 // industry) and the resulting range, with a comparable incident, was attached to every finding, including license notes and
-// TODO comments: a default presented as an estimate. Dollar figures are now given only when the operator has stated the two
+// comment markers: a default presented as an estimate. Dollar figures are now given only when the operator has stated the two
 // inputs, in `.agentic-security/org-profile.json` or a file named by `--org-profile`: `{ "userCount": 12000, "industry":
 // "financial" }`. Without one a finding keeps what the code itself shows (scope, the kind of data at risk, the regulations in
 // play) and says the estimate was omitted and why.
@@ -834,14 +835,14 @@ const NO_PROFILE_REASON = 'no organisation profile was supplied (.agentic-securi
 
 /** The operator's profile, or null. `{ userCount: positive integer, industry?: a known industry }`; anything else is not a profile. */
 export function readOrgProfile(scanRoot, file = null) {
-  const candidate = file || path.join(scanRoot || process.cwd(), '.agentic-security', 'org-profile.json');
+  const candidate = file || statePath(scanRoot || process.cwd(), 'org-profile.json');
   let doc; try { doc = JSON.parse(fs.readFileSync(candidate, 'utf8')); } catch { return null; }
   if (!doc || typeof doc !== 'object' || !Number.isInteger(doc.userCount) || doc.userCount <= 0) return null;
   const industry = typeof doc.industry === 'string' && Object.hasOwn(INDUSTRY_PROFILES, doc.industry) ? doc.industry : null;
   return { userCount: doc.userCount, industry };
 }
 
-/** Inventory and maintenance items are not incidents: a license note, a TODO comment, an informational row gets no impact record. */
+/** Inventory and maintenance items are not incidents: a license note, a comment marker, an informational row gets no impact record. */
 function carriesNoImpact(f) {
   if (!f || f.severity === 'info' || f.hardeningAdvice === true) return true;
   // "Hardening" is not on this list: a host or service hardening rule (root login over SSH) is a security finding. What is left

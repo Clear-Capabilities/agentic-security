@@ -79,3 +79,19 @@ Every test file under `test/*.test.js` should be assigned to one of these scoped
 ## LSP for self-development
 
 The bundled LSP at `bin/agentic-security-lsp.js` ships to **users** for inline findings in their editors. It is not currently part of the development loop for this repo — Claude Code and the scanner test suite already cover internal needs. If you want to dogfood it, run `node bin/agentic-security-lsp.js` and point your editor's LSP client at it, but this is not a documented or supported workflow for contributors yet.
+
+## Report and identity changes in 0.228.43
+
+- `src/report/decision-record.js`: one decision record per finding (`decision`), from which HTML, terminal text, JSON, SARIF
+  and JUnit are built, and `reportSummary`, whose breakdowns are checked to add up. A row with no disposition is
+  `unclassified`. "Confirmed" needs an executed proof or a reviewer's verdict.
+- The final dedupe pass (`dedupeFindingsWithEvidence(..., { final: true })`) merges detectors that flag one line for one
+  weakness: the survivor carries `corroboration.rules`, `mergedFrom` and `decisiveEvidence`; different weaknesses at one site
+  get `relatedAtSite`. Advice and checklist rows never merge.
+- New normalized fields are emitted only when set, so a record without them keeps its earlier shape (the compatibility pins
+  under `test/verification`, `test/deployment` and `test/invariants` compare exact shapes).
+- Scanner diagnostics (deep-analysis budget, function limit, skipped in CI) are in `scanHealth.diagnostics`, never in findings.
+  Under `--deterministic` the measured times of `scanHealth.deepAnalysis.budget` are zeroed.
+- `src/sca/`: `versions.js` (`selectFix`: the patch for the installed release line, or null with an explanation),
+  `resolve.js` (manifest entries reconciled with the lockfile of their workspace, relationship evidence, occurrence id and
+  issue fingerprint), `license-data.js` (registry license fields and the batch version-license lookup).

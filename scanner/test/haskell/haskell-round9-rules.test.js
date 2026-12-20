@@ -348,8 +348,11 @@ ${head}
   | pathInfo req == ["_ping"] = do
       writeIORef lastping =<< getMonotonicTime
       send (responseLBS status204 [] "")
+  | pathInfo req == ["users"] = send (responseLBS status204 [] "")
   | otherwise = app req send
 `;
+  // The second guard is the route the contract declares: since 0.228.43 a contract that declares under a tenth of the routes is
+  // not compared at all, so the fixture needs one declared route beside the undeclared one.
   const contract = (fs) => fs.filter((f) => f.cwe === 'CWE-1059' && /_ping/.test(f.vuln || ''));
   const mw = await scanOf('hs-r9-mw', { 'openapi.json': OPENAPI, 'p.cabal': exe, 'src/Main.hs': prog('answerPings :: IORef Double -> Middleware', 'answerPings lastping app req send') });
   assert.equal(contract(mw).length, 0, show(mw.filter((f) => f.cwe === 'CWE-1059')));

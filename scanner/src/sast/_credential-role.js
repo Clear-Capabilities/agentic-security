@@ -55,7 +55,7 @@ const PROVIDER_FORMATS = [
   /^-----BEGIN [A-Z ]*PRIVATE KEY/,
 ];
 /** Does the value START with a known provider credential format? */
-export function hasProviderFormat(v) {
+function hasProviderFormat(v) {
   return typeof v === 'string' && PROVIDER_FORMATS.some((re) => re.test(v));
 }
 /** The first whitespace-delimited token that has a provider format (`Bearer ghp_...`), or null. */
@@ -89,7 +89,7 @@ const partsOf = (s, sep, re, min = 1) => { const p = s.split(sep); return p.leng
 function isWordSegment(s) { return (/^[a-z]{2}/.test(s) && partsOf(s, /[-_.]/, /^[a-z0-9]+$/)) || (/^[A-Za-z][A-Za-z0-9_.-]*$/.test(s) && isWordy(s)); }
 
 /** Two or more `/`-separated segments, most of them words; or a file name with a known extension. */
-export function isPathLike(v) {
+function isPathLike(v) {
   if (typeof v !== 'string' || /\s/.test(v)) return false;
   if (FILE_EXT_RE.test(v) && !/[+=]/.test(v)) return true;
   if (!v.includes('/')) return false;
@@ -99,11 +99,11 @@ export function isPathLike(v) {
   return words >= 2 && words * 2 >= segs.length;
 }
 /** `Module.Sub.name`, `.Workflows.Cards.step`, `pkg.module.attr`: segments that each start with a letter. */
-export function isDottedIdentifier(v) {
+function isDottedIdentifier(v) {
   return typeof v === 'string' && /^\.?[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)+$/.test(v) && isWordy(v);
 }
 /** `loan_4kQ9...`: a short lowercase type prefix, an underscore and a base-62 body. */
-export function isTypedResourceId(v) {
+function isTypedResourceId(v) {
   const m = typeof v === 'string' ? /^([a-z]{2,10})_[A-Za-z0-9]{8,}$/.exec(v) : null;
   return !!m && !SECRET_ID_PREFIXES.has(m[1]);
 }
@@ -146,7 +146,7 @@ const COMMENT_RE = /(?:\/\/+|#+|--+|\/\*+|;+|%+|<!--)\s*(.*)$/;
 const ALLOW_TOKEN_RE = /\b[A-Za-z][\w-]*:allow\b/;
 const PUBLIC_COMMENT_RE = /\b(?:not\s+(?:a\s+)?(?:real\s+)?secrets?|non-?secret|not\s+sensitive|is\s+public|public\s+(?:key|value|id|identifier|token|credential)|publishable|safe\s+to\s+(?:commit|publish|share))\b/i;
 /** The annotation text on this line that declares the value allowed or public, or null. */
-export function allowAnnotation(line, value) {
+function allowAnnotation(line, value) {
   if (typeof line !== 'string') return null;
   const rest = value && line.includes(value) ? line.slice(line.lastIndexOf(value) + value.length) : line;
   const m = COMMENT_RE.exec(rest);
@@ -167,7 +167,7 @@ const SYNTHETIC_PATH_RE = /(?:^|\/)(tests?|__tests__|spec|specs|fixtures?|__fixt
 const SYNTHETIC_VALUE_RE = /example|sample|dummy|placeholder|fake|changeme|not[-_]?a[-_]?(?:real[-_]?)?secret|insecure|xxxx/i;
 
 /** Evidence that a candidate is deliberately synthetic, as text a report can quote, or null. */
-export function isolationEvidence({ name, file, value } = {}) {
+function isolationEvidence({ name, file, value } = {}) {
   const w = nameWords(name).find((x) => SYNTHETIC_NAME_WORDS.has(x));
   if (w) return `the name it is assigned to contains "${w}"`;
   const p = SYNTHETIC_PATH_RE.exec(String(file || '').replace(/\\/g, '/'));
