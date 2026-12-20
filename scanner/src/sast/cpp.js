@@ -16,6 +16,7 @@
 //   - hardcoded         hardcoded user/password in fopen / connect calls
 
 import { blankComments } from './_comment-strip.js';
+import { toolingPathEvidence, constantBindingEvidence, withheld } from './input-origin.js';
 import { classifySecretCandidate as _entropyClassifySecret } from './_secret-entropy.js';
 
 // ── context detectors ───────────────────────────────────────────────────────
@@ -207,8 +208,16 @@ const FINDINGS = [
   {
     id: 'cpp-memcpy-usersz', severity: 'high', cwe: 'CWE-787', family: 'mem-unsafe',
     // memcpy(dst, src, var) where var ends in _len/size/count and was assigned from input
-    re: /\b(?:memcpy|memmove|bcopy)\s*\(\s*\w+\s*,\s*\w+\s*,\s*\w+(?:_len|_size|_count|Len|Size|Count|len|size|count)\s*\)/g,
+    re: /\b(?:memcpy|memmove|bcopy)\s*\(\s*\w+\s*,\s*\w+\s*,\s*(\w+(?:_len|_size|_count|Len|Size|Count|len|size|count))\s*\)/g,
     vuln: 'Memory-safety risk — memcpy/memmove with externally-controlled size',
+    // A length that is a compile-time constant is not controlled by anyone: `static const size_t kBlockSize = 64`,
+    // `#define HDR_LEN 16`, `const size_t len = sizeof(Header)`, an enumerator.
+    evidenceFor: (ctx, m) => {
+      const c = constantBindingEvidence(ctx.code, m[1]);
+      if (c) return { kind: 'constant-copy-length', detail: c.detail };
+      const t = toolingPathEvidence(ctx.file);
+      return t ? { kind: 'constant-copy-length', detail: `not judged: ${t.detail}` } : null;
+    },
     remediation: 'Validate the size against the destination buffer before copying: `if (n > sizeof(dst)) return -1;`. Better: use std::span (C++20) or use a typed copy that carries length, like strncpy_s with explicit destmax.',
   },
   {
@@ -339,7 +348,7 @@ export function scanCpp(fp, raw) {
       if (/^\s*#\s*define\b/.test(lineText)) continue;
       // Per-rule contextual gate (Action 2). Suppress when the surrounding
       // file/line context shows the call is not security-relevant.
-      const gateCtx = { file: fp, raw, line, lineText };
+      const gateCtx = { file: fp, raw, code, line, lineText };
       if (typeof rule.gate === 'function') {
         try {
           if (!rule.gate(gateCtx, m)) continue;
@@ -351,6 +360,9 @@ export function scanCpp(fp, raw) {
       if (typeof rule.severityFor === 'function') {
         try { sev = rule.severityFor(gateCtx, m) || sev; } catch { /* keep default */ }
       }
+      let withheldFor = null;
+      if (typeof rule.evidenceFor === 'function') { try { withheldFor = rule.evidenceFor(gateCtx, m); } catch { withheldFor = null; } }
+      if (withheldFor) { out.push(withheld({ id, file: fp, line, vuln: rule.vuln, cwe: rule.cwe, family: rule.family, parser: 'CPP', snippet: lineText.trim().slice(0, 200) }, withheldFor)); continue; }
       out.push({
         id, file: fp, line,
         vuln: rule.vuln,

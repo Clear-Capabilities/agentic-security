@@ -275,6 +275,11 @@ export function normalizeFindings(scan){
       // analyses that agreed, and which ones.
       corroborationCount: typeof f.corroborationCount === 'number' ? f.corroborationCount : null,
       corroboration: f.corroboration || null,
+      // One finding per defect: what this finding absorbed (every original location and detector), the other rules that fire at
+      // the same site without being the same weakness, and the evidence that decided a rating or an origin.
+      mergedFrom: Array.isArray(f.mergedFrom) && f.mergedFrom.length ? f.mergedFrom : null,
+      relatedAtSite: Array.isArray(f.relatedAtSite) && f.relatedAtSite.length ? f.relatedAtSite : null,
+      decisiveEvidence: f.decisiveEvidence || null,
       multiSignal: f.multiSignal === true ? true : null,
       // R13: proof verdict — `provablySafe` means a flow proof discharged this
       // finding (parameterizer on every path / sanitizer excludes metachars).
@@ -553,6 +558,12 @@ export function normalizeFindings(scan){
       // the permanent not_available provenance path (posture/CLAUDE.md).
       stableId: lv.stableId || null,
       findingProvenance: _normalizedProvenance(lv),
+      // same three fields as the SAST channel: merges, cross-references at the site, deciding evidence
+      corroborationCount: typeof lv.corroborationCount === 'number' ? lv.corroborationCount : null,
+      corroboration: lv.corroboration || null,
+      mergedFrom: Array.isArray(lv.mergedFrom) && lv.mergedFrom.length ? lv.mergedFrom : null,
+      relatedAtSite: Array.isArray(lv.relatedAtSite) && lv.relatedAtSite.length ? lv.relatedAtSite : null,
+      decisiveEvidence: lv.decisiveEvidence || null,
     });
   }
   for (const sc of (scan.supplyChain||[])) {

@@ -45,23 +45,30 @@ const OPENAPI = JSON.stringify({ openapi: '3.0.0', info: { title: 'p', version: 
 test('api-contract: an OpenAPI file under a test-suite directory is a fixture, not the API the code must declare', () => {
   const dir = mkdtempSync(join(mkTestTmp('hs-round5-contract'), 'p-'));
   for (const [k, v] of Object.entries({ 'p.cabal': CABAL_WITH_SPEC, 'test/spec/fixtures/openapi.json': OPENAPI, 'src/Admin.hs': 'module Admin where\n' })) { mkdirSync(dirname(join(dir, k)), { recursive: true }); writeFileSync(join(dir, k), v); }
-  const routes = [{ method: 'ANY', path: '/live', file: 'src/Admin.hs', line: 5 }];
+  // accuracy round: routes carry their framework registration, and one declared route keeps the contract applicable
+  const routes = [{ method: 'GET', path: '/users', file: 'src/Admin.hs', line: 3, framework: 'WAI' }, { method: 'ANY', path: '/live', file: 'src/Admin.hs', line: 5, framework: 'WAI' }];
   const idx = testComponentIndex({ 'p.cabal': CABAL_WITH_SPEC });
   assert.ok(idx.dirOwnerOf('test/spec/fixtures/openapi.json'), 'the index names the test suite that owns the fixture directory');
   assert.equal(idx.dirOwnerOf('src/openapi.json'), null);
   const scoped = runApiContractScan(dir, routes, { isTestFile: (rel) => !!idx.dirOwnerOf(rel) });
   assert.equal(scoped.filter((f) => f.subfamily === 'undocumented-endpoint').length, 0, JSON.stringify(scoped));
-  // the same tree with no component knowledge still compares the route with the file (the mechanism is the manifest, not the path)
+  // accuracy round: a contract under a test or fixtures directory is not read in any language, so the path alone now decides it too
   const unscoped = runApiContractScan(dir, routes, {});
-  assert.equal(unscoped.filter((f) => f.subfamily === 'undocumented-endpoint').length, 1, JSON.stringify(unscoped));
+  assert.equal(unscoped.filter((f) => f.subfamily === 'undocumented-endpoint').length, 0, JSON.stringify(unscoped));
+  // the manifest mechanism still decides for a directory whose name says nothing: the same contract under `checks/`
+  const dir2 = mkdtempSync(join(mkTestTmp('hs-round5-contract'), 'p-'));
+  for (const [k, v] of Object.entries({ 'p.cabal': CABAL_WITH_SPEC, 'checks/openapi.json': OPENAPI, 'src/Admin.hs': 'module Admin where\n' })) { mkdirSync(dirname(join(dir2, k)), { recursive: true }); writeFileSync(join(dir2, k), v); }
+  assert.equal(runApiContractScan(dir2, routes, { isTestFile: (rel) => rel.startsWith('checks/') }).length, 0);
+  assert.equal(runApiContractScan(dir2, routes, {}).filter((f) => f.subfamily === 'undocumented-endpoint').length, 1);
 });
 
 test('api-contract: a code route whose path is not a path is never an undocumented endpoint', () => {
   const dir = mkdtempSync(join(mkTestTmp('hs-round5-contract'), 'p-'));
   writeFileSync(join(dir, 'openapi.json'), OPENAPI);
   const routes = [
-    { method: 'GET', path: ' ++ toS k ++ ', file: 'src/QueryParams.hs', line: 289 },   // the text between two string literals on one line
-    { method: 'ANY', path: '/live', file: 'src/Admin.hs', line: 5 },
+    { method: 'GET', path: ' ++ toS k ++ ', file: 'src/QueryParams.hs', line: 289, framework: 'WAI' },   // the text between two string literals on one line
+    { method: 'ANY', path: '/live', file: 'src/Admin.hs', line: 5, framework: 'WAI' },
+    { method: 'GET', path: '/users', file: 'src/Admin.hs', line: 3, framework: 'WAI' },   // the declared route that keeps the contract applicable
   ];
   const out = runApiContractScan(dir, routes, {}).filter((f) => f.subfamily === 'undocumented-endpoint');
   assert.deepEqual(out.map((f) => f.line), [5], JSON.stringify(out.map((f) => f.vuln)));

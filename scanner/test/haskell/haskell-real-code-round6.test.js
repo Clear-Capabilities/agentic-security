@@ -86,14 +86,17 @@ const undocumented = (out) => out.filter((f) => f.subfamily === 'undocumented-en
 
 test('api-contract: a route whose path was inferred from a handler name is not compared; a root contract governs only the root package or a lone sub-package', () => {
   const dir = tmpTree('hs-round6-contract', { 'openapi.json': OPENAPI, 'package.json': '{}', 'src/A.hs': 'module A where\n' });
-  assert.deepEqual(undocumented(runApiContractScan(dir, [{ method: 'GET', path: '/add', file: 'src/A.hs', line: 7, conventional: true }], {})), []);
-  assert.deepEqual(undocumented(runApiContractScan(dir, [{ method: 'GET', path: '/add', file: 'src/A.hs', line: 7 }], {})), [7]);
+  // accuracy round: a route is compared only with a framework registration, and a contract that declares under a tenth of the
+  // extracted routes is not compared at all, so every case carries one declared route (`USERS`) beside the one under test
+  const USERS = (file) => ({ method: 'GET', path: '/users', file, line: 3, framework: 'Servant' });
+  assert.deepEqual(undocumented(runApiContractScan(dir, [USERS('src/A.hs'), { method: 'GET', path: '/add', file: 'src/A.hs', line: 7, framework: 'Yesod', conventional: true }], {})), []);
+  assert.deepEqual(undocumented(runApiContractScan(dir, [USERS('src/A.hs'), { method: 'GET', path: '/add', file: 'src/A.hs', line: 7, framework: 'Servant' }], {})), [7]);
   // several packages under the root: the root contract describes one of them, which one is not known, so none is compared
   const many = tmpTree('hs-round6-contract', { 'openapi.json': OPENAPI, 'server/p.cabal': 'name: p\n', 'server/lib/dc-api/dc-api.cabal': 'name: dc-api\n', 'cli/go.mod': 'module x\n', 'server/lib/dc-api/src/API.hs': 'module API where\n' });
-  assert.deepEqual(undocumented(runApiContractScan(many, [{ method: 'POST', path: '/explain', file: 'server/lib/dc-api/src/API.hs', line: 134 }], {})), []);
+  assert.deepEqual(undocumented(runApiContractScan(many, [USERS('server/lib/dc-api/src/API.hs'), { method: 'POST', path: '/explain', file: 'server/lib/dc-api/src/API.hs', line: 134, framework: 'Servant' }], {})), []);
   // one package beside the root: the root contract is that package's
   const one = tmpTree('hs-round6-contract', { 'openapi.json': OPENAPI, 'server/p.cabal': 'name: p\n', 'server/src/API.hs': 'module API where\n' });
-  assert.deepEqual(undocumented(runApiContractScan(one, [{ method: 'POST', path: '/explain', file: 'server/src/API.hs', line: 9 }], {})), [9]);
+  assert.deepEqual(undocumented(runApiContractScan(one, [USERS('server/src/API.hs'), { method: 'POST', path: '/explain', file: 'server/src/API.hs', line: 9, framework: 'Servant' }], {})), [9]);
 });
 
 const pathLib = (body) => scanOf('hs-round6-wrapper', { 'p.cabal': 'cabal-version: 2.4\nname: p\nversion: 0.1\nlibrary\n    exposed-modules: Lib\n    hs-source-dirs: src\n    build-depends: base\n', 'src/Lib.hs': `module Lib (initAuth, serveDir, serveNamed) where\n\nimport System.Directory (doesFileExist)\nimport System.FilePath (joinPath)\n\n${body}` });
