@@ -1,4 +1,5 @@
 import { blankComments } from './_comment-strip.js';
+import { withheld, REQUEST_VALUE_RE } from './input-origin.js';
 // SSRF cloud-metadata awareness.
 //
 // Two layers:
@@ -71,6 +72,27 @@ function _assignedNameUsedAsComparison(code, lineText) {
   return cmpUses >= uses;
 }
 
+// The dynamic parts of the statement that holds the literal: template fields, concatenation operands, format arguments.
+// Returns the request-derived expression that shapes the URL, or null when every part is fixed or unexplained.
+const BOUND_HEAD = '(?:^|[\\n;{(,])[ \\t]*(?:(?:const|let|var|final|val)\\s+)?(?:[\\w<>\\[\\]]+\\s+)?';
+const BOUND_TAIL = '\\s*(?::=|=)(?!=)\\s*([^\\n;]+)';
+function _requestInfluence(code, lineText) {
+  const parts = [];
+  for (const m of lineText.matchAll(/\$\{([^}]+)\}|#\{([^}]+)\}|(?<![{$])\{([A-Za-z_][\w.\[\]'"()]*)\}/g)) parts.push(m[1] || m[2] || m[3]);
+  for (const m of lineText.matchAll(/["'`]\s*(?:\+|\.\.|<>|\.)\s*([A-Za-z_$][\w$.\[\]'"()]*)|([A-Za-z_$][\w$.\[\]'"()]*)\s*\+\s*["'`]/g)) parts.push(m[1] || m[2]);
+  for (const m of lineText.matchAll(/(?:%\s*\(?|\.format\s*\(|Sprintf\s*\([^,]+,|format!\s*\([^,]+,)\s*([^)\n]+)/g)) parts.push(...m[1].split(','));
+  for (const raw of parts) {
+    const e = String(raw || '').trim();
+    if (!e) continue;
+    if (REQUEST_VALUE_RE.test(e)) return e.slice(0, 80);
+    const name = /^[A-Za-z_$][\w$]*/.exec(e);
+    if (!name) continue;
+    const bound = new RegExp(BOUND_HEAD + name[0].replace(/\$/g, '\\$') + BOUND_TAIL).exec(code);
+    if (bound && REQUEST_VALUE_RE.test(bound[1])) return `${name[0]} = ${bound[1].trim().slice(0, 60)}`;
+  }
+  return null;
+}
+
 export function scanSSRFCloudMetadata(fp, raw) {
   if (!raw || raw.length > 500_000) return [];
   const code = blankComments(raw);
@@ -94,10 +116,19 @@ export function scanSSRFCloudMetadata(fp, raw) {
       const codeCtx = code.split('\n').slice(Math.max(0, line - 2), line + 1).join('\n');
       if (_identifierHasGuardPart(codeCtx)) continue;
       if (_assignedNameUsedAsComparison(code, code.split('\n')[line - 1] || '')) continue;
+      // A constant metadata URL is the instance reading its own identity: the intended client of that service, with a
+      // destination nobody outside can change. It is server-side request forgery only when a request value shapes the URL.
+      const influence = _requestInfluence(code, code.split('\n')[line - 1] || '');
+      if (!influence) {
+        push(withheld({ id: `ssrf-meta-hardcoded:${fp}:${line}`, file: fp, line, vuln: 'SSRF: explicit reference to cloud instance-metadata endpoint', cwe: 'CWE-918', family: 'ssrf', parser: 'SSRF-METADATA', snippet: (raw.split('\n')[line - 1] || '').trim().slice(0, 200) },
+          { kind: 'fixed-http-destination', detail: 'constant metadata-service URL; no request value in its host or path' }));
+        continue;
+      }
       push({
         id: `ssrf-meta-hardcoded:${fp}:${line}`,
         file: fp, line,
-        vuln: 'SSRF: explicit reference to cloud instance-metadata endpoint',
+        decisiveEvidence: { kind: 'request-influenced-destination', detail: influence },
+        vuln: 'SSRF: request value shapes a cloud instance-metadata URL',
         severity: 'medium',
         cwe: 'CWE-918',
         stride: 'Information Disclosure',

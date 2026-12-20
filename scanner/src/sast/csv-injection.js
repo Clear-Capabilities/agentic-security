@@ -12,6 +12,7 @@
 // statement, and (c) no formula-neutralization helper is present nearby.
 
 import { blankComments } from './_comment-strip.js';
+import { toolingPathEvidence, withheld, REQUEST_VALUE_RE, REQUEST_FRAMEWORK_RE } from './input-origin.js';
 
 const JS_RE = /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i;
 const PY_RE = /\.py$/i;
@@ -32,6 +33,9 @@ const CSV_WRITE = [
 // User-derived value hints on the same statement.
 const TAINT_HINT =
   /\b(?:req\.|request\.|params\.|query\.|body\.|_GET|_POST|_REQUEST|getParameter|\.get\(|user\.|profile\.|\.fields\b|row\.|record\.)/;
+
+// Hints that by themselves show a request value on the statement.
+const STRONG_HINT = /\b(?:req\.|request\.|_GET|_POST|_REQUEST|getParameter)/;
 
 // Formula-neutralization already applied → suppress.
 const NEUTRALIZED =
@@ -61,6 +65,15 @@ export function scanCsvInjection(fp, raw) {
     if (NEUTRALIZED.test(near)) continue;
     if (seen.has(i + 1)) continue;
     seen.add(i + 1);
+    // "User-controlled" needs a user. `row.`, `record.`, `user.` and `.get(` name a field of some object; whether a person typed it
+    // is decided by whether the statement reads the request, or the file handles requests at all. A script exporting data it
+    // computed writes generated fields.
+    let evidence = toolingPathEvidence(fp);
+    if (evidence) evidence = { kind: 'generated-csv-field', detail: evidence.detail };
+    else if (!STRONG_HINT.test(line) && !REQUEST_VALUE_RE.test(code) && !REQUEST_FRAMEWORK_RE.test(code)) {
+      evidence = { kind: 'generated-csv-field', detail: 'the file reads no request and imports no request framework; the cell is a field of data the program produced' };
+    }
+    if (evidence) { findings.push(withheld({ id: `csv-injection:${fp}:${i + 1}`, file: fp, line: i + 1, vuln: 'CSV / formula injection (untrusted data written to a spreadsheet cell)', cwe: 'CWE-1236', family: 'injection', parser: 'SAST' }, evidence)); continue; }
     findings.push({
       id: `csv-injection:${fp}:${i + 1}`,
       severity: 'medium',

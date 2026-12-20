@@ -138,6 +138,8 @@ import { scanAuthzStepDeviation } from './sast/authz-step-deviation.js';
 import { scanResourceExhaustion } from './sast/resource-exhaustion.js';
 import { scanRequestSizedResource } from './sast/request-sized-resource.js';
 import { scanUnboundedRecursion } from './sast/unbounded-recursion.js';
+import { toolingPathEvidence, constantBindingEvidence, cliRequestTargetEvidence, REQUEST_VALUE_RE, REQUEST_FRAMEWORK_RE } from './sast/input-origin.js';
+import { confirmBacktracking } from './sast/redos-confirm.js';
 import { scanDeadStreamEvent, scanBlockListFamily, scanNulTruncation } from './sast/node-api-pitfalls.js';
 import { scanMcpHttpExposure } from './sast/mcp-http-exposure.js';
 import { scanShellOperatorDenylist } from './sast/shell-operator-denylist.js';
@@ -805,7 +807,7 @@ const SANITIZER_PATTERNS=[{regex:/(?:escape|escapeHtml|htmlspecialchars|encodeUR
 {regex:/(?:path\.resolve|os\.path\.(?:abspath|realpath)|filepath\.Clean)\s*\(/g,type:"Path Normalisation"},
 // re.escape / preg_quote / Regexp.escape
 {regex:/(?:re\.escape|preg_quote|Regexp\.escape)\s*\(/g,type:"Regex Escaping"}];
-const ROUTE_PATTERNS=[{regex:/(?:app|router)\s*\.\s*(get|post|put|patch|delete|all|options|head)\s*\(\s*['"`]([^'"`]+)['"`]/g,fw:"Express",mI:1,pI:2},{regex:/@(?:app|blueprint|bp)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*methods\s*=\s*\[([^\]]+)\])?/g,fw:"Flask",pI:1,mtI:2},{regex:/path\s*\(\s*['"]([^'"]+)['"]/g,fw:"Django",pI:1},{regex:/@(?:app|router)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"FastAPI",mI:1,pI:2},{regex:/Route\s*::\s*(get|post|put|patch|delete|any)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Laravel",mI:1,pI:2},{regex:/router\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Koa/Express",mI:1,pI:2},{regex:/\[Http(Get|Post|Put|Delete|Patch)\s*\(\s*["']?([^"'\]]*)/g,fw:"ASP.NET",mI:1,pI:2},{regex:/['"`](\/api\/[a-zA-Z0-9\/:_\-{}]+)['"`]/g,fw:"API",pI:1}];
+const ROUTE_PATTERNS=[{regex:/(?:app|router)\s*\.\s*(get|post|put|patch|delete|all|options|head)\s*\(\s*['"`]([^'"`]+)['"`]/g,fw:"Express",mI:1,pI:2},{regex:/@(?:app|blueprint|bp)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*methods\s*=\s*\[([^\]]+)\])?/g,fw:"Flask",pI:1,mtI:2},{regex:/(?<![\w.])path\s*\(\s*['"]([^'"]+)['"]/g,fw:"Django",pI:1,ext:/\.py$/i},{regex:/@(?:app|router)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"FastAPI",mI:1,pI:2},{regex:/Route\s*::\s*(get|post|put|patch|delete|any)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Laravel",mI:1,pI:2},{regex:/router\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Koa/Express",mI:1,pI:2},{regex:/\[Http(Get|Post|Put|Delete|Patch)\s*\(\s*["']?([^"'\]]*)/g,fw:"ASP.NET",mI:1,pI:2}];
 const AUTH_PATTERNS=[/(?:authenticate|isAuthenticated|requireAuth|passport\.authenticate|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize)\s*[\(,]/gi,/(?:middleware|use)\s*\(\s*(?:auth|jwt|token|session)/gi,/(?:isAuthorized|expressJwt|security\.isAuthorized|denyAll)\s*[\(]/gi,/passport\.(?:authenticate|initialize|session)\s*\(/gi];
 // `.agentic-security` is OUR OWN OUTPUT and must never be scanned input.
 // (NON_MUTATING_SCAN_PRD S4.) A scan writes threat-model.json,
@@ -2189,7 +2191,7 @@ function performAnalysis(fp, raw) {
     return performRegexAnalysis(fp, raw);
 }
 
-function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if((p.fw==="Flask"||p.fw==="FastAPI")&&/\.py$/i.test(fp)&&pyRouteDecoratorAuth(lines,line).auth)hasAuth=true;if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
+function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){if(p.ext&&!p.ext.test(fp))continue;const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if((p.fw==="Flask"||p.fw==="FastAPI")&&/\.py$/i.test(fp)&&pyRouteDecoratorAuth(lines,line).auth)hasAuth=true;if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
 
 const LOGIC_PATTERNS=[
   {regex:/Math\.random\s*\(\s*\)/g,vuln:"Weak Randomness",severity:"medium",cwe:"CWE-330",stride:"Spoofing",fix:"Use crypto.randomBytes or crypto.randomUUID for security-sensitive values.",code:"// BEFORE\nconst token = Math.random().toString(36);\n\n// AFTER\nconst token = crypto.randomBytes(32).toString('hex');"},
@@ -2341,6 +2343,8 @@ const STRUCTURAL_VULN_PATTERNS=[
    fix:"`shell: true` re-introduces the shell that the argv array exists to avoid. Drop the option, or escape the input."},
   {regex:/(?:vm\.runInContext|vm\.runInNewContext|new\s+vm\.Script)\s*\(/g,
    type:"VM Sandbox",vuln:"VM Sandbox Execution (RCE Risk)",severity:"critical",cwe:"CWE-94",stride:"Elevation of Privilege",
+   // constant code (a literal, a name bound once to a literal) or build/story/test tooling: nothing outside chooses what runs
+   predicate:(match,ctx)=>{const _rest=ctx.haystack.slice(ctx.index+match.length,ctx.index+match.length+2000);const _id=/^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(_rest);const _ev=/^\s*(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$]*`)\s*[,)]/.test(ctx.raw.slice(ctx.index+match.length,ctx.index+match.length+2000))?{detail:'string literal'}:(_id&&constantBindingEvidence(ctx.raw,_id[1]))||toolingPathEvidence(ctx.file);return _ev?{fire:false,reason:'constant-code: '+_ev.detail}:{fire:true};},
    fix:"Never execute user-supplied code in vm.runInContext; use a strict AST sandbox"},
   // ── Open Redirect ──────────────────────────────────────────────────────────
   {regex:/res\s*\.\s*redirect\s*\([^;)]*(?:req\.|\.body\.|\.query\.|\.params\.)[^;)]{0,200}\)/g,
@@ -6412,18 +6416,30 @@ function scanReDoS(fp,raw){
   // and safe-regex chokes on the text content.
   const cleaned = stripNoiseAndStrings(raw);
   const ctorRe=/new\s+RegExp\s*\(\s*['"`]((?:\\.|[^'"`\n])+)['"`]/g;
+  // A statically suspicious pattern is reported only after the regex engine itself shows the blow-up on a generated input
+  // (sast/redos-confirm.js, hard time cap). An ambiguous group in tail position, or one nothing after can fail, never
+  // backtracks: it is recorded as withheld with that evidence. Severity follows where the matched text can come from.
+  const _requestFile = REQUEST_VALUE_RE.test(raw) || REQUEST_FRAMEWORK_RE.test(raw);
+  const _tooling = toolingPathEvidence(fp);
+  function report(body, line, snippet){
+    const base={vuln:"Regex ReDoS — Catastrophic Backtracking",cwe:"CWE-1333",stride:"Denial of Service",
+      fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
+      code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
+      file:fp,line,snippet};
+    const c=confirmBacktracking(body);
+    if(c.status==='not-confirmed'){out.push({...base,severity:'info',isSanitized:true,sanitizerType:'redos-not-confirmed: '+c.detail,decisiveEvidence:{kind:'redos-not-confirmed',detail:c.detail}});return;}
+    const origin=_tooling?'tooling':(_requestFile?'request':'unknown');
+    const sev=c.status==='confirmed'&&origin==='request'?'medium':'low';
+    out.push({...base,severity:sev,decisiveEvidence:{kind:c.status==='confirmed'?'redos-confirmed-by-timing':'redos-static-only',
+      detail:(c.status==='confirmed'?`repeating ${JSON.stringify(c.attack.pump)}${c.attack.prefix?' after '+JSON.stringify(c.attack.prefix):''} and then failing the match makes it backtrack`:c.detail),
+      inputOrigin:origin==='request'?'the file handles requests':origin==='tooling'?_tooling.detail:'no request input found in the file'}});
+  }
   function check(re, source){
     let m;while((m=re.exec(source))!==null){
       const body=m[1];
       if(!_isLikelyUnsafeRegex(body))continue;
       const line=source.substring(0,m.index).split("\n").length;
-      out.push({
-        vuln:"Regex ReDoS — Catastrophic Backtracking",
-        severity:"medium",cwe:"CWE-1333",stride:"Denial of Service",
-        fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
-        code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
-        file:fp,line,snippet:lines[line-1]?.trim()||m[0]
-      });
+      report(body,line,lines[line-1]?.trim()||m[0]);
     }
   }
   // Regex literals: scan against `cleaned` so comment slashes don't fool us.
@@ -6437,13 +6453,7 @@ function scanReDoS(fp,raw){
   if (literalSyntax) for (const { body, index } of _extractRegexLiterals(cleaned)) {
     if (!_isLikelyUnsafeRegex(body)) continue;
     const line = cleaned.substring(0, index).split("\n").length;
-    out.push({
-      vuln:"Regex ReDoS — Catastrophic Backtracking",
-      severity:"medium",cwe:"CWE-1333",stride:"Denial of Service",
-      fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
-      code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
-      file:fp,line,snippet:lines[line-1]?.trim()||body
-    });
+    report(body,line,lines[line-1]?.trim()||body);
   }
   // `new RegExp("...")` form: also via cleaned (comments out, but the literal
   // string pattern is the source we care about — already preserved by
@@ -7180,8 +7190,43 @@ function familyFor(vuln){
   return String(vuln).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40);
 }
 
-function dedupeFindingsWithEvidence(findings){
+// The weakness class of a finding, for the final pass only: two detectors that flag one line for the same weakness are one
+// defect. Families that name one class under several spellings are listed; otherwise a specific CWE is the class. A catch-all
+// CWE (input validation, exposure, resource use) says too little to call two findings the same defect, so the family decides.
+const _WEAKNESS_CLASS_BY_FAMILY={'weak-rng':'weak-rng','memory-safety':'memory-safety','mem-unsafe':'memory-safety','unsafe-block':'memory-safety','code-injection':'code-injection'};
+const _WEAKNESS_CLASS_BY_CWE={'CWE-330':'weak-rng','CWE-331':'weak-rng','CWE-335':'weak-rng','CWE-336':'weak-rng','CWE-337':'weak-rng','CWE-338':'weak-rng','CWE-94':'code-injection','CWE-95':'code-injection'};
+const _CATCH_ALL_CWES=new Set(['CWE-20','CWE-200','CWE-284','CWE-285','CWE-400','CWE-664','CWE-691','CWE-693','CWE-703','CWE-707','CWE-710','CWE-1059','CWE-16','CWE-758']);
+function weaknessClassOf(f){
+  const fam=f.family||familyFor(f.vuln);
+  if(_WEAKNESS_CLASS_BY_FAMILY[fam])return _WEAKNESS_CLASS_BY_FAMILY[fam];
+  const cwe=f.cwe?String(f.cwe).toUpperCase():null;
+  if(cwe&&_WEAKNESS_CLASS_BY_CWE[cwe])return _WEAKNESS_CLASS_BY_CWE[cwe];
+  if(/random|prng/i.test(fam))return 'weak-rng';
+  if(cwe&&/^CWE-\d+$/.test(cwe)&&!_CATCH_ALL_CWES.has(cwe))return cwe;
+  return 'family:'+fam;
+}
+// What a merged finding keeps of the one it absorbed: every original location and detector stays reachable from the survivor.
+function _mergedFromEntry(f){return{id:f.id||null,stableId:f.stableId||null,detector:f.parser||null,rule:f.vuln||null,file:f.file||null,line:f.line??f.sink?.line??null};}
+function _recordMerge(winner,loser){
+  if(!winner.evidence)winner.evidence=[winner.parser||"UNKNOWN"];
+  if(loser.parser&&!winner.evidence.includes(loser.parser))winner.evidence.push(loser.parser);
+  for(const e of(Array.isArray(loser.evidence)?loser.evidence:[]))if(e&&!winner.evidence.includes(e))winner.evidence.push(e);
+  if(loser.vuln&&loser.vuln!==winner.vuln){
+    winner.dedupedVulns=winner.dedupedVulns||[];
+    if(!winner.dedupedVulns.includes(loser.vuln))winner.dedupedVulns.push(loser.vuln);
+  }
+  for(const v of(loser.dedupedVulns||[]))if(v!==winner.vuln){winner.dedupedVulns=winner.dedupedVulns||[];if(!winner.dedupedVulns.includes(v))winner.dedupedVulns.push(v);}
+  winner.mergedFrom=[...(winner.mergedFrom||[]),_mergedFromEntry(loser),...(loser.mergedFrom||[])];
+}
+// `opts.final`: the pass that runs once every producer has appended (api-contract, SBOM diff, license, privacy). Same function, same
+// winner rule; the key widens from family to weakness class (nothing later can drop a winner and take the absorbed finding with it),
+// a finding with no line is keyed on its rule text as well (two contract routes in one file are two findings), and the corroboration
+// record is brought up to date for every survivor that absorbed another.
+// A finding labelled sanitized or proven safe never merges with an open one in the final pass: the survivor of such a merge could
+// be the discharged sink, and the open one would vanish with it.
+function dedupeFindingsWithEvidence(findings,opts){
   const buckets=new Map();
+  const _final=!!(opts&&opts.final);
   const SEV_RANK={critical:0,high:1,medium:2,low:3,info:4};
   for(const f of findings){
     const file=(f.source?.file||f.file||"").split(" -> ")[0];
@@ -7191,7 +7236,7 @@ function dedupeFindingsWithEvidence(findings){
     // detectors set explicit family names that the per-category grader and
     // family-aware filters rely on.
     const fam = f.family || familyFor(f.vuln);
-    f.family = fam;
+    if(!_final)f.family = fam;
     // Dedup at the SINK granularity: one finding per (file, sink-line, family).
     // Multiple sources reaching the same sink collapse — the merged finding
     // accumulates them in `evidence` and `dedupedSources` instead.
@@ -7201,7 +7246,9 @@ function dedupeFindingsWithEvidence(findings){
     const sinkFile = String(f.sink?.file || f.file || '').split(' -> ').pop();
     // Haskell taint findings carry a site key: two distinct sinks of one family on one line stay two findings,
     // so a discharged (sanitized) sink can never absorb its unprotected sibling.
-    const key=`${file}:${sinkFile}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
+    const key=_final
+      ?`${file}:${sinkFile}:${sinkLine}:${weaknessClassOf(f)}${f.siteKey?':'+f.siteKey:''}${(f.sanitized||f.isSanitized||f.provablySafe)?':discharged':''}${sinkLine?'':':'+(f.vuln||'')+':'+(f.id||'')}`
+      :`${file}:${sinkFile}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
     if(!buckets.has(key)){buckets.set(key,f);continue;}
     const kept=buckets.get(key);
     // Winner selection: an IR-TAINT finding (the deep engine's real
@@ -7229,15 +7276,72 @@ function dedupeFindingsWithEvidence(findings){
     const winner = keepNew ? f : kept;
     const loser  = keepNew ? kept : f;
     if(_stageEvidenceOn())_stageEvidence.dedupe.push({file,family:fam,winner:{id:winner.id||null,file:winner.file||null,line:winner.line??null,parser:winner.parser||null},loser:{id:loser.id||null,file:loser.file||null,line:loser.line??null,parser:loser.parser||null}});
-    if(!winner.evidence)winner.evidence=[winner.parser||"UNKNOWN"];
-    if(loser.parser&&!winner.evidence.includes(loser.parser))winner.evidence.push(loser.parser);
-    if(loser.vuln&&loser.vuln!==winner.vuln){
-      winner.dedupedVulns=winner.dedupedVulns||[];
-      if(!winner.dedupedVulns.includes(loser.vuln))winner.dedupedVulns.push(loser.vuln);
-    }
+    _recordMerge(winner,loser);
+    if(_final)_refreshCorroboration(winner);
     if(keepNew)buckets.set(key,winner);
   }
   return[...buckets.values()];
+}
+// Corroboration after a late merge: the detectors that agreed (`by`), and the rule titles they reported the defect under.
+function _refreshCorroboration(f){
+  const by=new Set([...(f.corroboration&&Array.isArray(f.corroboration.by)?f.corroboration.by:[]),...(Array.isArray(f.evidence)?f.evidence:[]),f.parser||'UNKNOWN'].filter(Boolean));
+  const list=[...by].sort();
+  f.corroboration={...(f.corroboration||{}),count:list.length,by:list,rules:[f.vuln,...(f.dedupedVulns||[])].filter(Boolean)};
+  f.corroborationCount=list.length;
+  if(list.length>=2)f.multiSignal=true;
+}
+// One finding per defect across the report's arrays. `logic` holds the pattern findings the report shows beside `findings`
+// (`scan.logicVulns`); a logic entry at a site where a finding of the same weakness class already stands is the same defect seen
+// by a second detector, so it is absorbed (detector and rule kept under `corroboration` and `mergedFrom`) and removed in place.
+// Exact repeats inside `logic` collapse the same way. Findings of DIFFERENT classes at one site stay separate and name each other
+// under `relatedAtSite`. Returns the deduplicated findings array.
+function finalizeOneFindingPerDefect(findings,logic){
+  const out=dedupeFindingsWithEvidence(findings,{final:true});
+  // claims grouped earlier by `groupEquivalentClaims` (same line and CWE, different detectors) are the same kind of merge: the
+  // primary's corroboration names every detector and rule of its group, and each grouped claim stays linked
+  for(const f of out){
+    if(!Array.isArray(f.claims)||f.claims.length<2)continue;
+    const mine=f.stableId||f.id||null;
+    for(const c of f.claims){
+      if(!c||(c.stableId||c.id||null)===mine&&c.parser===f.parser&&c.vuln===f.vuln)continue;
+      if((f.mergedFrom||[]).some((m)=>m.id===c.id&&m.detector===c.parser&&m.rule===c.vuln))continue;
+      _recordMerge(f,{id:c.id,stableId:c.stableId,parser:c.parser,vuln:c.vuln,file:f.file,line:f.line});
+    }
+    _refreshCorroboration(f);
+  }
+  const siteKey=(f)=>{const file=String(f.file||'').split(' -> ')[0];const line=f.sink?.line||f.line||0;return line?`${file}:${line}`:null;};
+  const byClass=new Map();
+  for(const f of out){const k=siteKey(f);if(k)byClass.set(k+':'+weaknessClassOf(f),f);}
+  if(Array.isArray(logic)){
+    const kept=[];
+    for(const l of logic){
+      const k=siteKey(l);
+      const ck=k?k+':'+weaknessClassOf(l):null;
+      const owner=ck?byClass.get(ck):null;
+      if(owner&&owner!==l){
+        // the more severe report of the defect survives (a merge must not lower what the reader is told); a tie keeps the finding
+        const rank={critical:0,high:1,medium:2,low:3,info:4};
+        const ownerIsLogic=!out.includes(owner);
+        if(!ownerIsLogic&&(rank[l.severity]??9)<(rank[owner.severity]??9)){
+          if(!l.parser)l.parser='LOGIC';
+          _recordMerge(l,owner);_refreshCorroboration(l);
+          out.splice(out.indexOf(owner),1);byClass.set(ck,l);kept.push(l);
+          continue;
+        }
+        _recordMerge(owner,{...l,parser:l.parser||'LOGIC'});_refreshCorroboration(owner);continue;
+      }
+      if(ck)byClass.set(ck,l);
+      kept.push(l);
+    }
+    if(kept.length!==logic.length){logic.length=0;logic.push(...kept);}
+  }
+  const atSite=new Map();
+  for(const f of[...out,...(Array.isArray(logic)?logic:[])]){const k=siteKey(f);if(!k)continue;if(!atSite.has(k))atSite.set(k,[]);atSite.get(k).push(f);}
+  for(const group of atSite.values()){
+    if(group.length<2)continue;
+    for(const f of group)f.relatedAtSite=group.filter((g)=>g!==f).map((g)=>({id:g.id||null,stableId:g.stableId||null,rule:g.vuln||null,cwe:g.cwe||null,detector:g.parser||'LOGIC'}));
+  }
+  return out;
 }
 
 // ─── Vulnerable-function-call depth for SCA hygiene ─────────────────────────
@@ -10601,6 +10705,8 @@ function _deterministicFileTimings(timings) {
   // CORS-bound requests from the user's own browser and has no file system or shell: a server-side request forgery, path traversal,
   // file write, command injection or regular-expression denial of service reported in it describes a server that is not there. The
   // module's own text decides (`dataflow/browser-module.js`); each drop is a ledgered suppression like a recognized guard.
+  // A request-forgery flow whose source is the command line, in a file that handles no request: withheld, with the reason ledgered.
+  try{const _keptCli=[];for(const f of finalFindings){const _fp=String(f.file||f.sink?.file||'').split(' -> ')[0];const _ev=cliRequestTargetEvidence(f,fc&&fc[_fp]);if(_ev){_suppressionLog.push({vuln:f.vuln,file:f.file,line:f.line??f.sink?.line??null,snippet:f.snippet||'',reason:'sanitized:'+_ev.kind+': '+_ev.detail,id:f.id||null,cwe:f.cwe||null,family:f.family||null});continue;}_keptCli.push(f);}finalFindings=_keptCli;}catch(_){}
   if(process.env.AGENTIC_SECURITY_NO_BROWSER_MODULE_SCOPE!=='1'){try{finalFindings=dropBrowserModuleServerFindings(finalFindings,fc,(f,why)=>{
     _suppressionLog.push({vuln:f.vuln,file:f.file,line:f.line??null,snippet:f.snippet||'',reason:'browser-module:'+why.file,id:f.id||null,cwe:f.cwe||null,family:f.family||null});
   });}catch(_){}}
@@ -11556,6 +11662,8 @@ function _deterministicFileTimings(timings) {
       try {
         const _hsTestIdx = testComponentIndex(_hsReachCtx().manifests);
         _apiContractFindings = runApiContractScan(scanRoot, aR, { isTestFile: (rel) => !!_hsTestIdx.dirOwnerOf(rel) }) || []; finalFindings.push(..._apiContractFindings);
+        // a comparison that was not run is recorded once, in the ledger of things the engine withheld, never as a finding
+        for (const _n of (_apiContractFindings.notes || [])) { _suppressionLog.push({ vuln: 'API contract comparison', file: '(api-contract)', line: null, snippet: '', reason: _n.kind + ': ' + _n.message + ' (' + _n.detail + ')' }); _tel.set('apiContract.noApplicableContract', _n.contractsSkipped || 1); }
       } catch (_) {}
     }
     // SBOM diff — drift detection across releases.
@@ -11694,6 +11802,10 @@ function _deterministicFileTimings(timings) {
   // append sites earlier in this function). Must run after every push site
   // above and before the freeze immediately below.
   const _projectCtxForCompletion = typeof _projectCtx !== 'undefined' ? _projectCtx : {};
+  // One finding per defect (accuracy PRD P2-3): the same dedupe as above, run once more now that every producer has appended,
+  // and across the pattern findings the report lists beside these. Before `completeEnrichment` so a survivor's stable id and
+  // required fields are backfilled like any other finding's, and before the freeze below.
+  try { finalFindings = finalizeOneFindingPerDefect(finalFindings, aLogic); } catch (_) {}
   completeEnrichment(finalFindings, { scanRoot, projectCtx: _projectCtxForCompletion });
 
   // FR-104 (assurance-hardening PRD): freeze the finding collection.

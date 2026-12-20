@@ -21,6 +21,7 @@
 // reported.
 
 import { langOf, maskStrings, functionUnits } from './convention-deviation-values.js';
+import { toolingPathEvidence, withheld } from './input-origin.js';
 
 const SKIP_PATH = /(?:^|[\\/])(?:tests?|__tests__|spec|specs|fixtures?|bench(?:marks?)?|examples?|samples?|docs?|vendor|third_party|node_modules|site-packages|dist|build)(?:[\\/]|$)|(?:^|[\\/])(?:test_[^\\/]*|[^\\/]*_test|conftest)\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$|\.min\.js$|\.d\.ts$/i;
 
@@ -165,5 +166,9 @@ export function scanUnboundedRecursion(file, raw) {
       recursion: { kind, cycle: cycle.map((c) => c.u.name), callLine },
     });
   }
+  // The claim is "input chooses the depth". In build scripts, tools, experiments, benchmarks and tests the text parsed is the
+  // project's own; the recursion is recorded with that evidence and withheld.
+  const tooling = toolingPathEvidence(file);
+  if (tooling) return findings.map((f) => withheld(f, tooling));
   return findings;
 }
