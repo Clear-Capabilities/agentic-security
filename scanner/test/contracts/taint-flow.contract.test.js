@@ -91,8 +91,10 @@ test('contract: where deep analysis is skipped (a CI environment without the opt
     const dir = mkTestTmp('agsec-taint-contract-');
     fs.cpSync(FIX('interproc'), dir, { recursive: true });
     const { scan } = await runScan(dir, { deep: true });
-    assert.equal(scan.findings.filter((f) => f.parser === 'IR-TAINT' && f.id !== 'ir-taint-ci-skipped').length, 0, 'no flow is claimed');
-    assert.ok(scan.findings.some((f) => f.id === 'ir-taint-ci-skipped' && f.severity === 'info'), 'the skip is a named finding');
+    assert.equal(scan.findings.filter((f) => f.parser === 'IR-TAINT').length, 0, 'no flow is claimed');
+    // The skip is a scanner diagnostic with the same id (scanHealth.diagnostics), not an entry in the findings list.
+    assert.ok(!scan.findings.some((f) => f.id === 'ir-taint-ci-skipped'), 'a scanner diagnostic is not a finding');
+    assert.ok(scan.scanHealth.diagnostics.some((d) => d.id === 'ir-taint-ci-skipped' && d.severity === 'info'), 'the skip is a named diagnostic');
     assert.equal(scan.scanHealth.deepAnalysis.enabled, false);
     assert.equal(scan.scanHealth.deepAnalysis.inCi, true);
     assert.ok(PAGE.includes('ir-taint-ci-skipped') && PAGE.includes('AGENTIC_SECURITY_DEEP_IN_CI'), 'the page names the state and the opt-in');

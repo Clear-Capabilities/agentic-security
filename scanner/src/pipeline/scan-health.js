@@ -54,7 +54,35 @@ function summarizeHaskellCoverage(h) {
   return { ...rest, byFileCount: n, byFileOmitted: true };
 }
 
-export function computeScanHealth({ scanMeta = null, annotatorErrors = [], engineErrors = null, deepStatus = null, analyzerCoverage = null, lineageStatus = null, languageCoverage = null, supplyChain = null } = {}) {
+// Scanner diagnostics (P2-4): what the scanner has to say about ITS OWN run, as records in the coverage block and never as findings. The
+// engine hands in its own (a budget that ran out, a function limit, a skipped leg); the Haskell coverage record contributes one per failed
+// rule family (the stage, the expected and received types when a value was malformed, the whole stack) and one per named hole. Every path
+// in them is repository-relative or marked `<scanner>` / `<host>` (language/failure-record.js), never an absolute host path.
+function languageDiagnostics(languageCoverage) {
+  const out = [];
+  const h = languageCoverage && languageCoverage.haskell;
+  if (!h) return out;
+  for (const f of h.ruleFamilies || []) {
+    if (!f || f.ran !== false || !/^failed/.test(String(f.status || ''))) continue;
+    const fl = f.failure || {};
+    out.push({
+      id: `rule-family-failure:${f.id}`, kind: 'rule-family-failure', severity: 'error', language: 'haskell', family: f.id,
+      stage: fl.stage || f.id, message: fl.message || String(f.status).replace(/^failed:?/, ''),
+      expected: fl.expected || null, received: fl.received || null, location: fl.location || null, stack: Array.isArray(fl.stack) ? fl.stack : [],
+    });
+  }
+  for (const x of h.holes || []) {
+    out.push({
+      id: `analysis-hole:${x.kind}:${x.file || x.stage}${x.line ? `:${x.line}` : ''}`, kind: 'analysis-hole', severity: 'warning', language: 'haskell', family: x.family,
+      holeKind: x.kind, file: x.file || null, ...(x.line ? { line: x.line } : {}), stage: x.stage || null, message: String(x.reason || ''),
+      ...(x.detail ? { detail: x.detail } : {}),
+      ...(x.failure ? { expected: x.failure.expected || null, received: x.failure.received || null, location: x.failure.location || null, stack: Array.isArray(x.failure.stack) ? x.failure.stack : [] } : {}),
+    });
+  }
+  return out;
+}
+
+export function computeScanHealth({ scanMeta = null, annotatorErrors = [], engineErrors = null, deepStatus = null, analyzerCoverage = null, lineageStatus = null, languageCoverage = null, supplyChain = null, diagnostics = null } = {}) {
   const conditions = [];
   const safeAnnotatorErrors = Array.isArray(annotatorErrors) ? annotatorErrors : [];
   const filesTimedOut = Number(scanMeta?.filesTimedOut) || 0;
@@ -164,6 +192,8 @@ export function computeScanHealth({ scanMeta = null, annotatorErrors = [], engin
           ciOverrideAllowed: !!deepStatus.ciOverrideAllowed,
           reason: deepStatus.reason ?? null,
           failure: deepStatus.failure ?? null,
+          // COV-02: the timed phase, elapsed time, time budget, function limit, cancellation delay and unprocessed functions of the deep pass.
+          ...(deepStatus.budget ? { budget: deepStatus.budget } : {}),
           ...(Array.isArray(deepStatus.incomplete) && deepStatus.incomplete.length ? { incomplete: deepStatus.incomplete } : {}),
           // DAG-05 R05.7: present only when the cross-scan cache was requested; says what was reused, what was recomputed, and why a run was cold.
           ...(deepStatus.incremental ? { incremental: deepStatus.incremental } : {}),
@@ -185,6 +215,7 @@ export function computeScanHealth({ scanMeta = null, annotatorErrors = [], engin
     annotatorErrorCount: safeAnnotatorErrors.length,
     freshness: null,
     conditions,
+    diagnostics: [...(Array.isArray(diagnostics) ? diagnostics : []), ...languageDiagnostics(languageCoverage)],
   };
 }
 

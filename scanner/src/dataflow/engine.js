@@ -3669,7 +3669,7 @@ function analyzeFunction(fn, entryState, callContext) {
     if (++iterations > ITER_BUDGET) { if (callContext) callContext._walkCut = true; break; }
     // Check the global deadline every 100 iterations — Date.now() is cheap
     // but not free; this keeps overhead negligible on small functions.
-    if ((iterations & 0x7f) === 0 && Date.now() > deadlineMs) { _noteIncomplete('deadline', `${fn.qid} worklist`); if (callContext) callContext._walkCut = true; break; }
+    if ((iterations & 0x7f) === 0 && _now() > deadlineMs) { _noteIncomplete('deadline', `${fn.qid} worklist`); if (callContext) callContext._walkCut = true; break; }
     const nid = work.shift();
     const node = nodes[nid];
     if (!node) continue;
@@ -3841,6 +3841,46 @@ function stateEq(a, b) {
 // that runs out used to leave a result that looked complete; now `runTaintEngine`'s return value carries `analysisIncomplete`, and the scan
 // reports it as `deepStatus.incomplete`.
 let _incomplete = new Map();
+// The clock every deadline check reads. `Date.now` in a scan; a test injects `opts.now` so the stop at the deadline can be driven exactly.
+let _now = Date.now;
+// The functions the main loop analyses when the per-scan function limit applies (COV-02 / P2-4): not "the first N by name", which left the
+// choice to the alphabet, but the N closest to the entry points. Seeds are the functions the outside world starts (a framework handler, a
+// function with source-annotated parameters, a `main`, a module body), then the functions nothing in the scan calls; the call graph is walked
+// breadth first from them, ties broken by qid, so the same input always selects the same set. A function no walk reaches (a cycle nothing
+// enters) fills the remainder in qid order. Returns the selected functions in the caller's (qid) order, so the analysis order is unchanged.
+export function selectFunctionsByEntryReachability(fnList, callGraph, limit) {
+  if (!(limit > 0) || fnList.length <= limit) return { selected: fnList, strategy: 'all' };
+  const known = new Set(fnList.map((f) => f.qid));
+  const out = new Map(); const hasCaller = new Set();
+  for (const e of (callGraph && callGraph.edges) || []) {
+    if (!e) continue;
+    const callee = typeof e.callee === 'string' ? e.callee : (e.callee && e.callee.qid);
+    const caller = typeof e.caller === 'string' ? e.caller : (e.caller && e.caller.qid);
+    if (!callee || !caller || !known.has(callee) || !known.has(caller) || callee === caller) continue;
+    if (!out.has(caller)) out.set(caller, []);
+    out.get(caller).push(callee);
+    hasCaller.add(callee);
+  }
+  const isEntry = (fn) => !!((Array.isArray(fn.paramAnnotations) && fn.paramAnnotations.length) || (fn.hs && fn.hs.entryHandler) || /(?:^|\.)main$|<module>$/.test(String(fn.name || '')));
+  const picked = new Set();
+  const walk = (seeds) => {
+    let frontier = seeds.filter((q) => !picked.has(q)).sort();
+    while (frontier.length && picked.size < limit) {
+      const next = new Set();
+      for (const q of frontier) {
+        if (picked.size >= limit) break;
+        if (picked.has(q)) continue;
+        picked.add(q);
+        for (const c of out.get(q) || []) if (!picked.has(c)) next.add(c);
+      }
+      frontier = [...next].sort();
+    }
+  };
+  walk(fnList.filter(isEntry).map((f) => f.qid));
+  walk(fnList.filter((f) => !hasCaller.has(f.qid)).map((f) => f.qid));
+  for (const f of fnList) { if (picked.size >= limit) break; picked.add(f.qid); }
+  return { selected: fnList.filter((f) => picked.has(f.qid)), strategy: 'entry-point-reachability' };
+}
 function _noteIncomplete(reason, detail, n = 1) {
   const cur = _incomplete.get(reason);
   if (cur) cur.count += n; else _incomplete.set(reason, { reason, count: n, example: String(detail ?? '').slice(0, 160) });
@@ -3865,6 +3905,8 @@ export function cleanSinkSites() { return _cleanSinkSites; }
 export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   _incomplete = new Map();
   _cleanSinkSites = new Set();
+  _now = typeof opts.now === 'function' ? opts.now : Date.now;
+  const _startedAt = _now();
   _libraryPolicy = libraryMode() === 'narrow' ? createLibraryPolicy({ fileContents: opts.fileContents || null, manifestContents: opts.manifestContents || null }) : null;
   const all = [];
   const seen = new Set();
@@ -3909,31 +3951,14 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     a.qid < b.qid ? -1 : a.qid > b.qid ? 1 : 0
   );
   _buildRegexNames(fnList);
-  if (_replay) _replay.setMainLoop(new Set(fnList.slice(0, fnLimit).map((f) => f.qid))); // DAG-05
+  // Which functions the main loop analyses: all of them, or under the function limit the ones nearest the entry points.
+  const _selection = selectFunctionsByEntryReachability(fnList, callGraph, fnLimit);
+  const mainList = _selection.selected;
+  if (_replay) _replay.setMainLoop(new Set(mainList.map((f) => f.qid))); // DAG-05
   _buildRequestFieldSeeds(fnList, callGraph, opts, deadlineMs);
-  // PRD W0.1 (SARD_80_F1_EXECUTION_PRD.md) — the main per-function loop below
-  // silently `break`s once `n > fnLimit` (default 5000), which for a single
-  // large SARD CWE directory (Java CWE-89 alone: 3668 files, 17604
-  // functions) means roughly 70% of the corpus is never analyzed at all, no
-  // matter how correct the resolution logic is for the functions it DOES
-  // reach. This was completely invisible to every existing truncation
-  // signal (wall-clock budget, per-file timeout/skip counts) — found while
-  // investigating why a real, verified class-resolution fix (W1) showed
-  // almost no aggregate SARD recall movement despite fixing individual
-  // fixtures in isolation. Surfaced the same way the wall-clock budget
-  // already is: a single info finding, not a return-shape change (this
-  // function's return type — a flat array — is a wide, load-bearing
-  // contract; changing it would touch every caller).
-  if (fnList.length > fnLimit) {
-    all.push({
-      id: `ir-taint-fn-limit:${fnList[0] ? fnList[0].qid.split('::')[0] : ''}`,
-      file: '(deep-engine)', line: 0,
-      vuln: `IR-TAINT deep mode analyzed only ${fnLimit}/${fnList.length} functions (AGENTIC_SECURITY_DEEP_FN_LIMIT) — results are incomplete`,
-      severity: 'info',
-      parser: 'IR-TAINT',
-      confidence: 0.5,
-    });
-  }
+  // The function limit used to be reported as an info FINDING with a pseudo-file. A scanner diagnostic is not a finding (it has no line, no
+  // weakness and nothing to fix in the code), so it is now the `function-limit` entry of `analysisIncomplete` plus the budget record below,
+  // which the scan publishes in the coverage block: how many functions were eligible, how many were analysed, and how they were chosen.
   // Pre-pass + fixed-point: compute empty-entry-state summaries for every
   // function, then re-run the pre-pass until the summary cache stabilizes
   // (capped at MAX_FP_ITERS so recursion and chains converge without
@@ -3947,7 +3972,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   // exit state rather than a re-derived guess).
   const exitStateByQid = new Map();
   for (let it = 0; it < MAX_FP_ITERS; it++) {
-    if (Date.now() > deadlineMs) break;
+    if (_now() > deadlineMs) break;
     // Tracks whether this iteration actually changed any cached summary's
     // VALUE — the correct convergence signal (see below). Reset each
     // iteration; if nothing changed, the fixed point has been reached and
@@ -3956,7 +3981,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     const cellSeedsBefore = _cellSeeds.size;
     let _fpN = 0;
     for (const fn of fnList) {
-      if (Date.now() > deadlineMs) break;
+      if (_now() > deadlineMs) break;
       _stage(`Function summaries, round ${it + 1}`, ++_fpN, fnList.length);
       // DAG-05 begin: a function proved clean is not re-walked; its recorded exit state and findings stand in.
       if (_replay && _replay.canSkip(fn.qid)) {
@@ -4029,7 +4054,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   // DAG-05 end
   // The pre-pass summaries are an under-approximation when the rounds ran out while a summary was still changing: say so rather than
   // let the result read as complete (a deadline already records its own reason).
-  if (!_fpConverged && Date.now() <= deadlineMs) _noteIncomplete('prepass-nonconverged', `still changing after ${MAX_FP_ITERS} rounds`);
+  if (!_fpConverged && _now() <= deadlineMs) _noteIncomplete('prepass-nonconverged', `still changing after ${MAX_FP_ITERS} rounds`);
   // Class-field cross-taint pass (SARD_80_F1_SCANNER_PRD.md — Juliet flow
   // variants 45/65-68: a method writes a tainted value to a static or
   // instance field and a SIBLING method of the same class reads it into a
@@ -4073,7 +4098,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   _stage('Class fields');
   if (cha && cha.methodOwners && cha.classes) {
     for (const fn of fnList) {
-      if (Date.now() > deadlineMs) break;
+      if (_now() > deadlineMs) break;
       const className = cha.methodOwners.get(fn.qid);
       if (!className) continue;
       const cls = cha.classes.get(className);
@@ -4138,7 +4163,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     return set;
   };
   for (const [className, fields] of classTaintedFields) {
-    if (Date.now() > deadlineMs) break;
+    if (_now() > deadlineMs) break;
     for (const fn of fnList) {
       if (cha.methodOwners.get(fn.qid) !== className) continue;
 
@@ -4254,10 +4279,10 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     // now that pass ALSO consults it (W5.50) — reused here rather than
     // re-derived, same memoized map, zero extra cost.
     for (const [className, fields] of classTaintedFields) {
-      if (Date.now() > deadlineMs) break;
+      if (_now() > deadlineMs) break;
       const needle = `${className}.`;
       for (const fn of fnList) {
-        if (Date.now() > deadlineMs) break;
+        if (_now() > deadlineMs) break;
         if (cha.methodOwners.get(fn.qid) === className) continue; // already covered above
         const src = fileContents[fn.file];
         if (typeof src !== 'string' || !src.includes(needle)) continue;
@@ -4322,7 +4347,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   let _k2N = 0;
   for (const fn of fnList) {
     _stage('Caller contexts', ++_k2N, fnList.length);
-    if (Date.now() > deadlineMs) break;
+    if (_now() > deadlineMs) break;
     if (!fn.params || !fn.params.length) continue;
     const taintedEntry = new Set(fn.params);
     if (summaryCache.has(fn.qid, taintedEntry)) continue;
@@ -4362,10 +4387,15 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
       findings: ctx._findings,
     });
   }
-  const _progressTotal = Math.min(fnList.length, fnLimit);
-  for (const fn of fnList) {
-    if (++n > fnLimit) { _noteIncomplete('function-limit', `limit ${fnLimit}`); break; }
-    if (Date.now() > deadlineMs) { _noteIncomplete('deadline', 'main function loop'); break; }  // global timeout
+  const _progressTotal = mainList.length;
+  const _onFunction = typeof opts.onFunction === 'function' ? opts.onFunction : null;
+  let _processed = 0; let _stopReason = null; let _stoppedAt = null;
+  if (fnList.length > mainList.length) _noteIncomplete('function-limit', `limit ${fnLimit}: ${mainList.length} of ${fnList.length} functions analysed, chosen by reachability from entry points`);
+  for (const fn of mainList) {
+    // No new function is scheduled once the deadline has passed; what was analysed so far is kept and the result is reported partial.
+    if (_now() > deadlineMs) { _noteIncomplete('deadline', 'main function loop'); _stopReason = 'deadline'; _stoppedAt = _now(); break; }  // global timeout
+    ++n; _processed++;
+    if (_onFunction) { try { _onFunction(fn.qid); } catch { /* an observer never fails the analysis */ } }
     if (onProgress) onProgress({ current: n, total: _progressTotal });
     // DAG-05 begin: replayed in the pre-pass; idempotent here for a pre-pass cut short.
     if (_replay && _replay.canSkip(fn.qid)) { _replayFindings(fn.qid); continue; }
@@ -4401,7 +4431,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     const HO_CAP = 50;
     if (hoInvocations.length > HO_CAP) _noteIncomplete('higher-order-limit', `${fn.qid}: ${hoInvocations.length} callbacks`);
     for (let hi = 0; hi < Math.min(hoInvocations.length, HO_CAP); hi++) {
-      if (Date.now() > deadlineMs) { _noteIncomplete('deadline', 'callback analysis'); break; }
+      if (_now() > deadlineMs) { _noteIncomplete('deadline', 'callback analysis'); _stopReason = 'deadline'; break; }
       const inv = hoInvocations[hi];
       if ((!inv.callee && !inv.calleeQid) || !inv.taintedParam) continue;
       // Two resolution strategies, matching the two shapes the push site can
@@ -4450,6 +4480,7 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
     }
     _collectFindings(fn, callContext._findings);
   }
+  const _mainEndedAt = _now();
   // v0.69 — expose cache to caller (runDeepAnalysis) for incremental persistence.
   // Dead code suppression: demote findings in functions with zero callers
   // (except route handlers which are entry points)
@@ -4474,6 +4505,32 @@ export function runTaintEngine(perFileIR, callGraph, opts = {}) {
   if (typeof summaryCache.completionNotes === 'function') for (const n of summaryCache.completionNotes()) _noteIncomplete(n.reason, n.example, n.count);
   Object.defineProperty(all, 'analysisIncomplete', { value: [..._incomplete.values()].sort((a, b) => (a.reason < b.reason ? -1 : 1)), enumerable: false });
   _collapseNestedHsSinks(all);
+  // COV-02: what the limits did, as numbers. `eligible` is this engine's own denominator (every function in the call graph); a deadline that
+  // fired inside a function's worklist also counts as a deadline stop. `cancellationDelayMs` is how long after the deadline the loop actually
+  // stopped (the in-flight function is the only work that can run past it), and `cleanupMs` is the time spent after the stop on the passes
+  // that must still run for the completed work to be reported (dead-code demotion, nested-sink collapse).
+  {
+    const endedAt = _now();
+    const hitDeadline = _stopReason === 'deadline' || _incomplete.has('deadline');
+    const stoppedAt = _stoppedAt != null ? _stoppedAt : (hitDeadline ? Math.max(deadlineMs, _mainEndedAt) : _mainEndedAt);
+    const limited = fnList.length > mainList.length;
+    Object.defineProperty(all, 'budgetRecord', { enumerable: false, configurable: true, value: {
+      functionLimit: fnLimit,
+      functionsEligible: fnList.length,
+      functionsSelected: mainList.length,
+      functionsProcessed: _processed,
+      functionsUnprocessed: fnList.length - _processed,
+      coveragePct: fnList.length ? Math.round((_processed / fnList.length) * 1000) / 10 : 100,
+      selection: _selection.strategy,
+      stopReason: hitDeadline ? 'deadline' : (limited ? 'function-limit' : null),
+      status: hitDeadline || limited ? 'partial' : 'complete',
+      deadlineHit: hitDeadline,
+      cancellationDelayMs: hitDeadline && Number.isFinite(deadlineMs) ? Math.max(0, stoppedAt - deadlineMs) : 0,
+      cleanupMs: Math.max(0, endedAt - _mainEndedAt),
+      elapsedMs: Math.max(0, endedAt - _startedAt),
+    } });
+  }
+  _now = Date.now;
   return all;
 
   // Dedup + map a raw findings array (from analyzeFunction's callContext)

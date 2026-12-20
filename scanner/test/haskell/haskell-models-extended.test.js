@@ -111,6 +111,7 @@ const CASES = [
   "id": "req-host",
   "cwe": "CWE-918",
   "vuln": true,
+  "withheld": "cli-argument",
   "marker": "https (",
   "src": "{-# LANGUAGE OverloadedStrings #-}\nmodule Main where\nimport Network.HTTP.Req\nimport System.Environment (getArgs)\nimport qualified Data.Text as T\n\nmain :: IO ()\nmain = do\n  args <- getArgs\n  r <- runReq defaultHttpConfig $ req GET (https (T.pack (head args)) /: \"x\") NoReqBody ignoreResponse mempty\n  print (responseStatusCode r)\n"
  },
@@ -125,6 +126,7 @@ const CASES = [
   "id": "http-simple",
   "cwe": "CWE-918",
   "vuln": true,
+  "withheld": "cli-argument",
   "marker": "getRequest",
   "src": "{-# LANGUAGE OverloadedStrings #-}\nmodule Main where\nimport Network.HTTP (simpleHTTP, getRequest, getResponseBody)\nimport System.Environment (getArgs)\n\nmain :: IO ()\nmain = do\n  args <- getArgs\n  r <- simpleHTTP (getRequest (head args))\n  body <- getResponseBody r\n  putStrLn body\n"
  },
@@ -255,16 +257,21 @@ function scanAll() {
   const dir = mkTestTmp('hs-models-ext-');
   for (const c of CASES) { mkdirSync(join(dir, c.id), { recursive: true }); writeFileSync(join(dir, c.id, 'Main.hs'), c.src); }
   const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
-  const p = spawnSync(process.execPath, [BIN, 'scan', dir, '--format', 'json'], { encoding: 'utf8', timeout: 600000, env, maxBuffer: 1 << 28 });
-  findings = JSON.parse(p.stdout).findings;
+  const p = spawnSync(process.execPath, [BIN, 'scan', dir, '--format', 'json', '--include-suppressed'], { encoding: 'utf8', timeout: 600000, env, maxBuffer: 1 << 28 });
+  const out = JSON.parse(p.stdout);
+  findings = out.findings; withheld = out.suppressed || [];
   return findings;
 }
+let withheld = [];
 const liveFor = (id, cwe) => scanAll().filter((f) => String(f.file || '').startsWith(id + '/') && f.cwe === cwe && !(f.proof && /^proven-/.test(f.proof.verdict)));
 
 for (const c of CASES) {
   test(`${c.vuln ? 'FOUND' : 'SILENT'}: ${c.id} (${c.cwe})`, () => {
     const hits = liveFor(c.id, c.cwe);
     const ls = c.src.split('\n'); const line = ls.map((l, i) => (l.includes(c.marker) ? i + 1 : 0)).filter(Boolean).pop();   // the call site is the last line holding the marker, not the import
+    // A destination taken from the command line is not a server-side request (0.228.43): the sink is still modelled, the flow is
+    // found and then withheld with that reason, visible with --include-suppressed.
+    if (c.withheld) { assert.equal(hits.length, 0, 'not a live finding'); assert.ok(withheld.some((w) => String(w.file || '').startsWith(c.id + '/') && String(w.reason || '').includes(c.withheld)), `withheld as ${c.withheld}: ${JSON.stringify(withheld.filter((w) => String(w.file || '').startsWith(c.id + '/')).map((w) => w.reason))}`); return; }
     if (c.vuln) { assert.ok(hits.length >= 1, 'a live finding at the sink'); assert.ok(hits.some((h) => h.line === line), `at line ${line}, got ${hits.map((h) => h.line)}`); }
     else assert.equal(hits.length, 0, JSON.stringify(hits.map((h) => ({ line: h.line, vuln: h.vuln }))));
   });

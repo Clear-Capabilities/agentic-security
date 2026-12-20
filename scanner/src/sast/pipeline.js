@@ -1,4 +1,5 @@
-import { analyzeWorkflow } from './workflow-flow.js';
+import { analyzeWorkflow, forwardedInputs, OIDC_NOTE_VULN } from './workflow-flow.js';
+import { scanOidcTrustPolicy } from './oidc-trust.js';
 // 0.7.0 Feat-9: Pipeline / GitHub Actions integrity detector with PBOM emitter.
 //
 // Catches the canonical CI/CD security mistakes:
@@ -6,8 +7,9 @@ import { analyzeWorkflow } from './workflow-flow.js';
 //   - Third-party action without SHA pinning           — same threat
 //   - Excessive permissions (write-all)                — token-blast-radius
 //   - Secret echoed in run: step                       — leakage
-//   - OIDC id-token: write without aud restriction     — token theft / re-use
-//   - script-injection in github.event.<...>           — RCE in workflow
+//   - OIDC id-token: write                             : one informational note (the trust policy decides; see oidc-trust.js)
+//   - a GitHub OIDC trust policy kept in the repository with no subject condition
+//   - script-injection in github.event.<...>           : RCE in workflow (run: scripts only)
 //
 // Same finding shape as scanIaC; produced separately so the rule set is small and tunable.
 
@@ -116,7 +118,11 @@ const PIPELINE_PATTERNS = [
     fix: 'Never echo a `${{ secrets.* }}` value to step output. Use `::add-mask::` if you must reference it, and prefer reading the secret directly into a tool that doesn\'t print it.',
   },
   {
-    re: /\$\{\{\s*github\.event\.(?:issue\.title|issue\.body|pull_request\.title|pull_request\.body|comment\.body|head_commit\.message|inputs\.[A-Za-z_][\w]*)\s*\}\}/g,
+    // Fallback for a file that does not parse as YAML. Only a match inside a `run:` script is shell context (`runOnly`): the same
+    // expression in an action payload (`with:`), an `env:` binding or a step's `name:` is data or a label. Dispatch inputs are
+    // not in the list: whoever supplies them can already run workflows in the repository.
+    runOnly: true,
+    re: /\$\{\{\s*github\.event\.(?:issue\.title|issue\.body|pull_request\.title|pull_request\.body|comment\.body|head_commit\.message)\s*\}\}/g,
     vuln: 'Pipeline: untrusted github.event input interpolated into shell context',
     sev: 'critical', cwe: 'CWE-78',
     fix: 'Pipe untrusted github.event values through an environment variable instead of interpolating into the shell, e.g. `env: TITLE: ${{ github.event.issue.title }}` then use `"$TITLE"` in the run script.',
@@ -130,10 +136,12 @@ const PIPELINE_PATTERNS = [
   },
   {
     re: /\bid-token\s*:\s*write\b/g,
-    vuln: 'Pipeline: OIDC id-token: write without explicit aud restriction',
-    sev: 'medium', cwe: 'CWE-1188',
-    fix: 'When granting `id-token: write`, configure the cloud-side trust policy to require a specific `aud` claim and `sub` pattern. Otherwise any workflow on the repo can mint a token usable against this trust policy.',
-    contextRe: /\b(?:aud|audience)\s*:/, contextNeg: true, // fire only if NO aud/audience configured
+    // Same note the YAML-aware analyzer writes, for a file it could not parse: one per workflow, informational. The audience is
+    // fixed by the action that requests the token, so its absence from the workflow is not a finding.
+    vuln: OIDC_NOTE_VULN,
+    sev: 'info', cwe: 'CWE-1188', once: true,
+    fix: 'Confirm the cloud-side trust policy requires this repository and a restricted subject (branch or environment). If no step requests a token, remove the permission.',
+    extra: { disposition: 'needs-review', undetermined: true, missingEvidence: ['cloud trust policy (subject condition)'] },
   },
 ];
 
@@ -142,11 +150,30 @@ const PIPELINE_PATTERNS = [
 const STRUCTURAL_VULNS = new Set([
   'Pipeline: pull_request_target checks out untrusted pull request code',
   'Pipeline: untrusted github.event input interpolated into shell context',
-  'Pipeline: OIDC id-token: write without explicit aud restriction',
+  OIDC_NOTE_VULN,
 ]);
 
+/** Is line `idx` (0-based) part of a `run:` script: the `run:` line itself, or a line of the block scalar under it. */
+function inRunScript(lines, idx) {
+  const cur = lines[idx] || '';
+  if (/^\s*(?:-\s*)?run\s*:/.test(cur)) return true;
+  const indent = cur.match(/^\s*/)[0].length;
+  for (let i = idx - 1; i >= 0; i--) {
+    const l = lines[i];
+    if (!l.trim()) continue;
+    const ind = l.match(/^\s*/)[0].length;
+    if (ind >= indent) continue;
+    return /^\s*(?:-\s*)?run\s*:\s*[|>]/.test(l);
+  }
+  return false;
+}
+
 export function scanPipeline(fp, raw) {
-  if (!_GH_WORKFLOW_RE.test(fp.replace(/\\/g, '/'))) return [];
+  if (!_GH_WORKFLOW_RE.test(fp.replace(/\\/g, '/'))) {
+    // not a workflow: it may be a cloud trust policy for the workflow token, kept in the repository
+    if (!raw || raw.length > 2_000_000 || _NONPROD_RE.test(fp.replace(/\\/g, '/'))) return [];
+    return scanOidcTrustPolicy(fp, raw);
+  }
   if (_NONPROD_RE.test(fp.replace(/\\/g, '/'))) return [];
   if (!raw || raw.length > 200_000) return [];
   const lines = raw.split('\n');
@@ -170,6 +197,7 @@ export function scanPipeline(fp, raw) {
     for (const m of matches) {
       const line = raw.substring(0, m.index).split('\n').length;
       if (p.lineSafeRe && p.lineSafeRe.test((lines[line - 1] || '').trim())) continue;
+      if (p.runOnly && !inRunScript(lines, line - 1)) continue;
       const id = `pipeline:${fp}:${line}:${p.vuln.replace(/\s/g, '_').slice(0, 48)}`;
       if (seen.has(id)) continue;
       seen.add(id);
@@ -178,10 +206,32 @@ export function scanPipeline(fp, raw) {
         cwe: p.cwe, stride: 'Tampering',
         file: fp, line, snippet: (lines[line - 1] || '').trim(),
         fix: p.fix,
+        ...(p.extra || {}),
+        ...(p.vuln === OIDC_NOTE_VULN ? { workflow: fp, workflows: [fp] } : {}),
       });
+      if (p.once) break;
     }
   }
   return findings;
+}
+
+/**
+ * Project pass, run once after the per-file one: where does an outsider's event field LAND when a workflow forwards it into
+ * a reusable workflow or a composite action of the same repository? The per-file pass trusts every input (its author can
+ * already run workflows here); this pass re-reads each callee with the inputs its callers fill from an untrusted event
+ * field and returns only the findings those inputs cause. `files` maps path to text.
+ */
+export function scanPipelineProject(files) {
+  const fw = forwardedInputs(files);
+  const out = [];
+  for (const callee of Object.keys(fw).sort()) {
+    const key = Object.keys(files).find((k) => k.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '') === callee);
+    const raw = key ? files[key] : null;
+    if (typeof raw !== 'string' || _NONPROD_RE.test(callee)) continue;
+    const r = analyzeWorkflow(key, raw, { forwarded: fw[callee], only: 'forwarded' });
+    if (r) out.push(...r);
+  }
+  return out;
 }
 
 // PBOM emitter: a Pipeline Bill of Materials. Lists every workflow file, every

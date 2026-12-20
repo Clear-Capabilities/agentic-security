@@ -70,7 +70,7 @@ test('contract: the tier follows the evidence, and every tier produced is a docu
 test('contract: unknown function reachability is unknown, never unreachable', async () => {
   const { supplyChain } = await scanOf(project());
   assert.notEqual(supplyChain[0].functionReachable, 'unreachable');
-  assert.ok(['reachable', 'unreachable', 'unknown'].includes(supplyChain[0].functionReachable));
+  assert.ok(['reachable', 'unreachable', 'imported', 'unknown'].includes(supplyChain[0].functionReachable));
 });
 
 test('contract: a scan with advisory data it could use is complete, and says where the data came from', async () => {

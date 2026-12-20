@@ -11,7 +11,7 @@
   "bench/dag/fixtures/callreturn",
   "bench/dag/fixtures/multiservice"
  ],
- "total": 81,
+ "total": 79,
  "records": [
   {
    "root": "bench/dag/fixtures/multiservice",
@@ -196,7 +196,16 @@
   {
    "root": "scanner/test/fixtures/business-logic",
    "file": "vuln-toctou.js",
-   "line": 5,
+   "line": 10,
+   "vuln": "Reflected XSS",
+   "severity": "medium",
+   "family": "xss",
+   "parser": "REGEX"
+  },
+  {
+   "root": "scanner/test/fixtures/business-logic",
+   "file": "vuln-toctou.js",
+   "line": 9,
    "vuln": "Synchronous Blocking I/O (DoS Risk in Server Context)",
    "severity": "medium",
    "family": "dos-sync-io",
@@ -205,16 +214,7 @@
   {
    "root": "scanner/test/fixtures/business-logic",
    "file": "vuln-toctou.js",
-   "line": 5,
-   "vuln": "TOCTOU: existsSync followed by file op",
-   "severity": "medium",
-   "family": null,
-   "parser": null
-  },
-  {
-   "root": "scanner/test/fixtures/business-logic",
-   "file": "vuln-toctou.js",
-   "line": 5,
+   "line": 9,
    "vuln": "TOCTOU: file existence/permission check before open",
    "severity": "medium",
    "family": "toctou-file-existence-permission-check-b",
@@ -558,7 +558,7 @@
    "file": "app.js",
    "line": 20,
    "vuln": "Hardcoded Secret",
-   "severity": "critical",
+   "severity": "medium",
    "family": null,
    "parser": null
   },
@@ -665,27 +665,9 @@
    "root": "scanner/test/fixtures/vulnerable-js",
    "file": "package.json",
    "line": 0,
-   "vuln": "License-review-needed: express@4.16.0 (no license) under saas distribution mode",
-   "severity": "low",
-   "family": "license-graph",
-   "parser": "REGEX"
-  },
-  {
-   "root": "scanner/test/fixtures/vulnerable-js",
-   "file": "package.json",
-   "line": 0,
-   "vuln": "License-review-needed: lodash@4.17.4 (no license) under saas distribution mode",
-   "severity": "low",
-   "family": "license-graph",
-   "parser": "REGEX"
-  },
-  {
-   "root": "scanner/test/fixtures/vulnerable-js",
-   "file": "package.json",
-   "line": 0,
-   "vuln": "License-review-needed: marked@0.3.6 (no license) under saas distribution mode",
-   "severity": "low",
-   "family": "license-graph",
+   "vuln": "License data unavailable for 3 npm packages",
+   "severity": "info",
+   "family": "license-data-unavailable",
    "parser": "REGEX"
   },
   {

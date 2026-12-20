@@ -93,6 +93,13 @@ export function makeDeterministic(scan, meta) {
   for (const k of ['findings', 'secrets', 'logicVulns', 'supplyChain']) {
     if (Array.isArray(scan[k])) scan[k] = [...scan[k]].sort(sortFn);
   }
+  // Measured times are not a property of the code: the deep-analysis record keeps its counts, limits and stop reason, and its
+  // elapsed times are set to zero so two runs over the same tree are byte-identical.
+  const budget = scan?.scanHealth?.deepAnalysis?.budget;
+  if (budget && typeof budget === 'object') {
+    for (const k of ['elapsedMs', 'programModelMs', 'cancellationDelayMs', 'cleanupMs']) if (typeof budget[k] === 'number') budget[k] = 0;
+    if (Array.isArray(budget.phases)) budget.phases = budget.phases.map((ph) => ({ ...ph, ms: 0 }));
+  }
   if (meta) {
     meta.scanId = 'deterministic';
     meta.startedAt = '1970-01-01T00:00:00.000Z';

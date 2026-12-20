@@ -30,6 +30,15 @@ const CONTRACT_FILE_PATTERNS = [
 /**
  * Walk the scan root for contract files. Returns up to 5 parsed contracts.
  */
+// A contract file under one of these directories is a suite's fixture or a sample, in every language. It does not
+// declare the API the scanned code must implement (the baseline's "contract" was a specification compiler's test fixture).
+const NON_CONTRACT_DIR = /^(?:tests?|__tests__|spec|specs|fixtures?|__fixtures__|examples?|samples?|testdata|test-data|mocks?|__mocks__)$/i;
+function isFixtureContractPath(rel) {
+  const parts = String(rel || '').split(/[\\/]/);
+  parts.pop();
+  return parts.some((seg) => NON_CONTRACT_DIR.test(seg));
+}
+
 export function loadContracts(scanRoot) {
   const out = [];
   // the directories (below the root) that hold a package manifest, found on the same walk: a root-level contract is judged against them
@@ -45,6 +54,7 @@ export function loadContracts(scanRoot) {
       if (e.isDirectory()) { walk(fp, depth + 1); continue; }
       for (const pat of CONTRACT_FILE_PATTERNS) {
         if (pat.glob.test(e.name)) {
+          if (isFixtureContractPath(path.relative(scanRoot, fp))) continue;
           try {
             const raw = fs.readFileSync(fp, 'utf8');
             out.push({ path: fp, kind: pat.kind, doc: pat.kind === 'openapi' ? yaml.load(raw) : raw });
@@ -69,6 +79,7 @@ export function loadContracts(scanRoot) {
 export function parseOpenAPI(doc) {
   if (!doc || !doc.paths) return [];
   const routes = [];
+  routes.basePaths = openApiBasePaths(doc);
   const globalAuth = Array.isArray(doc.security) && doc.security.length > 0;
   for (const [routePath, pathItem] of Object.entries(doc.paths)) {
     for (const method of ['get','post','put','patch','delete','head','options']) {
@@ -93,6 +104,54 @@ export function parseOpenAPI(doc) {
     }
   }
   return routes;
+}
+
+// The path prefixes a contract's paths are served under: OpenAPI 3 `servers[].url` (its path part) and Swagger 2 `basePath`.
+function openApiBasePaths(doc) {
+  const out = new Set();
+  const add = (u) => {
+    if (typeof u !== 'string') return;
+    const p = u.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '').replace(/\/+$/, '');
+    if (p && p.startsWith('/') && !/[{}]/.test(p)) out.add(p);
+  };
+  if (doc && Array.isArray(doc.servers)) for (const sv of doc.servers) add(sv && sv.url);
+  if (doc && typeof doc.basePath === 'string') add(doc.basePath);
+  return [...out];
+}
+
+/**
+ * One spelling for a route path, so the same route written two ways compares equal: `/users/:id`, `/users/{id}`,
+ * `/users/<int:id>` and `/users/{id}/` are all `/users/{}`. Query strings and fragments are not part of a path.
+ */
+function normalizeRoutePath(p) {
+  let s = String(p || '').trim().replace(/[?#].*$/, '');
+  if (!s.startsWith('/')) s = '/' + s;
+  s = s.replace(/\/{2,}/g, '/');
+  s = s.split('/').map((seg) => (/^:[A-Za-z_]\w*[?*+]?$/.test(seg) || /^\{[^{}]*\}$/.test(seg) || /^<[^<>]*>$/.test(seg) || /^\[[^\[\]]*\]$/.test(seg) ? '{}' : seg)).join('/');
+  if (s.length > 1) s = s.replace(/\/+$/, '');
+  return s;
+}
+
+const HTTP_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'ALL', 'ANY', 'GRAPHQL']);
+
+// Evidence that a route was REGISTERED to receive requests, which is what a contract describes. A string that looks like a path
+// in an outbound client, a document or a package expression is not one.
+const NON_INBOUND_FILE = /\.(?:md|mdx|markdown|rst|txt|adoc|nix|json|ya?ml|toml|lock|html?)$/i;
+const CLIENT_DIR = /(?:^|\/)(?:clients?|Clients?|sdk|sdks|api-?clients?|http-?clients?|docs?|documentation)(?:\/|$)/;
+const CLIENT_FILE = /(?:^|\/)[^/]*(?:Client|_client|-client|\.client|ApiClient|HttpClient|LinkBuilder|_links?|Urls?|\.urls|Probe|_probe)\.[A-Za-z0-9]+$/;
+/** Why a detected route is not an inbound registration, or null when it is one. */
+function notInboundReason(r) {
+  if (!r || typeof r.path !== 'string') return 'no path';
+  if (!/^\/\S*$/.test(r.path.trim())) return 'not a path';
+  if (r.conventional) return 'path inferred from a handler name';
+  const method = String(r.method || '').toUpperCase();
+  if (!method || !HTTP_METHODS.has(method)) return 'no method';
+  if (!r.framework || r.framework === 'API') return 'no framework route declaration';
+  const file = String(r.file || '').split('\\').join('/');
+  if (!file) return 'no file';
+  if (NON_INBOUND_FILE.test(file)) return 'documentation, data or package expression';
+  if (CLIENT_DIR.test(file) || CLIENT_FILE.test(file)) return 'outbound client, link builder, probe or documentation path';
+  return null;
 }
 
 /**
@@ -130,14 +189,38 @@ export function parseGraphQL(sdl) {
 export function diffRoutes(contractRoutes, codeRoutes) {
   const findings = [];
   if (!Array.isArray(contractRoutes) || !Array.isArray(codeRoutes)) return findings;
+  // Shown to the reader exactly as written; compared in the normalized spelling.
   function matchKey(r) {
     return `${(r.method || 'ANY').toUpperCase()} ${r.path || ''}`.trim();
   }
+  const norm = (method, p) => `${String(method || 'ANY').toUpperCase()} ${normalizeRoutePath(p)}`;
+  const bases = ['', ...((contractRoutes.basePaths) || [])];
+  // every normalized spelling the contract serves a declared route under
+  const declared = new Map();
+  for (const c of contractRoutes) for (const b of bases) { const k = norm(c.method, b + c.path); if (!declared.has(k)) declared.set(k, c); }
+  const implemented = new Map();
+  for (const r of codeRoutes) { const k = norm(r.method, r.path); if (!implemented.has(k)) implemented.set(k, r); }
+  const anyMethod = (m) => m === 'ALL' || m === 'ANY';
+  const codeFor = (c) => {
+    for (const b of bases) {
+      const np = normalizeRoutePath(b + c.path);
+      const hit = implemented.get(`${String(c.method).toUpperCase()} ${np}`) || implemented.get(`ALL ${np}`) || implemented.get(`ANY ${np}`);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const contractFor = (r) => {
+    const np = normalizeRoutePath(r.path);
+    const m = String(r.method || 'ANY').toUpperCase();
+    if (!anyMethod(m)) return declared.get(`${m} ${np}`) || null;
+    for (const [k, c] of declared) if (k.slice(k.indexOf(' ') + 1) === np) return c;
+    return null;
+  };
   const codeByKey = new Map(codeRoutes.map(r => [matchKey(r), r]));
   const contractByKey = new Map(contractRoutes.map(r => [matchKey(r), r]));
   // 1. Undeclared routes
   for (const [key, c] of contractByKey) {
-    if (!codeByKey.has(key)) {
+    if (!codeFor(c)) {
       findings.push({
         family: 'api-contract', subfamily: 'undeclared-route',
         severity: 'medium', cwe: 'CWE-1059',
@@ -149,19 +232,20 @@ export function diffRoutes(contractRoutes, codeRoutes) {
   }
   // 2. Undocumented endpoints
   for (const [key, c] of codeByKey) {
-    if (!contractByKey.has(key)) {
+    if (!contractFor(c)) {
       findings.push({
         family: 'api-contract', subfamily: 'undocumented-endpoint',
         severity: 'high', cwe: 'CWE-1059',
         vuln: `Route ${key} is implemented but not declared in the API contract`,
         file: c.file, line: c.line,
+        route: { method: String(c.method || '').toUpperCase(), path: c.path, normalizedPath: normalizeRoutePath(c.path), framework: c.framework || null },
         remediation: 'Add the route to the OpenAPI/GraphQL contract. Undocumented endpoints are the standard vector for accidentally-public internal APIs (the metadata-service pattern).',
       });
     }
   }
   // 3. Auth mismatch — contract says auth required but code marks unauth
   for (const [key, c] of contractByKey) {
-    const code = codeByKey.get(key);
+    const code = codeFor(c);
     if (!code) continue;
     if (c.requiresAuth === true && code.requiresAuth === false) {
       findings.push({
@@ -183,24 +267,63 @@ export function diffRoutes(contractRoutes, codeRoutes) {
 export function runApiContractScan(scanRoot, codeRoutes, opts = {}) {
   const contracts = loadContracts(scanRoot);
   const findings = [];
-  // A route whose path is not a path cannot be compared with a contract: an extractor reading the text between two string literals on one line
-  // produced `GET  ++ toS k ++` from PostgREST's parser error message. A path starts with `/` and holds no whitespace.
-  // A route whose path was INFERRED from a handler's name (`conventional`, haskell-web's Yesod `getFooR` to `/foo`) is a guess at the route table's
-  // path, not evidence of an undocumented endpoint (hledger-web's UI pages against its JSON API's OpenAPI).
-  const comparable = (codeRoutes || []).filter((r) => r && typeof r.path === 'string' && /^\/\S*$/.test(r.path.trim()) && !r.conventional);
+  // What the comparison declined to do, and why. Not findings: a comparison that could not be made says nothing about the code.
+  const notes = [];
+  findings.notes = notes;
+  const rel = (p) => {
+    const s = String(p || '');
+    if (!s) return s;
+    const abs = path.isAbsolute(s) ? s : null;
+    const out = abs ? path.relative(scanRoot, abs) : s;
+    // a path that leaves the scan root is named by its base name; an absolute host path is never written into a finding
+    return (out.startsWith('..') || path.isAbsolute(out) ? path.basename(s) : out).split(path.sep).join('/');
+  };
+  // A route is compared only when it is an inbound registration: a framework route declaration with a method and a path
+  // (`notInboundReason`). The earlier filters still hold: a path that is not a path cannot be compared (an extractor reading the
+  // text between two string literals produced `GET  ++ toS k ++` from a parser error message), and a path INFERRED from a
+  // handler's name (`conventional`) is a guess at the route table, not evidence of an undocumented endpoint.
+  const comparable = (codeRoutes || []).filter((r) => notInboundReason(r) === null).map((r) => ({ ...r, file: rel(r.file) }));
+  const seen = new Set();
+  let skippedForCoverage = 0;
   for (const c of contracts) {
     if (c.error) continue;
     // A contract file under a directory the project's manifest lists for a TEST component is a fixture of that suite, not the API the code must
-    // declare (PostgREST's `test/spec/fixtures/openapi.json`); the caller decides from the manifest (`isTestFile(relativePath)`), never from a path name.
+    // declare (PostgREST's `test/spec/fixtures/openapi.json`); the caller decides from the manifest (`isTestFile(relativePath)`).
     if (typeof opts.isTestFile === 'function' && opts.isTestFile(path.relative(scanRoot, c.path).split(path.sep).join('/'))) continue;
     let contractRoutes = [];
     if (c.kind === 'openapi') contractRoutes = parseOpenAPI(c.doc);
     else if (c.kind === 'graphql') contractRoutes = parseGraphQL(c.doc);
-    contractRoutes.forEach(r => { r.contractFile = c.path; });
-    findings.push(...diffRoutes(contractRoutes, routesGovernedBy(c.path, scanRoot, comparable, contracts.packageDirs || [])));
+    const contractFile = rel(c.path);
+    contractRoutes.forEach(r => { r.contractFile = contractFile; });
+    const governed = routesGovernedBy(c.path, scanRoot, comparable, contracts.packageDirs || []);
+    // A contract that declares under a tenth of the routes it is compared with describes some other API (or the extraction and
+    // the contract disagree on a prefix). Comparing would report nearly every route; the comparison is not made.
+    if (contractRoutes.length && governed.length) {
+      const all = diffRoutes(contractRoutes, governed);
+      const undocumented = all.filter((f) => f.subfamily === 'undocumented-endpoint').length;
+      const distinct = new Set(governed.map((r) => `${String(r.method || 'ANY').toUpperCase()} ${r.path || ''}`.trim())).size;
+      const covered = distinct - undocumented;
+      if (covered / distinct < MIN_CONTRACT_COVERAGE) { skippedForCoverage++; continue; }
+      for (const f of all) {
+        const k = `${f.subfamily}|${f.file}|${f.line}|${f.vuln}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        findings.push(f);
+      }
+    } else if (contractRoutes.length && !governed.length) {
+      // no inbound route was extracted for this contract: nothing was compared, so "declared but not implemented" is not known
+      skippedForCoverage++;
+    }
+  }
+  if (skippedForCoverage && !findings.length) {
+    notes.push({ kind: 'no-applicable-contract', message: 'no applicable contract found', contractsSkipped: skippedForCoverage,
+      detail: `${skippedForCoverage} contract file(s) cover under ${Math.round(MIN_CONTRACT_COVERAGE * 100)}% of the inbound routes extracted, or no inbound route was extracted; the comparison was not run` });
   }
   return findings;
 }
+
+// Below this share of extracted inbound routes declared by a contract, the contract is not this code's contract.
+const MIN_CONTRACT_COVERAGE = 0.10;
 
 // A manifest that makes a directory a package of its own: the contract found inside such a package describes that package's API.
 const PACKAGE_MANIFEST = /^(?:package\.json|pyproject\.toml|setup\.py|setup\.cfg|go\.mod|pom\.xml|build\.gradle(?:\.kts)?|Cargo\.toml|composer\.json|Gemfile|mix\.exs|package\.yaml|[^/]+\.cabal|[^/]+\.csproj|[^/]+\.fsproj)$/i;
@@ -256,4 +379,4 @@ function routesGovernedBy(contractPath, scanRoot, codeRoutes, packageDirs = []) 
   });
 }
 
-export const _internals = { CONTRACT_FILE_PATTERNS, parseOpenAPI, parseGraphQL };
+export const _internals = { CONTRACT_FILE_PATTERNS, parseOpenAPI, parseGraphQL, isFixtureContractPath, normalizeRoutePath, notInboundReason, MIN_CONTRACT_COVERAGE };

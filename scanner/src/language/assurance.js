@@ -27,6 +27,7 @@ import { buildHaskellCoverage } from './haskell-coverage.js';
 import { budgetRecord, loadBudgetState, saveBudgetState } from './haskell-budget-state.js';
 import { DEFAULT_PARSE_BUDGETS } from './haskell-parser.js';
 import { buildHaskellIR } from './haskell-ir.js';
+import { describeFailure } from './failure-record.js';
 
 export const ASSURANCE_VERSION = 'language-assurance/1';
 
@@ -210,14 +211,17 @@ export async function assessLanguageAssurance(input = {}) {
   let haskellCoverage = null;
   if (present.has('haskell')) {
     try {
-      let ir = null;
+      let ir = null; let irFailure = null;
       if (input.deepEnabled !== false) {
-        try { const hs = Object.fromEntries(Object.entries(files).filter(([f]) => /\.hs$/i.test(f))); if (Object.keys(hs).length) ir = buildHaskellIR(hs); } catch { ir = null; }
+        // The context (manifests, completeness, holes) is passed through when the caller has it, so this reads the IR the rule families and the
+        // deep pass already built instead of flipping its reachability verdict to the no-context one. A build that throws is a recorded failure.
+        try { const hs = Object.fromEntries(Object.entries(files).filter(([f]) => /\.hs$/i.test(f))); if (Object.keys(hs).length) ir = input.reachContext ? buildHaskellIR(hs, input.reachContext) : buildHaskellIR(hs); } catch (e) { ir = null; irFailure = describeFailure(e, { root: input.scanRoot, stage: 'haskell-project-ir' }); }
       }
       haskellCoverage = buildHaskellCoverage({
         files, parses: parsesByFile, ir, deepEnabled: input.deepEnabled !== false && !disabled.has('haskell:taint'),
         ruleRuns: input.ruleRuns || null, sizeSkipped: input.sizeSkipped, policyExcluded: input.policyExcluded,
         excludedPaths: run.ledger.excludedFiles, sourceMap: input.sourceMap || null,
+        manifests: input.manifests || null, irFailure,
       });
       // Effective parse budgets, operator overrides that were refused, and the persisted record of work left (haskell-budget-state.js).
       const b = haskellCoverage.budget;

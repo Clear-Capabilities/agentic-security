@@ -381,7 +381,12 @@ for (const [eco, ex] of [['haskell', HS], ['nix', NX]]) {
 // CAP-011 risk in dollars --------------------------------------------------------------------------------------------------------
 for (const [eco, ex, family] of [['haskell', HS, 'command-injection'], ['nix', NX, 'ssh-root-login']]) {
   cell('CAP-011', eco, () => {
-    const f = fam(scanOf(ex).j, family)[0];
+    // A cost range is given only for a stated organisation profile (0.228.43): the code alone says what is at risk, not what it costs.
+    const bare = fam(scanOf(ex).j, family)[0];
+    assert.ok(bare.blastRadius && bare.blastRadius.estimate === 'omitted' && !('dollarLikely' in bare.blastRadius), 'no figure from default inputs');
+    const profile = join(mkdtempSync(join(tmpdir(), 'cap011-')), 'org-profile.json');
+    writeFileSync(profile, JSON.stringify({ userCount: 12000, industry: 'financial' }));
+    const f = fam(cli(example(ex), ['scan', example(ex), '--format', 'json', '--org-profile', profile]).json(), family)[0];
     assert.ok(f.blastRadius && f.blastRadius.dollarLikely > 0 && f.blastRadius.dollarWorst >= f.blastRadius.dollarLikely, 'a stated, ordered dollar range');
     const off = cli(example(ex), ['scan', example(ex), '--format', 'json', '--no-blast-radius']).json();
     assert.ok(!fam(off, family)[0].blastRadius || !fam(off, family)[0].blastRadius.dollarLikely, '--no-blast-radius removes the figures');

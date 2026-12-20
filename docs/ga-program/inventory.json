@@ -16,7 +16,7 @@
       "slash-command": 17,
       "ticket-provider": 3
     },
-    "environmentVariables": 257
+    "environmentVariables": 258
   },
   "surfaces": [
     {
@@ -1282,6 +1282,7 @@
     "AGENTIC_SECURITY_ENGINEERING_EXCELLENCE_MASTER",
     "AGENTIC_SECURITY_ENVIRONMENT",
     "AGENTIC_SECURITY_FAULT_AT",
+    "AGENTIC_SECURITY_FAULT_INJECT",
     "AGENTIC_SECURITY_FEDERATED",
     "AGENTIC_SECURITY_FEDERATED_ENDPOINT",
     "AGENTIC_SECURITY_FIX_MAX_ATTEMPTS",

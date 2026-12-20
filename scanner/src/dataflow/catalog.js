@@ -952,7 +952,7 @@ export const CATALOG = [
   // chained call whose LAST segment is "read", not "open", making the
   // entry above (keyed to bare "open") invisible to the catalog's last-
   // segment lookup. Receiver-scoped to the now-middle "open" segment.
-  { kind: 'sink', id: 'py-open-read-chained', language: 'py', framework: 'stdlib', match: { type: 'call', callee: 'read', receiver: '^open$' }, argIndex: 'all',
+  { kind: 'sink', id: 'py-open-read-chained', language: 'py', framework: 'stdlib', match: { type: 'call', callee: 'read', receiver: '^open$', operatorOriginNotReported: true }, argIndex: 'all',
     vuln: { name: 'Path Traversal (open(...).read())', severity: 'high', cwe: 'CWE-22',
             remediation: 'Canonicalize the path with os.path.realpath + verify it stays within an allow-list of base directories.' } },
   { kind: 'sink', id: 'java-new-File',    language: 'java', framework: 'stdlib', match: { type: 'call', callee: 'File' }, argIndex: 0,

@@ -1,4 +1,5 @@
 import { blankComments } from './_comment-strip.js';
+import { lexRuby, CODE, COMMAND } from './ruby-lex.js';
 // Ruby-specific detectors. Targets Rails idioms and the eval-family methods
 // that make Ruby code easy to compromise when fed untrusted input.
 //
@@ -29,7 +30,8 @@ const RE = {
   // from params — the existing rules above require the literal `params` token
   // on the sink line, which misses `name = params[:x]; where("... #{name}")`.
   sqlInjectionStructural: /\.(?:where|find_by_sql|having|order|group|joins|select|from|pluck|update_all|delete_all|exec_query|execute|select_all|select_value|find_by)\s*\(\s*(?:"[^"\n]*#\{|['"][^'"\n]*['"]\s*\+)/g,
-  cmdInjectionStructural: /(?:`[^`\n]*#\{|\b(?:system|exec)\s*\(\s*"[^"\n]*#\{|\bIO\.popen\s*\(\s*"[^"\n]*#\{|\b(?:system|exec)\s*\(\s*['"][^'"\n]*['"]\s*\+)/g,
+  // cmdInjectionStructural is not a regex any more: see `_commandFindings` below, which reads command literals from the lexer
+  // (a backtick inside a string, a heredoc body or a comment is text, not a subshell) and judges each interpolated value.
   // Structural path traversal: File/IO op whose path is built by interpolation
   // (#{...}) or concat. `File.read("/data/" + name)` routes through a local var
   // so the `params[`-on-sink fileRead rule misses it. Containment-guarded forms
@@ -45,6 +47,168 @@ const RE = {
 
 function lineOf(raw, idx) { return raw.substring(0, idx).split('\n').length; }
 
+// ── Where an interpolated value comes from ──────────────────────────────────
+//
+// "A process is invoked" and "an outside value controls it" are separate facts. The command rule reports the
+// first only together with what it could establish about the second:
+//   request    the value reads the request (params, cookies, headers): critical
+//   external   the command line or standard input: high
+//   unknown    a parameter or a value this file does not explain: medium
+//   fixed      a literal, a constant bound to one, a path built from the script's own directory, a deployment
+//              variable: low, reported as an observation with the evidence attached
+//   sanitized  an integer conversion or a shell escape: not reported, recorded in the suppression ledger
+const REQUEST_RE = /\b(?:params|request|cookies|session|headers)\b|@\w+\.params\b/;
+const EXTERNAL_RE = /\bARGV\b|\bARGF\b|\bSTDIN\b|\$stdin\b|(?<![\w.])gets\b|\breadlines?\b/;
+const SANITIZER_RE = /^(?:Integer|Float)\s*\(|^Shellwords\s*\.\s*(?:shell)?escape\s*\(|^Shellwords\s*\.\s*join\s*\(|\.\s*shellescape\s*(?:\(\s*\))?$|\.\s*to_i\s*(?:\(\s*\d*\s*\))?$|\.\s*to_f\s*$/;
+const FIXED_ATOM_RE = /^(?:__dir__|__FILE__|__method__|Dir\.pwd|Rails\.root|Bundler\.root|RUBY_VERSION|RUBY_PLATFORM|\d[\d_.]*|:\w+|nil|true|false|"[^"#\\]*"|'[^'\\]*')$/;
+
+function _splitArgsQuoted(text) {
+  const out = []; let depth = 0, cur = '', q = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { cur += c; if (c === '\\') { cur += text[++i] || ''; } else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    if (c === ',' && depth === 0) { out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+// The most recent `name = <rhs>` before `before` (an offset), read from comment-blanked text.
+const ASSIGN_HEAD = '(?:^|[\\n;])[ \\t]*';
+const ASSIGN_TAIL = '[ \\t]*(?:\\|\\|)?=(?![=~>])[ \\t]*([^\\n]*)';
+function _assignmentBefore(code, name, before) {
+  const re = new RegExp(ASSIGN_HEAD + name.replace(/[$@]/g, '\\$&') + ASSIGN_TAIL, 'g');
+  let m, last = null;
+  while ((m = re.exec(code)) && m.index < before) last = m[1].replace(/\s+(?:if|unless)\s.*$/, '').trim();
+  return last;
+}
+
+/** @returns {{kind:'request'|'external'|'unknown'|'fixed'|'sanitized', detail:string}} */
+function _originOf(expr, code, before, depth = 0) {
+  const e = String(expr || '').trim();
+  if (!e) return { kind: 'fixed', detail: 'empty' };
+  if (SANITIZER_RE.test(e)) {
+    const how = /Shellwords|shellescape/.test(e) ? 'shell escape' : 'numeric conversion';
+    return { kind: 'sanitized', detail: `${how}: ${e.slice(0, 80)}` };
+  }
+  if (REQUEST_RE.test(e)) return { kind: 'request', detail: e.slice(0, 80) };
+  if (EXTERNAL_RE.test(e)) return { kind: 'external', detail: e.slice(0, 80) };
+  if (FIXED_ATOM_RE.test(e)) return { kind: 'fixed', detail: `fixed value: ${e.slice(0, 80)}` };
+  if (/^ENV\s*(?:\[|\.fetch\s*\()/.test(e)) return { kind: 'fixed', detail: `deployment variable: ${e.slice(0, 80)}` };
+  // a path built from fixed parts: File.join(__dir__, "bin"), File.expand_path("..", __dir__), Rails.root.join("bin", "tool")
+  const call = /^(?:File\s*\.\s*(?:join|expand_path|dirname|basename|absolute_path)|Pathname\s*\.\s*new|(?:Rails|Bundler)\.root\s*\.\s*join)\s*\((.*)\)(?:\s*\.\s*to_s)?$/s.exec(e);
+  if (call && depth < 4) {
+    const parts = _splitArgsQuoted(call[1]).map((a) => _originOf(a, code, before, depth + 1));
+    const worst = _worst(parts);
+    return worst.kind === 'fixed' ? { kind: 'fixed', detail: `fixed path: ${e.slice(0, 80)}` } : worst;
+  }
+  // a name: follow the nearest assignment in the file
+  if (/^[@$]?[A-Za-z_]\w*(?:::[A-Z]\w*)*$/.test(e) && depth < 4) {
+    const leaf = e.split('::').pop();
+    const rhs = _assignmentBefore(code, leaf, /^[A-Z]/.test(leaf) ? code.length : before);
+    if (rhs != null && rhs !== e) {
+      const o = _originOf(rhs, code, before, depth + 1);
+      if (o.kind === 'fixed' || o.kind === 'sanitized') return { kind: o.kind, detail: `${e} = ${rhs.slice(0, 80)}` };
+      return o.kind === 'unknown' ? { kind: 'unknown', detail: e } : o;
+    }
+  }
+  return { kind: 'unknown', detail: e.slice(0, 80) };
+}
+
+const _ORIGIN_RANK = { request: 4, external: 3, unknown: 2, fixed: 1, sanitized: 0 };
+function _worst(list) {
+  let w = null;
+  for (const o of list) if (!w || _ORIGIN_RANK[o.kind] > _ORIGIN_RANK[w.kind]) w = o;
+  return w || { kind: 'fixed', detail: 'no interpolated value' };
+}
+
+// `system("...#{x}")`, `exec("...#{x}")`, `IO.popen("...#{x}")`, and `system('cmd ' + x)`
+const SHELL_CALL_RE = /\b(system|exec|IO\.popen)\s*\(\s*(["'])/g;
+
+function _commandFindings(fp, raw, code, lex) {
+  const out = [];
+  const lines = raw.split('\n');
+  const emit = (at, origins, what) => {
+    const line = lineOf(raw, at);
+    const worst = _worst(origins);
+    const base = {
+      id: `ruby-cmdInjectionStructural:${fp}:${line}`,
+      file: fp, line, cwe: 'CWE-78', parser: 'RUBY', family: 'command-injection',
+      snippet: (lines[line - 1] || '').trim().slice(0, 200),
+      remediation: 'Use `Open3.capture2("cmd", arg1, arg2)` with separate arguments (no shell). Backticks and `system("... #{x}")` run through the shell.',
+      decisiveEvidence: { kind: `value-origin:${worst.kind}`, detail: origins.map((o) => `${o.kind} (${o.detail})`).join('; ').slice(0, 300), processCall: what },
+    };
+    if (worst.kind === 'sanitized') {
+      // every interpolated value is converted or escaped: a process call, not an injection. The engine moves an
+      // info-level sanitized finding to the suppression ledger, where `--include-suppressed` shows it with this reason.
+      out.push({ ...base, vuln: 'Command Injection: shell command built with string interpolation / concat', severity: 'info', confidence: 0.3,
+        isSanitized: true, sanitizerType: `ruby-command-value:${worst.detail}` });
+      return;
+    }
+    if (worst.kind === 'fixed') {
+      out.push({ ...base, vuln: 'Process call: shell command built from fixed values (observation, no outside value found)', severity: 'low', confidence: 0.4,
+        description: `A shell command is assembled by interpolation, and every interpolated value is fixed in this file (${base.decisiveEvidence.detail}). Nothing outside the program was found to control it.` });
+      return;
+    }
+    const sev = worst.kind === 'request' ? 'critical' : worst.kind === 'external' ? 'high' : 'medium';
+    out.push({ ...base, vuln: 'Command Injection: shell command built with string interpolation / concat', severity: sev, confidence: worst.kind === 'unknown' ? 0.55 : 0.8,
+      description: worst.kind === 'unknown'
+        ? `A shell command is assembled by interpolation of a value this file does not explain (${worst.detail}). It is an injection only if a caller can pass outside input.`
+        : `A shell command is assembled by interpolation of ${worst.kind === 'request' ? 'request data' : 'command-line or standard input'} (${worst.detail}).` });
+  };
+  for (const c of lex.commands) {
+    if (!c.interps.length) continue;
+    emit(c.start, c.interps.map((i) => _originOf(i.expr, code, c.start)), c.kind);
+  }
+  const r = new RegExp(SHELL_CALL_RE.source, 'g');
+  let m;
+  while ((m = r.exec(code))) {
+    if (lex.ctx[m.index] !== CODE) continue;
+    if (/[.:\w]/.test(code[m.index - 1] || '') && m[1] !== 'IO.popen' && !/Kernel\.$/.test(code.slice(Math.max(0, m.index - 7), m.index))) continue; // `obj.system(` is someone else's method
+    const q = m.index + m[0].length - 1;
+    const str = lex.strings.get(q);
+    if (!str) continue;
+    const origins = (m[2] === '"' ? str.interps : []).map((i) => _originOf(i.expr, code, m.index));
+    // concatenation after the literal: system('ls ' + dir)
+    const tail = /^\s*\+\s*([^,)\n]+)/.exec(code.slice(str.end, str.end + 200));
+    if (tail && m[1] !== 'IO.popen') origins.push(_originOf(tail[1], code, m.index));
+    if (!origins.length) continue;
+    emit(m.index, origins, m[1]);
+  }
+  return out;
+}
+
+// YAML.load is judged by what it loads. A document read from a fixed path in the repository is configuration,
+// not attacker input; the request is. Anything else is unexplained.
+function _yamlProvenance(arg, code, before) {
+  const a = String(arg || '').trim();
+  if (REQUEST_RE.test(a)) return { kind: 'request', detail: a.slice(0, 80) };
+  const read = /^(?:ERB\s*\.\s*new\s*\(\s*)?(?:File|IO)\s*\.\s*(?:read|open|binread)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)/.exec(a);
+  if (read) {
+    const o = _originOf(_splitArgsQuoted(read[1])[0] || '', code, before);
+    return o.kind === 'fixed' ? { kind: 'config', detail: `configuration file: ${read[1].trim().slice(0, 80)}` } : o;
+  }
+  if (/^[@$]?[A-Za-z_]\w*$/.test(a)) {
+    const rhs = _assignmentBefore(code, a, before);
+    if (rhs != null && rhs !== a) { const o = _yamlProvenance(rhs, code, before); if (o.kind !== 'unknown') return o; }
+  }
+  if (EXTERNAL_RE.test(a)) return { kind: 'external', detail: a.slice(0, 80) };
+  return { kind: 'unknown', detail: a.slice(0, 80) };
+}
+
+function _callArgAt(code, openParen) {
+  let depth = 0;
+  for (let i = openParen; i < code.length && i < openParen + 400; i++) {
+    if (code[i] === '(') depth++;
+    else if (code[i] === ')') { depth--; if (depth === 0) return code.slice(openParen + 1, i); }
+  }
+  return code.slice(openParen + 1, openParen + 200);
+}
+
 export function scanRuby(fp, raw) {
   if (!/\.rb$/i.test(fp)) return [];
   if (!raw || raw.length > 500_000) return [];
@@ -53,11 +217,15 @@ export function scanRuby(fp, raw) {
   const findings = [];
   const seen = new Set();
   const push = (f) => { if (!seen.has(f.id)) { seen.add(f.id); findings.push(f); } };
+  const lex = lexRuby(raw);
 
   for (const [key, re] of Object.entries(RE)) {
     const r = new RegExp(re.source, re.flags);
     let m;
     while ((m = r.exec(code))) {
+      // Every rule here begins at a code token (a call, a method name, the backtick that opens a command). A match
+      // that begins inside a string, a heredoc body or a comment is prose about code, not code.
+      if (key === 'backtick' ? lex.ctx[m.index] !== COMMAND || !lex.commands.some((c) => c.start === m.index) : lex.ctx[m.index] !== CODE) continue;
       const line = lineOf(raw, m.index);
       const meta = {
         evalFamily: {
@@ -131,17 +299,32 @@ export function scanRuby(fp, raw) {
           remediation: 'Marshal and YAML.load instantiate arbitrary Ruby objects (RCE gadget chains). Use JSON for data crossing a trust boundary, or YAML.safe_load(input, permitted_classes: [Symbol]). Never Marshal.load attacker-controlled bytes.',
         },
       }[key];
+      let extra = null;
+      if ((key === 'deserStructural' || key === 'yamlUnsafe') && /^YAML/.test(m[0])) {
+        // Loader semantics: `YAML.load`/`unsafe_load` can build objects, `safe_load` (not matched here) cannot. What decides the
+        // rating is where the document comes from.
+        const prov = _yamlProvenance(_callArgAt(code, m.index + m[0].indexOf('(')), code, m.index);
+        const evidence = { kind: `document-origin:${prov.kind}`, detail: prov.detail };
+        if (prov.kind === 'config') extra = { severity: 'low', confidence: 0.4, decisiveEvidence: evidence,
+          vuln: 'YAML.load of a configuration file in the repository (observation: prefer safe_load)',
+          description: `The document is read from a fixed path in the repository (${prov.detail}), which an attacker does not supply. The loader can still build arbitrary objects, so safe_load is the better default.` };
+        else if (prov.kind !== 'request') extra = { severity: 'high', decisiveEvidence: evidence };
+        else extra = { decisiveEvidence: evidence };
+      }
       push({
         id: `ruby-${key}:${fp}:${line}`,
         file: fp, line,
         vuln: meta.vuln, severity: meta.severity, cwe: meta.cwe,
+        ...(meta.family ? { family: meta.family } : {}),
         snippet: (raw.split('\n')[line - 1] || '').trim().slice(0, 200),
         remediation: meta.remediation,
         parser: 'RUBY',
         confidence: 0.80,
+        ...(extra || {}),
       });
     }
   }
+  for (const f of _commandFindings(fp, raw, code, lex)) push(f);
   return findings;
 }
 

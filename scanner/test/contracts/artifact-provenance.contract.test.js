@@ -40,7 +40,9 @@ test('contract: image scan has exactly the documented fields, and every document
   sameFields(report.inventory, fieldsUnder(PAGE, 'Inventory'), 'inventory');
   sameFields(report.secrets, fieldsUnder(PAGE, 'Secrets'), 'secrets');
   assert.equal(report.source.kind, 'archive');
-  const documented = ['type', 'name', 'version', 'ecosystem', 'purl', 'osvId', 'cveAliases', 'description', 'fixedVersions', 'severity', 'cvssVector', 'osvVulnFunctions', 'scope', 'file', 'line', 'depChain', 'advisory', 'range', 'hasKnownAttackRef', 'advisoryModified', 'advisoryPublished', 'affectedRanges'];
+  const documented = ['type', 'name', 'version', 'ecosystem', 'purl', 'osvId', 'cveAliases', 'description', 'fixedVersions', 'severity', 'cvssVector', 'osvVulnFunctions', 'scope', 'file', 'line', 'depChain', 'advisory', 'range', 'hasKnownAttackRef', 'advisoryModified', 'advisoryPublished', 'affectedRanges',
+    // the fix for the installed release line, declared and resolved versions, the relationship with its evidence, and the advisory's class and rating
+    'advisoryFixedVersions', 'patchedVersion', 'suggestedUpgrade', 'fixExplanation', 'declaredVersion', 'resolvedVersion', 'versionResolution', 'resolutionNote', 'versionConfidence', 'relationship', 'relationshipEvidence', 'isDirect', 'workspace', 'packageOrigin', 'allAliases', 'advisoryClass', 'severityRating', 'severityBasis'];
   const seen = new Set(report.vulnerabilities.flatMap(v => Object.keys(v)));
   for (const k of documented) assert.ok(PAGE.includes(`\`${k}\``), `${k} is on the page`);
   for (const k of seen) assert.ok(documented.includes(k), `${k} is carried and not documented`);

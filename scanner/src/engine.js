@@ -30,7 +30,9 @@ import { scanLLM } from './sast/llm.js';
 import { scanLLMOwasp } from './sast/llm-owasp.js';
 import { scanLlmCost } from './sast/llm-cost-advisor.js';
 import { scanBusinessLogic } from './sast/logic.js';
-import { scanPipeline } from './sast/pipeline.js';
+import { scanPipeline, scanPipelineProject } from './sast/pipeline.js';
+import { capUndetermined } from './sast/workflow-flow.js';
+import { applyCodeRole, applyEvidenceCap } from './posture/severity-evidence.js';
 import { scanMCP } from './sast/mcp-audit.js';
 import { detectRugPull as _detectRugPull, saveBaseline as _saveMcpBaseline, fingerprintConfig as _fingerprintMcp } from './posture/mcp-rug-pull.js';
 import { scanClaudeSettings } from './sast/claude-settings.js';
@@ -136,6 +138,8 @@ import { scanAuthzStepDeviation } from './sast/authz-step-deviation.js';
 import { scanResourceExhaustion } from './sast/resource-exhaustion.js';
 import { scanRequestSizedResource } from './sast/request-sized-resource.js';
 import { scanUnboundedRecursion } from './sast/unbounded-recursion.js';
+import { toolingPathEvidence, constantBindingEvidence, cliRequestTargetEvidence, REQUEST_VALUE_RE, REQUEST_FRAMEWORK_RE } from './sast/input-origin.js';
+import { confirmBacktracking } from './sast/redos-confirm.js';
 import { scanDeadStreamEvent, scanBlockListFamily, scanNulTruncation } from './sast/node-api-pitfalls.js';
 import { scanMcpHttpExposure } from './sast/mcp-http-exposure.js';
 import { scanShellOperatorDenylist } from './sast/shell-operator-denylist.js';
@@ -220,6 +224,7 @@ import { scanKotlin } from './sast/kotlin.js';
 import { scanRuby, scanRubyPathJoin, scanRubyKernelOpen } from './sast/ruby.js';
 import { scanPhp } from './sast/php.js';
 import { classifySecretCandidate as _entropyClassifySecret } from './sast/_secret-entropy.js';
+import { classifyCredentialRole as _classifyCredentialRole, assignedName as _credAssignedName, maskSecret as _maskSecret, redactLine as _redactLine } from './sast/_credential-role.js';
 // Phase 1 — precision-engineering posture modules.
 import { annotateConfidence, applyUnvalidatedPenalty } from './posture/confidence.js';
 import { backfillFindingDefaults } from './posture/finding-defaults.js';
@@ -242,6 +247,10 @@ import { validateMany as llmValidateMany, applyValidatorVerdicts, localRejectCau
 import { applyDispositions, assignDisposition } from './llm-validator/disposition.js';
 import { groupEquivalentClaims, reconcileCounts } from './llm-validator/claim-groups.js';
 import { annotateScaBasis, dedupeAdvisoryAliases } from './sca/basis.js';
+import { reconcileWithLockfiles, workspaceOf, dependencyIdentity } from './sca/resolve.js';
+import { selectFix, compareVersions as _scaCompareVersions } from './sca/versions.js';
+import { cvssV3BaseScore, levelFromScore } from './language/cvss.js';
+import { npmLicense, pypiLicense, normalizeLicenseField, resolveComponentLicense, lookupLicensesBatch, batchKeyOf, BATCH_ENDPOINT } from './sca/license-data.js';
 import { applyOidcTrust, resolveOwnRepository } from './sast/oidc-trust.js';
 import { readProjectModelFile, loadProjectModels, projectFileExists } from './language/haskell-project-models.js';
 import { parseBudgetOverrides as parseHaskellBudgetOverrides } from './language/haskell-budget-state.js';
@@ -262,7 +271,9 @@ import { ingestLogicClaims } from './posture/logic-claims.js';
 import { annotateNarration } from './posture/flow-narration.js';
 import { applyPathConstraints } from './posture/path-predicates.js';
 // Phase 3 (Sentinel-parity Layer 1 + 2) — IR + interprocedural taint engine.
-import { buildProjectIR, buildProjectIRAsync } from './ir/index.js';
+import { buildProjectIR, buildProjectIRAsync, lastHaskellIrFailure } from './ir/index.js';
+import { describeFailure, BoundaryTypeError } from './language/failure-record.js';
+import { evaluateScanCompleteness } from './pipeline/scan-completeness.js';
 import { openIrCache } from './dataflow/ir-cache.js';
 import _v8 from 'node:v8';
 import _vm from 'node:vm';
@@ -800,7 +811,7 @@ const SANITIZER_PATTERNS=[{regex:/(?:escape|escapeHtml|htmlspecialchars|encodeUR
 {regex:/(?:path\.resolve|os\.path\.(?:abspath|realpath)|filepath\.Clean)\s*\(/g,type:"Path Normalisation"},
 // re.escape / preg_quote / Regexp.escape
 {regex:/(?:re\.escape|preg_quote|Regexp\.escape)\s*\(/g,type:"Regex Escaping"}];
-const ROUTE_PATTERNS=[{regex:/(?:app|router)\s*\.\s*(get|post|put|patch|delete|all|options|head)\s*\(\s*['"`]([^'"`]+)['"`]/g,fw:"Express",mI:1,pI:2},{regex:/@(?:app|blueprint|bp)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*methods\s*=\s*\[([^\]]+)\])?/g,fw:"Flask",pI:1,mtI:2},{regex:/path\s*\(\s*['"]([^'"]+)['"]/g,fw:"Django",pI:1},{regex:/@(?:app|router)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"FastAPI",mI:1,pI:2},{regex:/Route\s*::\s*(get|post|put|patch|delete|any)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Laravel",mI:1,pI:2},{regex:/router\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Koa/Express",mI:1,pI:2},{regex:/\[Http(Get|Post|Put|Delete|Patch)\s*\(\s*["']?([^"'\]]*)/g,fw:"ASP.NET",mI:1,pI:2},{regex:/['"`](\/api\/[a-zA-Z0-9\/:_\-{}]+)['"`]/g,fw:"API",pI:1}];
+const ROUTE_PATTERNS=[{regex:/(?:app|router)\s*\.\s*(get|post|put|patch|delete|all|options|head)\s*\(\s*['"`]([^'"`]+)['"`]/g,fw:"Express",mI:1,pI:2},{regex:/@(?:app|blueprint|bp)\s*\.\s*route\s*\(\s*['"]([^'"]+)['"]\s*(?:,\s*methods\s*=\s*\[([^\]]+)\])?/g,fw:"Flask",pI:1,mtI:2},{regex:/(?<![\w.])path\s*\(\s*['"]([^'"]+)['"]/g,fw:"Django",pI:1,ext:/\.py$/i},{regex:/@(?:app|router)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"FastAPI",mI:1,pI:2},{regex:/Route\s*::\s*(get|post|put|patch|delete|any)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Laravel",mI:1,pI:2},{regex:/router\s*\.\s*(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/g,fw:"Koa/Express",mI:1,pI:2},{regex:/\[Http(Get|Post|Put|Delete|Patch)\s*\(\s*["']?([^"'\]]*)/g,fw:"ASP.NET",mI:1,pI:2}];
 const AUTH_PATTERNS=[/(?:authenticate|isAuthenticated|requireAuth|passport\.authenticate|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize)\s*[\(,]/gi,/(?:middleware|use)\s*\(\s*(?:auth|jwt|token|session)/gi,/(?:isAuthorized|expressJwt|security\.isAuthorized|denyAll)\s*[\(]/gi,/passport\.(?:authenticate|initialize|session)\s*\(/gi];
 // `.agentic-security` is OUR OWN OUTPUT and must never be scanned input.
 // (NON_MUTATING_SCAN_PRD S4.) A scan writes threat-model.json,
@@ -2184,7 +2195,7 @@ function performAnalysis(fp, raw) {
     return performRegexAnalysis(fp, raw);
 }
 
-function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if((p.fw==="Flask"||p.fw==="FastAPI")&&/\.py$/i.test(fp)&&pyRouteDecoratorAuth(lines,line).auth)hasAuth=true;if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
+function scanRoutes(fp,raw){const cleaned=stripNoise(raw,fp);const lines=raw.split("\n");const routes=[];const mwAuth=detectMiddlewareAuth(raw);for(const p of ROUTE_PATTERNS){if(p.ext&&!p.ext.test(fp))continue;const re=new RegExp(p.regex.source,p.regex.flags);let m;while((m=re.exec(cleaned))){let method="GET";if(p.mI&&m[p.mI]){const r=m[p.mI].toUpperCase();method=["GET","POST","PUT","PATCH","DELETE","ALL","OPTIONS","HEAD"].includes(r)?r:"GET";}if(p.mtI&&m[p.mtI]){const fm=m[p.mtI].replace(/['"]/g,"").split(",").map(s=>s.trim().toUpperCase());if(fm.length)method=fm[0];}const path=p.pI&&m[p.pI]?m[p.pI]:"(file-based)";const line=lineAt(cleaned,m.index);let hasAuth=false;const nearby=lines.slice(Math.max(0,line-3),line+3).join(" ");if((p.fw==="Flask"||p.fw==="FastAPI")&&/\.py$/i.test(fp)&&pyRouteDecoratorAuth(lines,line).auth)hasAuth=true;if(/(?:authenticate|auth|jwt\.verify|verifyToken|authMiddleware|checkAuth|protect|authorize|isAuthorized|expressJwt|denyAll|checkPermission|checkAnyPermission|hasAnyPermission|hasPermission|requirePermission)\s*[\(,]/i.test(nearby))hasAuth=true;if(!hasAuth)for(const mw of mwAuth)if(line>mw.line&&(mw.scope==="/"||path.startsWith(mw.scope)))hasAuth=true;const rp=[];for(const sp of SOURCE_PATTERNS){const re2=new RegExp(sp.regex.source,sp.regex.flags);const block=lines.slice(Math.max(0,line-2),Math.min(lines.length,line+30)).join("\n");let m2;while((m2=re2.exec(block))){const v=m2[2]||m2[3]||m2[1];if(v)rp.push(v);}}const cls=classifyEndpoint(rp);const classifiedFields={};rp.forEach(field=>{const fc=classifyField(field);if(fc.length)classifiedFields[field]=fc;});const uploadBlock2=lines.slice(Math.max(0,line-5),Math.min(lines.length,line+40)).join("\n");const hasFileUpload=/(?:multer|busboy|formidable|upload\.(?:single|array|fields|any|none)|req\.files?\b|request\.files?\b|request\.FILES|\$_FILES|\$request->(?:file|hasFile)|multipart\/form-data|r\.FormFile|r\.MultipartForm)/i.test(uploadBlock2);routes.push({method,path,framework:p.fw,file:fp,line,hasAuth,hasFileUpload,params:rp,classifications:cls,classifiedFields});}}return routes;}
 
 const LOGIC_PATTERNS=[
   {regex:/Math\.random\s*\(\s*\)/g,vuln:"Weak Randomness",severity:"medium",cwe:"CWE-330",stride:"Spoofing",fix:"Use crypto.randomBytes or crypto.randomUUID for security-sensitive values.",code:"// BEFORE\nconst token = Math.random().toString(36);\n\n// AFTER\nconst token = crypto.randomBytes(32).toString('hex');"},
@@ -2209,7 +2220,11 @@ const LOGIC_PATTERNS=[
   {regex:/\.(?:isAdmin|isRole|role)\s*(?:===?\s*(?:true|['"]admin['"])|\)\s*\{)/g,vuln:"Inline Privilege Check",severity:"medium",cwe:"CWE-863",stride:"Elevation of Privilege",fix:"Use middleware-based RBAC instead of inline role checks.",code:"// BEFORE\nif (user.isAdmin) deleteAll();\n\n// AFTER\nrouter.delete('/all', requireRole('admin'), handler);"},
   {regex:/(?:privateKey|secretKey|signingKey|jwtSecret)\s*[=:]\s*['"`][-]{5}BEGIN/gi,vuln:"Exposed Private Key",severity:"critical",cwe:"CWE-321",stride:"Information Disclosure",kind:"secret",fix:"Never hardcode private keys. Load from environment variables or a secrets manager.",code:"// BEFORE\nconst privateKey = '-----BEGIN RSA PRIVATE KEY-----...';"+"\n\n// AFTER\nconst privateKey = process.env.RSA_PRIVATE_KEY;"},
   {regex:/createHmac\s*\(\s*['"][^'"]+['"]\s*,\s*['"][^'"]{8,}['"]/g,vuln:"Hardcoded HMAC Secret",severity:"critical",cwe:"CWE-321",stride:"Information Disclosure",kind:"secret",fix:"Use environment variables for HMAC signing secrets.",code:"// BEFORE\ncrypto.createHmac('sha256', 'hardcoded_secret');"+"\n\n// AFTER\ncrypto.createHmac('sha256', process.env.HMAC_SECRET);"},
-  {regex:/(?:quantity|amount|price|total)\s*(?:<|>|<=|>=|!==?|===?)\s*0/g,vuln:"Missing Unsigned Numeric Validation",severity:"medium",cwe:"CWE-20",stride:"Tampering",langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs|py|rb|php)$/i,fix:"Validate that numeric inputs are positive integers server-side before processing.",code:"// BEFORE\nawait BasketItem.update({ quantity: req.body.quantity });"+"\n\n// AFTER\nif (!Number.isInteger(req.body.quantity) || req.body.quantity < 1)\n  return res.status(400).json({ error: 'Invalid quantity' });"},
+  // The earlier pattern matched `amount < 0`, which IS the check, so every report was the presence of a validation read as its absence
+  // (a constraint, a signed ledger query, direction logic, display formatting, a zero guard). The rule now needs the unsigned contract
+  // itself: a quantity, amount, price or total destructured from the request body and written with no comparison or validation between
+  // (the predicate in _logicPredicateFor). The inline `req.body.amount` form stays with the positive-integer rule below.
+  {regex:/(?:const|let|var)\s*\{[^}]{0,200}\b(?:quantity|amount|price|total)\b[^}]{0,200}\}\s*=\s*(?:await\s+)?(?:req|request|ctx\s*\.\s*request|ctx)\s*\.\s*body\b/g,vuln:"Missing Unsigned Numeric Validation",severity:"medium",cwe:"CWE-20",stride:"Tampering",langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Validate that numeric inputs are positive integers server-side before processing.",code:"// BEFORE\nawait BasketItem.update({ quantity: req.body.quantity });"+"\n\n// AFTER\nif (!Number.isInteger(req.body.quantity) || req.body.quantity < 1)\n  return res.status(400).json({ error: 'Invalid quantity' });"},
   // Juice Shop: feedback/review without purchase check
   {regex:/(?:Feedback|Review|Comment)\.create\s*\(/g,vuln:"Feedback Without Purchase Verification",severity:"medium",cwe:"CWE-840",stride:"Tampering",fix:"Verify user has purchased the product before allowing reviews.",code:"const order = await Order.findOne({ userId: req.user.id, ProductId: req.body.ProductId });\nif (!order) return res.status(403).json({ error: 'Not purchased' });"},
   // Juice Shop: zero-star / forced rating
@@ -2242,7 +2257,7 @@ const LOGIC_PATTERNS=[
   // declaration from matching a call-shaped rule — the same declaration-vs-
   // call confusion that made the Python case fire, reproduced once more
   // inside JS/TS itself (a local polyfill/wrapper named `fetch`).
-  {regex:/(?<!\bfunction\s)(?:await\s+)?\b(?:fetch|axios\.(?:get|post|put|patch|delete|request)|http\.(?:get|request)|https\.(?:get|request)|got)\s*\(/gi,vuln:"Missing Timeout on Outbound HTTP Request (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Set a timeout on all outbound requests to prevent event-loop starvation from stalled upstreams.",code:"// fetch (Node 18+)\nconst resp = await fetch(url, { signal: AbortSignal.timeout(5000) });\n\n// axios\nawait axios.get(url, { timeout: 5000 });\n\n// node http\nconst req = http.get(url, cb);\nreq.setTimeout(5000, () => req.destroy());"},
+  {regex:/(?<!\bfunction\s)(?:await\s+)?\b(?:fetch|axios\.(?:get|post|put|patch|delete|request)|http\.(?:get|request)|https\.(?:get|request)|got)\s*\(/gi,vuln:"Missing Timeout on Outbound HTTP Request (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],stripsStrings:true,langScope:/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i,fix:"Set a timeout on all outbound requests to prevent event-loop starvation from stalled upstreams.",code:"// fetch (Node 18+)\nconst resp = await fetch(url, { signal: AbortSignal.timeout(5000) });\n\n// axios\nawait axios.get(url, { timeout: 5000 });\n\n// node http\nconst req = http.get(url, cb);\nreq.setTimeout(5000, () => req.destroy());"},
   // ── #24: ORM collection queries without pagination limit (DoS) ───────────────
   {regex:/\.\s*(?:findAll|findMany|findAndCountAll)\s*\(\s*\{[^}]{0,500}\}/g,vuln:"ORM Collection Query Without Pagination Limit (DoS)",severity:"medium",cwe:"CWE-400",stride:"Denial of Service",appliesTo:["server"],fix:"Always set limit/take on collection queries to bound memory and DB load.",code:"const items = await Model.findAll({\n  where: { userId: req.user.id },\n  limit: Math.min(Number(req.query.limit) || 50, 100),\n  offset: Number(req.query.offset) || 0,\n});"},
   // ── #27: Missing audit log on sensitive mutations (Repudiation) ──────────────
@@ -2332,6 +2347,8 @@ const STRUCTURAL_VULN_PATTERNS=[
    fix:"`shell: true` re-introduces the shell that the argv array exists to avoid. Drop the option, or escape the input."},
   {regex:/(?:vm\.runInContext|vm\.runInNewContext|new\s+vm\.Script)\s*\(/g,
    type:"VM Sandbox",vuln:"VM Sandbox Execution (RCE Risk)",severity:"critical",cwe:"CWE-94",stride:"Elevation of Privilege",
+   // constant code (a literal, a name bound once to a literal) or build/story/test tooling: nothing outside chooses what runs
+   predicate:(match,ctx)=>{const _rest=ctx.haystack.slice(ctx.index+match.length,ctx.index+match.length+2000);const _id=/^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(_rest);const _ev=/^\s*(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$]*`)\s*[,)]/.test(ctx.raw.slice(ctx.index+match.length,ctx.index+match.length+2000))?{detail:'string literal'}:(_id&&constantBindingEvidence(ctx.raw,_id[1]))||toolingPathEvidence(ctx.file);return _ev?{fire:false,reason:'constant-code: '+_ev.detail}:{fire:true};},
    fix:"Never execute user-supplied code in vm.runInContext; use a strict AST sandbox"},
   // ── Open Redirect ──────────────────────────────────────────────────────────
   {regex:/res\s*\.\s*redirect\s*\([^;)]*(?:req\.|\.body\.|\.query\.|\.params\.)[^;)]{0,200}\)/g,
@@ -2638,10 +2655,16 @@ function _cookiePredicate(matchText){
   return {fire: missing.length>0, reason:'flags-missing', missing};
 }
 // Predicate: examine cors() args. Returns {fire,reason}.
-function _corsPredicate(matchText){
+function _corsPredicate(matchText, ctx){
   // Match: cors(<args>)
   const am = matchText.match(/cors\s*\(([\s\S]*)\)$/);
   const inside = am ? am[1].trim() : '';
+  // The rule describes the JavaScript CORS middleware. A function that happens to be called `cors` in another language has other
+  // defaults (a Rust layer built with no origins allows none), so nothing is claimed there.
+  if (ctx && ctx.file && !/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(ctx.file)) return {fire:false, reason:'cors-not-javascript'};
+  // With no explicit origin the claim rests on the middleware's default, so the file has to load that middleware.
+  const loadsMiddleware = !ctx || typeof ctx.raw !== 'string' || /(?:require\s*\(|from|import)\s*\(?\s*['"`](?:cors|@fastify\/cors|@koa\/cors|koa2?-cors|@elysiajs\/cors|hono\/cors|@middy\/http-cors)['"`]/.test(ctx.raw);
+  if (!/origin\s*:/.test(inside) && !/^['"`]\*['"`]$/.test(inside) && !loadsMiddleware) return {fire:false, reason:'cors-callee-not-the-middleware'};
   if (!inside) return {fire:true, reason:'cors-no-options'};       // cors() defaults allow *
   if (/^['"`]\*['"`]$/.test(inside)) return {fire:true, reason:'cors-star-string'};
   const opts = _parseOptsObject(inside);
@@ -2653,7 +2676,7 @@ function _corsPredicate(matchText){
   }
   const origin = opts.get('origin') || '';
   if (!origin) return {fire:true, reason:'cors-no-origin'};
-  if (/^['"`]\*['"`]$/.test(origin) || /\bcb\s*\(\s*null\s*,\s*true\s*\)/.test(origin) || /^true$/.test(origin)) {
+  if (/^['"`]\*['"`]$/.test(origin) || /\b(?:cb|callback|done|next)\s*\(\s*null\s*,\s*true\s*\)/.test(origin) || /^true$/.test(origin) || /\b(?:req|request|ctx)\b[\w.?]*\.(?:headers?\b[\w.?[\]'"]*origin|get\s*\(\s*['"`]origin['"`]\s*\))/i.test(origin)) {
     return {fire:true, reason:'cors-permissive-origin'};
   }
   return {fire:false};
@@ -2942,9 +2965,9 @@ const _SQL_TEMPLATE_INTERP_RE = /['"]\s*\$\{|\$\{[^}]*\}['"]/;
 // OAuth/URL-fragment anchors: literal strings like '#access_token=' are spec
 // constants used to route OAuth implicit-grant callbacks. Not credentials.
 const _OAUTH_FRAGMENT_RE = /^#?(?:access_token|id_token|refresh_token|token_type|expires_in|state|code|scope)=$/;
-function _isFalsePositiveCredential(fp, snippet, fullMatch){
+function _isFalsePositiveCredential(fp, snippet, fullMatch, opts){
   const pathLC = fp.replace(/\\\\/g,'/').toLowerCase();
-  if (_CRED_PATH_RE.test(pathLC) || _CRED_FILE_RE.test(pathLC)) return {skip:true, reason:'path-filter'};
+  if (!(opts && opts.ignorePath) && (_CRED_PATH_RE.test(pathLC) || _CRED_FILE_RE.test(pathLC))) return {skip:true, reason:'path-filter'};
   // Extract LHS identifier from the snippet (handles `const x =`, `x =`, `{ x:`, etc.)
 // Well-known protocol / spec vocabulary that is public by definition: OAuth
 // and OIDC grant, token and response types, URN token-type identifiers, HTTP
@@ -3428,6 +3451,49 @@ function _analysisContextDigest(scanRoot){
   return h.digest('hex');
 }
 
+const _COUPON_REDEEM_RE = /\b(?:redeem\w*|apply(?:Coupon|Discount|Promo|Voucher)?|use(?:Coupon|Voucher|Promo)|consume\w*|checkout|placeOrder)\b/i;
+const _COUPON_WRITE_RE = /\.\s*(?:update|save|create|destroy|increment|decrement|insert\w*|upsert|set|push)\s*\(|\b(?:INSERT\s+INTO|UPDATE\s+\w+\s+SET)\b/;
+// An earlier redemption is looked for: a branch on the used/redeemed state, a lookup on a redemption record, or a conditional update.
+const _COUPON_EXISTENCE_CHECK_RE = /\bif\s*\([^)\n]*\b(?:used|isUsed|redeemed\w*|already\w*|usageCount|timesUsed|maxUses|maxRedemptions|redemptions?|exists?|count|remaining)\b|\b\w*(?:Used|Redemption|Redeemed)\w*\s*\.\s*(?:findOne|findFirst|findUnique|findBy\w*|exists|count)\s*\(|\bwhere\b[^;]{0,160}\b(?:used|redeemed)\w*\s*:\s*(?:false|null|0)\b/i;
+const _STATE_CHANGING_CALL_RE = /(?:\.|\b)(?:delete|destroy|remove|drop|truncate|update|save|create|insert|upsert|write|unlink|grant|revoke|ban|suspend|promote|demote|approve|reject|reset|refund|transfer|pay|publish|deploy|exec(?:ute)?|set[A-Z]|put|post|patch)\w*\s*\(/;
+const _SECRET_VALUE_WORDS = new Set(['token', 'tokens', 'secret', 'nonce', 'salt', 'csrf', 'xsrf', 'password', 'passwd', 'otp', 'pin', 'session', 'sid', 'reset', 'verification', 'captcha', 'jwt', 'bearer', 'signing', 'signature', 'apikey', 'invite', 'activation', 'confirmation', 'auth', 'passcode', 'credential']);
+function _isSecretValueName(name){
+  const w = _splitIdentifierWords(String(name || '')).toLowerCase().split(/\s+/).filter(Boolean);
+  if (w.some((x) => _SECRET_VALUE_WORDS.has(x))) return true;
+  return w.length >= 2 && w.includes('key') && w.some((x) => /^(?:api|secret|private|signing|session|encryption|access|master)$/.test(x));
+}
+const _BROWSER_BUNDLE_PATH_RE = /(?:^|\/)(?:public|static|assets|dist|build|bundles?|wwwroot|\.next|\.nuxt|\.storybook|storybook-static)\/|\.(?:min|bundle|chunk)\.[cm]?js$/i;
+const _HTTP_DEADLINE_RE = /timeout|AbortSignal|AbortController|\bsignal\b|deadline/i;
+// The text from an opening bracket to its match, strings skipped. Null when the bracket never closes within the cap.
+function _balancedText(src, open, o, c){
+  if (src[open] !== o) return null;
+  let depth = 0;
+  const end = Math.min(src.length, open + 6000);
+  for (let i = open; i < end; i++) {
+    const ch = src[i];
+    if (ch === '"' || ch === "'" || ch === '`') { const q = ch; i++; while (i < end && src[i] !== q) { if (src[i] === '\\') i++; i++; } continue; }
+    if (ch === o) depth++;
+    else if (ch === c && --depth === 0) return src.slice(open, i + 1);
+  }
+  return null;
+}
+// Is this comparison operand a value the request supplies: read from the request directly, or a local bound from it above?
+const _REQUEST_READ_RE = /\b(?:req|request|ctx|context|event)\s*(?:\??\.|\[)\s*['"]?(?:headers?|body|query|params|cookies|get|header|request|queryStringParameters|authorization)\b|\bheaders\s*(?:\.|\[)|\bsearchParams\.get\(/;
+function _isRequestDerivedOperand(operand, lines, lineNo){
+  if (_REQUEST_READ_RE.test(operand)) return true;
+  const base = (/^[A-Za-z_$][\w$]*/.exec(operand) || [''])[0];
+  if (!base) return false;
+  const bind = new RegExp('(?:\\b' + base.replace(/\$/g, '\\$') + '\\s*=(?!=)|\\{[^}]*\\b' + base.replace(/\$/g, '\\$') + '\\b[^}]*\\}\\s*=)\\s*(.*)$');
+  for (let k = lineNo - 2; k >= Math.max(0, lineNo - 40); k--) {
+    const bm = bind.exec(lines[k] || '');
+    if (bm) return _REQUEST_READ_RE.test(bm[1]) || /\b(?:req|request|ctx)\b/.test(bm[1]);
+  }
+  // A parameter of the enclosing handler named for what the caller presents.
+  for (let k = lineNo - 1; k >= Math.max(0, lineNo - 25); k--) {
+    if (new RegExp('(?:function\\b[^(]*|=>|\\b[A-Za-z_$][\\w$]*\\s*)\\([^)]*\\b' + base.replace(/\$/g, '\\$') + '\\b[^)]*\\)\\s*(?:=>|\\{)').test(lines[k] || '')) return /token|secret|key|password|signature|provided|supplied|candidate|presented|input|given|hmac|digest/i.test(base);
+  }
+  return false;
+}
 const _COUPON_MUTATION_RE = /\b(?:apply|redeem|validate|use|deduct|decrement|increment|update|save|consume|create|destroy|remove|insert)\b/i;
 const _REAUTH_PRESENT_RE  = /\b(?:bcrypt\.compare|crypto\.timingSafeEqual|currentPassword|recentLogin|verifyTotp|verifyMfa|mfaToken|requireRecentLogin|requireFreshSession|step[-_]?up|requireFreshAuth|verifyPassword)\b/;
 
@@ -3438,13 +3504,67 @@ function _logicPredicateFor(vuln){
         ? { fire: true }
         : { fire: false, reason: 'no-ecommerce-context' };
   }
+  // Reading a discount field is not reuse. The report needs a redemption handler: code that redeems or applies the coupon AND writes,
+  // with no lookup of an earlier redemption anywhere in the handler.
   if (vuln === 'Coupon/Discount Reuse Risk') {
     return (matchText, ctx) => {
       const lines = ctx.lines || [];
-      const surround = lines.slice(Math.max(0, ctx.line-5), Math.min(lines.length, ctx.line+5)).join('\n');
-      return _COUPON_MUTATION_RE.test(surround)
-        ? { fire: true }
-        : { fire: false, reason: 'coupon-display-only' };
+      const surround = lines.slice(Math.max(0, ctx.line-13), Math.min(lines.length, ctx.line+12)).join('\n');
+      if (!_COUPON_REDEEM_RE.test(surround)) return { fire: false, reason: 'coupon-display-only' };
+      if (!_COUPON_WRITE_RE.test(surround)) return { fire: false, reason: 'coupon-no-write' };
+      if (_COUPON_EXISTENCE_CHECK_RE.test(surround)) return { fire: false, reason: 'coupon-redemption-checked' };
+      return { fire: true };
+    };
+  }
+  // A role comparison is a finding only as a branch that guards a state-changing call. A Boolean read used for display, logging or a
+  // return value is not an authorization decision.
+  if (vuln === 'Inline Privilege Check') {
+    return (matchText, ctx) => {
+      const lines = ctx.lines || [];
+      const lineText = lines[ctx.line - 1] || '';
+      if (!/\b(?:if|else\s+if|while)\s*\(|&&|\?/.test(lineText)) return { fire: false, reason: 'not-a-branch' };
+      const at = lineText.indexOf(matchText);
+      // What the branch guards: its braced block, or the single statement after the condition.
+      const cond = at >= 0 ? at + matchText.length - (/\{\s*$/.test(matchText) ? 1 : 0) : 0;
+      const rest = [lineText.slice(cond), ...lines.slice(ctx.line, Math.min(lines.length, ctx.line + 12))].join('\n');
+      const lead = (/^[\s)]*/.exec(rest) || [''])[0].length; const semi = rest.indexOf(';');
+      const guarded = rest[lead] === '{' ? (_balancedText(rest, lead, '{', '}') || rest.slice(lead, lead + 600)) : rest.slice(0, semi >= 0 ? semi + 1 : 200);
+      return _STATE_CHANGING_CALL_RE.test(guarded) ? { fire: true } : { fire: false, reason: 'no-state-changing-call-guarded' };
+    };
+  }
+  // Math.random() is a finding only where its value becomes a security value: assigned or bound to a secret-named variable or
+  // property, or returned from a function named for one. Jitter, retry timing, sampling and display ids are not.
+  if (vuln === 'Weak Randomness') {
+    return (matchText, ctx) => {
+      const lines = ctx.lines || [];
+      const lineText = lines[ctx.line - 1] || '';
+      const at = lineText.indexOf('Math.random');
+      const before = at >= 0 ? lineText.slice(0, at) : lineText;
+      let name = (/([A-Za-z_$][\w$]*)\s*(?:\+=|[:=])\s*[^=;]*$/.exec(before) || [])[1] || '';
+      if (!name && (/^\s*return\b/.test(lineText) || /=>\s*$/.test(before.trim()))) {
+        for (let k = ctx.line - 1; k >= Math.max(0, ctx.line - 8) && !name; k--) {
+          const fm = /(?:function\s+([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*[:=]\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)|^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{)/.exec(lines[k] || '');
+          if (fm) name = fm[1] || fm[2] || fm[3] || '';
+        }
+      }
+      return _isSecretValueName(name) ? { fire: true } : { fire: false, reason: 'not-a-security-value' };
+    };
+  }
+  // The unsigned contract: a destructured request amount that reaches a write with no comparison or validation on the way.
+  if (vuln === 'Missing Unsigned Numeric Validation') {
+    return (matchText, ctx) => {
+      if (/(?:^|\/)(?:migrations?|migrate|seeds?|seeders?)\//i.test(String(ctx.file || '').replace(/\\/g, '/'))) return { fire: false, reason: 'migration-or-seed' };
+      const names = (/\{([^}]*)\}/.exec(matchText) || ['', ''])[1].split(',').map((x) => x.trim().split(/\s*[:=]\s*/)[0]).filter((x) => /^(?:quantity|amount|price|total)$/.test(x));
+      const lines = ctx.lines || [];
+      const body = lines.slice(ctx.line, Math.min(lines.length, ctx.line + 40)).join('\n');
+      for (const n of names) {
+        const write = new RegExp('\\b(?:create|update|insert|save|upsert|increment|decrement|bulkCreate|findOneAndUpdate|updateOne|updateMany|insertOne|query|execute)\\w*\\s*\\([^;]{0,300}\\b' + n + '\\b').exec(body);
+        if (!write) continue;
+        const upto = body.slice(0, write.index);
+        const guard = new RegExp('\\b' + n + '\\s*(?:<=?|>=?)|(?:<=?|>=?)\\s*' + n + '\\b|Number\\.is(?:Integer|Finite|SafeInteger)\\s*\\(\\s*' + n + '\\b|isNaN\\s*\\(\\s*' + n + '\\b|Math\\.(?:abs|max|min)\\s*\\([^)]*\\b' + n + '\\b|\\b(?:validate|safeParse|parse|assert|check|clamp|ensure)\\w*\\s*\\(');
+        if (!guard.test(upto)) return { fire: true };
+      }
+      return { fire: false, reason: 'compared-or-never-written' };
     };
   }
   if (vuln === 'Sensitive Account Mutation Without Re-Authentication') {
@@ -3457,6 +3577,24 @@ function _logicPredicateFor(vuln){
   if (vuln === 'Missing Timeout on Outbound HTTP Request (DoS)') {
     return (matchText, ctx) => {
       const lines = ctx.lines || [];
+      const fpn = String(ctx.file || '').replace(/\\/g, '/');
+      // Code bundled for or written for the browser has no server event loop to starve.
+      if (_BROWSER_BUNDLE_PATH_RE.test(fpn) || /^\s*(['"])use client\1/.test(ctx.raw || '')) return { fire: false, reason: 'browser-bundle' };
+      // The whole call expression, however many lines its options span, then any options object it names.
+      if (typeof ctx.raw === 'string' && Number.isInteger(ctx.index)) {
+        const call = _balancedText(ctx.raw, ctx.index + matchText.length - 1, '(', ')');
+        if (call && _HTTP_DEADLINE_RE.test(call)) return { fire: false, reason: 'timeout-in-call' };
+        const seen = new Set();
+        for (const im of (call || '').matchAll(/(?:\.\.\.)?\b([A-Za-z_$][\w$]*)\b(?!\s*[(:.])/g)) {
+          const id = im[1];
+          if (seen.has(id) || seen.size >= 8) continue;
+          seen.add(id);
+          const dm = new RegExp('\\b(?:const|let|var)\\s+' + id.replace(/\$/g, '\\$') + '\\s*(?::[^=\\n]{0,80})?=\\s*\\{').exec(ctx.raw);
+          if (!dm) continue;
+          const obj = _balancedText(ctx.raw, dm.index + dm[0].length - 1, '{', '}');
+          if (obj && _HTTP_DEADLINE_RE.test(obj)) return { fire: false, reason: 'timeout-in-resolved-options' };
+        }
+      }
       const surround = lines.slice(Math.max(0, ctx.line - 3), Math.min(lines.length, ctx.line + 6)).join('\n');
       if (/\b(?:timeout|AbortSignal|AbortController|signal)\b/.test(surround)) return { fire: false, reason: 'timeout-present' };
       return { fire: true };
@@ -3497,6 +3635,23 @@ function _logicPredicateFor(vuln){
   if (vuln === 'Timing Oracle — Non-Constant-Time Secret Comparison') {
     return (matchText, ctx) => {
       const SECRET_NAME = /(?:token|secret|key|hash|password|hmac|api[_-]?key|auth|cred|jwt|signature|hex|digest)/i;
+      // The other operand decides. A literal (`process.env.MODE === 'production'`, `!== undefined`) is a configuration test with nothing
+      // for a caller to probe; a timing oracle needs a value the request supplies compared with a secret-named one.
+      {
+        const lt = (ctx.lines || [])[ctx.line - 1] || '';
+        const env = (matchText.match(/process\.env\.(\w+)/) || [])[1] || '';
+        const OPND = '((?:typeof\\s+)?[A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*|\\[[^\\]]{0,60}\\]|\\([^()]{0,80}\\))*|[\'"`][^\'"`]*[\'"`]|-?\\d[\\w.]*)';
+        const left = new RegExp(OPND + '\\s*(?:===|!==|==|!=)\\s*process\\.env\\.' + env + '\\b').exec(lt);
+        const right = new RegExp('process\\.env\\.' + env + '\\s*(?:===|!==|==|!=)\\s*' + OPND).exec(lt);
+        const other = (left && left[1]) || (right && right[1]) || '';
+        if (other) {
+          if (/^(?:['"`]|-?\d)|^(?:true|false|null|undefined|NaN|Infinity)$|^typeof\b/.test(other)) return { fire: false, reason: 'compared-with-literal' };
+          if (/^process\.env\./.test(other)) return { fire: false, reason: 'compared-with-configuration' };
+          if (!SECRET_NAME.test(env) && !SECRET_NAME.test(other)) return { fire: false, reason: 'compared-value-not-secret-shaped' };
+          if (!_isRequestDerivedOperand(other, ctx.lines || [], ctx.line)) return { fire: false, reason: 'operand-not-request-derived' };
+          return { fire: true };
+        }
+      }
       // 1. Env var name itself looks secret-shaped
       const envVarMatch = matchText.match(/process\.env\.(\w+)/);
       if (envVarMatch && SECRET_NAME.test(envVarMatch[1])) return { fire: true };
@@ -3538,9 +3693,34 @@ function scanLogicVulns(fp,raw,_suppOut){
       const snippet=lines[line-1]?.trim()||"";
       let outSnippet=snippet;
       // FP-2: credential FP filter
+      let outSeverity=pat.severity,outExtra=null;
       if(pat.vuln==='Hardcoded Secret'||pat.vuln==='Hardcoded Credential Check'){
-        const fpCheck=_isFalsePositiveCredential(fp,snippet,m[0]);
-        if(fpCheck.skip){_supp.push({vuln:pat.vuln,file:fp,line,snippet,reason:fpCheck.reason});continue;}
+        // The value is masked BEFORE anything is recorded: the suppression log is written to reports, caches and feedback exports
+        // too, and it used to carry the raw source line.
+        const _cv=(m[0].match(/['"]([^'"]{3,})['"]/)||[])[1]||'';
+        const _maskedSnip=_redactLine(snippet,_cv);
+        let fpCheck=_isFalsePositiveCredential(fp,snippet,m[0]);
+        // A path name alone never dismisses key material: the other filters are asked again without it, and what survives is
+        // reported at info, scoped to where it lives.
+        let pathScoped=false;
+        if(fpCheck.skip&&fpCheck.reason==='path-filter'&&pat.vuln==='Hardcoded Secret'){
+          const again=_isFalsePositiveCredential(fp,snippet,m[0],{ignorePath:true});
+          if(!again.skip){fpCheck=again;pathScoped=true;}
+        }
+        if(fpCheck.skip){_supp.push({vuln:pat.vuln,file:fp,line,snippet:_maskedSnip,reason:fpCheck.reason});continue;}
+        if(pat.vuln==='Hardcoded Secret'){
+          // The name says "secret"; the VALUE decides (sast/_credential-role.js). A reference, a header or field name, a path or a
+          // public value is not a credential. Critical needs a provider format or key-shaped entropy; a weak literal is a pattern
+          // match at medium; a value declared synthetic, or living under a fixture path, is info with the evidence of isolation.
+          const role=_classifyCredentialRole(_cv,{name:_credAssignedName(snippet,_cv),line:snippet,file:fp});
+          const roleInfo=role.role==='synthetic'||(role.role==='public-value'&&(role.annotation||role.reason==='public-name'));
+          if((!roleInfo&&role.role!=='secret-material')||(pathScoped&&role.strength==='weak')){
+            _supp.push({vuln:pat.vuln,file:fp,line,snippet:_maskedSnip,reason:pathScoped&&role.role==='secret-material'?'path-filter':'credential-role:'+role.role+':'+role.reason});continue;
+          }
+          const evidence=role.annotation?`annotated in source: "${role.annotation}"`:role.reason==='public-name'?'assigned to a name that says the value is public':role.isolation?`isolated: ${role.isolation}`:pathScoped?'isolated: the file is under a path this rule treats as non-production':null;
+          outSeverity=(roleInfo||pathScoped)?'info':role.strength==='weak'?'medium':'critical';
+          outExtra={credentialRole:role.role,credentialStrength:role.strength,...(evidence?{roleEvidence:evidence}:{})};
+        }
         // Stage 4 correctness audit (coverage breadth, secrets): same
         // unredacted-snippet leak found in engine.js's scanEntropySecrets/
         // scanCredentials and sast/secret-concat.js — this is a THIRD,
@@ -3551,19 +3731,18 @@ function scanLogicVulns(fp,raw,_suppOut){
         const valMatch=m[0].match(/['"]([^'"]{3,})['"]/);
         if(valMatch){
           const val=valMatch[1];
-          const masked=val.length>8?val.substring(0,4)+"…"+val.substring(val.length-4):"••••";
-          outSnippet=snippet.split(val).join(masked);
+          outSnippet=_redactLine(snippet,val);
         }
       }
       // FP-6: operational-context gate for selected logic patterns
       if (predicate) {
-        const verdict = predicate(m[0], {file:fp, line, snippet, lines});
+        const verdict = predicate(m[0], {file:fp, line, snippet, lines, raw, index:m.index});
         if (verdict && !verdict.fire) {
           _supp.push({vuln:pat.vuln, file:fp, line, snippet, reason:'logic-gate:'+verdict.reason});
           continue;
         }
       }
-      results.push({vuln:pat.vuln,severity:pat.severity,cwe:pat.cwe,stride:pat.stride,kind:pat.kind,fix:pat.fix,code:pat.code,file:fp,line,snippet:outSnippet});
+      results.push({vuln:pat.vuln,severity:outSeverity,cwe:pat.cwe,stride:pat.stride,kind:pat.kind,fix:pat.fix,code:pat.code,file:fp,line,snippet:outSnippet,...(outExtra||{})});
     }
   }
   const routeRe=/(?:app|router)\s*\.\s*(?:get|post|all)\s*\(\s*['"`](\/(?:debug|admin|test|internal|__)[^'"`]*)/gi;let rm;
@@ -6241,18 +6420,30 @@ function scanReDoS(fp,raw){
   // and safe-regex chokes on the text content.
   const cleaned = stripNoiseAndStrings(raw);
   const ctorRe=/new\s+RegExp\s*\(\s*['"`]((?:\\.|[^'"`\n])+)['"`]/g;
+  // A statically suspicious pattern is reported only after the regex engine itself shows the blow-up on a generated input
+  // (sast/redos-confirm.js, hard time cap). An ambiguous group in tail position, or one nothing after can fail, never
+  // backtracks: it is recorded as withheld with that evidence. Severity follows where the matched text can come from.
+  const _requestFile = REQUEST_VALUE_RE.test(raw) || REQUEST_FRAMEWORK_RE.test(raw);
+  const _tooling = toolingPathEvidence(fp);
+  function report(body, line, snippet){
+    const base={vuln:"Regex ReDoS — Catastrophic Backtracking",cwe:"CWE-1333",stride:"Denial of Service",
+      fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
+      code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
+      file:fp,line,snippet};
+    const c=confirmBacktracking(body);
+    if(c.status==='not-confirmed'){out.push({...base,severity:'info',isSanitized:true,sanitizerType:'redos-not-confirmed: '+c.detail,decisiveEvidence:{kind:'redos-not-confirmed',detail:c.detail}});return;}
+    const origin=_tooling?'tooling':(_requestFile?'request':'unknown');
+    const sev=c.status==='confirmed'&&origin==='request'?'medium':'low';
+    out.push({...base,severity:sev,decisiveEvidence:{kind:c.status==='confirmed'?'redos-confirmed-by-timing':'redos-static-only',
+      detail:(c.status==='confirmed'?`repeating ${JSON.stringify(c.attack.pump)}${c.attack.prefix?' after '+JSON.stringify(c.attack.prefix):''} and then failing the match makes it backtrack`:c.detail),
+      inputOrigin:origin==='request'?'the file handles requests':origin==='tooling'?_tooling.detail:'no request input found in the file'}});
+  }
   function check(re, source){
     let m;while((m=re.exec(source))!==null){
       const body=m[1];
       if(!_isLikelyUnsafeRegex(body))continue;
       const line=source.substring(0,m.index).split("\n").length;
-      out.push({
-        vuln:"Regex ReDoS — Catastrophic Backtracking",
-        severity:"medium",cwe:"CWE-1333",stride:"Denial of Service",
-        fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
-        code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
-        file:fp,line,snippet:lines[line-1]?.trim()||m[0]
-      });
+      report(body,line,lines[line-1]?.trim()||m[0]);
     }
   }
   // Regex literals: scan against `cleaned` so comment slashes don't fool us.
@@ -6266,13 +6457,7 @@ function scanReDoS(fp,raw){
   if (literalSyntax) for (const { body, index } of _extractRegexLiterals(cleaned)) {
     if (!_isLikelyUnsafeRegex(body)) continue;
     const line = cleaned.substring(0, index).split("\n").length;
-    out.push({
-      vuln:"Regex ReDoS — Catastrophic Backtracking",
-      severity:"medium",cwe:"CWE-1333",stride:"Denial of Service",
-      fix:"Rewrite the regex to avoid nested quantifiers and overlapping alternation. Consider the `re2` library for linear-time matching.",
-      code:"// Use the Google RE2 library which guarantees linear-time evaluation:\nconst RE2 = require('re2');\nconst re = new RE2(pattern);",
-      file:fp,line,snippet:lines[line-1]?.trim()||body
-    });
+    report(body,line,lines[line-1]?.trim()||body);
   }
   // `new RegExp("...")` form: also via cleaned (comments out, but the literal
   // string pattern is the source we care about — already preserved by
@@ -6495,9 +6680,19 @@ function scanEntropySecrets(fp,raw,_suppOut){
       // Same redaction concern as the main finding below applies to the
       // suppression log — it's exposed via --include-suppressed, and a
       // heuristic "probably not a real secret" call can be wrong.
-      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:ctx.trim().split(v).join(masked),reason:'entropy-'+nonSecretReason});
+      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),reason:'entropy-'+nonSecretReason});
       continue;
     }
+    // The role of the candidate, from the classifier every secret rule shares (sast/_credential-role.js). A qualified name, a path, a
+    // typed resource id or a reference is not a credential however random its characters look. A value the author annotated as allowed
+    // or public, or bound to a public or synthetic name, stays visible at info with that evidence quoted.
+    const role=_classifyCredentialRole(v,{name:_credAssignedName(ctx,v),line:ctx,file:fp});
+    const roleInfo=role.role==='synthetic'||(role.role==='public-value'&&(role.annotation||role.reason==='public-name'));
+    if(!roleInfo&&role.role!=='secret-material'){
+      _supp.push({vuln:"High-Entropy Credential Candidate",file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),reason:'entropy-role:'+role.role+':'+role.reason});
+      continue;
+    }
+    const roleEvidence=role.annotation?`annotated in source: "${role.annotation}"`:role.reason==='public-name'?'assigned to a name that says the value is public':role.isolation?`isolated: ${role.isolation}`:null;
     // Stage 4 correctness audit (coverage breadth, secrets): `snippet` used
     // to carry the RAW, unmasked source line — including the full secret
     // value — even though `masked` right next to it was correctly
@@ -6509,10 +6704,12 @@ function scanEntropySecrets(fp,raw,_suppOut){
     // `masked` already is.
     out.push({
       vuln:"High-Entropy Credential Candidate",
-      severity:"high",cwe:"CWE-798",stride:"Information Disclosure",
-      fix:"Replace with environment variable or secrets manager reference; rotate the value immediately.",
+      severity:roleInfo?"info":"high",cwe:"CWE-798",stride:"Information Disclosure",
+      // Entropy is evidence that a string is random, not that it is a live credential: only a provider format earns rotation advice.
+      fix:role.rotate?"Replace with environment variable or secrets manager reference; rotate the value immediately.":roleInfo?"No action if the value is what its annotation or name says it is. Keep real credentials out of source.":"Confirm whether this value is a live credential. If it is, load it from an environment variable or a secrets manager.",
       code:`// BEFORE\nconst secret = "${masked}";\n\n// AFTER\nconst secret = process.env.APP_SECRET;`,
-      file:fp,line,snippet:ctx.trim().split(v).join(masked),masked,entropy:e.toFixed(2)
+      file:fp,line,snippet:_redactLine(ctx.trim().split(v).join(masked)),masked,entropy:e.toFixed(2),
+      credentialRole:role.role,...(roleEvidence?{roleEvidence}:{})
     });
   }
   return out;
@@ -6534,25 +6731,92 @@ function _isMarkerComment(ln){
   const text=m[1];
   return /^(?:TODO|FIXME|HACK|XXX|BUG|TEMP)\b/.test(text)||/\b(?:TODO|FIXME|HACK|XXX|BUG|TEMP)(?::|\()/.test(text);
 }
-function scanTodosNearSecurity(fp,raw){
+// A marker is a security TODO only when ITS OWN text names a security subject and says something is absent or switched off. A word in
+// a neighbouring identifier or module path says nothing about the note, and the earlier window of three lines either side made four
+// out of five reports an ordinary refactoring note. "verify" and "check" are gap words here, never the subject.
+const _TODO_SECURITY_TERM_RE=/\b(?:auth|authn|authz|authenticat(?:e|ed|es|ion|or)|authoriz(?:e|ed|es|ation|er)|unauthenticated|unauthorized|jwts?|tokens?|passwords?|passwd|credentials?|secrets?|hash(?:ed|es|ing)?|crypto|cryptograph\w*|encrypt(?:s|ed|ion)?|decrypt(?:s|ed|ion)?|signatures?|sessions?|cookies?|login|logins|permissions?|privileges?|roles?|rbac|acl|admins?|administrator|csrf|xss|injection|saniti[sz](?:e|ed|es|ation|er)|tls|ssl|certificates?|access control|rate limit(?:s|ing)?|security|insecure|vulnerab\w*)\b/i;
+const _TODO_GAP_TERM_RE=/\b(?:add(?:s|ed|ing)?|missing|verif(?:y|ies|ied|ication)|check(?:s|ed|ing)?|validat(?:e|es|ed|ion)|restrict(?:s|ed|ion)?|enforc(?:e|es|ed|ement)|not yet|should require|requir(?:e|es|ed)|bypass(?:es|ed|ing)?|temporar(?:y|ily)|skip(?:s|ped|ping)?|disabl(?:e|es|ed)|implement(?:s|ed)?|without|unprotected|hardcoded|hard coded|insecure|unsafe|no auth)\b/i;
+const _TODO_COMMENT_RE=/(?:\/\/+|#+|--+|\/\*+|^\s*\*+|;+|%+|<!--)\s*(.*)$/;
+const _TODO_MARKER_RE=/\b(TODO|FIXME|HACK|XXX|BUG|TEMP)\b/;
+// The note's own words: the marker line's comment text, plus the comment-only lines that continue it (no marker of their own).
+function _todoCommentText(lines,i){
+  const first=(_TODO_COMMENT_RE.exec(lines[i])||[])[1]||"";
+  const parts=[first];
+  for(let j=i+1;j<lines.length&&j<=i+3;j++){
+    const m=/^\s*(?:\/\/+|#+|--+|\*+(?!\/)|;+|%+)\s*(\S.*)$/.exec(lines[j]);
+    if(!m||_TODO_MARKER_RE.test(m[1]))break;
+    parts.push(m[1]);
+  }
+  return parts.join(" ").replace(/\*\/\s*$|-->\s*$/,"").replace(/\s+/g," ").trim();
+}
+// Identical notes are one finding: the text without its marker, owner tag and punctuation, case folded.
+function _todoGroupKey(text){
+  return text.replace(/^.*?\b(?:TODO|FIXME|HACK|XXX|BUG|TEMP)\b(?:\([^)]*\))?\s*[:\-–.]?\s*/,"").replace(/[\s.!]+$/,"").replace(/\s+/g," ").toLowerCase();
+}
+// One pass per file. Returns the security TODOs (identical text in one file already merged) and, last, one tally record
+// (`_maintenanceTally`) that runFullScan sums into `maintenanceMarkers` and removes: ordinary TODO and FIXME comments are not findings,
+// but they stay countable as maintenance items.
+function _scanTodosWithTally(fp,raw){
   const lines=raw.split("\n");
-  const out=[];
+  const byKey=new Map();
+  const tally={_maintenanceTally:true,file:fp,markers:0,security:0,ordinary:0,byMarker:{}};
   for(let i=0;i<lines.length;i++){
     const ln=lines[i];
     if(!_isMarkerComment(ln))continue;
-    const window=lines.slice(Math.max(0,i-3),Math.min(lines.length,i+4)).join(" ");
-    if(!_SECURITY_WORD_RE.test(_splitIdentifierWords(window)))continue;
-    out.push({
-      vuln:"Known-Broken Code Marker Near Security-Sensitive Logic",
+    const text=_todoCommentText(lines,i);
+    const marker=(_TODO_MARKER_RE.exec(text)||[])[1]||"TODO";
+    tally.markers++;tally.byMarker[marker]=(tally.byMarker[marker]||0)+1;
+    const words=_splitIdentifierWords(text);
+    if(!_TODO_SECURITY_TERM_RE.test(words)||!_TODO_GAP_TERM_RE.test(words)){tally.ordinary++;continue;}
+    tally.security++;
+    const key=_todoGroupKey(text);
+    const prev=byKey.get(key);
+    if(prev){prev.locations.push({file:fp,line:i+1});prev.clusterSize=prev.locations.length;continue;}
+    byKey.set(key,{
+      vuln:"Security TODO",
       // A developer note is a code-quality note, not a vulnerability, unless it is tied to a present weakness (PRD FR 07).
       kind:"hardening",hardeningAdvice:true,
-      severity:"low",cwe:"CWE-1077",stride:"Tampering",
-      fix:"Review the TODO/FIXME. Known-broken comments next to auth/crypto code often indicate unfinished hardening.",
+      severity:"low",cwe:"CWE-546",stride:"Tampering",
+      fix:"Read the note and either do the security work it describes or record why it is not needed. The comment says a control is absent or switched off; it is not evidence that the code is exploitable.",
       code:`// File: ${fp}:${i+1}\n// ${ln.trim()}`,
-      file:fp,line:i+1,snippet:ln.trim()
+      file:fp,line:i+1,snippet:ln.trim(),todoText:text.slice(0,300),todoKey:key,
+      locations:[{file:fp,line:i+1}],clusterSize:1
     });
   }
-  return out;
+  return [...byKey.values(),tally];
+}
+function scanTodosNearSecurity(fp,raw){
+  return _scanTodosWithTally(fp,raw).filter(f=>!f._maintenanceTally);
+}
+// Project step: take the per-file tallies out of the logic findings, and merge security TODOs with identical text across files into
+// one finding that lists every location. Returns the totals for the scan's metadata.
+function _groupSecurityTodos(list){
+  const totals={markersSeen:0,securityTodosReported:0,ordinaryNotReported:0,securityTodoFindings:0,byMarker:{}};
+  const groups=new Map();
+  for(let k=list.length-1;k>=0;k--){
+    const f=list[k];
+    if(f&&f._maintenanceTally){
+      totals.markersSeen+=f.markers||0;totals.securityTodosReported+=f.security||0;totals.ordinaryNotReported+=f.ordinary||0;
+      for(const[m,n]of Object.entries(f.byMarker||{}))totals.byMarker[m]=(totals.byMarker[m]||0)+n;
+      list.splice(k,1);continue;
+    }
+    if(f&&f.vuln==="Security TODO"&&typeof f.todoKey==="string"){
+      if(!groups.has(f.todoKey))groups.set(f.todoKey,[]);
+      groups.get(f.todoKey).push(f);
+      list.splice(k,1);
+    }
+  }
+  const cmp=(a,b)=>a.file<b.file?-1:a.file>b.file?1:a.line-b.line;
+  const merged=[];
+  for(const members of groups.values()){
+    const locations=members.flatMap(f=>f.locations||[{file:f.file,line:f.line}]).sort(cmp);
+    const head=members.slice().sort(cmp)[0];
+    merged.push({...head,file:locations[0].file,line:locations[0].line,locations,clusterSize:locations.length});
+  }
+  merged.sort(cmp);
+  list.push(...merged);
+  totals.securityTodoFindings=merged.length;
+  return totals;
 }
 
 // ─── Config-file cross-ref (.env.example, docker-compose.yml) ───────────────
@@ -6930,8 +7194,45 @@ function familyFor(vuln){
   return String(vuln).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40);
 }
 
-function dedupeFindingsWithEvidence(findings){
+// The weakness class of a finding, for the final pass only: two detectors that flag one line for the same weakness are one
+// defect. Families that name one class under several spellings are listed; otherwise a specific CWE is the class. A catch-all
+// CWE (input validation, exposure, resource use) says too little to call two findings the same defect, so the family decides.
+const _WEAKNESS_CLASS_BY_FAMILY={'weak-rng':'weak-rng','memory-safety':'memory-safety','mem-unsafe':'memory-safety','unsafe-block':'memory-safety','code-injection':'code-injection'};
+const _WEAKNESS_CLASS_BY_CWE={'CWE-330':'weak-rng','CWE-331':'weak-rng','CWE-335':'weak-rng','CWE-336':'weak-rng','CWE-337':'weak-rng','CWE-338':'weak-rng','CWE-94':'code-injection','CWE-95':'code-injection'};
+const _CATCH_ALL_CWES=new Set(['CWE-20','CWE-200','CWE-284','CWE-285','CWE-400','CWE-664','CWE-691','CWE-693','CWE-703','CWE-707','CWE-710','CWE-1059','CWE-16','CWE-758']);
+function weaknessClassOf(f){
+  // A checklist or advice row is its own item: five pieces of advice about one manifest line are five things to do, not one defect.
+  if(f.hardeningAdvice===true||/^\[[^\]]*Checklist\]/i.test(String(f.vuln||'')))return 'advice:'+String(f.vuln||f.id||'');
+  const fam=f.family||familyFor(f.vuln);
+  if(_WEAKNESS_CLASS_BY_FAMILY[fam])return _WEAKNESS_CLASS_BY_FAMILY[fam];
+  const cwe=f.cwe?String(f.cwe).toUpperCase():null;
+  if(cwe&&_WEAKNESS_CLASS_BY_CWE[cwe])return _WEAKNESS_CLASS_BY_CWE[cwe];
+  if(/random|prng/i.test(fam))return 'weak-rng';
+  if(cwe&&/^CWE-\d+$/.test(cwe)&&!_CATCH_ALL_CWES.has(cwe))return cwe;
+  return 'family:'+fam;
+}
+// What a merged finding keeps of the one it absorbed: every original location and detector stays reachable from the survivor.
+function _mergedFromEntry(f){return{id:f.id||null,stableId:f.stableId||null,detector:f.parser||null,rule:f.vuln||null,file:f.file||null,line:f.line??f.sink?.line??null};}
+function _recordMerge(winner,loser){
+  if(!winner.evidence)winner.evidence=[winner.parser||"UNKNOWN"];
+  if(loser.parser&&!winner.evidence.includes(loser.parser))winner.evidence.push(loser.parser);
+  for(const e of(Array.isArray(loser.evidence)?loser.evidence:[]))if(e&&!winner.evidence.includes(e))winner.evidence.push(e);
+  if(loser.vuln&&loser.vuln!==winner.vuln){
+    winner.dedupedVulns=winner.dedupedVulns||[];
+    if(!winner.dedupedVulns.includes(loser.vuln))winner.dedupedVulns.push(loser.vuln);
+  }
+  for(const v of(loser.dedupedVulns||[]))if(v!==winner.vuln){winner.dedupedVulns=winner.dedupedVulns||[];if(!winner.dedupedVulns.includes(v))winner.dedupedVulns.push(v);}
+  winner.mergedFrom=[...(winner.mergedFrom||[]),_mergedFromEntry(loser),...(loser.mergedFrom||[])];
+}
+// `opts.final`: the pass that runs once every producer has appended (api-contract, SBOM diff, license, privacy). Same function, same
+// winner rule; the key widens from family to weakness class (nothing later can drop a winner and take the absorbed finding with it),
+// a finding with no line is keyed on its rule text as well (two contract routes in one file are two findings), and the corroboration
+// record is brought up to date for every survivor that absorbed another.
+// A finding labelled sanitized or proven safe never merges with an open one in the final pass: the survivor of such a merge could
+// be the discharged sink, and the open one would vanish with it.
+function dedupeFindingsWithEvidence(findings,opts){
   const buckets=new Map();
+  const _final=!!(opts&&opts.final);
   const SEV_RANK={critical:0,high:1,medium:2,low:3,info:4};
   for(const f of findings){
     const file=(f.source?.file||f.file||"").split(" -> ")[0];
@@ -6941,7 +7242,7 @@ function dedupeFindingsWithEvidence(findings){
     // detectors set explicit family names that the per-category grader and
     // family-aware filters rely on.
     const fam = f.family || familyFor(f.vuln);
-    f.family = fam;
+    if(!_final)f.family = fam;
     // Dedup at the SINK granularity: one finding per (file, sink-line, family).
     // Multiple sources reaching the same sink collapse — the merged finding
     // accumulates them in `evidence` and `dedupedSources` instead.
@@ -6951,7 +7252,9 @@ function dedupeFindingsWithEvidence(findings){
     const sinkFile = String(f.sink?.file || f.file || '').split(' -> ').pop();
     // Haskell taint findings carry a site key: two distinct sinks of one family on one line stay two findings,
     // so a discharged (sanitized) sink can never absorb its unprotected sibling.
-    const key=`${file}:${sinkFile}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
+    const key=_final
+      ?`${file}:${sinkFile}:${sinkLine}:${weaknessClassOf(f)}${f.siteKey?':'+f.siteKey:''}${(f.sanitized||f.isSanitized||f.provablySafe)?':discharged':''}${sinkLine?'':':'+(f.vuln||'')+':'+(f.id||'')}`
+      :`${file}:${sinkFile}:${sinkLine}:${fam}${f.siteKey?':'+f.siteKey:''}`;
     if(!buckets.has(key)){buckets.set(key,f);continue;}
     const kept=buckets.get(key);
     // Winner selection: an IR-TAINT finding (the deep engine's real
@@ -6979,15 +7282,72 @@ function dedupeFindingsWithEvidence(findings){
     const winner = keepNew ? f : kept;
     const loser  = keepNew ? kept : f;
     if(_stageEvidenceOn())_stageEvidence.dedupe.push({file,family:fam,winner:{id:winner.id||null,file:winner.file||null,line:winner.line??null,parser:winner.parser||null},loser:{id:loser.id||null,file:loser.file||null,line:loser.line??null,parser:loser.parser||null}});
-    if(!winner.evidence)winner.evidence=[winner.parser||"UNKNOWN"];
-    if(loser.parser&&!winner.evidence.includes(loser.parser))winner.evidence.push(loser.parser);
-    if(loser.vuln&&loser.vuln!==winner.vuln){
-      winner.dedupedVulns=winner.dedupedVulns||[];
-      if(!winner.dedupedVulns.includes(loser.vuln))winner.dedupedVulns.push(loser.vuln);
-    }
+    _recordMerge(winner,loser);
+    if(_final)_refreshCorroboration(winner);
     if(keepNew)buckets.set(key,winner);
   }
   return[...buckets.values()];
+}
+// Corroboration after a late merge: the detectors that agreed (`by`), and the rule titles they reported the defect under.
+function _refreshCorroboration(f){
+  const by=new Set([...(f.corroboration&&Array.isArray(f.corroboration.by)?f.corroboration.by:[]),...(Array.isArray(f.evidence)?f.evidence:[]),f.parser||'UNKNOWN'].filter(Boolean));
+  const list=[...by].sort();
+  f.corroboration={...(f.corroboration||{}),count:list.length,by:list,rules:[f.vuln,...(f.dedupedVulns||[])].filter(Boolean)};
+  f.corroborationCount=list.length;
+  if(list.length>=2)f.multiSignal=true;
+}
+// One finding per defect across the report's arrays. `logic` holds the pattern findings the report shows beside `findings`
+// (`scan.logicVulns`); a logic entry at a site where a finding of the same weakness class already stands is the same defect seen
+// by a second detector, so it is absorbed (detector and rule kept under `corroboration` and `mergedFrom`) and removed in place.
+// Exact repeats inside `logic` collapse the same way. Findings of DIFFERENT classes at one site stay separate and name each other
+// under `relatedAtSite`. Returns the deduplicated findings array.
+function finalizeOneFindingPerDefect(findings,logic){
+  const out=dedupeFindingsWithEvidence(findings,{final:true});
+  // claims grouped earlier by `groupEquivalentClaims` (same line and CWE, different detectors) are the same kind of merge: the
+  // primary's corroboration names every detector and rule of its group, and each grouped claim stays linked
+  for(const f of out){
+    if(!Array.isArray(f.claims)||f.claims.length<2)continue;
+    const mine=f.stableId||f.id||null;
+    for(const c of f.claims){
+      if(!c||(c.stableId||c.id||null)===mine&&c.parser===f.parser&&c.vuln===f.vuln)continue;
+      if((f.mergedFrom||[]).some((m)=>m.id===c.id&&m.detector===c.parser&&m.rule===c.vuln))continue;
+      _recordMerge(f,{id:c.id,stableId:c.stableId,parser:c.parser,vuln:c.vuln,file:f.file,line:f.line});
+    }
+    _refreshCorroboration(f);
+  }
+  const siteKey=(f)=>{const file=String(f.file||'').split(' -> ')[0];const line=f.sink?.line||f.line||0;return line?`${file}:${line}`:null;};
+  const byClass=new Map();
+  for(const f of out){const k=siteKey(f);if(k)byClass.set(k+':'+weaknessClassOf(f),f);}
+  if(Array.isArray(logic)){
+    const kept=[];
+    for(const l of logic){
+      const k=siteKey(l);
+      const ck=k?k+':'+weaknessClassOf(l):null;
+      const owner=ck?byClass.get(ck):null;
+      if(owner&&owner!==l){
+        // the more severe report of the defect survives (a merge must not lower what the reader is told); a tie keeps the finding
+        const rank={critical:0,high:1,medium:2,low:3,info:4};
+        const ownerIsLogic=!out.includes(owner);
+        if(!ownerIsLogic&&(rank[l.severity]??9)<(rank[owner.severity]??9)){
+          if(!l.parser)l.parser='LOGIC';
+          _recordMerge(l,owner);_refreshCorroboration(l);
+          out.splice(out.indexOf(owner),1);byClass.set(ck,l);kept.push(l);
+          continue;
+        }
+        _recordMerge(owner,{...l,parser:l.parser||'LOGIC'});_refreshCorroboration(owner);continue;
+      }
+      if(ck)byClass.set(ck,l);
+      kept.push(l);
+    }
+    if(kept.length!==logic.length){logic.length=0;logic.push(...kept);}
+  }
+  const atSite=new Map();
+  for(const f of[...out,...(Array.isArray(logic)?logic:[])]){const k=siteKey(f);if(!k)continue;if(!atSite.has(k))atSite.set(k,[]);atSite.get(k).push(f);}
+  for(const group of atSite.values()){
+    if(group.length<2)continue;
+    for(const f of group)f.relatedAtSite=group.filter((g)=>g!==f).map((g)=>({id:g.id||null,stableId:g.stableId||null,rule:g.vuln||null,cwe:g.cwe||null,detector:g.parser||'LOGIC'}));
+  }
+  return out;
 }
 
 // ─── Vulnerable-function-call depth for SCA hygiene ─────────────────────────
@@ -7235,6 +7595,26 @@ function _reverseCallGraphReachable(callGraph, startFn, maxDepth){
   return visited;
 }
 
+// Distribution names whose import name differs. Not exhaustive: a package missing here whose import name differs is reported as
+// `imported` or `unknown` rather than `reachable`, which errs toward claiming less.
+const _PY_IMPORT_NAME = { pyyaml: 'yaml', pillow: 'PIL', beautifulsoup4: 'bs4', 'scikit-learn': 'sklearn', 'python-jose': 'jose', pyjwt: 'jwt', 'opencv-python': 'cv2', 'python-dateutil': 'dateutil', protobuf: 'google', pycryptodome: 'Crypto', attrs: 'attr', 'python-multipart': 'multipart', 'msgpack-python': 'msgpack' };
+// Does the file that holds a call site import the package the call is attributed to?
+function _siteAttributable(site, sc, fc){
+  const content = fc && fc[site.file];
+  if (typeof content !== 'string') return false;
+  const name = String(sc.name || '');
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (sc.ecosystem === 'npm') return new RegExp('[\'"`]' + esc(name) + '(?:/[^\'"`]*)?[\'"`]').test(content);
+  if (sc.ecosystem === 'pypi') {
+    const mods = [name.toLowerCase().replace(/[-.]/g, '_'), _PY_IMPORT_NAME[name.toLowerCase()]].filter(Boolean);
+    return mods.some((m) => new RegExp('^\\s*(?:import|from)\\s+' + esc(m) + '\\b', 'mi').test(content));
+  }
+  if (sc.ecosystem === 'cargo') { const m = esc(name.replace(/-/g, '_')); return new RegExp('\\b' + m + '::|\\bextern\\s+crate\\s+' + m + '\\b|\\buse\\s+' + m + '\\b').test(content); }
+  if (sc.ecosystem === 'golang') return content.includes('"' + name);
+  // Ecosystems that load packages without an import in the calling file (Bundler, Composer autoload), or for which no import
+  // form is read here: the older, looser rule stands.
+  return true;
+}
 function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
   const routeHandlers = _buildRouteHandlerSet(routes, fc);
   // Pre-extract just the unqualified names too — the call-graph traversal
@@ -7247,8 +7627,20 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
 
   for (const sc of (supplyChain || [])) {
     if (sc.type !== 'vulnerable_dep') continue;
-    const sites = sc.vulnerableFunctionCallSites || [];
-    if (!sites.length) { sc.functionReachable = 'unknown'; sc.routeReachable = false; continue; }
+    // A call site counts only when the file it is in imports the package. The symbol search matches a name (`.x(`, `.parse(`),
+    // and a name alone is not a call into this package: in a large repository every short method name occurs somewhere.
+    const _allSites = sc.vulnerableFunctionCallSites || [];
+    const sites = _allSites.filter((s) => s && (s._r7 === true || _siteAttributable(s, sc, fc)));
+    if (sites.length !== _allSites.length) {
+      sc._unattributedCallSites = _allSites.length - sites.length;
+      sc.vulnerableFunctionCallSites = sites;
+      sc.usedVulnerableFunctions = [...new Set(sites.map((s) => s.fn))];
+    }
+    // P2-5: without a named symbol and a call path the honest answers are "imported" (the package is used, nothing more is
+    // shown) and "unknown".
+    const _noPath = () => (sc.reachable ? 'imported' : 'unknown');
+    if (!sites.length) { sc.functionReachable = _noPath(); sc.routeReachable = false; sc.reachabilityEvidence = { symbol: null, callSite: null, path: null, explanation: sc.reachable ? 'the package is imported; no call into a function the advisory or the hint table names was found in a file that imports it' : 'no import of the package and no call into a named function was found' }; continue; }
+    let _evidence = null;
     let functionReachable = false;
     let routeReachable = false;
     // Did ANY call site yield enough structure to reason about? If not, the
@@ -7269,6 +7661,7 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
           if (!/function\s+\w+\s*\(/.test(between)) {
             functionReachable = true;
             routeReachable = true;
+            _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`route ${route.method || ''} ${route.path || ''}`.trim() + ` (${route.file}:${route.line})`, `${site.fn}() at ${site.file}:${site.line}`] };
             break;
           }
         }
@@ -7289,11 +7682,13 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
       if (encInfo.exported) { publicApiSite = true; continue; }
       analysable = true;
       const callers = _reverseCallGraphReachable(callGraph, enclosing, 4);
-      if (callers.size > 1) functionReachable = true; // at least one caller exists
+      if (callers.size > 1) { functionReachable = true; // at least one caller exists
+        if (!_evidence) _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`${[...callers].find((c) => c !== enclosing && !c.includes('::')) || 'a caller'}()`, `${enclosing}()`, `${site.fn}() at ${site.file}:${site.line}`] }; }
       for (const callerFn of callers) {
         if (routeHandlerNames.has(callerFn) || routeHandlers.has(site.file + '::' + callerFn)) {
           routeReachable = true;
           functionReachable = true;
+          _evidence = { symbol: site.fn, callSite: { file: site.file, line: site.line }, path: [`route handler ${String(callerFn).split('::').pop()}()`, ...(String(callerFn).split('::').pop() === enclosing ? [] : [`${enclosing}()`]), `${site.fn}() at ${site.file}:${site.line}`] };
           break;
         }
       }
@@ -7325,10 +7720,15 @@ function _annotateFunctionReachability(supplyChain, routes, callGraph, fc){
     // the taint engine (F2.3, "for a library the caller IS the attacker"),
     // showing up here as a false demotion instead of a false negative.
     const projectHasRoutes = Array.isArray(routes) && routes.length > 0;
-    sc.functionReachable = functionReachable
+    // `reachable` needs both halves: a named symbol and the path that reaches it. Either missing, the claim is not made.
+    const _proven = functionReachable && _evidence && _evidence.symbol && Array.isArray(_evidence.path) && _evidence.path.length > 0;
+    sc.functionReachable = _proven
       ? 'reachable'
-      : (analysable && projectHasRoutes && !publicApiSite ? 'unreachable' : 'unknown');
-    sc.routeReachable = routeReachable;
+      : (analysable && projectHasRoutes && !publicApiSite && !functionReachable ? 'unreachable' : _noPath());
+    sc.routeReachable = _proven ? routeReachable : false;
+    sc.reachabilityEvidence = _proven
+      ? { ..._evidence, explanation: `${_evidence.symbol}() of ${sc.name} is called at ${_evidence.callSite.file}:${_evidence.callSite.line}` }
+      : { symbol: sites[0].fn, callSite: { file: sites[0].file, line: sites[0].line }, path: null, explanation: sc.functionReachable === 'unreachable' ? `${sites[0].fn}() is called only from a private function that nothing calls` : `${sites[0].fn}() appears at ${sites[0].file}:${sites[0].line}, but no path to that call could be shown` };
   }
 }
 // The declaration form of the function enclosing `line`, scanning backwards.
@@ -7983,17 +8383,30 @@ function _findManifestLine(text, sectionKey, depName) {
   return null;
 }
 
+// Where an npm requirement points when it is not a registry range: `workspace:*`, `link:../x`, `file:./x`, a git or tarball URL.
+function _npmSpecOrigin(spec){
+  const s=String(spec||'').trim();
+  if(/^workspace:/i.test(s))return'workspace';
+  if(/^(?:link|portal):/i.test(s))return'link';
+  if(/^file:/i.test(s)||/^(?:\.{1,2}\/|\/|~\/)/.test(s))return'path';
+  if(/^(?:git(?:\+\w+)?:|github:|gitlab:|bitbucket:|https?:)/i.test(s)||/^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(s))return'vcs';
+  return null;
+}
 function _parsePackageJson(text,filePath){
   const out=[];try{const d=JSON.parse(text);
     for(const[depKey,scope]of[['dependencies','required'],['devDependencies','optional']]){
       for(const[name,verRange]of Object.entries(d[depKey]||{})){
+        if(typeof verRange!=='string')continue;
         const ver=verRange.replace(/^[\^~>=<\s*]+/,'').split(/\s/)[0]||verRange;
         const scoped=name.startsWith('@');
         const parts=scoped?name.slice(1).split('/'):['',name];
         const group=scoped?`@${parts[0]}`:'';
         const pkgName=scoped?parts[1]:name;
+        // A workspace, link, file or git requirement has no registry release behind it: it is this repository's own code or a checkout.
+        const _origin=_npmSpecOrigin(verRange);
         out.push({name,version:ver,group,scope,purl:_makePurl('npm',pkgName,ver,group),ecosystem:'npm',filePath,
           isUnpinned:verRange==='*'||verRange==='latest'||verRange===''||verRange==='>=0.0.0',
+          declaredVersion:verRange,...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),
           line:_findManifestLine(text,depKey,name)});
       }
     }
@@ -8013,9 +8426,14 @@ function _parsePackageLockJson(text,filePath){
       const group=scoped?`@${parts[0]}`:'';
       const pkgName=scoped?parts[1]:name;
       const depChain=path.split('node_modules/').filter(Boolean);
-      const isDirect=depChain.length<=1;
+      // Where a package sits under node_modules says how npm hoisted it, not who asked for it: the relationship is decided from
+      // the lockfile's own dependency lists (sca/resolve.js), so no `isDirect` is claimed here.
+      // A workspace member (a path outside node_modules), a link, or a `file:` resolution is this repository's own code.
+      const _local=!path.includes('node_modules/')||info.link===true||/^file:/.test(String(info.resolved||''));
       out.push({name,version:ver,group,scope:info.dev?'optional':'required',
-        depChain,isDirect,
+        depChain,..._local?{noRegistrySource:true,packageOrigin:'workspace'}:{},
+        // npm copies the installed package's own license into the lock entry: evidence about exactly this version, available offline.
+        ...(info.license!==undefined&&npmLicense(info)?{lockLicense:npmLicense(info)}:{}),
         purl:_makePurl('npm',pkgName,ver,group),ecosystem:'npm',filePath,isUnpinned:false});
     }
   }catch(_){}return out;
@@ -8027,9 +8445,9 @@ function _parseRequirementsTxt(text,filePath){
   for(let i=0;i<lines.length;i++){
     const t=lines[i].trim();
     if(!t||t.startsWith('#')||t.startsWith('-'))continue;
-    const m=t.match(/^([A-Za-z0-9_.-]+)\s*[=~<>!]+\s*([^\s;#,]*)/);
-    if(m)out.push({name:m[1],version:m[2],group:'',scope:'required',
-      purl:_makePurl('pypi',m[1].toLowerCase(),m[2],''),ecosystem:'pypi',filePath,isUnpinned:false,line:i+1});
+    const m=t.match(/^([A-Za-z0-9_.-]+)\s*([=~<>!]+)\s*([^\s;#,]*)/);
+    if(m)out.push({name:m[1],version:m[3],group:'',scope:'required',declaredVersion:m[2]+m[3],
+      purl:_makePurl('pypi',m[1].toLowerCase(),m[3],''),ecosystem:'pypi',filePath,isUnpinned:false,line:i+1});
   }return out;
 }
 
@@ -8042,7 +8460,7 @@ function _parseComposerJson(text,filePath){
         const parts=name.split('/');
         const group=parts.length>1?parts[0]:'';
         const pkgName=parts.length>1?parts[1]:name;
-        out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),
+        out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),declaredVersion:verRange,
           ecosystem:'packagist',filePath,isUnpinned:verRange==='*'||verRange===''||verRange.includes('*')});
       }
     }
@@ -8059,6 +8477,7 @@ function _parseComposerLock(text,filePath){
         const group=parts.length>1?parts[0]:'';
         const pkgName=parts.length>1?parts[1]:name;
         out.push({name,version:ver,group,scope,purl:_makePurl('packagist',pkgName,ver,group),
+          ...(normalizeLicenseField(pkg.license)?{lockLicense:normalizeLicenseField(pkg.license)}:{}),
           ecosystem:'packagist',filePath,isUnpinned:false});
       }
     }
@@ -8067,13 +8486,17 @@ function _parseComposerLock(text,filePath){
 
 function _parseGemfile(text,filePath){
   const out=[];
-  for(const line of text.split('\n')){
-    const t=line.trim();if(!t||t.startsWith('#'))continue;
+  const _lines=text.split('\n');
+  for(let i=0;i<_lines.length;i++){
+    const t=_lines[i].trim();if(!t||t.startsWith('#'))continue;
     const m=t.match(/^\s*gem\s+['"]([^'"]+)['"]\s*(?:,\s*['"]([^'"]+)['"])?/);
     if(m){
       const name=m[1];const verRaw=m[2]||'';
+      // With no version the entry is a placeholder (0.0.0): the release in use is whatever Gemfile.lock resolved, never 0.0.0.
       const ver=verRaw.replace(/^[\^~>=<!\s]+/,'').trim()||'0.0.0';
-      out.push({name,version:ver,group:'',scope:'required',purl:_makePurl('rubygems',name,ver,''),
+      const _origin=/[,\s](?:path:|:path\s*=>)/.test(t)?'path':/[,\s](?:git:|github:|:git\s*=>)/.test(t)?'vcs':null;
+      out.push({name,version:ver,group:'',scope:'required',purl:_makePurl('rubygems',name,ver,''),declaredVersion:verRaw,
+        ...(verRaw?{}:{versionPlaceholder:true}),...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),line:i+1,
         ecosystem:'rubygems',filePath,isUnpinned:!verRaw||verRaw==='*'||verRaw.startsWith('>')});
     }
   }return out;
@@ -8092,8 +8515,9 @@ function _parseGemfileLock(text,filePath){
 }
 
 function _parseGoMod(text,filePath){
-  const out=[];let inReq=false;
+  const out=[];let inReq=false;let _ln=0;
   for(const line of text.split('\n')){
+    _ln++;
     const t=line.trim();if(!t||t.startsWith('//'))continue;
     if(t.startsWith('require (')){inReq=true;continue;}
     if(t===')'){inReq=false;continue;}
@@ -8109,15 +8533,16 @@ function _parseGoMod(text,filePath){
       const name=m[1];const ver=m[2];
       const isIndirect=t.includes('// indirect');
       out.push({name,version:ver,group:name.split('/').slice(0,2).join('/'),
-        scope:isIndirect?'optional':'required',purl:_makePurl('golang',name,ver,''),
+        scope:isIndirect?'optional':'required',purl:_makePurl('golang',name,ver,''),goIndirect:isIndirect,line:_ln,
         ecosystem:'golang',filePath,isUnpinned:false});
     }
   }return out;
 }
 
 function _parseCargoToml(text,filePath){
-  const out=[];let section='';
+  const out=[];let section='';let _ln=0;
   for(const line of text.split('\n')){
+    _ln++;
     const t=line.trim();if(!t||t.startsWith('#'))continue;
     const secM=t.match(/^\[([^\]]+)\]/);if(secM){section=secM[1];continue;}
     if(!section.includes('dependencies'))continue;
@@ -8125,13 +8550,17 @@ function _parseCargoToml(text,filePath){
     const simple=t.match(/^([a-zA-Z0-9_\-]+)\s*=\s*"([^"]+)"/);
     if(simple){
       const ver=simple[2].replace(/^[\^~>=<\s*]+/,'').split(',')[0].trim();
-      out.push({name:simple[1],version:ver,group:'',scope,purl:_makePurl('cargo',simple[1],ver,''),
+      out.push({name:simple[1],version:ver,group:'',scope,purl:_makePurl('cargo',simple[1],ver,''),declaredVersion:simple[2],line:_ln,
         ecosystem:'cargo',filePath,isUnpinned:ver==='*'||ver===''});continue;
     }
     const tbl=t.match(/^([a-zA-Z0-9_\-]+)\s*=\s*\{[^}]*version\s*=\s*"([^"]+)"/);
     if(tbl){
       const ver=tbl[2].replace(/^[\^~>=<\s*]+/,'').split(',')[0].trim();
-      out.push({name:tbl[1],version:ver,group:'',scope,purl:_makePurl('cargo',tbl[1],ver,''),
+      // `{ path = "../x", version = "1" }` is a crate of this repository; `git = ...` is a checkout. Neither is the crates.io
+      // release of the same name, and neither may be matched against that release's advisories.
+      const _origin=/[{,\s]path\s*=/.test(t)?'path':/[{,\s]git\s*=/.test(t)?'vcs':null;
+      out.push({name:tbl[1],version:ver,group:'',scope,purl:_makePurl('cargo',tbl[1],ver,''),declaredVersion:tbl[2],line:_ln,
+        ...(_origin?{noRegistrySource:true,packageOrigin:_origin}:{}),
         ecosystem:'cargo',filePath,isUnpinned:ver==='*'||ver===''});
     }
   }return out;
@@ -8139,17 +8568,21 @@ function _parseCargoToml(text,filePath){
 
 function _parseCargoLock(text,filePath){
   const out=[];let cur={};
+  // An entry with no `source` is a crate of this workspace (or a path dependency). One with a git source is a checkout. Only a
+  // registry source is the published crate, so only that may be looked up by name in an advisory database or a registry.
+  const emit=()=>{
+    if(!cur.name||!cur.version)return;
+    const origin=!cur.source?'local':/^registry\+/.test(cur.source)?null:/^git\+/.test(cur.source)?'vcs':'other';
+    out.push({name:cur.name,version:cur.version,group:'',scope:'required',
+      ...(origin?{noRegistrySource:true,packageOrigin:origin}:{}),
+      purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
+  };
   for(const line of text.split('\n')){
     const t=line.trim();
-    if(t==='[[package]]'){
-      if(cur.name&&cur.version)out.push({name:cur.name,version:cur.version,group:'',scope:'required',
-        purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
-      cur={};continue;
-    }
-    const m=t.match(/^(name|version)\s*=\s*"([^"]+)"/);if(m)cur[m[1]]=m[2];
+    if(t==='[[package]]'){emit();cur={};continue;}
+    const m=t.match(/^(name|version|source)\s*=\s*"([^"]+)"/);if(m)cur[m[1]]=m[2];
   }
-  if(cur.name&&cur.version)out.push({name:cur.name,version:cur.version,group:'',scope:'required',
-    purl:_makePurl('cargo',cur.name,cur.version,''),ecosystem:'cargo',filePath,isUnpinned:false});
+  emit();
   return out;
 }
 
@@ -8343,7 +8776,10 @@ function _parseYarnLock(text,filePath){
     const scoped=name.startsWith('@');
     const parts=scoped?name.slice(1).split('/'):['',name];
     const group=scoped?`@${parts[0]}`:'';const pkgName=scoped?parts[1]:name;
+    // `name@workspace:packages/x`, `@link:`, `@portal:` and `@file:` entries are this repository's own packages.
+    const _local=/@(?:workspace|link|portal|file):/.test(lines[0])||/^\s+resolution:\s*["']?[^"'\n]*@(?:workspace|link|portal|file):/m.test(block);
     out.push({name,version:ver,group,scope:'required',purl:_makePurl('npm',pkgName,ver,group),
+      ...(_local?{noRegistrySource:true,packageOrigin:'workspace'}:{}),
       ecosystem:'npm',filePath,isUnpinned:false});
   }return out;
 }
@@ -8351,7 +8787,8 @@ function _parseYarnLock(text,filePath){
 function _parsePnpmLock(text,filePath){
   const out=[];const seen=new Set();
   // Matches both v5 (/name/version:) and v6+ (/name@version:) package entries
-  const re=/^\s+\/((?:@[^/@\s]+\/)?[^/@\s]+)[@/]([0-9][^:\s(_]*)/gm;
+  // v9 dropped the leading slash and quotes scoped keys ('@scope/name@1.2.3':), so both are optional here.
+  const re=/^\s+['"]?\/?((?:@[^/@\s'"]+\/)?[^/@\s'":]+)[@/]([0-9][^:\s(_'"]*)/gm;
   let m;while((m=re.exec(text))!==null){
     const name=m[1];const ver=m[2];
     if(!ver||!/^\d/.test(ver))continue;
@@ -8383,7 +8820,7 @@ function _parsePyprojectToml(text,filePath){
   const add=(name,verRaw,scope)=>{
     const ver=verRaw.replace(/^[\^~>=<!\s*]+/,'').split(/[,\s]/)[0].trim()||'0.0.0';
     if(!name||name==='python'||seen.has(name))return;seen.add(name);
-    out.push({name,version:ver,group:'',scope,purl:_makePurl('pypi',name.toLowerCase(),ver,''),
+    out.push({name,version:ver,group:'',scope,purl:_makePurl('pypi',name.toLowerCase(),ver,''),declaredVersion:verRaw,
       ecosystem:'pypi',filePath,isUnpinned:ver==='0.0.0'||verRaw.includes('*')});
   };
   // Poetry: [tool.poetry.dependencies] / [tool.poetry.dev-dependencies] / [tool.poetry.group.*.dependencies]
@@ -8607,16 +9044,33 @@ function parseManifests(allFileContents){
   const _REQ_FILE=/^requirements(?:[._-][\w.-]+)?\.txt$/i;
   const _REQ_DIR=/(?:^|\/)requirements\/[\w.-]+\.txt$/i;
   const _pick=(fp,base)=>PARSERS[base]||((_REQ_FILE.test(base)||_REQ_DIR.test(fp))?_parseRequirementsTxt:null);
-  const out=[],seen=new Set();
+  const perFile=[];
   for(const[fp,content]of Object.entries(allFileContents)){
     const base=fp.split('/').pop();
     const parser=_pick(fp.split('\\').join('/'),base);
     if(!parser)continue;
-    for(const comp of parser(content,fp)){
-      const key=`${comp.ecosystem}:${comp.name}:${comp.version}`;
-      if(!seen.has(key)){seen.add(key);out.push(comp);}
+    perFile.push({fp,comps:parser(content,fp)});
+  }
+  // A manifest states a requirement; the lockfile of the same workspace states what was selected. Reconcile the two before anything
+  // is matched against an advisory, and record how the project relates to each package and on what evidence (sca/resolve.js).
+  let _rec={suppressed:[],unresolved:[]};
+  try{_rec=reconcileWithLockfiles(perFile,allFileContents);}catch(_){}
+  const out=[],seen=new Map();
+  const _occ=(c)=>({filePath:c.filePath,workspace:workspaceOf(c.filePath),line:c.line??c.declaredLine??null,scope:c.scope,depChain:c.depChain,
+    declaredVersion:c.declaredVersion??null,resolvedVersion:c.resolvedVersion??null,versionResolution:c.versionResolution||null,resolutionNote:c.resolutionNote||null,
+    relationship:c.relationship||null,relationshipEvidence:c.relationshipEvidence||null,packageOrigin:c.packageOrigin||(c.noRegistrySource?'local':'registry')});
+  for(const{comps}of perFile){
+    for(const comp of comps){
+      // A local package and a registry package of the same name and version are different packages, so the key keeps them apart.
+      const key=`${comp.ecosystem}:${comp.name}:${comp.version}${comp.noRegistrySource?':local':''}`;
+      const first=seen.get(key);
+      if(!first){seen.set(key,comp);comp.occurrences=[_occ(comp)];out.push(comp);continue;}
+      // The same release in another workspace is another occurrence: one component, every place it was found.
+      if(!first.occurrences.some(o=>o.workspace===workspaceOf(comp.filePath)))first.occurrences.push(_occ(comp));
     }
-  }return out;
+  }
+  Object.defineProperty(out,'resolution',{value:{suppressed:_rec.suppressed,unresolved:_rec.unresolved},enumerable:false});
+  return out;
 }
 
 function buildReachabilitySet(fc){
@@ -8721,12 +9175,36 @@ function _osvQueryVersion(raw){
 // What the advisory lookup could and could not answer on the last scan. A scan that never consulted advisories for some
 // dependencies must not read as a scan that found none: the stats feed scanHealth.freshness.advisories.
 let _osvStats = null;
+// What kind of record an advisory is, and how it is rated.
+//
+// Not every advisory reports a vulnerability. The Rust advisory database also publishes informational records: "unmaintained"
+// says nobody is looking after the crate, "unsound" says an API can be misused into undefined behaviour, "notice" is an
+// announcement. Reporting those as medium vulnerabilities puts a maintenance question in the security queue. And an advisory
+// with no severity label and no CVSS score has not been rated by anyone: it is "unrated", which is not the same as medium.
+function _classifyAdvisory(d, cvssVector) {
+  const db = (d && d.database_specific) || {};
+  const info = String(db.informational || ((d && d.affected) || []).map((a) => ((a && a.database_specific) || {}).informational).find(Boolean) || '').toLowerCase();
+  if (info === 'unmaintained') return { severity: 'info', severityRating: 'not-applicable', severityBasis: 'maintenance notice (informational: unmaintained): the package is no longer maintained; no vulnerability is reported', advisoryClass: 'maintenance' };
+  if (info === 'notice') return { severity: 'info', severityRating: 'not-applicable', severityBasis: 'informational notice: no vulnerability is reported', advisoryClass: 'notice' };
+  if (info === 'unsound') return { severity: 'low', severityRating: 'not-applicable', severityBasis: 'soundness advisory (informational: unsound): an API can be misused into undefined behaviour; no exploit path is asserted', advisoryClass: 'unsound' };
+  if (db.severity) { const sv = String(db.severity).toLowerCase(); return { severity: sv === 'moderate' ? 'medium' : sv, severityRating: 'rated', severityBasis: `severity "${db.severity}" stated by the advisory`, advisoryClass: 'vulnerability' }; }
+  if (cvssVector) {
+    const r = cvssV3BaseScore(cvssVector); const level = r.ok ? levelFromScore(r.score) : null;
+    if (level) return { severity: level, severityRating: 'rated', severityBasis: `CVSS v${r.version} base score ${r.score.toFixed(1)} from the advisory`, advisoryClass: 'vulnerability' };
+    // A vector this tool cannot score (CVSS v4) is still a rating by the source: the level it had before is kept.
+    return { severity: 'medium', severityRating: 'rated', severityBasis: 'the advisory carries a CVSS vector this tool does not score; medium is a placeholder for it', advisoryClass: 'vulnerability' };
+  }
+  return { severity: 'low', severityRating: 'unrated', severityBasis: 'unrated: the advisory carries no severity label and no CVSS score; it is listed at low until a rating exists, and that is not an assessment of its impact', advisoryClass: 'vulnerability' };
+}
 function advisoryCoverageMeta() { return _osvStats; }
 async function queryOSV(components,allFileContents,onStep=()=>{}){
   _osvStats = { source: 'none-needed', componentsChecked: 0, answered: 0, unanswered: 0 };
   const OSV_ECO={npm:'npm',pypi:'PyPI',packagist:'Packagist',rubygems:'RubyGems',golang:'Go',cargo:'crates.io',maven:'Maven',pub:'Pub'};
   const results=[];
-  const queryable=components.filter(c=>OSV_ECO[c.ecosystem]&&c.version&&/\d+\.\d+/.test(c.version));
+  // A package with no registry source (a path or workspace crate, a linked package) is this repository's own code. Its name may
+  // coincide with a published package; asking an advisory database about it by name would report that other package's advisories.
+  // A manifest entry with no version (the 0.0.0 placeholder) names no release, so there is nothing to ask about either.
+  const queryable=components.filter(c=>OSV_ECO[c.ecosystem]&&c.version&&/\d+\.\d+/.test(c.version)&&!c.noRegistrySource&&!c.versionPlaceholder);
   if(!queryable.length){
     // still check unpinned / no-lockfile even when nothing to query
     for(const c of components.filter(c=>c.isUnpinned))
@@ -8795,12 +9273,16 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
   // no longer holds the nineteen beside it, which is what a fixed batch of twenty did.
   const vulnEntries = Object.entries(vulnAffects);
   const vulnDetails = new Map(); // vid → vuln object (from cache or fresh)
+  const _staleVulns = new Map(); // vid → older cached record, used only when the fresh fetch fails
   // First, drain cache hits with no network involvement.
   const fetchQueue = [];
   for (const [vid, _comps] of vulnEntries) {
     const cached = _osvCacheGet('vuln:' + vid);
-    if (cached) vulnDetails.set(vid, cached);
-    else fetchQueue.push(vid);
+    // A record cached before the per-package ranges, the full alias list and the informational class were kept cannot choose a fix
+    // for the right release line or tell a maintenance notice from a vulnerability. Online it is fetched again; offline it is used
+    // as it is, and the finding says less.
+    if (cached && (cached.schema >= 2 || _osvOffline)) vulnDetails.set(vid, cached);
+    else { if (cached) _staleVulns.set(vid, cached); fetchQueue.push(vid); }
   }
   // Then fetch uncached vulns with bounded concurrency.
   async function _fetchOneVuln(vid){
@@ -8816,20 +9298,25 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
         if (Array.isArray(es.vulnerable_functions)) osvVulnFunctions.push(...es.vulnerable_functions);
         if (Array.isArray(es.imports)) for (const imp of es.imports) if (Array.isArray(imp.symbols)) osvVulnFunctions.push(...imp.symbols);
       }
-      let severity = 'medium';
       const db = d.database_specific || {};
-      if (db.severity) severity = db.severity.toLowerCase() === 'moderate' ? 'medium' : db.severity.toLowerCase();
       let cvssVector = null;
       for (const s of (d.severity || [])) if (s.type === 'CVSS_V3' || s.type === 'CVSS_V4') { cvssVector = s.score; break; }
+      if (!cvssVector) for (const aff of (d.affected || [])) { for (const s of (aff.severity || [])) if (s.type === 'CVSS_V3' || s.type === 'CVSS_V4') { cvssVector = s.score; break; } if (cvssVector) break; }
+      const { severity, severityRating, severityBasis, advisoryClass } = _classifyAdvisory(d, cvssVector);
       const hasKnownAttackRef = (d.references || []).some(r => _KNOWN_PUBLIC_POC_DOMAINS.some(x => (r.url || '').toLowerCase().includes(x)));
       const vuln = { id: vid,
         description: (d.summary || d.details || 'No description.').slice(0, 300),
         fixedVersions: [...fixedVersions].sort(),
         aliases: (d.aliases || []).filter(a => a.startsWith('CVE-')),
+        // Every identifier the source gives this advisory, not only the CVE ones: two records that are aliases of each other are one issue.
+        allAliases: [...new Set((d.aliases || []).filter(a => typeof a === 'string' && a))].sort(),
+        schema: 2, severityRating, severityBasis, advisoryClass,
         osvVulnFunctions: [...new Set(osvVulnFunctions)],
         // PRD FR 08: the advisory's own timestamps and affected ranges, so a finding can say what it matched and when that was published.
         advisoryModified: d.modified || null, advisoryPublished: d.published || null,
-        affectedRanges: (d.affected || []).flatMap((aff) => (aff.ranges || []).map((r) => ({ type: r.type, events: (r.events || []).map((ev) => ({ ...ev })) }))),
+        // Each range keeps the package it speaks about: an advisory often covers several packages or Go module paths, and a fixed
+        // release of one is not a fix for another.
+        affectedRanges: (d.affected || []).flatMap((aff) => (aff.ranges || []).map((r) => ({ type: r.type, package: (aff.package && aff.package.name) || null, ecosystem: (aff.package && aff.package.ecosystem) || null, events: (r.events || []).map((ev) => ({ ...ev })) }))),
         severity, cvssVector, hasKnownAttackRef };
       _osvCacheSet('vuln:' + vid, vuln);
       return [vid, vuln];
@@ -8837,7 +9324,7 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
   }
   if (fetchQueue.length && !_osvOffline) {
     onStep({step:'Advisory details',current:0,total:fetchQueue.length});
-    await runPool(fetchQueue, networkConcurrency(), async (vid) => { const r = await _fetchOneVuln(vid); if (r) vulnDetails.set(r[0], r[1]); },
+    await runPool(fetchQueue, networkConcurrency(), async (vid) => { const r = await _fetchOneVuln(vid); if (r) vulnDetails.set(r[0], r[1]); else if (_staleVulns.has(vid)) vulnDetails.set(vid, _staleVulns.get(vid)); },
       (done) => onStep({step:'Advisory details',current:done,total:fetchQueue.length}));
   }
   // Materialize results in the original vulnAffects iteration order.
@@ -8845,14 +9332,35 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
     const vuln = vulnDetails.get(vid);
     if (!vuln) continue;
     for (const comp of affectedComps) {
-      const cveStr = vuln.aliases.length ? ` (${vuln.aliases[0]})` : '';
-      const fixStr = vuln.fixedVersions.length ? vuln.fixedVersions[0] : null;
+     const cveStr = vuln.aliases.length ? ` (${vuln.aliases[0]})` : '';
+     // The fix is read off the affected interval that contains THIS version, on THIS package (sca/versions.js). The advisory's first
+     // fixed version belongs to its oldest release line and is, for anyone on a newer line, older than what they run.
+     const fix = selectFix({ installed: _osvQueryVersion(comp.version) || comp.version, affectedRanges: vuln.affectedRanges, fixedVersions: vuln.fixedVersions, pkg: { name: comp.name, osvEcosystem: OSV_ECO[comp.ecosystem] } });
+     const _installed = _osvQueryVersion(comp.version) || comp.version;
+     const _applicable = fix.patchedVersion ? [fix.patchedVersion, ...fix.fixedAbove.filter((f) => f !== fix.patchedVersion)] : [];
+     const fixStr = fix.patchedVersion;
+     // One row per workspace the release was found in: the same package in two workspaces is two things to fix.
+     for (const occ of (Array.isArray(comp.occurrences) && comp.occurrences.length ? comp.occurrences : [{ filePath: comp.filePath, line: comp.line, scope: comp.scope, depChain: comp.depChain, relationship: comp.relationship, relationshipEvidence: comp.relationshipEvidence, declaredVersion: comp.declaredVersion, resolvedVersion: comp.resolvedVersion, versionResolution: comp.versionResolution, resolutionNote: comp.resolutionNote, packageOrigin: comp.packageOrigin }])) {
+      const _declaredOnly = occ.versionResolution === 'declared-constraint';
+      const _rel = occ.relationship || (comp.isDirect === true ? 'direct' : comp.isDirect === false ? 'transitive' : 'unknown');
       results.push({ type: 'vulnerable_dep', name: comp.name, version: comp.version, ecosystem: comp.ecosystem,
         purl: comp.purl, osvId: vid, cveAliases: vuln.aliases, description: vuln.description,
-        fixedVersions: vuln.fixedVersions, severity: vuln.severity, cvssVector: vuln.cvssVector,
+        fixedVersions: _applicable, advisoryFixedVersions: vuln.fixedVersions || [],
+        // DEP-02: the patch for the matching release line, a suggested upgrade that clears every range of this advisory, and, when
+        // the line has no fix, null with the reason in words.
+        patchedVersion: fix.patchedVersion, suggestedUpgrade: fix.suggestedUpgrade, fixExplanation: fix.explanation,
+        // DEP-01: what the manifest asked for and what the lockfile selected are different facts and are kept apart.
+        declaredVersion: occ.declaredVersion ?? null, resolvedVersion: _declaredOnly ? null : (occ.resolvedVersion ?? (occ.versionResolution === 'unresolved' ? null : comp.version)),
+        versionResolution: occ.versionResolution || 'locked', resolutionNote: _declaredOnly ? `declared as "${occ.declaredVersion ?? comp.version}" with no lockfile: the advisory was matched against ${comp.version}, the lowest version the requirement admits, and the installed version may differ` : (occ.resolutionNote || null),
+        versionConfidence: _declaredOnly || occ.versionResolution === 'unresolved' ? 'reduced' : 'locked',
+        // DEP-03: the relationship, with the evidence it rests on or the input that was missing.
+        relationship: _rel, relationshipEvidence: occ.relationshipEvidence || { kind: 'none', file: occ.filePath || null, missingInput: 'the relationship was not established for this component', explanation: 'whether the project depends on it directly is not known' },
+        workspace: occ.workspace || workspaceOf(occ.filePath), packageOrigin: occ.packageOrigin || 'registry',
+        allAliases: vuln.allAliases || vuln.aliases || [], advisoryClass: vuln.advisoryClass || 'vulnerability', severityRating: vuln.severityRating || 'rated', severityBasis: vuln.severityBasis || null,
+        severity: vuln.severity, cvssVector: vuln.cvssVector,
         advisoryModified: vuln.advisoryModified || null, advisoryPublished: vuln.advisoryPublished || null, affectedRanges: vuln.affectedRanges || null,
-        hasKnownAttackRef: vuln.hasKnownAttackRef, osvVulnFunctions: vuln.osvVulnFunctions || [], reachable: comp.reachable, scope: comp.scope,
-        file: comp.filePath,
+        hasKnownAttackRef: vuln.hasKnownAttackRef, osvVulnFunctions: vuln.osvVulnFunctions || [], reachable: comp.reachable, scope: occ.scope || comp.scope,
+        file: occ.filePath || comp.filePath,
         // `isDirect` is backfilled onto every component just above the queryOSV
         // call, but was never carried onto the entry materialized from it — so
         // every consumer asking "is this a direct dependency" got `undefined`.
@@ -8861,10 +9369,11 @@ async function queryOSV(components,allFileContents,onStep=()=>{}){
         // member as the primary instead of the direct one, and the provenance
         // pass's direct-only filter had nothing to filter on. `line` is Task
         // 12's declaration line, which the SCA provenance evidence node reads.
-        isDirect: comp.isDirect, line: comp.line, depChain: Array.isArray(comp.depChain) ? comp.depChain.map((s) => s.replace(/\/$/, '')) : [],
+        isDirect: _rel === 'direct' ? true : _rel === 'transitive' ? false : null, line: occ.line ?? comp.line, depChain: Array.isArray(occ.depChain || comp.depChain) ? (occ.depChain || comp.depChain).map((s) => s.replace(/\/$/, '')) : [],
         // kept for generateRecs() compat
         advisory: `${vid}${cveStr}, ${vuln.description}`,
-        range: fixStr ? `< ${fixStr}` : 'see advisory' });
+        range: fixStr ? `< ${fixStr}` : 'no fixed release on this line' });
+     }
     }
   }
 
@@ -8895,11 +9404,29 @@ function genOpenAPI(routes,sources){const paths={};for(const r of routes){if(r.p
 
 function genHAR(routes,sources){const baseUrl="http://localhost:3000";const entries=[];for(const r of routes){if(r.path==="(file-based)")continue;const p=r.path.replace(/:(\w+)/g,"$1_example").replace(/<(\w+)(?::[^>]+)?>/g,"$1_example");const method=r.method.toUpperCase();const rp=sources.filter(s=>s.file===r.file&&s.variable);const qParams=rp.filter(s=>s.inputType==="query"||s.category.includes("Param")).map(s=>({name:s.variable,value:exampleForField(s.variable,classifyField(s.variable))}));const qStr=qParams.length?"?"+qParams.map(q=>`${encodeURIComponent(q.name)}=${encodeURIComponent(q.value)}`).join("&"):"";const url=`${baseUrl}${p.startsWith("/")?p:"/"+p}${qStr}`;const headers=[{name:"Content-Type",value:"application/json"},{name:"Accept",value:"application/json"},{name:"User-Agent",value:"Mozilla/5.0 (AttackSurface Scanner)"}];if(r.hasAuth)headers.push({name:"Authorization",value:"Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMSJ9.test"});let postData=null;if(["POST","PUT","PATCH"].includes(method)){const bp=rp.filter(s=>s.inputType==="body"||s.inputType==="http");const body={};bp.forEach(b=>{body[b.variable]=exampleForField(b.variable,classifyField(b.variable));});if(Object.keys(body).length){postData={mimeType:"application/json",text:JSON.stringify(body)};}else{postData={mimeType:"application/json",text:"{}"};}}const entry={startedDateTime:new Date().toISOString(),time:0,request:{method,url,httpVersion:"HTTP/1.1",headers,queryString:qParams,cookies:[],headersSize:-1,bodySize:postData?postData.text.length:0,...(postData?{postData}:{})},response:{status:200,statusText:"OK",httpVersion:"HTTP/1.1",headers:[{name:"Content-Type",value:"application/json"}],cookies:[],content:{size:2,mimeType:"application/json",text:"{}"},redirectURL:"",headersSize:-1,bodySize:2},cache:{},timings:{send:0,wait:0,receive:0}};entries.push(entry);}return{log:{version:"1.2",creator:{name:"AttackSurface Scanner",version:"1.0"},entries}};}
 
-async function queryRegistries(components,onStep=()=>{}){
+async function queryRegistries(components,onStep=()=>{},opts={}){
   const infoMap=new Map();
+  // A package with no registry source is this repository's own code: its name is not sent to a public registry, and whatever a
+  // registry says about a published package of the same name is not about it.
+  components=(components||[]).filter(c=>c&&!c.noRegistrySource);
+  // Version licenses, as resolved on an earlier scan, are read from the same disk cache the advisory lookups use. They are filled
+  // in first, online or offline, so a license that was resolved once does not become unknown when the network is away.
+  const _licKey=(c)=>`lic:${c.ecosystem}:${c.ecosystem==='maven'&&c.group&&!String(c.name).includes(':')?c.group+'/':''}${c.name}:${c.version}`;
+  const _riKey=(c)=>c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;
+  const _setVersionLicense=(c,license,source)=>{
+    if(!license)return;
+    let e=infoMap.get(_riKey(c));if(!e){e={latestVersion:'',license:'',versions:{}};infoMap.set(_riKey(c),e);}
+    if(!e.versions)e.versions={};
+    const v=(e.versions[c.version]||={});
+    if(!v.license){v.license=license;v.licenseSource=source;}
+  };
+  const _licStats={cached:0,resolved:0,unresolved:0,batch:null};
+  Object.defineProperty(infoMap,'licenseLookup',{value:_licStats,enumerable:false});
+  const _fillFromCache=()=>{for(const c of components){if(!c.version)continue;const hit=_osvCacheGet(_licKey(c));if(hit&&typeof hit.license==='string'&&hit.license){_setVersionLicense(c,hit.license,hit.source||'registry-version-record');_licStats.cached++;}}};
+  const _versionLicenseOf=(c)=>{const e=infoMap.get(_riKey(c));return e&&e.versions&&e.versions[c.version]&&e.versions[c.version].license||'';};
   // Registry metadata (latest version, deprecation, age) is optional enrichment. Offline mode (--no-network, --deterministic, AGENTIC_SECURITY_OFFLINE=1)
   // must not touch the network for it: found by the live Hackage feed bench, where an "offline" scan still fetched registry.npmjs.org/jquery.
-  if(process.env.AGENTIC_SECURITY_OFFLINE==='1')return infoMap;
+  if(process.env.AGENTIC_SECURITY_OFFLINE==='1'){_fillFromCache();return infoMap;}
 
   // The lookups below are optional enrichment (latest version, deprecation). They must never decide how long a scan takes: measured on a
   // 3,531-file Java project, 181 Maven Central lookups of which 76 timed out held the scan for 184 of its 273 seconds, because each batch
@@ -8931,14 +9458,18 @@ async function queryRegistries(components,onStep=()=>{}){
   // project out of heap here. Only the used versions' `deprecated` and `license` are read later (annotatedComponents), so only they are kept.
   const npmUsed=new Map();for(const c of components){if(c.ecosystem!=='npm')continue;if(!npmUsed.has(c.name))npmUsed.set(c.name,new Set());npmUsed.get(c.name).add(c.version);}
   const pypiNames=[...new Set(components.filter(c=>c.ecosystem==='pypi').map(c=>c.name))];
+  const _usedOf=(eco)=>{const m=new Map();for(const c of components){if(c.ecosystem!==eco)continue;if(!m.has(c.name))m.set(c.name,new Set());m.get(c.name).add(c.version);}return m;};
+  const pypiUsed=_usedOf('pypi'),packagistUsed=_usedOf('packagist'),cargoUsed=_usedOf('cargo'),gemUsed=_usedOf('rubygems');
   {
     await (_pool(npmNames,async name=>{
       try{
         const resp=await _rfetch('npm','https://registry.npmjs.org/'+name,{signal:AbortSignal.timeout(8000)});
         if(!resp.ok)return;
         const d=await resp.json();
-        const latest=d['dist-tags']?.latest||'';const lic=d.license||(latest&&d.versions?.[latest]?.license)||'';
-        const versions={};for(const v of npmUsed.get(name)||[]){const m=d.versions?.[v];if(!m||typeof m!=='object')continue;const keep={};if(m.deprecated!==undefined)keep.deprecated=m.deprecated;if(m.license!==undefined)keep.license=m.license;versions[v]=keep;}
+        // The package-level license describes the latest release. Each used version keeps its OWN license (the string form, the
+        // older object form, or the legacy `licenses` array), which is what the license check reads first.
+        const latest=d['dist-tags']?.latest||'';const lic=npmLicense(d)||(latest?npmLicense(d.versions?.[latest]):'')||'';
+        const versions={};for(const v of npmUsed.get(name)||[]){const m=d.versions?.[v];if(!m||typeof m!=='object')continue;const keep={};if(m.deprecated!==undefined)keep.deprecated=m.deprecated;if(m.license!==undefined)keep.license=m.license;else if(npmLicense(m))keep.license=npmLicense(m);versions[v]=keep;}
         infoMap.set('npm:'+name,{latestVersion:latest,license:lic,versions});
       }catch(_){}
     }));
@@ -8967,7 +9498,11 @@ async function queryRegistries(components,onStep=()=>{}){
             if(!versions[ver])versions[ver]={deprecated:msg||'Package marked as deprecated or inactive on PyPI.'};
           }
         }
-        infoMap.set('pypi:'+name,{latestVersion:info.version||'',license:info.license||'',versions});
+        // This record describes the latest release. Its license is the installed version's only when they are the same release;
+        // otherwise it is kept as the package-level value and the version's own license is looked up below.
+        const pl=pypiLicense(info);
+        for(const v of pypiUsed.get(name)||[]){if(pl&&v===info.version){(versions[v]||={}).license=pl;versions[v].licenseSource='registry-version-record';}}
+        infoMap.set('pypi:'+name,{latestVersion:info.version||'',license:pl,versions});
       }catch(_){}
     }));
   }
@@ -8987,28 +9522,43 @@ async function queryRegistries(components,onStep=()=>{}){
           for(const ver of Object.keys(pkg.versions||{}))versions[ver]={deprecated:msg};
         }
         const latest=Object.keys(pkg.versions||{}).find(v=>!/dev/.test(v))||'';
-        infoMap.set('packagist:'+name,{latestVersion:latest,license:'',versions});
+        for(const v of packagistUsed.get(name)||[]){const rec=(pkg.versions||{})[v]||(pkg.versions||{})['v'+v];const vl=rec?normalizeLicenseField(rec.license):'';if(vl){(versions[v]||={}).license=vl;versions[v].licenseSource='registry-version-record';}}
+        infoMap.set('packagist:'+name,{latestVersion:latest,license:latest?normalizeLicenseField(((pkg.versions||{})[latest]||{}).license):'',versions});
       }catch(_){}
     }));
   }
   // crates.io (Rust) — versions[].yanked per release; requires User-Agent per policy
   const cargoNames=[...new Set(components.filter(c=>c.ecosystem==='cargo').map(c=>c.name))];
   const CRATES_UA={'User-Agent':'agentic-security/scanner (security@clearcapabilities.com)'};
-  {
-    await (_pool(cargoNames,async name=>{
+  // crates.io asks crawlers for at most one request per second. These lookups are therefore made one at a time, spaced out, and
+  // LAST, so that the wait cannot use up the time the other registries need. Whatever does not fit in the budget is counted as
+  // skipped (`enrichment.stopped.cargo`). The licenses do not depend on it: they come from the batch lookup below, in one request.
+  // The spacing is a parameter only so a test can shorten the wait; a scan always uses one second.
+  const _cratesIntervalMs=Number.isFinite(opts&&opts.cratesIntervalMs)&&opts.cratesIntervalMs>=0?opts.cratesIntervalMs:1000;
+  const _cargoLookups=async()=>{
+    let first=true;
+    for(const name of cargoNames){
+      if(!first&&_left()>0&&!_down('cargo')&&_cratesIntervalMs>0)await new Promise(r=>setTimeout(r,Math.min(_cratesIntervalMs,Math.max(0,_left()))));
+      first=false;
       try{
         const resp=await _rfetch('cargo','https://crates.io/api/v1/crates/'+encodeURIComponent(name),{headers:CRATES_UA,signal:AbortSignal.timeout(8000)});
-        if(!resp.ok)return;
-        const d=await resp.json();
-        const versions={};
-        for(const v of (d.versions||[])){
-          if(v.yanked)versions[v.num]={deprecated:`Version ${v.num} has been yanked from crates.io.`};
+        if(resp.ok){
+          const d=await resp.json();
+          const versions={...((infoMap.get('cargo:'+name)||{}).versions||{})};
+          const used=cargoUsed.get(name)||new Set();
+          for(const v of (d.versions||[])){
+            if(v.yanked)versions[v.num]={...(versions[v.num]||{}),deprecated:`Version ${v.num} has been yanked from crates.io.`};
+            // The license of the release in use, from that release's own record. Older crates write "MIT/Apache-2.0" for a choice.
+            if(used.has(v.num)&&typeof v.license==='string'&&v.license.trim()){versions[v.num]={...(versions[v.num]||{}),license:v.license.trim(),licenseSource:'registry-version-record'};}
+          }
+          const latest=(d.crate||{}).newest_version||'';
+          const latestRec=(d.versions||[]).find(v=>v.num===latest);
+          infoMap.set('cargo:'+name,{latestVersion:latest,license:latestRec&&typeof latestRec.license==='string'?latestRec.license.trim():'',versions});
         }
-        const latest=(d.crate||{}).newest_version||'';
-        infoMap.set('cargo:'+name,{latestVersion:latest,license:'',versions});
       }catch(_){}
-    }));
-  }
+      _regDone++;onStep({step:'Registry metadata',current:Math.min(_regDone,Math.max(_regTotal,_regDone)),total:Math.max(_regTotal,_regDone)});
+    }
+  };
   // RubyGems — /api/v1/versions/<name>.json returns [{number, yanked, ...}]
   const gemNames=[...new Set(components.filter(c=>c.ecosystem==='rubygems').map(c=>c.name))];
   {
@@ -9019,11 +9569,14 @@ async function queryRegistries(components,onStep=()=>{}){
         const list=await resp.json();
         const versions={};
         let latest='';
+        let latestLic='';const used=gemUsed.get(name)||new Set();
         for(const v of (Array.isArray(list)?list:[])){
-          if(!latest&&!v.prerelease&&!v.yanked)latest=v.number;
+          if(!latest&&!v.prerelease&&!v.yanked){latest=v.number;latestLic=normalizeLicenseField(v.licenses);}
           if(v.yanked)versions[v.number]={deprecated:`Version ${v.number} has been yanked from RubyGems.`};
+          // Each release lists its own licenses; more than one means the gem is offered under any of them.
+          if(used.has(v.number)){const vl=normalizeLicenseField(v.licenses);if(vl){versions[v.number]={...(versions[v.number]||{}),license:vl,licenseSource:'registry-version-record'};}}
         }
-        infoMap.set('rubygems:'+name,{latestVersion:latest,license:'',versions});
+        infoMap.set('rubygems:'+name,{latestVersion:latest,license:latestLic,versions});
       }catch(_){}
     }));
   }
@@ -9066,6 +9619,27 @@ async function queryRegistries(components,onStep=()=>{}){
       }catch(_){}
     }));
   }
+  // Version licenses nobody has answered yet (Go and Cargo have no per-package lookup above that carries one; a PyPI release
+  // that is not the latest is not described by the package record): cached answers first, then one batch request per thousand.
+  _fillFromCache();
+  {
+    const need=components.filter(c=>c.version&&!_versionLicenseOf(c)&&batchKeyOf(c));
+    if(need.length){
+      // Counted on its own (`licenseLookup.batch`), not in the per-registry enrichment figures: it is a different service, and a
+      // failure here leaves licenses unknown without saying anything about whether the latest-version lookups completed.
+      const res=await lookupLicensesBatch(need,async(body)=>{if(_left()<=0)throw new Error('registry budget spent');const r=await fetch(BATCH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(Math.max(1,Math.min(15000,_left())))});if(!r||!r.ok)throw new Error('license batch refused');return r.json();});
+      _licStats.batch={asked:res.asked,notAsked:res.notAsked,failedBatches:res.failedBatches};
+      for(const c of need){const k=batchKeyOf(c);const lic=res.licenses.get(`${k.system}\0${k.name}\0${k.version}`);if(lic)_setVersionLicense(c,lic,'registry-version-record');}
+    }
+  }
+  await _cargoLookups();
+  // Remember every version license that is now known, and count what is still unknown so the report can say so in one line.
+  for(const c of components){
+    if(!c.version)continue;
+    const e=infoMap.get(_riKey(c));const v=e&&e.versions&&e.versions[c.version];
+    if(v&&v.license){_licStats.resolved++;if(!_osvCacheGet(_licKey(c)))_osvCacheSet(_licKey(c),{license:v.license,source:v.licenseSource||'registry-version-record'});}
+    else _licStats.unresolved++;
+  }
   return infoMap;
 }
 
@@ -9106,7 +9680,7 @@ async function queryRegistries(components,onStep=()=>{}){
   // rather than reaching into shared memory it would not have access to.
   export function _runFileCascade(p, c, scanRoot, _detectorErrors) {
     const _aR=[],_aF=[],_aSrc=[],_aSink=[],_aSan=[],_aLogic=[],_aSecrets=[],_aCiphersRest=[],_aCiphersTransit=[],_aSupp=[];
-    const cc=_blankCached(c,_commentLangFor(p));_aR.push(...(runDetector(_detectorErrors,p,'scanRoutes',()=>scanRoutes(p,cc))||[]));const ta=performAnalysis(p,c);_aF.push(...ta.findings);_aSrc.push(...ta.sources);_aSink.push(...ta.sinks);_aSan.push(...ta.sanitizers);_aLogic.push(...(runDetector(_detectorErrors,p,'scanLogicVulns',()=>scanLogicVulns(p,cc,_aSupp))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanCredentials',()=>scanCredentials(p,c))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanStructuralVulns',()=>scanStructuralVulns(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanExtraStructural',()=>scanExtraStructural(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanAliasedSinks',()=>scanAliasedSinks(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaSAST',()=>scanJavaSAST(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaBenchExtras',()=>scanJavaBenchExtras(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanMiddlewareOrdering',()=>scanMiddlewareOrdering(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanReDoS',()=>scanReDoS(p,cc))||[]));if(/\.(?:java|cs|kt|py|php|phtml|rb)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc))||[]));}else if(/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc,{assembledOnly:true}))||[]));}_aLogic.push(...(runDetector(_detectorErrors,p,'scanTodosNearSecurity',()=>scanTodosNearSecurity(p,c))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanEntropySecrets',()=>scanEntropySecrets(p,c,_aSupp))||[]));const cp=scanCiphers(p,cc);_aCiphersRest.push(...cp.atRest);_aCiphersTransit.push(...cp.inTransit);if(/\.(graphql|gql)$/i.test(p))_aF.push(...(runDetector(_detectorErrors,p,'scanGraphQL',()=>scanGraphQL(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanIaC',()=>scanIaC(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanTerraform',()=>scanTerraform(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanCloudTemplates',()=>scanCloudTemplates(p,c))||[]));
+    const cc=_blankCached(c,_commentLangFor(p));_aR.push(...(runDetector(_detectorErrors,p,'scanRoutes',()=>scanRoutes(p,cc))||[]));const ta=performAnalysis(p,c);_aF.push(...ta.findings);_aSrc.push(...ta.sources);_aSink.push(...ta.sinks);_aSan.push(...ta.sanitizers);_aLogic.push(...(runDetector(_detectorErrors,p,'scanLogicVulns',()=>scanLogicVulns(p,cc,_aSupp))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanCredentials',()=>scanCredentials(p,c))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanStructuralVulns',()=>scanStructuralVulns(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanExtraStructural',()=>scanExtraStructural(p,cc,_aSupp))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanAliasedSinks',()=>scanAliasedSinks(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaSAST',()=>scanJavaSAST(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanJavaBenchExtras',()=>scanJavaBenchExtras(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanMiddlewareOrdering',()=>scanMiddlewareOrdering(p,cc))||[]));_aLogic.push(...(runDetector(_detectorErrors,p,'scanReDoS',()=>scanReDoS(p,cc))||[]));if(/\.(?:java|cs|kt|py|php|phtml|rb)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc))||[]));}else if(/\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(p)){_aLogic.push(...(runDetector(_detectorErrors,p,'scanRegexReDoS',()=>scanRegexReDoS(p,cc,{assembledOnly:true}))||[]));}_aLogic.push(...(runDetector(_detectorErrors,p,'scanTodosNearSecurity',()=>_scanTodosWithTally(p,c))||[]));_aSecrets.push(...(runDetector(_detectorErrors,p,'scanEntropySecrets',()=>scanEntropySecrets(p,c,_aSupp))||[]));const cp=scanCiphers(p,cc);_aCiphersRest.push(...cp.atRest);_aCiphersTransit.push(...cp.inTransit);if(/\.(graphql|gql)$/i.test(p))_aF.push(...(runDetector(_detectorErrors,p,'scanGraphQL',()=>scanGraphQL(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanIaC',()=>scanIaC(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanTerraform',()=>scanTerraform(p,cc))||[]));_aF.push(...(runDetector(_detectorErrors,p,'scanCloudTemplates',()=>scanCloudTemplates(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLLM',()=>scanLLM(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLLMOwasp',()=>scanLLMOwasp(p,c))||[]));
       _aF.push(...(runDetector(_detectorErrors,p,'scanLlmCost',()=>scanLlmCost(p,c))||[]));
@@ -9490,6 +10064,9 @@ function _deterministicFileTimings(timings) {
   } finally {
     if (_cascadePool) await _cascadePool.shutdown();
   }
+  // Security TODOs: identical notes become one finding with every location, and the per-file marker tallies become scan metadata.
+  let _maintenanceMarkers=null;
+  try{_maintenanceMarkers=_groupSecurityTodos(aLogic);}catch(_){}
   // Deserialization-gadget detector runs once with full-tree context (it needs
   // manifest contents to know which gadget libs are on the classpath).
   try {
@@ -9644,6 +10221,8 @@ function _deterministicFileTimings(timings) {
   // property of the codebase, not of one file (see convention-deviation.js).
   _tel.record('cross-file-linking', Date.now() - _tLink);
   aF.push(...(runDetector(_detectorErrors,'<project>','scanConventionDeviationProject',()=>scanConventionDeviationProject(fc))||[]));
+  // Workflow inputs are trusted per file; this pass reports where an outsider's event field lands when a caller in the repository forwards it into a reusable workflow or composite action.
+  aF.push(...(runDetector(_detectorErrors,'<project>','scanPipelineProject',()=>scanPipelineProject(fc))||[]));
   // Authorization step deviation (`sast/authz-step-deviation.js`): a handler that authenticates and skips the permission check its directory's
   // handlers make. Project-scoped: the siblings and the authentication wrapper they call live in other files.
   aF.push(...(runDetector(_detectorErrors,'<project>','scanAuthzStepDeviation',()=>scanAuthzStepDeviation(fc))||[]));
@@ -9701,7 +10280,10 @@ function _deterministicFileTimings(timings) {
   components.forEach(c=>{
     c.reachable=reachabilitySet.has(c.name.toLowerCase())||(c.ecosystem==='pypi'&&reachabilitySet.has(c.name.replace(/-/g,'_').toLowerCase()));
     c.isBuildOnly=(c.scope==='optional'&&!c.reachable);
-    if(!c.isDirect&&c.isDirect!==false)c.isDirect=!c.depChain||!c.depChain.length||c.depChain.length<=1;
+    // The relationship decided from manifest and lockfile evidence (sca/resolve.js) is the answer where there is one; `unknown`
+    // stays unknown (null) rather than being counted as direct. Components that never went through it keep the older rule.
+    if(c.relationship)c.isDirect=c.relationship==='direct'?true:c.relationship==='transitive'?false:null;
+    else if(!c.isDirect&&c.isDirect!==false)c.isDirect=!c.depChain||!c.depChain.length||c.depChain.length<=1;
   });
   _scaStep({step:`Advisory lookup (${components.length} components)`});
   let supplyChain=[];try{supplyChain=await queryOSV(components,allFileContents,_scaStep);}catch(_){supplyChain=[];}
@@ -9823,7 +10405,7 @@ function _deterministicFileTimings(timings) {
       sc.hasLinkedSastFindings = sc.linkedFindings.length > 0;
     }
   }
-  const annotatedComponents=components.map(c=>{const key=`${c.ecosystem}:${c.name}:${c.version}`;const vulns=vulnsByKey[key]||[];const riKey=c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;const ri=registryInfo.get(riKey)||{};const latestVersion=ri.latestVersion||'';const vd=(ri.versions||{})[c.version]||{};const isDeprecated=typeof vd.deprecated==='string'&&vd.deprecated.length>0;const deprecationMessage=isDeprecated?vd.deprecated:'';const isOutdated=!isDeprecated&&typeof vd.outdated==='string'&&vd.outdated.length>0;const outdatedMessage=isOutdated?vd.outdated:'';const license=ri.license||vd.license||'';return{...c,vulns,hasVulns:vulns.length>0,hasAttackPath:attackResult.flagged.has(key),attackPaths:attackResult.pathsByKey.get(key)||[],latestVersion,isDeprecated,deprecationMessage,isOutdated,outdatedMessage,license};});
+  const annotatedComponents=components.map(c=>{const key=`${c.ecosystem}:${c.name}:${c.version}`;const vulns=vulnsByKey[key]||[];const riKey=c.ecosystem==='maven'&&c.group?`maven:${c.group}/${c.name}`:`${c.ecosystem}:${c.name}`;const ri=registryInfo.get(riKey)||{};const latestVersion=ri.latestVersion||'';const vd=(ri.versions||{})[c.version]||{};const isDeprecated=typeof vd.deprecated==='string'&&vd.deprecated.length>0;const deprecationMessage=isDeprecated?vd.deprecated:'';const isOutdated=!isDeprecated&&typeof vd.outdated==='string'&&vd.outdated.length>0;const outdatedMessage=isOutdated?vd.outdated:'';const{license,licenseSource,licenseEvidence}=resolveComponentLicense(c,ri,{offline:process.env.AGENTIC_SECURITY_OFFLINE==='1'});return{...c,vulns,hasVulns:vulns.length>0,hasAttackPath:attackResult.flagged.has(key),attackPaths:attackResult.pathsByKey.get(key)||[],latestVersion,isDeprecated,deprecationMessage,isOutdated,outdatedMessage,license,licenseSource,licenseEvidence};});
   // X-010: Hackage and Nix components, dependency edges and target provenance. Kept beside (not inside) the ordinary
   // component list so the existing consumers are untouched; the BOM emitters and the SBOM diff read it explicitly.
   let _languageBom=null;try{if(Object.keys(allFileContents).some(f=>/\.(?:l?hs|nix)$|\.cabal$|(?:^|\/)(?:cabal\.project(?:\.freeze)?|package\.yaml|stack\.yaml(?:\.lock)?|flake\.lock)$/i.test(f))){const{languageBom}=await import('./language/bom.js');const{resolvedHaskellGraph,nixClosureOf}=await import('./language/resolved-pass.js');const _rg=resolvedHaskellGraph(allFileContents);const _nc=nixClosureOf(allFileContents);_languageBom=languageBom(allFileContents,{...(_rg?{resolved:_rg.graph}:{}),...(_nc&&!_nc.refused.length?{closure:_nc.closure}:{})});}}catch(_){_languageBom=null;}
@@ -9979,12 +10561,28 @@ function _deterministicFileTimings(timings) {
   let _deepFailure = null;
   let _deepIncomplete = null;
   let _deepIncremental = null; // DAG-05 R05.7: cache provenance of the deep pass, when AGENTIC_SECURITY_INCREMENTAL=1
+  // P2-4: scanner diagnostics (a budget that ran out, a function limit, a skipped leg, a rule family that threw) are NOT findings. They used
+  // to be pushed into the findings list under a pseudo-file, one of them with the scan root's absolute path in its id. They are collected
+  // here and published in the coverage block (`scanHealth.diagnostics`), with repository-relative paths only.
+  const _scanDiagnostics = [];
+  let _deepBudget = null;     // COV-02: the deep-analysis record (phase, elapsed, budget, function limit, cancellation delay, unprocessed functions)
+  let _hsIrFailure = null;    // the Haskell project IR could not be built: the Haskell data-flow layer did not run
+  let _deepFailureRecord = null;
   if (_deepEnabled) {
     const budgetMs = parseInt(process.env.AGENTIC_SECURITY_DEEP_TIMEOUT_MS || '300000', 10);
-    const t0 = Date.now();
+    const _fnLimit = parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10);
+    // The program model (the IR of every file, type facts, the call graph) is built before the analysis and shared with other stages. It used
+    // to be built INSIDE the budget window with nothing checking the clock, so on a large project the "deep analysis" could run several
+    // times past its budget before the first function was traced. It is now timed as its own phase, and the budget is the analysis's own.
+    const tModel0 = Date.now();
+    let t0 = tModel0;
     try {
+      const _hadIR = !!_sharedIR;
       const { perFile, callGraph } = _sharedIR || (_sharedIR = await _buildIR());
+      const programModelMs = _hadIR ? 0 : Date.now() - tModel0;
+      t0 = Date.now();
       _deepCallGraph = callGraph;
+      { const e = lastHaskellIrFailure(); if (e && _hasHaskellSource) _hsIrFailure = describeFailure(e, { root: scanRoot, stage: 'haskell-project-ir' }); }
       // The runDeepAnalysis call is synchronous in this codebase; we can't
       // truly interrupt it without re-architecting the worklist. We pass a
       // deadlineMs hint that the inner loops check; if absent, we still cap
@@ -9994,7 +10592,7 @@ function _deterministicFileTimings(timings) {
       const _budgetLeft = () => { const left = Math.max(0, Math.round((t0 + budgetMs - Date.now()) / 1000)); return `budget ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`; };
       setProgress({ phase: 'Deep analysis', current: 0, total: 0, file: `starting (budget ${Math.round(budgetMs / 1000)}s)` });
       const irFindings = runDeepAnalysis(perFile, callGraph, {
-        fnLimit: parseInt(process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT || '5000', 10),
+        fnLimit: _fnLimit,
         deadlineMs: t0 + budgetMs,
         // v0.69 — incremental cache inputs (used when AGENTIC_SECURITY_INCREMENTAL=1).
         scanRoot,
@@ -10017,18 +10615,30 @@ function _deterministicFileTimings(timings) {
       const elapsed = Date.now() - t0;
       _tel.record('deep-analysis', elapsed);
       if (irFindings.analysisIncomplete && irFindings._summaryCache && typeof irFindings._summaryCache.stats === 'function') { const st = irFindings._summaryCache.stats(); _tel.set('cache.summary.hits', st.hits); _tel.set('cache.summary.misses', st.misses); }
+      // COV-02: the record of what the limits did. Published as `scanHealth.deepAnalysis.budget`.
+      {
+        const b = irFindings.budgetRecord || {};
+        _deepBudget = {
+          phase: 'deep-analysis', status: b.status || 'complete', stopReason: b.stopReason || null,
+          elapsedMs: elapsed, timeBudgetMs: budgetMs, programModelMs,
+          functionLimit: _fnLimit, functionLimitSource: process.env.AGENTIC_SECURITY_DEEP_FN_LIMIT ? 'AGENTIC_SECURITY_DEEP_FN_LIMIT' : 'default',
+          functionsEligible: b.functionsEligible ?? null, functionsProcessed: b.functionsProcessed ?? null, functionsUnprocessed: b.functionsUnprocessed ?? null,
+          coveragePct: b.coveragePct ?? null, selection: b.selection || null,
+          cancellationDelayMs: b.cancellationDelayMs ?? 0, cleanupMs: b.cleanupMs ?? 0,
+          ...(Array.isArray(b.phases) ? { phases: [{ phase: 'program-model', ms: programModelMs }, ...b.phases] } : {}),
+          ...(Array.isArray(b.skippedPhases) ? { skippedPhases: b.skippedPhases } : {}),
+        };
+        if (b.functionsEligible > b.functionsProcessed && b.stopReason === 'function-limit') {
+          _scanDiagnostics.push({ id: 'ir-taint-fn-limit', kind: 'deep-analysis-function-limit', severity: 'info', message: `Deep analysis traced ${b.functionsProcessed} of ${b.functionsEligible} functions (${b.coveragePct}%), chosen by reachability from entry points; the function limit is ${_fnLimit} (AGENTIC_SECURITY_DEEP_FN_LIMIT). Results are incomplete for the rest.` });
+        }
+      }
       if (elapsed > budgetMs) {
-        // We exceeded budget — surface a single info finding so operators see it.
-        aF.push({
-          id: `ir-taint-timeout:${scanRoot || ''}`,
-          file: '(deep-engine)', line: 0,
-          vuln: `IR-TAINT deep mode exceeded ${budgetMs}ms budget (${elapsed}ms used) — results may be incomplete`,
-          severity: 'info',
-          parser: 'IR-TAINT',
-          confidence: 0.5,
-        });
+        // The analysis ran past its time budget (the in-flight function and the passes that report completed work are all that may).
+        _scanDiagnostics.push({ id: 'ir-taint-timeout', kind: 'deep-analysis-time-budget', severity: 'info', message: `Deep analysis used ${elapsed}ms against a ${budgetMs}ms budget (AGENTIC_SECURITY_DEEP_TIMEOUT_MS); results may be incomplete.` });
       }
       if (Array.isArray(irFindings.analysisIncomplete) && irFindings.analysisIncomplete.length) _deepIncomplete = irFindings.analysisIncomplete;
+      // Past the budget with no stage having recorded why is still not a complete result: it is named, so scan health reads partial.
+      if (elapsed > budgetMs && !(_deepIncomplete || []).some((x) => x && x.reason === 'deadline')) _deepIncomplete = [...(_deepIncomplete || []), { reason: 'time-budget-exceeded', count: 1, example: `${elapsed}ms used of ${budgetMs}ms` }];
       // Review M06: files the IR budget left without IR are not analysed by the deep pass either.
       if (_sharedIR && _sharedIR.irBudget && _sharedIR.irBudget.skippedFiles) _deepIncomplete = [...(_deepIncomplete || []), { reason: 'ir-node-budget', count: _sharedIR.irBudget.skippedFiles, maxNodes: _sharedIR.irBudget.maxNodes, sample: _sharedIR.irBudget.sample }];
       if (irFindings._incrementalStats) {
@@ -10066,18 +10676,13 @@ function _deterministicFileTimings(timings) {
       // swallowed) so scanHealth (FR-206) can report the downgrade instead of
       // looking identical to a scan where deep mode simply wasn't requested.
       _deepFailure = String((e && e.message) || e);
+      _deepFailureRecord = describeFailure(e, { root: scanRoot, stage: 'deep-analysis' });
+      _scanDiagnostics.push({ id: 'deep-analysis-failure', kind: 'deep-analysis-failure', severity: 'error', ..._deepFailureRecord });
     }
   } else if (_deepRequested && _inCi) {
-    // Operator asked for deep but we're in CI — emit a non-blocking notice
-    // so they know it was skipped and how to override.
-    aF.push({
-      id: 'ir-taint-ci-skipped',
-      file: '(deep-engine)', line: 0,
-      vuln: 'IR-TAINT deep mode skipped in CI environment (set AGENTIC_SECURITY_DEEP_IN_CI=1 to opt in)',
-      severity: 'info',
-      parser: 'IR-TAINT',
-      confidence: 1.0,
-    });
+    // Operator asked for deep but we're in CI: a named diagnostic (not a finding) says it was skipped and how to override. Scan health
+    // already carries the matching condition ("deep analysis was requested but did not run").
+    _scanDiagnostics.push({ id: 'ir-taint-ci-skipped', kind: 'deep-analysis-skipped-in-ci', severity: 'info', message: 'Deep analysis was skipped in a CI environment (set AGENTIC_SECURITY_DEEP_IN_CI=1 to opt in).' });
   }
   // FR-205/FR-206: make the deep-analysis decision explicit in machine
   // output, not just as an occasional info-severity finding. Covers the case
@@ -10110,6 +10715,7 @@ function _deterministicFileTimings(timings) {
           ? (_inCi ? 'requested, but running in CI without AGENTIC_SECURITY_DEEP_IN_CI=1' : 'unknown')
           : (_inCi ? 'not requested (deep analysis defaults to off in CI)' : 'not requested')),
     failure: _deepFailure,
+    ...(_deepBudget ? { budget: _deepBudget } : {}),
     // E2-05: where the deep analysis stopped short (budget, deadline, function limit, a thrown analysis). Present only when something did.
     ...(_deepIncomplete ? { incomplete: _deepIncomplete } : {}),
     // DAG-05 R05.7: which facts were reused from the cache and which were analysed afresh, and why a run was cold.
@@ -10221,14 +10827,7 @@ function _deterministicFileTimings(timings) {
           // Same "measured, not truly interrupted" disclosure _deepEnabled's
           // own elapsed > budgetMs branch already makes for IR-taint — see
           // src/lineage/DESIGN_GRAPH_BUILDER.md §9.5.
-          aF.push({
-            id: `lineage-timeout:${scanRoot || ''}`,
-            file: '(lineage-engine)', line: 0,
-            vuln: `Lineage graph build exceeded ${_lineageBudgetMs}ms budget (${_lr.elapsedMs}ms used) — results may be incomplete`,
-            severity: 'info',
-            parser: 'LINEAGE',
-            confidence: 0.5,
-          });
+          _scanDiagnostics.push({ id: 'lineage-timeout', kind: 'lineage-time-budget', severity: 'info', message: `Lineage graph build used ${_lr.elapsedMs}ms against a ${_lineageBudgetMs}ms budget; results may be incomplete.` });
         }
       } else if (_lr.status === 'failed') {
         _lineageStatus.failure = _lr.failure;
@@ -10287,12 +10886,20 @@ function _deterministicFileTimings(timings) {
   // and the severity is lowered here with the original kept.
   // FR 02: which Haskell rule families really executed (a thrown family is recorded as failed, never as clean).
   const _hsRuleRuns={};
-  try{const _r=analyzeHaskellRules(fc,{reachability:_hsReachCtx()}).findings.map((f)=>f&&f.rule==='hs-unsafe-io-boundary'?{...f,originalSeverity:f.severity,severity:'info'}:f);aF.push(..._r);_hsRuleRuns['hs-security-rules']={ran:true,findings:_r.length};}catch(e){_hsRuleRuns['hs-security-rules']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
-  try{const _r=analyzeHaskellLlmRules(fc);aF.push(..._r);_hsRuleRuns['hs-llm']={ran:true,findings:_r.length};}catch(e){_hsRuleRuns['hs-llm']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
+  // P0-1: a family that throws is recorded with the stage, the expected and received types (when the failure is a malformed value at a
+  // boundary) and the whole stack, never a 120-character message; each family's outcome is its own (one failing says nothing about another).
+  // A module, route or manifest the family could not process is a named hole on a family that still ran.
+  // Fault injection for the tests of this path only: AGENTIC_SECURITY_FAULT_INJECT=<family>[,<family>] makes the named family throw at its
+  // boundary. It can only make a scan fail loudly (a failed family, the banner, a non-zero exit); it cannot remove or hide a finding.
+  const _hsFault=(id)=>{if(String(process.env.AGENTIC_SECURITY_FAULT_INJECT||'').split(',').map((x)=>x.trim()).includes(id))throw new BoundaryTypeError(id,'injected fault (AGENTIC_SECURITY_FAULT_INJECT)','a completed rule family',undefined);};
+  const _hsFamilyFailed=(id,e)=>{const failure=describeFailure(e,{root:scanRoot,stage:id});_hsRuleRuns[id]={ran:false,failed:failure.message.slice(0,300),failure};};
+  const _hsHolesOf=(list)=>(Array.isArray(list)?list:[]).map((h)=>({kind:h.kind,file:h.file||null,...(h.line?{line:h.line}:{}),...(h.detail?{detail:h.detail}:{}),failure:h.failure?{...h.failure,message:describeFailure({message:h.failure.message},{root:scanRoot}).message}:null}));
+  try{_hsFault('hs-security-rules');const _res=analyzeHaskellRules(fc,{reachability:_hsReachCtx()});const _r=_res.findings.map((f)=>f&&f.rule==='hs-unsafe-io-boundary'?{...f,originalSeverity:f.severity,severity:'info'}:f);aF.push(..._r);_hsRuleRuns['hs-security-rules']={ran:true,findings:_r.length,holes:_hsHolesOf(_res.holes)};}catch(e){_hsFamilyFailed('hs-security-rules',e);}
+  try{_hsFault('hs-llm');const _r=analyzeHaskellLlmRules(fc);aF.push(..._r);_hsRuleRuns['hs-llm']={ran:true,findings:_r.length};}catch(e){_hsFamilyFailed('hs-llm',e);}
   try{const{analyzeLanguageFindings}=await import('./language/engine-pass.js');aF.push(...analyzeLanguageFindings(allFileContents).findings);}catch(_){}
   let _languageBridges=null;try{if(Object.keys(allFileContents).some(f=>/\.(?:l?hs|nix)$/i.test(f))){const{analyzePolyglotBridges}=await import('./language/bridges.js');_languageBridges=analyzePolyglotBridges(allFileContents);}}catch(_){}
   try{for(const[_p,_t]of Object.entries(allFileContents))if(typeof _t==='string')aF.push(...scanDependencyUrlCredentials(_p,_t));}catch(_){}
-  try{const _hw=analyzeHaskellWeb(fc,{reachability:_hsReachCtx()});aF.push(..._hw.findings);aR.push(...toEngineRoutes(_hw));_hsRuleRuns['hs-web']={ran:true,findings:_hw.findings.length};}catch(e){_hsRuleRuns['hs-web']={ran:false,failed:String((e&&e.message)||e).slice(0,120)};}
+  try{_hsFault('hs-web');const _hw=analyzeHaskellWeb(fc,{reachability:_hsReachCtx()});aF.push(..._hw.findings);aR.push(...toEngineRoutes(_hw));_hsRuleRuns['hs-web']={ran:true,findings:_hw.findings.length,holes:_hsHolesOf(_hw.holes)};}catch(e){_hsFamilyFailed('hs-web',e);}
   let finalFindings;try{finalFindings=dedupeFindingsWithEvidence(aF);}catch(_){finalFindings=dd(aF,f=>f.id);}
   // Inline `agentic-security-ignore` pragmas, pass 1 of 2. This covers every
   // finding that exists BY THIS POINT — the pattern detectors, the cross-file
@@ -10321,6 +10928,8 @@ function _deterministicFileTimings(timings) {
   // CORS-bound requests from the user's own browser and has no file system or shell: a server-side request forgery, path traversal,
   // file write, command injection or regular-expression denial of service reported in it describes a server that is not there. The
   // module's own text decides (`dataflow/browser-module.js`); each drop is a ledgered suppression like a recognized guard.
+  // A request-forgery flow whose source is the command line, in a file that handles no request: withheld, with the reason ledgered.
+  try{const _keptCli=[];for(const f of finalFindings){const _fp=String(f.file||f.sink?.file||'').split(' -> ')[0];const _ev=cliRequestTargetEvidence(f,fc&&fc[_fp]);if(_ev){_suppressionLog.push({vuln:f.vuln,file:f.file,line:f.line??f.sink?.line??null,snippet:f.snippet||'',reason:'sanitized:'+_ev.kind+': '+_ev.detail,id:f.id||null,cwe:f.cwe||null,family:f.family||null});continue;}_keptCli.push(f);}finalFindings=_keptCli;}catch(_){}
   if(process.env.AGENTIC_SECURITY_NO_BROWSER_MODULE_SCOPE!=='1'){try{finalFindings=dropBrowserModuleServerFindings(finalFindings,fc,(f,why)=>{
     _suppressionLog.push({vuln:f.vuln,file:f.file,line:f.line??null,snippet:f.snippet||'',reason:'browser-module:'+why.file,id:f.id||null,cwe:f.cwe||null,family:f.family||null});
   });}catch(_){}}
@@ -10954,6 +11563,10 @@ function _deterministicFileTimings(timings) {
   } catch(_) {}
   // PRD FR 06: trust-policy evidence kept in the repository adjusts OIDC findings; absence there never closes one.
   try { const _own = finalFindings.some((x) => x && /^Pipeline: OIDC id-token: write/.test(String(x.vuln || ''))) ? resolveOwnRepository(scanRoot) : null; applyOidcTrust(finalFindings, depFileContents && Object.keys(depFileContents).length ? { ...allFileContents, ...depFileContents } : allFileContents, _own ? { ownRepository: _own.name, ownRepositoryBasis: _own.basis } : {}); } catch (e) { _annotatorErrors.push({ phase: 'applyOidcTrust', err: String((e && e.message) || e) }); }
+  // A finding whose own claim is "could not be determined" is a question, capped at info (sast/workflow-flow.js capUndetermined).
+  try { capUndetermined(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'capUndetermined', err: String((e && e.message) || e) }); }
+  // Severity by where the code runs, then high and critical only with evidence (posture/severity-evidence.js).
+  try { for (const list of [finalFindings, aLogic, aSecrets]) { applyCodeRole(list); applyEvidenceCap(list); } } catch (e) { _annotatorErrors.push({ phase: 'severityEvidence', err: String((e && e.message) || e) }); }
   // PRD FR 05: final disposition. Runs whether or not a model was configured,
   // so every actionable finding says why it is confirmed, needs review,
   // hardening, refuted or unvalidated. Only an evidence-backed refutation or a
@@ -11248,7 +11861,7 @@ function _deterministicFileTimings(timings) {
   // the honest generic CWE-20/'multi-sink-taint-chain' label.
   try{const srcGroups=new Map();for(const f of finalFindings){const src=f.chain?.[0]?.label;if(!src)continue;if(f.severity==='info')continue;if(!srcGroups.has(src))srcGroups.set(src,[]);srcGroups.get(src).push(f);}for(const[src,group]of srcGroups){if(group.length<2)continue;const groupId=`multi-sink:${src}:${group.length}`;for(const f of group)f._multiSinkGroupId=groupId;const sharedFamily=group.every(f=>f.family&&f.family===group[0].family)?group[0].family:null;const sharedCwe=group.every(f=>f.cwe&&f.cwe===group[0].cwe)?group[0].cwe:null;const sinks=group.map(f=>({file:f.file,line:f.line,vuln:f.vuln}));if(sharedFamily&&sharedCwe){for(const f of group)f.multiSinkChain={source:src,sinkCount:group.length,sinks};continue;}finalFindings.push({id:groupId,file:group[0].file,line:group[0].line,vuln:`Multi-Sink Taint Chain — ${src} reaches ${group.length} sinks`,severity:group.some(f=>f.severity==='critical')?'critical':'high',cwe:'CWE-20',family:'multi-sink-taint-chain',parser:'MULTI-SINK',confidence:0.85,sinks,_aggregated:true});}}catch(_){}
   // SCA transitive dedup: collapse duplicate CVEs across dep chains
-  try{const osvGroups=new Map();for(const sc of supplyChain){if(sc.type!=='vulnerable_dep'||!sc.osvId)continue;if(!osvGroups.has(sc.osvId))osvGroups.set(sc.osvId,[]);osvGroups.get(sc.osvId).push(sc);}for(const[osvId,group]of osvGroups){if(group.length<=1)continue;const primary=group.find(s=>s.isDirect)||group[0];primary.dependents=group.filter(s=>s!==primary).map(s=>({name:s.name,version:s.version,depChain:s.depChain,isDirect:s.isDirect}));primary._transitiveDeduped=group.length-1;for(const dup of group){if(dup!==primary)dup._deduplicatedInto=primary.osvId;}supplyChain.splice(0,supplyChain.length,...supplyChain.filter(s=>!s._deduplicatedInto));}}catch(_){}
+  try{const osvGroups=new Map();for(const sc of supplyChain){if(sc.type!=='vulnerable_dep'||!sc.osvId)continue;const _gk=sc.osvId+'\0'+(sc.workspace||'');if(!osvGroups.has(_gk))osvGroups.set(_gk,[]);osvGroups.get(_gk).push(sc);}for(const[osvId,group]of osvGroups){if(group.length<=1)continue;const primary=group.find(s=>s.isDirect)||group[0];primary.dependents=group.filter(s=>s!==primary).map(s=>({name:s.name,version:s.version,depChain:s.depChain,isDirect:s.isDirect,relationship:s.relationship||null,patchedVersion:s.patchedVersion??null,fixExplanation:s.fixExplanation??null,occurrenceId:s.occurrenceId||null,issueFingerprint:s.issueFingerprint||null}));primary._transitiveDeduped=group.length-1;for(const dup of group){if(dup!==primary)dup._deduplicatedInto=primary.osvId;}supplyChain.splice(0,supplyChain.length,...supplyChain.filter(s=>!s._deduplicatedInto));}}catch(_){}
   // ── World-class post-scan artifact emitters ──────────────────────────
   // Each is opt-in via env var. They produce machine-readable artifacts
   // (threat-model.json/.md, dpia.md, compliance-evidence.json/.md,
@@ -11272,6 +11885,8 @@ function _deterministicFileTimings(timings) {
       try {
         const _hsTestIdx = testComponentIndex(_hsReachCtx().manifests);
         _apiContractFindings = runApiContractScan(scanRoot, aR, { isTestFile: (rel) => !!_hsTestIdx.dirOwnerOf(rel) }) || []; finalFindings.push(..._apiContractFindings);
+        // a comparison that was not run is recorded once, in the ledger of things the engine withheld, never as a finding
+        for (const _n of (_apiContractFindings.notes || [])) { _suppressionLog.push({ vuln: 'API contract comparison', file: '(api-contract)', line: null, snippet: '', reason: _n.kind + ': ' + _n.message + ' (' + _n.detail + ')' }); _tel.set('apiContract.noApplicableContract', _n.contractsSkipped || 1); }
       } catch (_) {}
     }
     // SBOM diff — drift detection across releases.
@@ -11410,6 +12025,10 @@ function _deterministicFileTimings(timings) {
   // append sites earlier in this function). Must run after every push site
   // above and before the freeze immediately below.
   const _projectCtxForCompletion = typeof _projectCtx !== 'undefined' ? _projectCtx : {};
+  // One finding per defect (accuracy PRD P2-3): the same dedupe as above, run once more now that every producer has appended,
+  // and across the pattern findings the report lists beside these. Before `completeEnrichment` so a survivor's stable id and
+  // required fields are backfilled like any other finding's, and before the freeze below.
+  try { finalFindings = finalizeOneFindingPerDefect(finalFindings, aLogic); } catch (_) {}
   completeEnrichment(finalFindings, { scanRoot, projectCtx: _projectCtxForCompletion });
 
   // FR-104 (assurance-hardening PRD): freeze the finding collection.
@@ -11858,7 +12477,8 @@ function _deterministicFileTimings(timings) {
         ...(() => { const o = parseHaskellBudgetOverrides(env.AGENTIC_SECURITY_HASKELL_PARSE_BUDGETS); return { parseBudgets: o.budgets, parseBudgetRejected: o.rejected }; })(),
         projectModels: _projectModels,
         sourceMap: haskellSourceMap,
-        ruleRuns: { ..._hsRuleRuns, 'ir-taint': { ran: _deepEnabled, findings: finalFindings.filter((f) => f && f.parser === 'IR-TAINT' && /\.l?hs$/i.test(f.file || '')).length }, 'hs-sca': { ran: true } },
+        ruleRuns: { ..._hsRuleRuns, 'ir-taint': (_hsIrFailure || _deepFailureRecord) ? { ran: false, failed: (_hsIrFailure || _deepFailureRecord).message.slice(0, 300), failure: _hsIrFailure || _deepFailureRecord } : { ran: _deepEnabled, findings: finalFindings.filter((f) => f && f.parser === 'IR-TAINT' && /\.l?hs$/i.test(f.file || '')).length }, 'hs-sca': { ran: true } },
+        manifests: _hsReachCtx().manifests, reachContext: _hsReachCtx(),
         supplyGaps: _languageSupplyGaps,
         licenseUnavailable: ((_languageBom && _languageBom.components) || []).filter((c) => c && !c.license && !(Array.isArray(c.licenses) && c.licenses.length)).length,
         optional: { 'nix-eval': { selected: env.AGENTIC_SECURITY_NIX_EVAL === '1', result: _nixEvalResult }, 'cabal-plan': { selected: false }, 'hackage-live': liveFeedOptionalState(env)},
@@ -11874,7 +12494,11 @@ function _deterministicFileTimings(timings) {
     lineageStatus: _lineageStatus,
     languageCoverage: _languageCoverage,
     supplyChain,
+    diagnostics: _scanDiagnostics,
   });
+  // P0-1 item 4 / COV-03: the completeness decision, kept apart from the severity decision. Computed from the coverage record, so every
+  // report form and the exit code read one answer.
+  try { _scanHealth = { ..._scanHealth, completeness: evaluateScanCompleteness({ scanHealth: _scanHealth, files: Object.keys(fc) }) }; } catch (e) { _scanHealth = { ..._scanHealth, completeness: { status: 'unknown', complete: false, reasons: [{ kind: 'completeness-not-computed', detail: String((e && e.message) || e).slice(0, 200) }] } }; }
   // FR-207: stale vulnerability feeds, calibration data, and compliance
   // evidence are real assurance gaps, not just findings the feed omits --
   // surfaced the same way every other scan-health condition is, so
@@ -11894,7 +12518,7 @@ function _deterministicFileTimings(timings) {
   attributeErrors(_tel, { annotatorErrors: _annotatorErrors, detectorErrors: (typeof _detectorErrors !== 'undefined' ? _detectorErrors : []), deepFailure: _deepFailure, filesTimedOut: (_scanMeta && _scanMeta.filesTimedOut) || 0 });
   _tel.set('files.scanned', (_scanMeta && _scanMeta.filesScanned) || 0); _tel.set('files.skipped', (_scanMeta && _scanMeta.filesSkipped) || 0);
   try { unregisterProjectCatalogEntries(scanRoot); } catch (_) {}
-  return{telemetry:_tel.snapshot(),entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),registryEnrichment:_registryEnrichment,routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
+  return{telemetry:_tel.snapshot(),maintenanceMarkers:_maintenanceMarkers,entrypointInventory:_entrypointInventory,rootCauseSweep:_rootCauseSweep,proofCoverage:_proofCoverage,kevCatalog:kevCatalogMeta(),registryEnrichment:_registryEnrichment,routes:dd(aR,r=>`${r.method}:${r.path}:${r.file}:${r.line}`),findings:finalFindings,sources:aSrc,sinks:aSink,sanitizers:aSan,filesScanned:files.length,linesScanned:Object.values(fc).reduce((_n,_c)=>_n+(typeof _c==='string'?_c.split("\n").length:0),0),crossFileCount:cf.length,logicVulns:aLogic,supplyChain,components:annotatedComponents,secrets:aSecrets,ciphers:{atRest:aCiphersRest,inTransit:aCiphersTransit},pfr,fc,depFileContents,suppressions:_getSuppressions(),...(_stageEvidenceOn()?{stageEvidence:{dedupe:[..._stageEvidence.dedupe],guard:[..._stageEvidence.guard]}}:{}),_v3,_scanMeta,_engineErrors:{cppDataflowParseErrors:_cppDataflowParseErrors.value},annotatorErrors:_annotatorErrors,detectorErrors:_detectorErrors,executionProof:_executionProofSummary,logicClaims:_logicClaims,vulnHistory:_vulnHistory,threatModel:_threatModel,privacyFramework:_privacyFramework,privacyIrBacked:_privacyIrBacked,privacyTaxonomyVersion:_privacyTaxonomyVersion,sbomDiff:_sbomDiff,complianceReport:_complianceReport,exploitBundles:_exploitBundles,pqcPlan:_pqcPlan,licenseGraph:_licenseGraph,attributions:_attributions,attackTaxonomy:_taxonomySummary,scanHealth:_scanHealth,coverageLedger:_coverageLedger,lineageGraph:_lineageGraph,lineageStatus:_lineageStatus,languageBridges:_languageBridges,languageBom:_languageBom,aiAssistance:_aiAssistance,dispositionCounts:_dispositionCounts,groupedClaims:_groupedClaims,candidateReconciliation:_candidateReconciliation};}
 
 // A scan runs inside its own owner scope, so project-declared catalog entries registered for one root are matched only by the scan of that
 // root, even when scans overlap in one process, and are removed on every exit, including a thrown error.
@@ -12252,7 +12876,7 @@ function generateRecs(findings,routes,sinks,sources,logicVulns,supplyChain,compo
       const cveStr=sc.cveAliases&&sc.cveAliases.length?` (${sc.cveAliases[0]})`:"";
       const fixRec=sc.fixedVersions&&sc.fixedVersions.length?`Upgrade ${sc.name} to ${sc.fixedVersions[0]}.`:`Update ${sc.name} to the latest patched version.`;
       const fixCmd=sc.ecosystem==="pypi"?`pip install --upgrade ${sc.name}${sc.fixedVersions&&sc.fixedVersions.length?`==${sc.fixedVersions[0]}`:""}`:sc.fixedVersions&&sc.fixedVersions.length?`npm install ${sc.name}@${sc.fixedVersions[0]}`:`npm update ${sc.name}`;
-      recs.push({id:id++,category:"Supply Chain",severity:effSev,priority:effPri,title:`${reachTag}Vulnerable: ${sc.name}@${sc.version}${cveStr}`,description:`${attackNote}${sc.description||sc.advisory} (affected: ${sc.range})`,file:sc.file,lines:"N/A",recommendation:`${fixRec} Run: ${fixCmd}`,codeExample:`// File: ${sc.file}\n// Current: "${sc.name}": "${sc.version}"\n// Advisory: ${sc.osvId||sc.advisory}${cveStr}\n// Affected range: ${sc.range}${sc.fixedVersions&&sc.fixedVersions.length?`\n// Fixed in: ${sc.fixedVersions[0]}`:""}${sc.hasKnownAttackRef?"\n// ⚠ Known abuse vector available":""}\n\n// Fix: ${fixCmd}`,cwe:"CWE-1395",stride:"Tampering"});
+      recs.push({id:id++,category:"Supply Chain",severity:effSev,priority:effPri,title:`${reachTag}${sc.advisoryClass==='maintenance'?'Unmaintained':sc.advisoryClass==='notice'?'Notice':'Vulnerable'}: ${sc.name}@${sc.version}${cveStr}`,description:`${attackNote}${sc.description||sc.advisory} (affected: ${sc.range})`,file:sc.file,lines:"N/A",recommendation:`${fixRec} Run: ${fixCmd}`,codeExample:`// File: ${sc.file}\n// Current: "${sc.name}": "${sc.version}"\n// Advisory: ${sc.osvId||sc.advisory}${cveStr}\n// Affected range: ${sc.range}${sc.fixedVersions&&sc.fixedVersions.length?`\n// Fixed in: ${sc.fixedVersions[0]}`:""}${sc.hasKnownAttackRef?"\n// ⚠ Known abuse vector available":""}\n\n// Fix: ${fixCmd}`,cwe:"CWE-1395",stride:"Tampering"});
     }
     if(sc.type==="unpinned_dep")recs.push({id:id++,category:"Supply Chain",severity:"medium",priority:"Medium",title:`Unpinned: ${sc.name}@${sc.version}`,description:`Dependency uses wildcard/latest version. Pin to specific version.`,file:sc.file,lines:"N/A",recommendation:`Pin ${sc.name} to an exact version in package.json.`,codeExample:`// BEFORE\n"${sc.name}": "${sc.version}"\n\n// AFTER\n"${sc.name}": "^1.2.3"  // pin to specific range`,cwe:"CWE-1395",stride:"Tampering"});
     if(sc.type==="no_lockfile")recs.push({id:id++,category:"Supply Chain",severity:"high",priority:"High",title:"No lock file detected",description:"Dependency manifest found but no lock file. Builds are non-deterministic and vulnerable to supply chain attacks.",file:sc.file,lines:"N/A",recommendation:"Generate and commit a lock file: npm install (creates package-lock.json) or pip freeze > requirements.txt",codeExample:"# Generate lock file:\nnpm install          # creates package-lock.json\nyarn install         # creates yarn.lock\npip freeze > req.txt # pins Python deps",cwe:"CWE-1395",stride:"Tampering"});
@@ -12388,4 +13012,5 @@ export {
 export const _internals = {
   _isLikelyUnsafeRegex, _isAnchoredRegex, _hasNestedQuantifier, _extractRegexLiterals, _hasLeadingUnboundedQuantifier,
   SUPPLY_CHAIN_ABSENCE_TYPES,
+  _annotateFunctionReachability, _classifyAdvisory,
 };

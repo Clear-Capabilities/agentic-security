@@ -191,7 +191,9 @@ test('Java weak PRNG: randomness used for a token IS still reported', async () =
     '  }',
     '}',
   ].join('\n'));
-  assert.ok(f.some(x => /Weak PRNG/.test(String(x.vuln || ''))),
+  // One finding per defect (accuracy round, P2-3): the two detectors that see this line are merged, so the rule title is either
+  // the finding's own or one it absorbed, listed under corroboration.
+  assert.ok(f.some(x => /Weak PRNG/.test(String(x.vuln || '')) || ((x.corroboration && x.corroboration.rules) || []).some(r => /Weak PRNG/.test(r))),
     'a weak PRNG feeding a session token must still fire');
 });
 

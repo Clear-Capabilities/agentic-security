@@ -24,6 +24,7 @@
 //   - if weights_only=True is present                  (negation context)
 //   - if Loader=SafeLoader / yaml.safe_load             (negation context)
 
+import { toolingPathEvidence, constantBindingEvidence, deploymentVariableEvidence } from './input-origin.js';
 const _SCAN_EXT_RE = /\.(?:py|ipynb)$/i;
 const _NONPROD_PATH_RE = /(?:^|\/)(?:tests?|__tests__|spec|fixtures?|examples?|docs?|stories|codefixes|node_modules)\//i;
 
@@ -149,7 +150,15 @@ export function scanModelLoad(fp, raw) {
       }
 
       const line = raw.substring(0, m.index).split('\n').length;
-      const finding = _emit(fp, line, p, lines[line - 1] || matchedText);
+      let finding = _emit(fp, line, p, lines[line - 1] || matchedText);
+      if (p.name === 'joblib-load') {
+        // The risk is a file somebody else can write. A path the program fixes (a literal, a module constant, a deployment
+        // variable) or a training script's own artifact is a configured file: kept visible as a low review item, with the evidence.
+        const evidence = _configuredPathEvidence(fp, raw, m.index + matchedText.length);
+        if (evidence) finding = { ...finding, severity: 'low', confidence: 0.4, decisiveEvidence: evidence,
+          vuln: 'Model Load: joblib.load() of a configured path (pickle-backed; review who can write the file)',
+          description: `joblib.load() runs code from the file it loads. Here the path is ${evidence.detail}, not a value a request supplies, so this is a review item about who can write that file.` };
+      }
       if (!seen.has(finding.id)) {
         seen.add(finding.id);
         findings.push(finding);
@@ -158,6 +167,30 @@ export function scanModelLoad(fp, raw) {
   }
 
   return findings;
+}
+
+function _configuredPathEvidence(fp, raw, argStart) {
+  let depth = 1, i = argStart;
+  for (; i < raw.length && i < argStart + 300 && depth > 0; i++) { if (raw[i] === '(') depth++; else if (raw[i] === ')') depth--; }
+  const arg = raw.slice(argStart, i - 1).split(',')[0].trim();
+  if (/^[rRbBuU]{0,2}(['"])[^'"]*\1$/.test(arg)) return { kind: 'configured-file-path', detail: `the literal ${arg.slice(0, 60)}` };
+  const dep = deploymentVariableEvidence(arg);
+  if (dep) return { kind: 'configured-file-path', detail: dep.detail };
+  const root = /^[A-Za-z_]\w*/.exec(arg);
+  if (root && root[0] === arg) {
+    const c = constantBindingEvidence(raw, arg);
+    if (c) return { kind: 'configured-file-path', detail: `the constant ${c.detail}` };
+    const bound = new RegExp(`(?:^|\\n)[ \\t]*${arg}\\s*=\\s*([^\\n]+)`).exec(raw);
+    if (bound) {
+      const d2 = deploymentVariableEvidence(bound[1]);
+      if (d2) return { kind: 'configured-file-path', detail: d2.detail };
+      const parts = /^(?:os\.path\.join|Path|pathlib\.Path)\s*\((.*)\)\s*$/.exec(bound[1].trim());
+      if (parts && parts[1].split(',').every((x) => { const t = x.trim(); return /^[rRbBuU]{0,2}(['"])[^'"]*\1$/.test(t) || !!constantBindingEvidence(raw, t) || !!deploymentVariableEvidence(t) || /^(?:__file__|os\.path\.dirname\(__file__\)|BASE_DIR|ROOT_DIR)$/.test(t); })) return { kind: 'configured-file-path', detail: `a path built from fixed parts (${bound[1].trim().slice(0, 60)})` };
+    }
+  }
+  const tooling = toolingPathEvidence(fp);
+  if (tooling) return { kind: 'configured-file-path', detail: `chosen by ${tooling.detail}` };
+  return null;
 }
 
 // Public for tests

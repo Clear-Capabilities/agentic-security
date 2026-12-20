@@ -14,6 +14,7 @@
 // Nothing here executes code, evaluates a type, or reads a path outside the files it is handed.
 
 import { buildHaskellIR } from './haskell-ir.js';
+import { describeFailure } from './failure-record.js';
 import { HS_LOG_SINKS, HS_MODEL_VERSION, sourceInfo } from './haskell-models.js';
 import { codeOfLine } from './haskell-comments.js';
 import { parseSyntax } from './haskell-syntax.js';
@@ -854,7 +855,10 @@ export function analyzeHaskellRules(files, opts = {}) {
   const findings = [];
   const controls = [];
   const notes = [];
-  if (!Object.keys(hs).length) return { findings, controls, notes };
+  // Files the rules could not finish (the file, the stage, the stack). The findings already made stand, the other files are still analysed,
+  // and the caller records each as a named hole in the coverage record: a failure in one module never empties the family's result.
+  const holes = [];
+  if (!Object.keys(hs).length) return { findings, controls, notes, holes };
 
   const ir = buildHaskellIR(hs, opts.reachability || {});
 
@@ -903,7 +907,7 @@ export function analyzeHaskellRules(files, opts = {}) {
     return f;
   };
 
-  for (const [file, fir] of Object.entries(ir.perFile)) {
+  for (const [file, fir] of Object.entries(ir.perFile)) { try {
     const importsNetwork = (fir.imports || []).some((im) => /^Network(?:\.|$)/.test(im.module));
     // imports of obsolete primitives (type-directed use is not resolved: disclosed on the finding)
     for (const imp of fir.imports || []) {
@@ -1510,7 +1514,7 @@ export function analyzeHaskellRules(files, opts = {}) {
         }
       }
     }
-  }
+  } catch (err) { holes.push({ kind: 'module', file, family: 'hs-security-rules', failure: describeFailure(err, { stage: 'hs-security-rules', file }) }); currentFn = null; } }
 
   // de-duplicate (a call visited through both a node and its parent expression)
   const seen = new Set();
@@ -1528,5 +1532,5 @@ export function analyzeHaskellRules(files, opts = {}) {
     return false;
   });
   for (const f of deduped) delete f._fnQid;
-  return { findings: deduped, controls, notes };
+  return { findings: deduped, controls, notes, holes };
 }

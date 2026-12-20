@@ -104,7 +104,7 @@ test('logicVulns provenance: a real blameable logic finding resolves to its intr
   const sha = fx.commit('add login stub with a security TODO', { date: '2026-01-01T00:00:00Z' });
 
   const { scan } = await runScan(fx.root, { network: false });
-  const finding = (scan.logicVulns || []).find((f) => f.vuln === 'Known-Broken Code Marker Near Security-Sensitive Logic');
+  const finding = (scan.logicVulns || []).find((f) => f.vuln === 'Security TODO');
   assert.ok(finding, `expected a scanTodosNearSecurity finding; got ${JSON.stringify((scan.logicVulns || []).map((f) => f.vuln))}`);
   assert.ok(finding.ruleId, 'expected a backfilled ruleId on the logic finding');
   assert.ok(finding.stableId, 'expected a computed stableId on the logic finding');

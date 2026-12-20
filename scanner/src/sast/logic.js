@@ -19,6 +19,25 @@ const ALWAYS_TRUE_AUTH_RE = /\bif\s*\(\s*(?:[A-Za-z_$][\w$.]*\.(?:isAdmin|admin|
 // PATTERN B — TOCTOU on filesystem. existsSync → readFile / open / unlink at a related path.
 const TOCTOU_EXISTS_THEN_OP_RE = /\bfs\.existsSync\s*\(\s*([^)]+?)\s*\)[\s\S]{1,300}?\bfs\.(?:readFile(?:Sync)?|writeFile(?:Sync)?|unlink(?:Sync)?|open(?:Sync)?|createReadStream|createWriteStream)\s*\(\s*\1/;
 
+// A check-then-use race needs someone on the other side of a privilege boundary who can swap the file between the two calls. Two
+// kinds of evidence count: the path comes from a request, an upload or the command line of a privileged process, or the file sits in
+// a directory other users can write. A build script or developer tool checking its own project files has neither.
+const _TOOLING_PATH_RE = /(?:^|\/)(?:scripts?|tools?|tooling|build|ci|bin|tasks|gulp|grunt|bench(?:marks?)?|\.github|\.circleci|\.husky|\.storybook|codegen|generators?)\/|(?:^|\/)(?:[\w.-]+\.config\.[cm]?[jt]s|gulpfile\.[cm]?js|Gruntfile\.js|Jakefile(?:\.js)?|webpack\.[\w.-]+\.js|rollup\.[\w.-]+\.js|vite\.[\w.-]+\.[jt]s)$/i;
+const _REQUEST_PATH_RE = /\b(?:req|request|ctx)\s*\.\s*(?:body|query|params|headers|files?|cookies)\b|\.originalname\b|\bupload(?:ed)?(?:Path|File|Dir)?\b/;
+const _SHARED_DIR_RE = /\bos\.tmpdir\s*\(|\btmpdir\s*\(|['"`]\/(?:var\/)?tmp(?:\/|['"`])|\/dev\/shm|\bTMPDIR\b|\bTEMP\b/;
+const _PRIVILEGE_RE = /\bprocess\.set(?:e)?[ug]id\s*\(|\bprocess\.get(?:e)?uid\s*\(\s*\)\s*===?\s*0|\bsudo\b/;
+function _toctouBoundary(raw, pathExpr) {
+  const base = (/^[A-Za-z_$][\w$]*/.exec(pathExpr.trim()) || [''])[0];
+  if (_REQUEST_PATH_RE.test(pathExpr) || _SHARED_DIR_RE.test(pathExpr)) return 'the checked path is built from a request value or a shared temporary directory';
+  if (base) {
+    const bind = new RegExp('\\b' + base.replace(/\$/g, '\\$') + '\\s*=(?!=)\\s*([^;\\n]*)');
+    const bm = bind.exec(raw);
+    if (bm && (_REQUEST_PATH_RE.test(bm[1]) || _SHARED_DIR_RE.test(bm[1]))) return 'the checked path is bound from a request value or a shared temporary directory';
+  }
+  if (_PRIVILEGE_RE.test(raw)) return 'the process changes or tests its privilege level';
+  return null;
+}
+
 // PATTERN C — client-controlled monetary field flowing into a DB write.
 const CLIENT_AMOUNT_TO_DB_RE = /(?:price|amount|total|subtotal|cost|fee|charge|payment|sum)\s*[:=]\s*(?:req|request)\.body\b/;
 
@@ -129,10 +148,14 @@ export function scanBusinessLogic(fp, raw) {
   const toctouRe = new RegExp(TOCTOU_EXISTS_THEN_OP_RE.source, 'g');
   while ((m = toctouRe.exec(raw))) {
     const line = raw.substring(0, m.index).split('\n').length;
+    if (_TOOLING_PATH_RE.test(fpNorm)) continue;
+    const boundary = _toctouBoundary(raw, m[1]);
+    if (!boundary) continue;
     const f = _emit(fp, 'TOCTOU: existsSync followed by file op',
       line, lines[line - 1] || '', 'medium', 'CWE-367',
       'Replace the check-then-act sequence with a single atomic operation (e.g., `fs.open` with appropriate flags). Between `existsSync` and the file op the file can be replaced by a symlink or removed.',
       0.85);
+    f.boundary = boundary;
     if (!seen.has(f.id)) { seen.add(f.id); findings.push(f); }
   }
 

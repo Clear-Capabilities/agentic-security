@@ -2098,8 +2098,10 @@ async function runOne(name, app, vulnFamilyMap) {
   const filesTimedOut = _sm.filesTimedOut || 0;
   const filesSkipped = _sm.filesSkipped || 0;
   const filesDenseSkipped = _sm.filesDenseSkipped || 0;
-  const deepBudgetExceeded = (scan.findings || []).some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-timeout:'));
-  const fnLimitExceeded = (scan.findings || []).some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-fn-limit:'));
+  // Both notices are scanner diagnostics (scanHealth.diagnostics) since they stopped being findings; the older finding form is still read.
+  const _diagIds = new Set(((scan.scanHealth && scan.scanHealth.diagnostics) || []).map(d => d && d.id));
+  const deepBudgetExceeded = _diagIds.has('ir-taint-timeout') || (scan.findings || []).some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-timeout:'));
+  const fnLimitExceeded = _diagIds.has('ir-taint-fn-limit') || (scan.findings || []).some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-fn-limit:'));
   const truncated = filesTimedOut > 0 || filesSkipped > 0 || filesDenseSkipped > 0 || deepBudgetExceeded || fnLimitExceeded;
   const truncationDetail = { filesTimedOut, filesSkipped, filesDenseSkipped, deepBudgetExceeded, fnLimitExceeded };
   // PRD W0.2 — `scanned` below is findings kept after --split filtering, not

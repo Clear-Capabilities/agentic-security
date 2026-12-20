@@ -13,6 +13,7 @@
 // Patterns are syntactically distinctive and don't false-match in other languages.
 
 import { blankComments } from './_comment-strip.js';
+import { toolingPathEvidence, constantBindingEvidence, withheld, REQUEST_VALUE_RE, REQUEST_FRAMEWORK_RE } from './input-origin.js';
 
 const FINDINGS = [
   {
@@ -138,7 +139,9 @@ export function scanRust(fp, raw) {
       // For informational rules, only emit the first 3 hits per file
       // (avoids drowning the output with low-signal `unsafe` blocks).
       if (rule.infoOnly && ++count > 3) break;
+      const evidence = rule.id === 'rust-cmd-arg-format' ? _separateArgumentEvidence(fp, code, m) : null;
       out.push({
+        ...(evidence ? { __withheld: evidence } : {}),
         id, file: fp, line,
         vuln: rule.vuln,
         severity: rule.severity,
@@ -158,7 +161,27 @@ export function scanRust(fp, raw) {
       });
     }
   }
-  return out;
+  return out.map((f) => { if (!f.__withheld) return f; const { __withheld, ...rest } = f; return withheld(rest, __withheld); });
+}
+
+// `Command::new(prog).arg(format!("--flag={}", v))` starts a program with separate arguments: no shell reads the text, so the
+// formatted value can only be one argument of that program. It is a finding when a request value is formatted in; with a constant,
+// in a build script or tool, or in a file that handles no request, it is a process call and nothing more.
+function _separateArgumentEvidence(fp, code, m) {
+  const tooling = toolingPathEvidence(fp);
+  if (tooling) return { kind: 'separate-process-arguments', detail: `no shell; ${tooling.detail}` };
+  const stmtEnd = code.indexOf(';', m.index);
+  const stmt = code.slice(m.index, stmtEnd < 0 ? m.index + 400 : stmtEnd);
+  const fm = /format!\s*\(\s*"(?:[^"\\]|\\.)*"\s*((?:,\s*[^,()]+(?:\([^()]*\))?)*)\s*\)/.exec(stmt);
+  const inline = [...stmt.matchAll(/\{([A-Za-z_]\w*)(?::[^}]*)?\}/g)].map((x) => x[1]);
+  const args = [...(fm ? fm[1].split(',').map((a) => a.trim().replace(/^&/, '')).filter(Boolean) : []), ...inline];
+  if (args.length && args.every((a) => constantBindingEvidence(code, a) || /^"[^"]*"$|^\d/.test(a))) {
+    return { kind: 'separate-process-arguments', detail: `no shell; every formatted value is a constant (${args.join(', ').slice(0, 80)})` };
+  }
+  if (!REQUEST_FRAMEWORK_RE.test(code) && !REQUEST_VALUE_RE.test(stmt)) {
+    return { kind: 'separate-process-arguments', detail: 'no shell; the file handles no request, so no outside value was found for the formatted argument' };
+  }
+  return null;
 }
 
 export function extractRustImportMap(code) {

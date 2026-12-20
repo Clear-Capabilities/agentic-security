@@ -167,8 +167,10 @@ async function main() {
       casesScanned++;
       if (opts.deep && scan._scanMeta && scan._scanMeta.analysisTier && scan._scanMeta.analysisTier.irTaint && scan._scanMeta.analysisTier.irTaint.php) deepTierSeen = true;
       const sm = scan._scanMeta || {};
-      const deepBudgetExceeded = findings.some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-timeout:'));
-      const fnLimitExceeded = findings.some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-fn-limit:'));
+      // Both notices are scanner diagnostics (scanHealth.diagnostics) since they stopped being findings; the older finding form is still read.
+      const diagIds = new Set(((scan.scanHealth && scan.scanHealth.diagnostics) || []).map(d => d && d.id));
+      const deepBudgetExceeded = diagIds.has('ir-taint-timeout') || findings.some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-timeout:'));
+      const fnLimitExceeded = diagIds.has('ir-taint-fn-limit') || findings.some(f => typeof f.id === 'string' && f.id.startsWith('ir-taint-fn-limit:'));
       if (sm.filesTimedOut) truncationDetail.filesTimedOut += sm.filesTimedOut;
       if (sm.filesSkipped) truncationDetail.filesSkipped += sm.filesSkipped;
       if (sm.filesDenseSkipped) truncationDetail.filesDenseSkipped += sm.filesDenseSkipped;

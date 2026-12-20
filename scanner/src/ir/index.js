@@ -343,7 +343,12 @@ export function buildProjectIR(fileContents, opts = {}) {
 // Haskell is lowered as one project (module resolution crosses files), then its
 // per-file IR joins the same perFile map every consumer already reads. Its call graph
 // keeps its richer edge statuses and is merged into the shared one below.
+// Why the last Haskell project IR could not be built (null when it was, or when there was none to build). The scan reads it to record the
+// failure of the Haskell data-flow layer with its stack, instead of a scan that only shows zero Haskell functions analysed.
+let _haskellIrFailure = null;
+export function lastHaskellIrFailure() { return _haskellIrFailure; }
 function mergeHaskellIR(perFile, hsFiles, hsContext) {
+  _haskellIrFailure = null;
   if (!Object.keys(hsFiles).length) return null;
   try {
     // `hsContext` ({manifests, completeScan, scanHoles}) is what the project-reachability verdict needs besides the sources; without it every verdict is `unknown`.
@@ -352,6 +357,7 @@ function mergeHaskellIR(perFile, hsFiles, hsContext) {
     for (const d of hs.diagnostics) _noteParseFailure(d.file, new Error(`haskell ${d.kind}: ${d.detail}`));
     return hs.callGraph;
   } catch (err) {
+    _haskellIrFailure = err;
     for (const f of Object.keys(hsFiles)) _noteParseFailure(f, err);
     return null;
   }

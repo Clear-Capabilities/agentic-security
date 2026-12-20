@@ -37,10 +37,13 @@ test('unknown reachability is recorded as unknown and changes neither severity n
 
 test('alias duplicates merge but every occurrence and identifier is kept', () => {
   const a = dep();
-  const b = dep({ osvId: 'CVE-2021-44906', cveAliases: [], file: 'web/package.json', line: 9 });
+  // The alias record is found in a second file of the SAME workspace (the lockfile beside the manifest): one issue, two occurrences.
+  const b = dep({ osvId: 'CVE-2021-44906', cveAliases: [], file: 'package-lock.json', line: 9 });
   const other = dep({ version: '1.2.3', osvId: 'GHSA-other', cveAliases: [] });
   const out = dedupeAdvisoryAliases([a, b, other]);
   assert.equal(out.length, 2);
+  // The same package and advisory in ANOTHER workspace is a separate thing to fix and stays its own row.
+  assert.equal(dedupeAdvisoryAliases([a, dep({ osvId: 'CVE-2021-44906', cveAliases: [], file: 'web/package.json', line: 9 })]).length, 2);
   const m = out.find((x) => x.version === '0.0.8');
   assert.deepEqual(m.advisoryIds, ['CVE-2021-44906', 'GHSA-xvch-5gv4-984h']);
   assert.equal(m.occurrences.length, 2);

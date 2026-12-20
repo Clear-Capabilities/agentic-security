@@ -24,6 +24,7 @@
 // constructs (a literal template, a constant expression) don't match.
 
 import { blankComments } from './_comment-strip.js';
+import { toolingPathEvidence, constantBindingEvidence, withheld } from './input-origin.js';
 
 const lineOf = (raw, idx) => raw.substring(0, idx).split('\n').length;
 
@@ -152,10 +153,35 @@ export function scanCodeInjectionMultilang(fp, raw) {
     let m;
     while ((m = r.exec(code))) {
       if (_insideQuote(code, m.index + Math.max(0, m[0].search(/\w/)))) continue;
-      const line = lineOf(code, m.index);
-      const id = `code-injection-ml:${fp}:${line}:${key}`;
+      let line = lineOf(code, m.index);
+      let ruleKey = key;
+      let evidence = null;
+      if (lang === 'js' && /^vm-/.test(key)) {
+        // What is evaluated, and where it entered. `script.runInNewContext(ctx)` on a compiled Script takes a CONTEXT: the code
+        // was given to `new vm.Script(src)`, so that is the site, and `src` is the value to judge. One defect, one site.
+        let at = m.index + m[0].search(/\(/) + 1;
+        if (key === 'vm-run-in-context') {
+          const recv = /([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(Math.max(0, m.index - 60), m.index));
+          if (recv && recv[1] !== 'vm') {
+            const ctor = new RegExp(`\\b${recv[1].replace(/\$/g, '\\$')}\\s*=\\s*new\\s+(?:vm\\s*\\.\\s*)?Script\\s*\\(`).exec(code);
+            if (ctor) { at = ctor.index + ctor[0].length; line = lineOf(code, ctor.index); ruleKey = 'vm-script'; }
+          }
+        }
+        const arg = /^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(code.slice(at, at + 120));
+        const lit = /^\s*(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$]*`)\s*[,)]/.test(code.slice(at, at + 2000));
+        const tooling = toolingPathEvidence(fp);
+        const bound = arg ? constantBindingEvidence(code, arg[1]) : null;
+        if (lit) evidence = { kind: 'constant-code', detail: 'the code evaluated is a string literal' };
+        else if (bound) evidence = { kind: 'constant-code', detail: `the code evaluated is the constant ${bound.detail}` };
+        else if (tooling) evidence = { kind: 'constant-code', detail: `not a request path: ${tooling.detail}` };
+      }
+      const id = `code-injection-ml:${fp}:${line}:${ruleKey}`;
       if (seen.has(id)) continue;
       seen.add(id);
+      if (evidence) {
+        findings.push(withheld({ id, file: fp, line, vuln: 'Code Injection — dynamic code/expression evaluation of a non-literal argument', cwe: 'CWE-94', family: 'code-injection', parser: lang.toUpperCase(), snippet: (raw.split('\n')[line - 1] || '').trim().slice(0, 200) }, evidence));
+        continue;
+      }
       findings.push({
         id, file: fp, line,
         vuln: 'Code Injection — dynamic code/expression evaluation of a non-literal argument',

@@ -20,6 +20,7 @@
 
 import { buildHaskellIR, lowerHandlerExpr, resolveName } from './haskell-ir.js';
 import { codeOfLine } from './haskell-comments.js';
+import { describeFailure } from './failure-record.js';
 import { qualifyAmbiguous, HS_WEB_FRAMEWORKS, HS_WEB_MODEL_VERSION, modelStatus, handlerFrameworkOf } from './haskell-models.js';
 
 export const HS_WEB_RULES_VERSION = 'haskell-web-rules/1';
@@ -110,6 +111,7 @@ class Ctx {
     this.guardMemo = new Map();
     this.handlerAst = new Map();   // handler IR fn -> { mod, rhss } for handlers lowered from an expression (named top-level ones are found by name)
     this.gaps = [];
+    this.holes = [];   // a framework stage, module or route that threw: named, never an empty answer
     this.limits = [];
   }
 
@@ -1030,11 +1032,14 @@ function groupLike(decls) { const m = {}; for (const d of decls) if (d.t === 'cl
 export function analyzeHaskellWeb(files, opts = {}) {
   const hs = {};
   for (const [f, t] of Object.entries(files || {})) if (/\.hs$/i.test(f) && typeof t === 'string') hs[f] = t;
-  const result = { routes: [], findings: [], middleware: [], frameworks: [], coverage: {}, gaps: [], modelVersion: HS_WEB_MODEL_VERSION, rulesetVersion: HS_WEB_RULES_VERSION, versionStatus: {} };
+  const result = { routes: [], findings: [], middleware: [], frameworks: [], coverage: {}, gaps: [], holes: [], modelVersion: HS_WEB_MODEL_VERSION, rulesetVersion: HS_WEB_RULES_VERSION, versionStatus: {} };
   if (!Object.keys(hs).length) return result;
   const ctx = new Ctx(hs, opts.reachability);
   const pending = [];
   const add = (r) => pending.push(r);
+  // A framework stage that throws is a named hole (stage, stack) and the other frameworks' routes are still found and judged. The fallback is
+  // only what lets the remaining stages run; the hole is what the coverage record reports, so the stage is never read as "found nothing".
+  const stage = (name, run, fallback) => { try { return run(); } catch (err) { ctx.holes.push({ kind: 'stage', file: null, family: 'hs-web', detail: name, failure: describeFailure(err, { stage: name }) }); return fallback; } };
 
   // frameworks present (by import)
   const fw = new Set();
@@ -1046,7 +1051,7 @@ export function analyzeHaskellWeb(files, opts = {}) {
   }
 
   // 1. Scotty
-  const scottyMw = fw.has('scotty') ? scottyRoutes(ctx, add) : [];
+  const scottyMw = fw.has('scotty') ? stage('hs-web-scotty-routes', () => scottyRoutes(ctx, add), []) : [];
   let scottyGlobal = null;
   for (const mw of scottyMw) {
     const g = middlewareGuard(ctx, mw.mod, mw.expr);
@@ -1055,7 +1060,7 @@ export function analyzeHaskellWeb(files, opts = {}) {
     if (g.opaque) ctx.gaps.push({ kind: 'opaque-middleware', detail: 'a Scotty middleware could not be resolved to a project function, so it earns no protection credit', file: mw.file, line: mw.line });
   }
   // 2. WAI
-  if (fw.has('wai')) waiRoutes(ctx, add);
+  if (fw.has('wai')) stage('hs-web-wai-routes', () => waiRoutes(ctx, add), null);
   // WAI global middleware: `run port (authMw router)` protects exactly the routers named inside that expression
   const waiGlobals = [];
   if (fw.has('wai')) {
@@ -1080,7 +1085,7 @@ export function analyzeHaskellWeb(files, opts = {}) {
   }
 
   // 3. Servant (type-level)
-  const servantEndpoints = fw.has('servant') ? servantTypeRoutes(ctx) : [];
+  const servantEndpoints = fw.has('servant') ? stage('hs-web-servant-routes', () => servantTypeRoutes(ctx), []) : [];
   const servantByMod = new Map();
   servantEndpoints.forEach((e, i) => { if (!servantByMod.has(e.mod)) servantByMod.set(e.mod, []); servantByMod.get(e.mod).push({ ...e, idx: i }); });
   for (const [mod, list] of servantByMod) {
@@ -1097,9 +1102,9 @@ export function analyzeHaskellWeb(files, opts = {}) {
   }
 
   // 4. Yesod
-  const yroutes = fw.has('yesod') ? yesodRoutes(ctx) : [];
+  const yroutes = fw.has('yesod') ? stage('hs-web-yesod-routes', () => yesodRoutes(ctx), []) : [];
   let yesodAuthz = null;
-  if (fw.has('yesod')) yesodAuthz = collectYesodAuthz(ctx);
+  if (fw.has('yesod')) yesodAuthz = stage('hs-web-yesod-authorization', () => collectYesodAuthz(ctx), null);
   for (const yr of yroutes) {
     const methods = yr.methods.length ? yr.methods : ['ANY'];
     for (const method of methods) {
@@ -1147,7 +1152,7 @@ export function analyzeHaskellWeb(files, opts = {}) {
   }
 
   // ── resolve handlers and analyse ─────────────────────────────────────────
-  for (const p of pending) {
+  for (const p of pending) { try {
     const R = newRoute({ framework: p.framework, method: p.method, path: p.path, file: p.file, line: p.line, owner: p.owner });
     if (p.conventional) R.conventional = true;   // the path is a guess from the handler's name, not a route table's
     if (p.dynamicPath) { R.auth = { status: 'unknown', kind: null, evidence: [], reason: 'route path is not a literal' }; ctx.gaps.push({ kind: 'dynamic-route-path', detail: `${p.framework} route path is computed at runtime`, file: p.file, line: p.line }); R.handler = { kind: 'unknown' }; result.routes.push(R); continue; }
@@ -1224,15 +1229,16 @@ export function analyzeHaskellWeb(files, opts = {}) {
     if (p.framework === 'servant') { R.params = [...p.servant.captures, ...p.servant.params]; R.servant = { captures: p.servant.captures }; }
     if (p.framework === 'yesod') { const z = yesodAuthz && yesodAuthz.forRoute(p.resource); R.yesodExplicitPublic = !!(z && z.status === 'public'); if (R.yesodExplicitPublic) R.yesodPublicRule = z; }
     result.routes.push(R);
-  }
+  } catch (err) { ctx.holes.push({ kind: 'route', file: p.file, line: p.line, family: 'hs-web', detail: `${p.method || ''} ${p.path || ''}`.trim(), failure: describeFailure(err, { stage: 'hs-web-route-analysis', file: p.file }) }); } }
 
   result.yesod = yesodAuthz ? yesodAuthz.summary : null;
-  emitFindings(ctx, result, yesodAuthz);
+  stage('hs-web-findings', () => emitFindings(ctx, result, yesodAuthz), null);
 
   // coverage reconciliation: every route is either analysed or unknown
   const analysed = result.routes.filter((r) => r.handler && r.handler.kind !== 'unknown').length;
   result.coverage = { routes: result.routes.length, analysed, unknown: result.routes.length - analysed, gaps: ctx.gaps.length };
   result.gaps = ctx.gaps;
+  result.holes = ctx.holes;
   for (const r of result.routes) { delete r.facts; if (r.credentialKinds) r.credentialKinds = [...r.credentialKinds]; }
   return result;
 }
@@ -1306,7 +1312,7 @@ function emitFindings(ctx, result, yesodAuthz) {
       ...(extra.uncertainty ? { uncertainty: extra.uncertainty } : {}),
     });
   };
-  for (const R of result.routes) {
+  for (const R of result.routes) { try {
     // Yesod: a state-changing route whose `isAuthorized` clause can only answer `Authorized` is public by the application's own policy, and the
     // policy is the flaw whether or not the handler is in the analysed code (a foundation module declares both). Reported at the clause.
     if (R.framework === 'yesod' && R.yesodExplicitPublic && (WRITE_METHODS.has(R.method) || R.method === 'ANY') && (!R.handler || R.handler.kind === 'unknown') && !AUTH_ENDPOINT_PATH.test(R.path || '')) {
@@ -1343,7 +1349,7 @@ function emitFindings(ctx, result, yesodAuthz) {
     }
     const cookie = R.credentialKinds && (R.credentialKinds.has('cookie') || R.credentialKinds.has('session'));
     if (writes && R.auth.status === 'authenticated' && cookie && !R.csrf && R.framework !== 'yesod') emit('hs-route-csrf', R, { detail: 'cookie/session credential with no CSRF token check' });
-  }
+  } catch (err) { ctx.holes.push({ kind: 'route', file: R.file, line: R.line, family: 'hs-web', detail: `${R.method || ''} ${R.path || ''}`.trim(), failure: describeFailure(err, { stage: 'hs-web-route-rules', file: R.file }) }); } }
   if (yesodAuthz && yesodAuthz.middlewareOverride && !yesodAuthz.middlewareOverride.csrf) {
     const o = yesodAuthz.middlewareOverride;
     out.push({

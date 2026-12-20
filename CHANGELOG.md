@@ -9,6 +9,126 @@
 > make the history less accurate, not more.
 
 
+## 0.228.43 - Field accuracy: the Haskell crash, wrong fix versions and license data, and the rules behind most false positives
+
+A hand-labelled scan of a large Haskell monorepo found 12% precision across 3,698 findings, and no Haskell analysis at all.
+This release works through that report and a second review of the same scan. Every fix is deterministic and holds with no
+model configured. What could not be checked here is said at the end: the labelled set and the project are private, so the
+figures below come from reduced fixtures and from this repository's own gates, never from that scan.
+
+**Coverage and failure reporting**
+
+- **The crash that stopped all Haskell analysis (`p is not iterable`) is fixed.** When a record field held exactly one function
+  and that function was a small wrapper around a class method, one call record's list of candidates was overwritten by a
+  number, and the next loop over it threw out of the whole-project model. Both rule families and the data-flow pass depend on
+  that model. A 25-line module reproduces the report with the published bundle (both families failed, 0.0% semantic, exit 0)
+  and runs all five families after the fix.
+- **Three more Haskell defects found on the way.** Two files that declare the same module name are now both analysed (the later
+  one replaced the earlier). An operator written in backticks and named like a built-in property no longer withholds its
+  declaration. Resolving functions held in record fields no longer grows without bound: a 1,370-file synthetic project that
+  exhausted a 4 GB heap builds in 482 MB, and a 1,508-file one in 24 s instead of 162 s.
+- **A failure is isolated and recorded.** A module, route or manifest the Haskell analysis cannot process is a named hole in
+  the coverage record and the rest is analysed. A failed family is recorded in `scanHealth.diagnostics` with its stage, the
+  expected and received types and the full stack, with no absolute host path.
+- **"Scan incomplete" is the first thing a report says, and the exit code says it too.** When a rule family fails, or semantic
+  analysis completes for under 90% of the files, of a language that is over 20% of the scanned source, `scan` and `ci` exit 2
+  (or the higher severity code). `--allow-incomplete` restores the previous exit code; `--assurance strict` fails either way.
+  `ci` prints a severity decision and a completeness decision separately, and both are in the JSON output. This changes the
+  exit code of a Haskell-major project scanned with deep analysis switched off.
+- **Scanner diagnostics are no longer findings.** The deep-analysis budget, function-limit and skipped-in-CI notices are in
+  `scanHealth.diagnostics`. The deep-analysis budget now covers the analysis only (the program model is timed as its own
+  phase), the passes around the data-flow engine check the deadline, and under a function limit the functions nearest the
+  entry points are traced first, with the percentage covered reported.
+
+**Dependencies and licenses**
+
+- **Versions come from the lockfile of the package's own workspace.** A manifest requirement the lockfile resolves is no longer
+  reported; one with no lockfile is reported as a declared constraint with the constraint shown. A Go checksum file alone does
+  not establish the selected version and is reported as unresolved. A local path crate is never matched to a registry package.
+- **The fix version is read from the affected range that contains the installed version**, so a package on a newer release
+  line is no longer told to move to an older one. When that line has no fix the finding says so in every export, and a
+  suggested upgrade is a separate field.
+- **License findings use the installed version's license** from the registry's version record or the lockfile, for npm, PyPI,
+  Cargo, RubyGems, Go and Maven. SPDX expressions are parsed (`Apache-2.0 OR MIT` is permissive) and six permissive
+  identifiers were added. First-party packages are skipped. A license that cannot be resolved is no longer a finding per
+  package: each ecosystem gets one line and the packages are listed as "license unknown". The rule that declared a whole npm
+  scope relicensed is removed, with seven other relicense rules the registries' records did not support.
+- **Version licenses are looked up in batches from one more public service, `api.deps.dev`**, under the same offline and
+  budget rules as the other registry lookups; crates.io is asked once a second, last.
+- **Reachability and ratings.** A dependency function is `reachable` only with a named function and a recorded call path in a
+  file that imports the package; otherwise `imported` or `unknown`. Unmaintained-crate notices are info, soundness advisories
+  low, and an advisory with no rating is marked unrated. Every dependency finding has its own id and a stable fingerprint, and
+  says direct, transitive or unknown with the evidence.
+
+**Rules**
+
+- **Ruby.** A backtick inside a string, heredoc or comment is text, not a subshell. A shell command is rated by where its
+  interpolated value comes from; a value passed through an integer conversion or a shell escape is withheld and listed with
+  `--include-suppressed`. On a 1,006-file Ruby standard library tree the command rules went from 118 findings to 14, and all
+  107 dropped lines were read: message text.
+- **Secrets.** One classifier decides what a candidate is: secret material, a runtime reference, a name or label, a public
+  value, a path, or synthetic test data. Quoted qualified names, object-store and API paths, file names and typed resource ids
+  are not reported. The name-based rule checks the value (a template reference, a header name or a sentence is not a secret).
+  Rotation advice needs a provider key format. Suppression records and snippets mask every key-shaped literal on the line: the
+  record of a suppressed match had carried the raw line.
+- **Security TODO** (was "Known-Broken Code Marker", CWE-546 in place of CWE-1077). It fires only when the comment's own text
+  names a security subject and a gap; identical notes are one finding with a list of locations; totals of the markers seen are
+  in `maintenanceMarkers`.
+- **API contract.** A string literal that starts with `/api/` is no longer a route. Only framework-registered routes are
+  compared, with their verb, once, with repository-relative paths; contracts under test, fixture and example directories are
+  not read, and a contract that declares under a tenth of the routes is not compared.
+- **Nix.** A function argument is followed to the places in the repository that call the function and reported only when a
+  caller passes an operator option, an environment read or outside content. Packages, store-path helpers, a `readFile` of a
+  repository file and builder variables such as `$out` in a build script are not shell injection.
+- **CI workflows.** A workflow that requests an identity token is one informational note per repository; high severity is kept
+  for a trust policy file in the repository that names the issuer with no subject condition. Dispatch and reusable-workflow
+  inputs are trusted unless a workflow forwards an outsider's event field into them. "Shell context" means `run:` scripts and
+  script inputs of actions. A finding whose own claim is that something could not be determined is capped at info.
+- **Eight pattern rules** (unsigned amount, outbound timeout, coupon reuse, inline privilege check, timing oracle, weak
+  randomness, permissive CORS, check-then-use on a file) now require the behaviour they name. Constant metadata URLs,
+  command-line destinations, `email.team`, `address.port`, compile-time copy lengths, generated CSV fields and constant script
+  text are no longer reported as user-controlled. A regular expression finding in JavaScript-family files is confirmed by
+  timing the pattern under a hard cap before it is reported.
+
+**Severity, identity and reports**
+
+- **High and critical need evidence** (`posture/severity-evidence.js`). A finding that claims outside input reaches an
+  operation (injection of every kind, path and URL control, deserialization) stays above medium only with a recorded path
+  from an outside source, an outside source named in the reported expression, or a proof. A match on the operation alone is
+  capped at medium and labelled "pattern match, not validated", with `originalSeverity` kept. A missing control (no ownership
+  check, no CSRF token, an authorization clause that is always true) is a statement about the code as written and is not
+  capped; neither are advisories, configuration facts, Haskell and Nix analyser findings or real secret material.
+- **Severity follows where the code runs.** One step lower for build and CI code, two for developer tooling, tests, fixtures
+  and benchmarks, stated on the finding. Nothing is dropped for its path; advisories, real secret material and rules about a
+  configuration file are not lowered.
+- **One finding per defect.** Detectors that flag the same line for the same weakness merge into one finding that lists every
+  detector and rule and links what it absorbed; different weaknesses at one site stay separate and reference each other, and
+  advice rows are never merged. In the default-scan baseline this merges "TOCTOU: existsSync followed by file op" into the
+  check-then-use rule on the same line, removes the three "License-review-needed ... (no license)" rows of the smoke fixture,
+  and rates its weak literal "Hardcoded Secret" medium instead of critical.
+- **The default-scan baseline no longer depends on the machine's cache.** An offline scan still reads license and advisory
+  records an earlier online scan cached per user, so the bench resolved licenses on a developer's machine that a clean runner
+  could not. It now runs with an empty home directory; the smoke fixture's row is "License data unavailable for 3 npm
+  packages".
+- **Reports are built from the data.** The HTML report drew five fixed sections, so license and hardening rows were in the
+  data and never shown; sections now come from the kinds present, with counts before and after filtering. Every finding has
+  one disposition (an unclassified row is called that), suppressed and refuted items are counted apart, and each report checks
+  that its breakdowns add up. HTML, terminal text, JSON, SARIF and JUnit carry the same decision per finding. A finding counts
+  as confirmed only with an executed proof or a reviewer's verdict.
+- **No cost range from default inputs.** Dollar figures, a user count and a comparable incident are given only with a stated
+  organisation profile (`--org-profile <file>` or `.agentic-security/org-profile.json`), and never on license rows, comment
+  markers or informational rows.
+- **A scorer for a labelled field scan** (`bench/field-accuracy/score.mjs`, `npm run bench:field-accuracy`): precision,
+  retained true positives and remaining false positives by category against a private labelled set, with a gate mode. It
+  prints counts only.
+
+**Not verified here.** The acceptance counts on the reported project (precision, false positives, at most 6 entropy findings,
+at most 60 TODO findings, one identity-token note, 90% Haskell coverage at 49,500 files) need a re-scan of that project and
+the scorer; the largest Haskell run here was a 10,687-file synthetic project (1.6 GB). The 1,337-second overrun of a
+300-second budget was not reproduced; the fix is from reading the code. The Python and Ruby regular-expression checker has no
+timing confirmation yet. Markdown, CSV, STIX and VEX outputs are not built from the decision record. Two low Nix findings in a
+frozen benchmark split no longer fire, so that split's stored figure is stale until it is measured again.
+
 ## 0.228.42 - The status line keeps moving in every stage; a hunt asks the model for less and reports its tokens
 
 Two things. A scan or a hunt now shows that it is alive, how long it has run and what memory it holds in every stage, not only
