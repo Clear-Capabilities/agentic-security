@@ -242,6 +242,7 @@ export const ARTIFACT_REGISTRY = [
 
   // ── Operator-config: hand-authored (or agent-authored) input, never wiped ──
   { name: 'rules.yml', kind: 'file', classification: 'operator-config' },
+  { name: 'org-profile.json', kind: 'file', classification: 'operator-config', note: 'the operator states user count and industry here; posture/blast-radius.js (readOrgProfile) gives cost ranges only when it exists; only ever read' },
   { name: 'rules', kind: 'dir', classification: 'operator-config' },
   { name: 'rules-proposed', kind: 'dir', classification: 'operator-config', note: 'proposed rules awaiting human review — not yet approved config, but not scanner-regenerable either' },
   { name: 'eval-lab', kind: 'dir', classification: 'generated', retentionClass: 'evidence', confidential: true, source: 'src/posture/evaluation/lab/store.js (saveRun, saveScoreboard)', note: 'Eval Lab: digest-chained run records (per-attempt outcomes, scores, leakage-audit result, machine profile) and the model scoreboard the policy router reads. Runs keep digests of model patches, never their contents; secrets are scrubbed before writing. A run or scoreboard that no longer matches its own digest is reported as failed and never used for routing. Encrypted per the encryption policy and purged by retention like other evidence-class artifacts; a legal hold on `eval-lab` blocks the purge.' },

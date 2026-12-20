@@ -1145,7 +1145,7 @@ scope of a JavaScript call before, though never handed to it. Tests: `test/witne
   carries no flow, no outside source in the reported expression and no proof. A missing control is not a flow claim and is not
   capped: an earlier version capped everything pattern-based and lowered missing-CSRF and always-true-authorization findings,
   which was wrong. Both record `originalSeverity`, `severityNote` and `severityAdjustments`, and are idempotent.
-- `blast-radius.js` gives dollar figures only with a stated organisation profile (`readOrgProfile`: `org-profile.json` in the
+- `blast-radius.js` gives dollar figures only with a stated organisation profile (`readOrgProfile`: the org-profile JSON file in the
   state directory, or `--org-profile`), and gives no impact record to license rows, comment markers or informational rows.
 - `license-graph.js` and `license-policy.js`: the installed version's license decides; SPDX expressions are parsed; a license
   that cannot be resolved is "license unknown" in the inventory and one summary line per ecosystem, never a per-package
