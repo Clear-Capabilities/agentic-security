@@ -296,11 +296,45 @@ function buildHaskellCoverage(i) {
     const ran = !!(run && run.ran) && ranDeep;
     // A caller that did not report rule runs (a direct assurance call, not an engine scan) gets 'not-reported': unknown, not a failure.
     if (!i.ruleRuns) return { id: fam.id, label: fam.label, ran: null, status: 'not-reported', findings: null };
-    return { id: fam.id, label: fam.label, ran, status: ran ? 'executed' : (fam.needsDeep && !i.deepEnabled ? 'not-run:deep-analysis-disabled' : (run && run.failed ? `failed:${run.failed}` : 'not-run')), findings: run && Number.isInteger(run.findings) ? run.findings : null };
+    // Each family's outcome is its own: one family failing never changes what another reports. A failure carries the whole record (stage,
+    // expected and received types, stack with repository-relative paths), and a family that ran lists the modules it could not process.
+    const holesOf = run && Array.isArray(run.holes) ? run.holes : [];
+    return {
+      id: fam.id, label: fam.label, ran, status: ran ? 'executed' : (fam.needsDeep && !i.deepEnabled ? 'not-run:deep-analysis-disabled' : (run && run.failed ? `failed:${run.failed}` : 'not-run')), findings: run && Number.isInteger(run.findings) ? run.findings : null,
+      ...(run && run.failure && !ran ? { failure: run.failure } : {}),
+      ...(holesOf.length ? { holes: holesOf.length } : {}),
+    };
   });
+
+  // Named holes (P0-1 item 2): every module, route, function or manifest that could not be processed, by path, with the stage and the reason.
+  // A hole is never an empty successful result: the family or the graph continued without that one input, and says so here.
+  const holes = [];
+  for (const fam of RULE_FAMILIES) {
+    const run = (i.ruleRuns && i.ruleRuns[fam.id]) || null;
+    for (const h of (run && Array.isArray(run.holes) ? run.holes : [])) holes.push({ kind: h.kind || 'module', family: fam.id, file: h.file || null, ...(h.line ? { line: h.line } : {}), stage: (h.failure && h.failure.stage) || fam.id, reason: (h.failure && h.failure.message) || h.detail || 'not processed', ...(h.detail ? { detail: h.detail } : {}), ...(h.failure ? { failure: h.failure } : {}) });
+  }
+  for (const d of (ir && ir.diagnostics) || []) {
+    if (!d || !['ir-parse-failure', 'ir-lowering-failure', 'call-graph-failure'].includes(d.kind)) continue;
+    holes.push({ kind: d.kind === 'ir-parse-failure' ? 'module' : 'function', family: 'ir-taint', file: d.file || null, ...(d.line ? { line: d.line } : {}), stage: (d.failure && d.failure.stage) || d.kind, reason: String(d.detail || d.kind), ...(d.function ? { detail: d.function } : {}), ...(d.failure ? { failure: d.failure } : {}) });
+  }
+  try {
+    const manifests = i.manifests && typeof i.manifests === 'object' ? i.manifests : Object.fromEntries(Object.entries(files).filter(([p, t]) => typeof t === 'string' && (/\.cabal$/i.test(p) || /(?:^|\/)package\.yaml$/i.test(p))));
+    for (const m of ((0,haskell_manifests/* exposedModuleIndex */.Xn)(manifests).failed || [])) holes.push({ kind: 'manifest', family: 'hs-manifests', file: norm(m.manifest), stage: 'haskell-manifest-parse', reason: m.reason, ...(m.detail ? { detail: m.detail } : {}) });
+  } catch (err) { holes.push({ kind: 'manifest', family: 'hs-manifests', file: null, stage: 'haskell-manifest-index', reason: String((err && err.message) || err).slice(0, 200) }); }
+  if (i.irFailure) holes.push({ kind: 'project', family: 'ir-taint', file: null, stage: i.irFailure.stage || 'haskell-project-ir', reason: i.irFailure.message, failure: i.irFailure });
+  holes.sort((a, b) => (String(a.file || '') + a.kind < String(b.file || '') + b.kind ? -1 : 1));
 
   const reasons = [];
   const limitations = [];
+  // A parse or lowering failure of one declaration is already counted against the semantic rate (the file is `partial`), so it is listed as a
+  // hole and is not a second reason. Everything else here is an input the pipeline had no account of before: a module a rule family could not
+  // finish, a manifest that could not be read, a function the call graph could not link, a project IR that could not be built.
+  const stated = holes.filter((h) => !(h.family === 'ir-taint' && h.kind !== 'project' && h.stage !== 'haskell-call-graph'));
+  if (stated.length) {
+    const byKind = {};
+    for (const h of stated) byKind[h.kind] = (byKind[h.kind] || 0) + 1;
+    reasons.push(`${stated.length} input(s) could not be processed and are named holes (${Object.entries(byKind).sort().map(([k, n]) => `${n} ${k}`).join(', ')}); first: ${stated[0].file || stated[0].stage} (${String(stated[0].reason).slice(0, 120)})`);
+  }
   if (present.length + sizeSkipped.size > 0) {
     if (!i.deepEnabled) reasons.push('deep analysis is disabled: no Haskell data-flow analysis ran');
     for (const f of families) if (f.ran === false && !(f.id === 'ir-taint' && !i.deepEnabled) && f.id !== 'hs-sca') reasons.push(`rule family ${f.id} did not run (${f.status})`);
@@ -337,6 +371,24 @@ function buildHaskellCoverage(i) {
   // The full list (not capped) for the persisted record in haskell-budget-state.js; non-enumerable so the report shape is unchanged.
   Object.defineProperty(budget, 'remainingAll', { value: remaining, enumerable: false });
   const hasHaskell = present.length + sizeSkipped.size + policy.size + excl.size > 0;
+  // COV-01: the counts a reader needs to check the rates, for files and for functions separately. Every eligible .hs file is in exactly one
+  // of completed / unresolved / failed / timedOut / notRun, so the five add up to `eligible`. A file in a parse-only form (.lhs, .hs-boot,
+  // .hsig, .hsc) is counted on its own and is in no rate. `excluded` files were never read (path policy, build output), so they are outside
+  // the denominator and their functions are unknown (null), never zero.
+  const fileCounts = { eligible: eligibleHs.length, completed: 0, unresolved: 0, failed: 0, timedOut: 0, notRun: 0, excluded: rows.length - eligible.length, parseOnly: eligible.length - eligibleHs.length };
+  for (const [, r] of eligibleHs) {
+    if (r.flowAnalysis === 'completed') fileCounts.completed++;
+    else if (r.parse === 'budget_exceeded' || r.parse === 'timed_out') fileCounts.timedOut++;
+    else if (r.flowAnalysis === 'partial') fileCounts.unresolved++;
+    else if (r.flowAnalysis === 'not-run:deep-analysis-disabled') fileCounts.notRun++;
+    else fileCounts.failed++;   // not read (over the size cap), not parsed, or parsed and absent from the graph
+  }
+  const fnTimedOut = eligibleHs.filter(([, r]) => r.parse === 'budget_exceeded' || r.parse === 'timed_out').reduce((n, [, r]) => n + ((r.functions && r.functions.discovered) || 0), 0);
+  const fnNotRun = eligibleHs.filter(([, r]) => r.flowAnalysis === 'not-run:deep-analysis-disabled').reduce((n, [, r]) => n + ((r.functions && r.functions.discovered) || 0), 0);
+  const functionCounts = {
+    eligible: fn.discovered, completed: Math.max(0, fn.lowered - fn.incomplete), unresolved: fn.incomplete,
+    failed: Math.max(0, fn.discovered - fn.lowered - fnTimedOut - fnNotRun), timedOut: fnTimedOut, notRun: fnNotRun, excluded: null,
+  };
   return {
     schema: COVERAGE_SCHEMA,
     present: hasHaskell,
@@ -349,6 +401,9 @@ function buildHaskellCoverage(i) {
       semantic: { completed: semanticHs, rate: rate(semanticHs, eligibleHs.length) },
     },
     functions: fn,
+    counts: { files: fileCounts, functions: functionCounts },
+    holes: holes.slice(0, 500),
+    holesTotal: holes.length,
     unresolvedCalls,
     ruleFamilies: families,
     thresholds: th,
@@ -365,6 +420,8 @@ function buildHaskellCoverage(i) {
 var haskell_budget_state = __webpack_require__(80291);
 // EXTERNAL MODULE: ./src/language/haskell-ir.js
 var haskell_ir = __webpack_require__(4521);
+// EXTERNAL MODULE: ./src/language/failure-record.js
+var failure_record = __webpack_require__(70981);
 ;// ./src/language/assurance.js
 // Scan health and assurance for Haskell and Nix analysis (X-007).
 //
@@ -384,6 +441,7 @@ var haskell_ir = __webpack_require__(4521);
 //
 // Independent findings are never dropped here: this module only produces health inputs and returns the findings it
 // was given by reference, with a count, so a caller can prove retention.
+
 
 
 
@@ -578,14 +636,17 @@ async function assessLanguageAssurance(input = {}) {
   let haskellCoverage = null;
   if (present.has('haskell')) {
     try {
-      let ir = null;
+      let ir = null; let irFailure = null;
       if (input.deepEnabled !== false) {
-        try { const hs = Object.fromEntries(Object.entries(files).filter(([f]) => /\.hs$/i.test(f))); if (Object.keys(hs).length) ir = (0,haskell_ir/* buildHaskellIR */.Y)(hs); } catch { ir = null; }
+        // The context (manifests, completeness, holes) is passed through when the caller has it, so this reads the IR the rule families and the
+        // deep pass already built instead of flipping its reachability verdict to the no-context one. A build that throws is a recorded failure.
+        try { const hs = Object.fromEntries(Object.entries(files).filter(([f]) => /\.hs$/i.test(f))); if (Object.keys(hs).length) ir = input.reachContext ? (0,haskell_ir/* buildHaskellIR */.Y)(hs, input.reachContext) : (0,haskell_ir/* buildHaskellIR */.Y)(hs); } catch (e) { ir = null; irFailure = (0,failure_record/* describeFailure */.Ic)(e, { root: input.scanRoot, stage: 'haskell-project-ir' }); }
       }
       haskellCoverage = buildHaskellCoverage({
         files, parses: parsesByFile, ir, deepEnabled: input.deepEnabled !== false && !disabled.has('haskell:taint'),
         ruleRuns: input.ruleRuns || null, sizeSkipped: input.sizeSkipped, policyExcluded: input.policyExcluded,
         excludedPaths: run.ledger.excludedFiles, sourceMap: input.sourceMap || null,
+        manifests: input.manifests || null, irFailure,
       });
       // Effective parse budgets, operator overrides that were refused, and the persisted record of work left (haskell-budget-state.js).
       const b = haskellCoverage.budget;
