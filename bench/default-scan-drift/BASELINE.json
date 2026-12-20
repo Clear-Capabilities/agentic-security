@@ -11,7 +11,7 @@
   "bench/dag/fixtures/callreturn",
   "bench/dag/fixtures/multiservice"
  ],
- "total": 78,
+ "total": 79,
  "records": [
   {
    "root": "bench/dag/fixtures/multiservice",
@@ -660,6 +660,15 @@
    "severity": "high",
    "family": "xss",
    "parser": "STRUCTURAL"
+  },
+  {
+   "root": "scanner/test/fixtures/vulnerable-js",
+   "file": "package.json",
+   "line": 0,
+   "vuln": "License data unavailable for 3 npm packages",
+   "severity": "info",
+   "family": "license-data-unavailable",
+   "parser": "REGEX"
   },
   {
    "root": "scanner/test/fixtures/vulnerable-js",

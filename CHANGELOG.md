@@ -106,6 +106,10 @@ figures below come from reduced fixtures and from this repository's own gates, n
   advice rows are never merged. In the default-scan baseline this merges "TOCTOU: existsSync followed by file op" into the
   check-then-use rule on the same line, removes the three "License-review-needed ... (no license)" rows of the smoke fixture,
   and rates its weak literal "Hardcoded Secret" medium instead of critical.
+- **The default-scan baseline no longer depends on the machine's cache.** An offline scan still reads license and advisory
+  records an earlier online scan cached per user, so the bench resolved licenses on a developer's machine that a clean runner
+  could not. It now runs with an empty home directory; the smoke fixture's row is "License data unavailable for 3 npm
+  packages".
 - **Reports are built from the data.** The HTML report drew five fixed sections, so license and hardening rows were in the
   data and never shown; sections now come from the kinds present, with counts before and after filtering. Every finding has
   one disposition (an unclassified row is called that), suppressed and refuted items are counted apart, and each report checks

@@ -12,6 +12,7 @@
 //   node bench/default-scan-drift/runner.mjs --print            print the records as JSON (used to compare two checkouts)
 //
 // DRIFT_REPO=<path> imports the scanner from another checkout (to compare two releases); it is never set by the gate.
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,11 @@ export async function collect() {
   await disableStateWrites();
   process.env.AGENTIC_SECURITY_NO_PROVENANCE = '1';
   process.env.AGENTIC_SECURITY_OFFLINE = '1';
+  // Offline is not enough to make this measurement the same on every machine: an offline scan still reads the advisory and
+  // license records an earlier online scan left in the per-user disk cache, so a developer's machine resolved licenses that a
+  // clean runner could not, and the two disagreed by one row (0.228.43). The scan is given an empty home directory of its own.
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'default-scan-drift-home-'));
+  process.env.HOME = home; process.env.USERPROFILE = home; process.env.XDG_CONFIG_HOME = path.join(home, '.config'); process.env.XDG_CACHE_HOME = path.join(home, '.cache');
   const { runScan } = await import(path.join(SCANNER_REPO, 'scanner', 'src', 'runScan.js'));
   const records = [];
   for (const rel of ROOTS) {
