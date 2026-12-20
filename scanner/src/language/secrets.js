@@ -13,6 +13,8 @@
 // Nothing here verifies a credential, contacts a provider, or revokes anything: rotation guidance is text.
 // Every finding carries a masked value only, never the secret.
 
+import { classifyCredentialRole, providerToken } from '../sast/_credential-role.js';
+
 const SECRET_PREFIX = /(?:sk_|sk-|AKIA|ASIA|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|xox[abprs]-|AIza|ya29\.|eyJ[A-Za-z0-9_-]{8,}|-----BEGIN|glpat-|shpat_|shpss_|npm_|dop_v1_|SG\.[A-Za-z0-9_-]{10,})/;
 const SECRET_NAME = /(?:api[_-]?key|secret|token|passwd|password|pwd|credential|private[_-]?key|access[_-]?key|client[_-]?secret|auth[_-]?token|psk)/i;
 const PLACEHOLDER = /(?:placeholder|example|xxx+|your[_-]|changeme|<[A-Za-z_ -]+>|^MY_|INSERT_|REPLACE_|TODO|test_key|fake_|sample_|dummy_)/i;
@@ -168,8 +170,13 @@ export function scanLanguageSecretConcat(fp, raw) {
     const value = parts.map((p) => p.v).join('');
     i = j;
     if (PLACEHOLDER.test(value)) continue;
-    const byPrefix = SECRET_PREFIX.test(value);
-    const byName = SECRET_NAME.test(ident) && value.length >= 24 && /[A-Za-z]/.test(value) && /\d/.test(value);
+    // One classifier for every secret rule (sast/_credential-role.js): a provider marker counts at the start of the joined value or
+    // of one of its tokens, never in the middle of a word (`"... " <> "helpdesk_object_id"` holds `sk_`), and a message with spaces
+    // is not a key.
+    const role = classifyCredentialRole(value, { name: ident, file: fp });
+    if (role.role !== 'secret-material' && role.role !== 'synthetic') continue;
+    const byPrefix = !!providerToken(value);
+    const byName = SECRET_NAME.test(ident) && value.length >= 24 && !/\s/.test(value) && /[A-Za-z]/.test(value) && /\d/.test(value);
     if (!byPrefix && !byName) continue;
     const line = lineOf(raw, parts[0].start);
     const id = `secret-concat:${fp}:${line}`;

@@ -13,9 +13,11 @@
 // Java/PHP via the `+` (and PHP `.`) concat operators.
 
 import { blankComments } from './_comment-strip.js';
+import { classifyCredentialRole, providerToken, isKeyShaped, maskSecret, redactLine } from './_credential-role.js';
 
-// Real provider markers — anchored, so a generic `'foo' + 'bar'` won't match.
-const SECRET_PREFIX = /(?:sk_|sk-|AKIA|ASIA|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|xox[abprs]-|AIza|ya29\.|eyJ[A-Za-z0-9_-]{8,}|-----BEGIN|glpat-|shpat_|shpss_|npm_|dop_v1_|SG\.[A-Za-z0-9_-]{10,})/;
+// Provider markers are judged by the shared classifier (`_credential-role.js`), anchored at the START of the joined value or of one
+// of its whitespace-delimited tokens. The earlier unanchored list matched `sk_` in the middle of `helpdesk_object_id`, so a log
+// message joined from two literals was reported as a split key.
 // Credential-signalling LHS identifier.
 const SECRET_NAME = /(?:api[_-]?key|secret|token|passwd|password|pwd|credential|private[_-]?key|access[_-]?key|client[_-]?secret|auth[_-]?token)/i;
 
@@ -41,10 +43,15 @@ export function scanSecretConcat(fp, raw) {
   while ((m = re.exec(code))) {
     const ident = m[1];
     const value = joinLiterals(m[2]);
-    const byPrefix = SECRET_PREFIX.test(value);
-    const byName = SECRET_NAME.test(ident) && value.length >= 24;
-    if (!byPrefix && !byName) continue;
     const line = lineOf(code, m.index);
+    const rawLine = raw.split('\n')[line - 1] || '';
+    const role = classifyCredentialRole(value, { name: ident, line: rawLine, file: fp });
+    if (role.role !== 'secret-material' && role.role !== 'synthetic') continue;
+    // A joined value is a split secret when one token of it has a provider format, or when it is one key-shaped token (no spaces)
+    // assigned to a credential name. Prose with spaces is a message, whatever letters it contains.
+    const byPrefix = !!providerToken(value);
+    const byName = SECRET_NAME.test(ident) && value.length >= 24 && isKeyShaped(value);
+    if (!byPrefix && !byName) continue;
     const id = `secret-concat:${fp}:${line}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -57,14 +64,17 @@ export function scanSecretConcat(fp, raw) {
     // Mask the exact matched concat-expression text (m[2], the same
     // substring this detector reassembled `value` from) within the
     // snippet before reporting it.
-    const masked = value.length > 8 ? value.substring(0, 4) + '…' + value.substring(value.length - 4) : '••••';
-    const rawSnippet = (raw.split('\n')[line - 1] || '').trim().slice(0, 200);
+    const masked = maskSecret(value);
+    const rawSnippet = rawLine.trim();
+    const synthetic = role.role === 'synthetic' && !/value itself/.test(role.isolation || '');
     findings.push({
       id, file: fp, line,
       vuln: 'Hardcoded credential — secret split across concatenated literals to evade detection',
-      severity: 'high', cwe: 'CWE-798', family: 'hardcoded-secret', parser: 'SECRET-CONCAT', confidence: 0.78,
-      snippet: rawSnippet.split(m[2]).join(masked), masked,
-      remediation: 'Load the secret from the environment or a secrets manager (process.env / os.environ / Vault / AWS Secrets Manager). Splitting the literal across a concatenation does not protect it — rotate the exposed value, it must be considered compromised.',
+      severity: synthetic ? 'info' : 'high', cwe: 'CWE-798', family: 'hardcoded-secret', parser: 'SECRET-CONCAT', confidence: 0.78,
+      snippet: redactLine(rawSnippet.split(m[2]).join(masked)).slice(0, 200), masked,
+      credentialRole: role.role, ...(synthetic ? { roleEvidence: `isolated: ${role.isolation}` } : {}),
+      remediation: 'Load the secret from the environment or a secrets manager (process.env / os.environ / Vault / AWS Secrets Manager). Splitting the literal across a concatenation does not protect it.'
+        + (byPrefix && !synthetic ? ' The value has a provider key format: rotate it, it must be considered compromised.' : ' Confirm whether the value is a live credential before rotating anything.'),
     });
   }
   return findings;

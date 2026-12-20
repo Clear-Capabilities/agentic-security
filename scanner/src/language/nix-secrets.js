@@ -23,6 +23,7 @@ import {
   SECRET_NAME, PATHISH_TAIL, CONFIG_PARAMS, RUNTIME_SECRET_DIRS, spanOf, analyzeNixScripts,
 } from './nix-script-taint.js';
 import { isLanguageExcludedPath } from './discovery.js';
+import { classifyCredentialRole } from '../sast/_credential-role.js';
 
 export const NIX_SECRETS_VERSION = 'nix-secrets/1';
 
@@ -69,6 +70,12 @@ export function plausibleSecret(v) {
   if (/^\$\{|^\$[A-Za-z_]/.test(t)) return false;
   // wpa_supplicant's `ext:NAME` is a REFERENCE to a variable supplied at runtime (networking.wireless.environmentFile), not a value
   if (/^ext:[A-Za-z0-9_.-]+$/.test(t)) return false;
+  // The role classifier every secret rule shares: a runtime reference, a path, a header or qualified name and a value that is public
+  // by its shape are not secret material. A word or a phrase stays plausible here, because a Nix password option holds exactly that.
+  const role = classifyCredentialRole(t, { name: 'password' });
+  if (role.role === 'runtime-reference' || role.role === 'path') return false;
+  if (role.role === 'name-or-label' && (role.reason === 'dotted-identifier' || role.reason === 'header-label')) return false;
+  if (role.role === 'public-value' && /^(?:integrity-hash|public-key|public-marker)$/.test(role.reason)) return false;
   return true;
 }
 
