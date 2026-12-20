@@ -12,7 +12,9 @@ const LABELS = [
   { file: '.github/workflows/vuln-write-all.yml',        positive: true,  matcher: /write-all/i },
   { file: '.github/workflows/vuln-secret-echo.yml',      positive: true,  matcher: /secret echoed/i },
   { file: '.github/workflows/vuln-script-injection.yml', positive: true,  matcher: /untrusted github\.event/i },
-  { file: '.github/workflows/vuln-oidc-no-aud.yml',      positive: true,  matcher: /OIDC.*aud/i },
+  // Scanner accuracy P1-2: a workflow that grants id-token: write and names no audience is not a finding (the audience is fixed
+  // by the action that requests the token); the grant is one informational note (test/accuracy-nixci.test.js).
+  { file: '.github/workflows/vuln-oidc-no-aud.yml',      positive: false, matcher: /OIDC.*\baud/i },
   { file: '.github/workflows/vuln-major-tag.yml',        positive: true,  matcher: /major-version tag/i },
   { file: '.github/workflows/safe-pinned.yml',           positive: false, matcher: /Pipeline:/i },
   { file: '.github/workflows/safe-min-perms.yml',        positive: false, matcher: /Pipeline:/i },
