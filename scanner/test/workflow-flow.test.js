@@ -38,14 +38,18 @@ test('PowerShell: env value to Invoke-Expression is flagged; data use is not', (
   assert.equal(inj(scan(head('Write-Output "$env:T"'))).length, 0);
 });
 
-test('choice input is constrained; free-text dispatch input needs review', () => {
+// Scanner accuracy P1-3: a dispatch input is supplied by someone who can already run workflows in the repository, so it is
+// trusted. It becomes a finding only when a caller forwards an outsider's event field into it (the `forwarded` option).
+test('a dispatch input is trusted; one a caller fills from an event field is reported; a choice input stays constrained', () => {
   const choice = `on:\n  workflow_dispatch:\n    inputs:\n      mode:\n        type: choice\n        options: [a, b]\njobs:\n  j:\n    runs-on: x\n    steps:\n      - run: echo \${{ inputs.mode }}\n`;
   assert.equal(inj(scan(choice)).length, 0);
   const free = choice.replace('type: choice\n        options: [a, b]', 'type: string');
-  const r = inj(scan(free));
+  assert.equal(inj(scan(free)).length, 0, 'trusted supplier');
+  const fw = { mode: { origin: 'github.event.issue.title', via: '.github/workflows/caller.yml' } };
+  const r = inj(analyzeWorkflow(FP, free, { forwarded: fw }));
   assert.equal(r.length, 1);
-  assert.equal(r[0].disposition, 'needs-review');
-  assert.ok(r[0].missingEvidence.length);
+  assert.equal(r[0].severity, 'critical'); assert.equal(r[0].inputOrigin, 'github.event.issue.title'); assert.equal(r[0].forwardedBy, '.github/workflows/caller.yml');
+  assert.equal(inj(analyzeWorkflow(FP, choice, { forwarded: fw })).length, 0, 'a choice input is limited to its options whoever fills it');
 });
 
 test('validation before use downgrades the env-eval finding and records the guard', () => {
@@ -87,7 +91,7 @@ test('non-YAML-parseable workflow falls back to line rules', () => {
 // ---- FR 06 remaining scenarios -------------------------------------------------------------------
 const wy = (yml) => analyzeWorkflow('.github/workflows/x.yml', yml) || [];
 
-test('a composite action interpolating an input is needs-review; an event field in it is critical', () => {
+test('a composite action interpolating an input is trusted unless a caller forwards an event field; an event field in it is critical', () => {
   const a = analyzeWorkflow('.github/actions/greet/action.yml', `name: greet
 inputs:
   who:
@@ -101,14 +105,13 @@ runs:
       run: echo "\${{ github.event.issue.title }}"
 `);
   assert.ok(a);
-  const input = a.find((f) => f.inputOrigin === 'inputs.who');
-  assert.equal(input.disposition, 'needs-review');
-  assert.equal(input.job, '(composite action)');
+  assert.equal(a.find((f) => f.inputOrigin === 'inputs.who'), undefined, 'the caller decides the input; nothing shows an outsider does');
+  assert.equal(a.find((f) => f.inputOrigin === 'github.event.issue.title').job, '(composite action)');
   const ev = a.find((f) => f.inputOrigin === 'github.event.issue.title');
   assert.equal(ev.severity, 'critical');
 });
 
-test('an untrusted value in github-script source is critical; in an unknown action input it is needs-review', () => {
+test('an untrusted value in github-script source is critical; in a data input of an action it is an open question at info', () => {
   const f = wy(`on: issues
 jobs:
   a:
@@ -124,8 +127,8 @@ jobs:
 `);
   const gs = f.find((x) => /github-script source/.test(x.vuln));
   assert.equal(gs.severity, 'critical'); assert.equal(gs.disposition, 'detected');
-  const unk = f.find((x) => /cannot inspect/.test(x.vuln));
-  assert.equal(unk.disposition, 'needs-review');
+  const unk = f.find((x) => /passed as data to an action input/.test(x.vuln));
+  assert.equal(unk.disposition, 'needs-review'); assert.equal(unk.severity, 'info'); assert.equal(unk.undetermined, true);
   assert.match(unk.missingEvidence[0], /someorg\/unknown-action/);
 });
 
@@ -142,7 +145,7 @@ jobs:
         with:
           mode: fast
 `);
-  assert.equal(f.filter((x) => /cannot inspect/.test(x.vuln)).length, 0);
+  assert.equal(f.filter((x) => /action input/.test(x.vuln)).length, 0);
 });
 
 test('workflow_run that downloads an artifact is needs-review with the missing facts named', () => {

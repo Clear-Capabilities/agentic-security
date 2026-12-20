@@ -21,12 +21,14 @@ test('a trust statement with no subject condition is permissive', () => {
   assert.equal(classifyOidcTrust({ 'p.json': '{"Principal":{"Federated":"token.actions.githubusercontent.com"}}' }).status, 'permissive');
 });
 
-test('repository evidence never closes a finding; absent stays unchanged and permissive raises it', () => {
-  const mk = () => ({ vuln: 'Pipeline: OIDC id-token: write, cloud trust policy and audience not verifiable from the repository', severity: 'low', disposition: 'needs-review' });
+// Scanner accuracy P1-2: the workflow note is a question and is never above info. A permissive policy kept in the repository
+// is reported at the policy file by scanOidcTrustPolicy (test/accuracy-nixci.test.js), not by raising the note.
+test('repository evidence never closes a finding; the note stays at info whatever the repository shows', () => {
+  const mk = () => ({ vuln: 'Pipeline: OIDC id-token: write, cloud trust policy not verifiable from the repository', severity: 'low', disposition: 'needs-review' });
   const a = mk(); applyOidcTrust([a], {});
-  assert.equal(a.oidcTrust.status, 'absent'); assert.equal(a.severity, 'low'); assert.equal(a.disposition, 'needs-review');
+  assert.equal(a.oidcTrust.status, 'absent'); assert.equal(a.severity, 'info'); assert.equal(a.disposition, 'needs-review');
   const p = mk(); applyOidcTrust([p], { 'iam.tf': tf('repo:acme/*') });
-  assert.equal(p.severity, 'high');
+  assert.equal(p.severity, 'info'); assert.equal(p.oidcTrust.status, 'permissive');
   const r = mk(); applyOidcTrust([r], { 'iam.tf': tf('repo:acme/app:environment:prod') });
   assert.equal(r.disposition, 'needs-review'); assert.ok(r.missingEvidence.length);
 });
@@ -40,16 +42,24 @@ test('end to end: a composite action and a permissive trust policy reach the JSO
   const d = mkTestTmp('agsec-oidc-');
   const w = (rel, c) => { fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true }); fs.writeFileSync(path.join(d, rel), c); };
   w('package.json', '{}');
-  w('.github/workflows/ci.yml', 'on: issues\npermissions:\n  id-token: write\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ./.github/actions/g\n');
+  w('.github/workflows/ci.yml', 'on: issues\npermissions:\n  id-token: write\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ./.github/actions/g\n        with:\n          who: ${{ github.event.issue.title }}\n');
   w('.github/actions/g/action.yml', 'name: g\ninputs:\n  who:\n    required: true\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: echo "${{ inputs.who }}"\n');
   w('infra/iam.tf', 'x = "token.actions.githubusercontent.com:sub" = "repo:acme/*"\n');
   const { scan, meta } = await runScan(d, {});
   const out = toJSON(scan, meta).findings;
-  const oidc = out.find((f) => /OIDC/.test(f.vuln));
+  const oidc = out.find((f) => /^Pipeline: OIDC/.test(f.vuln));
   assert.equal(oidc.oidcTrust.status, 'permissive');
-  assert.equal(oidc.severity, 'high');
+  assert.equal(oidc.severity, 'info', 'the workflow note is a question');
+  const policy = out.find((f) => /OIDC trust policy/.test(f.vuln));
+  assert.equal(policy.file, 'infra/iam.tf'); assert.equal(policy.severity, 'high', 'the permissive policy is the finding, at the policy');
+  // the composite action's input is trusted by itself; it is reported because the workflow forwards an issue title into it
   const comp = out.find((f) => f.workflow === '.github/actions/g/action.yml');
   for (const k of ['workflow', 'job', 'step', 'inputOrigin', 'sensitiveOperation', 'privilegeBoundary']) assert.ok(comp[k], k);
+  assert.equal(comp.inputOrigin, 'github.event.issue.title');
+  assert.equal(comp.inputOriginKind, 'forwarded-input');
+  assert.match(comp.privilegeBoundary, /input "who" is filled by \.github\/workflows\/ci\.yml/);
+  assert.match(oidc.description || '', /\.github\/workflows\/ci\.yml/, 'the note lists the workflows');
+  assert.equal(comp.severity, 'critical');
   assert.equal(comp.disposition, 'needs-review');
 });
 
@@ -61,7 +71,7 @@ test('a policy that trusts this repository among others is not a mismatch; one t
 });
 
 test('the finding records where the repository name came from, or that it was unknown', () => {
-  const mk = () => ({ vuln: 'Pipeline: OIDC id-token: write, cloud trust policy and audience not verifiable from the repository', severity: 'low' });
+  const mk = () => ({ vuln: 'Pipeline: OIDC id-token: write, cloud trust policy not verifiable from the repository', severity: 'low' });
   const known = mk(); applyOidcTrust([known], { 'iam.tf': tf('repo:acme/app:ref:refs/heads/main') }, { ownRepository: 'acme/app', ownRepositoryBasis: 'git remote origin' });
   assert.equal(known.oidcTrust.ownRepositoryBasis, 'git remote origin');
   const unknown = mk(); applyOidcTrust([unknown], { 'iam.tf': tf('repo:acme/app:ref:refs/heads/main') });

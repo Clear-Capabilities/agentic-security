@@ -11,8 +11,17 @@
 //     heredoc, command substitution, comment), the command it is an argument of and its sink class.
 //   * Each interpolated expression is resolved through let bindings, function parameters, selects, imported
 //     helper files and small helper lambdas to a set of ORIGINS: configuration, attacker (environment,
-//     files and fetched content outside the repository), argument, secret, store path, constant. Origins
-//     stay distinct all the way to the finding; configuration is never promoted to attacker.
+//     files outside the repository, content fetched without a hash), argument, secret, store path,
+//     constant. Origins stay distinct all the way to the finding; configuration is never promoted to
+//     attacker.
+//   * A function ARGUMENT is build-time input chosen by whoever calls the function. It is followed to
+//     the call sites in the scanned files (`import ./f.nix { .. }`, `callPackage ./f.nix { .. }`, a
+//     local helper applied to arguments): when one of them passes an operator-set option, an
+//     environment read or outside content, the argument carries THAT origin. An argument no call site
+//     gives such a value is trusted and is not a finding.
+//   * Store paths (a derivation output, lib.getExe, lib.makeBinPath, ...), the text of a file inside
+//     the repository and the output of a derivation built by the same expression are first-party
+//     build-time values, never an injection.
 //   * Protection is judged in context: escapeShellArg(s) neutralises a value only in an UNQUOTED position;
 //     inside "..." or '...' it is a wrong-context escape and is reported as such.
 //
@@ -47,6 +56,17 @@ const RUNTIME_SECRET_DIRS = /^\/(?:run\/(?:secrets|agenix|credentials|keys)|var\
 const SECRET_NAME = /(?:pass(?:word|wd|phrase)?|psk|secret|token|api_?key|private_?key|credential|auth_?key|client_?secret|bearer|cookie|session_?key)/i;
 const PATHISH_TAIL = /(?:file|path|dir|directory|package|pkg|enable|port|user|group|name|scripts?|commands?|cmds?)$/i;
 const FETCHERS = new Set(['fetchurl', 'fetchTarball', 'fetchGit', 'fetchzip', 'fetchFromGitHub', 'fetchgit', 'fetchTree', 'fetchClosure', 'fetchMercurial', 'fetchpatch']);
+// Library helpers whose result is a store path (or a search path made of store paths), whatever they are given.
+const STORE_PATH_HELPERS = new Set(['getExe', 'getExe\'', 'getBin', 'getLib', 'getDev', 'getMan', 'getOutput', 'makeBinPath', 'makeSearchPath', 'makeSearchPathOutput', 'makeLibraryPath', 'makeIncludePath', 'storePath', 'toDerivation']);
+// Functions that build a derivation: interpolating the result yields its output path.
+const DERIVATION_BUILDERS = new Set(['writeText', 'writeTextFile', 'writeTextDir', 'writeShellScript', 'writeShellScriptBin', 'writeShellApplication', 'writeScript', 'writeScriptBin', 'writeBash', 'writeBashBin', 'writeDash', 'writeDashBin', 'writePython3', 'writePython3Bin', 'runCommand', 'runCommandLocal', 'runCommandNoCC', 'runCommandCC', 'mkDerivation', 'derivation', 'buildEnv', 'symlinkJoin', 'linkFarm', 'mkShell', 'makeWrapper', 'substituteAll', 'replaceVars', 'concatText', 'concatTextFile', 'buildGoModule', 'buildRustPackage', 'buildPythonPackage', 'buildPythonApplication', 'buildNpmPackage', 'toFile']);
+// What pins fetched content: a fetcher called with one of these is fixed-output, so its content cannot change under the build.
+const FETCH_PINS = new Set(['hash', 'sha256', 'sha512', 'sha1', 'outputHash', 'narHash', 'rev', 'cargoHash', 'vendorHash']);
+// Variables the Nix builder itself assigns before a build script runs (stdenv setup and the derivation's own outputs).
+const BUILDER_VARS = new Set(['out', 'src', 'srcs', 'dev', 'lib', 'bin', 'man', 'doc', 'info', 'static', 'debug', 'outputs', 'prefix', 'sourceRoot', 'NIX_BUILD_TOP', 'NIX_BUILD_CORES', 'NIX_STORE', 'TMPDIR', 'TMP', 'TEMP', 'TEMPDIR', 'PWD', 'HOME', 'stdenv', 'name', 'pname', 'version', 'system', 'builder', 'shell', 'buildInputs', 'nativeBuildInputs', 'installFlags', 'makeFlags', 'configureFlags']);
+// Places whose script runs inside the Nix builder (as opposed to on a host, at activation or as a service).
+const BUILD_ATTRS = new Set(['buildPhase', 'installPhase', 'configurePhase', 'checkPhase', 'unpackPhase', 'patchPhase', 'fixupPhase', 'installCheckPhase', 'distPhase', 'postInstall', 'preInstall', 'postBuild', 'preBuild', 'postPatch', 'prePatch', 'postConfigure', 'preConfigure', 'postUnpack', 'preUnpack', 'postFixup', 'preFixup', 'postCheck', 'preCheck', 'buildCommand', 'extraCommands']);
+const BUILD_BUILDERS = new Set(['runCommand', 'runCommandLocal', 'runCommandNoCC', 'runCommandCC']);
 const FS_CMDS = new Set(['rm', 'rmdir', 'mv', 'cp', 'chmod', 'chown', 'chgrp', 'mkdir', 'ln', 'touch', 'tee', 'dd', 'install', 'truncate', 'shred', 'unlink', 'rsync', 'tar', 'unzip', 'cat', 'sed', 'find', 'mount', 'umount']);
 const NET_CMDS = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'ssh', 'scp', 'sftp', 'rsync', 'ftp', 'telnet', 'socat', 'git', 'psql', 'mysql', 'redis-cli', 'mongo', 'aws', 'gsutil']);
 const EVAL_CMDS = new Set(['eval', 'source', '.', 'exec', 'xargs', 'sudo', 'su', 'doas', 'nohup', 'env', 'timeout', 'watch', 'time', 'nice', 'ionice', 'setsid', 'runuser']);
@@ -59,7 +79,7 @@ const spanOf = (n) => (n && n.span ? n.span : null);
 // ── files ────────────────────────────────────────────────────────────────────
 class Workspace {
   constructor(files) {
-    this.files = files; this.parsed = new Map(); this._optionTypes = null;
+    this.files = files; this.parsed = new Map(); this._optionTypes = null; this._suppliers = null;
   }
   /** Declared option types across every file in scope (see nix-option-types.js). Built once. */
   optionTypes() {
@@ -69,6 +89,15 @@ class Workspace {
       this._optionTypes = buildOptionTypeIndex(asts);
     }
     return this._optionTypes;
+  }
+  /**
+   * Call sites per lambda node: who applies each function in the scanned files, and with what. Keyed by the lambda's own
+   * AST node (stable, because parses are cached), so a parameter binding that remembers its lambda can ask what its callers
+   * pass. Built once per workspace.
+   */
+  suppliers() {
+    if (!this._suppliers) this._suppliers = buildSuppliers(this);
+    return this._suppliers;
   }
   parse(file) {
     if (this.parsed.has(file)) return this.parsed.get(file);
@@ -117,6 +146,93 @@ function bindingsEnv(node, env, file) {
   return vars;
 }
 
+/** Parameter bindings of one lambda. Each remembers its lambda, so its callers can be looked up (Workspace.suppliers). */
+function lambdaVars(node, file) {
+  const vars = new Map();
+  if (node.param.kind === 'pattern') for (const f of node.param.formals) vars.set(f.name, { kind: 'param', name: f.name, span: f.span, file, def: f.default, lambda: node });
+  else if (node.param.name) vars.set(node.param.name, { kind: 'param', name: node.param.name, span: node.span, file, lambda: node });
+  if (node.param.atName) vars.set(node.param.atName, { kind: 'param', name: node.param.atName, span: node.span, file, lambda: node, whole: true });
+  return vars;
+}
+const withNameOf = (e) => { const n = unparen(e); if (n && n.type === 'ident') return n.name; if (n && n.type === 'select') { const b = unparen(n.base); return b && b.type === 'ident' ? b.name : null; } return null; };
+
+/** Visit every node of a file with the lexical environment it is evaluated in. */
+function walkScoped(rec, file, cb) {
+  const visit = (node, env, depth) => {
+    if (!node || typeof node !== 'object' || depth > 400) return;
+    if (Array.isArray(node)) { for (const x of node) visit(x, env, depth + 1); return; }
+    if (typeof node.type !== 'string') return;
+    cb(node, env);
+    switch (node.type) {
+      case 'lambda': {
+        const e2 = mkEnv(env, lambdaVars(node, file), [], file);
+        if (node.param.kind === 'pattern') for (const f of node.param.formals) if (f.default) visit(f.default, e2, depth + 1);
+        visit(node.body, e2, depth + 1);
+        return;
+      }
+      case 'let': {
+        const e2 = mkEnv(env, bindingsEnv(node, env, file), [], file);
+        for (const b of node.bindings || []) { if (b.kind === 'attr') visit(b.value, e2, depth + 1); else if (b.from) visit(b.from, e2, depth + 1); }
+        visit(node.body, e2, depth + 1);
+        return;
+      }
+      case 'with': { visit(node.env, env, depth + 1); visit(node.body, mkEnv(env, new Map(), [withNameOf(node.env)], file), depth + 1); return; }
+      case 'attrset': {
+        const e2 = node.rec ? mkEnv(env, bindingsEnv(node, env, file), [], file) : env;
+        for (const b of node.bindings || []) { if (b.kind === 'attr') visit(b.value, e2, depth + 1); else if (b.from) visit(b.from, e2, depth + 1); }
+        return;
+      }
+      case 'string': case 'path': { for (const p of node.parts || []) if (p && p.kind === 'interp') visit(p.expr, env, depth + 1); return; }
+      default: {
+        for (const k of Object.keys(node)) {
+          if (k === 'span' || k === 'type') continue;
+          const v = node[k];
+          if (v && typeof v === 'object' && (Array.isArray(v) || typeof v.type === 'string')) visit(v, env, depth + 1);
+        }
+      }
+    }
+  };
+  visit(rec.ast, mkEnv(null, new Map(), [], file), 0);
+}
+
+const MAX_SUPPLIERS = 32;
+function buildSuppliers(ws) {
+  const map = new Map();
+  const res = new Resolver(ws);
+  const add = (lambda, entry) => {
+    let list = map.get(lambda);
+    if (!list) { list = []; map.set(lambda, list); }
+    if (list.length < MAX_SUPPLIERS && !list.some((x) => x.arg === entry.arg)) list.push(entry);
+  };
+  const rootLambdaOf = (file) => { const rec = file ? ws.parse(file) : null; const n = rec && rec.ast ? unparen(rec.ast) : null; return n && n.type === 'lambda' ? n : null; };
+  for (const file of Object.keys(ws.files).sort()) {
+    const rec = ws.parse(file);
+    if (!rec || !rec.ast) continue;
+    walkScoped(rec, file, (node, env) => {
+      if (node.type !== 'app') return;
+      const args = []; let fn = unparen(node);
+      while (fn && fn.type === 'app') { args.unshift(fn.arg); fn = unparen(fn.fn); }
+      if (!fn || !args.length) return;
+      let lambda = null; let rest = args;
+      const fname = fn.type === 'ident' ? fn.name : fn.type === 'select' ? segName(fn.attrpath[fn.attrpath.length - 1]) : null;
+      if (fname === 'import' && fn.type === 'ident' && !lookup(env, 'import')) { lambda = rootLambdaOf(res.importTarget(args[0], env)); rest = args.slice(1); }
+      else if (fname === 'callPackage' || fname === 'callPackageWith' || fname === 'callPackages') { lambda = rootLambdaOf(res.importTarget(args[0], env)); rest = args.slice(1); }
+      else {
+        let d = null;
+        try { d = res.deref(fn, env, []); } catch { d = null; }
+        const dn = d ? unparen(d.node) : null;
+        if (dn && dn.type === 'lambda' && !d.partial) lambda = dn;
+        else if (d && d.imported) lambda = rootLambdaOf(d.imported);
+      }
+      for (let i = 0; lambda && lambda.type === 'lambda' && i < rest.length; i++) {
+        add(lambda, { arg: rest[i], env, file });
+        lambda = unparen(lambda.body);
+      }
+    });
+  }
+  return map;
+}
+
 /** Look up a static attribute path in an attrset node; returns {value, span} or null. */
 function attrIn(node, path) {
   if (!node || node.type !== 'attrset') return null;
@@ -144,14 +260,20 @@ class Resolver {
     let node = unparen(rec.ast);
     let env = mkEnv(null, new Map(), [], file);
     while (node && node.type === 'lambda') {
-      const vars = new Map();
-      if (node.param.kind === 'pattern') for (const f of node.param.formals) vars.set(f.name, { kind: 'param', name: f.name, span: f.span, file, def: f.default });
-      else if (node.param.name) vars.set(node.param.name, { kind: 'param', name: node.param.name, span: node.span, file });
-      if (node.param.atName) vars.set(node.param.atName, { kind: 'param', name: node.param.atName, span: node.span, file });
-      env = mkEnv(env, vars, [], file);
+      env = mkEnv(env, lambdaVars(node, file), [], file);
       node = unparen(node.body);
     }
     return { node, env, file, rec };
+  }
+
+  /** The scanned file a literal path argument of `import` / `callPackage` names, or null. */
+  importTarget(arg, env) {
+    const a = unparen(arg);
+    const lit = a && (a.type === 'path' || a.type === 'string') && !a.interpolated ? a.literal : null;
+    if (!lit || !env || !env.file) return null;
+    const target = resolveImportPath(env.file, lit);
+    if (!target) return null;
+    return [target, `${String(target).replace(/\/$/, '')}/default.nix`].find((c) => typeof this.ws.files[c] === 'string') || null;
   }
 
   /** Follow identifiers/selects/imports to a node. Returns {node, env, file, hops} (node may be non-static). */
@@ -213,16 +335,20 @@ class Resolver {
 
 // ── origins ──────────────────────────────────────────────────────────────────
 const SAFE_KINDS = new Set(['constant', 'store']);
+// A function argument no call site gives an operator-set or outside value is build-time input: it is kept as its own origin
+// (the flow still says "argument"), and it is not a threat.
+const inert = (o) => SAFE_KINDS.has(o.kind) || o.kind === 'argument';
+const RISKY_KINDS = new Set(['attacker', 'configuration', 'secret']);
 const mkOrigin = (kind, detail, chain) => ({ kind, detail, chain: chain || [] });
 const dedupe = (list) => { const seen = new Set(); const out = []; for (const o of list) { const k = `${o.kind}|${o.detail}`; if (!seen.has(k)) { seen.add(k); out.push(o); } } return out; };
 const hop = (file, span, label, kind = 'nix') => (span ? { file, line: span.startLine, column: span.startColumn, endLine: span.endLine, endColumn: span.endColumn, label, kind } : null);
 
 class Evaluator {
-  constructor(res) { this.res = res; this.seen = new Set(); }
+  constructor(res) { this.res = res; this.seen = new Set(); this.supSeen = new Set(); this.supMemo = new Map(); }
 
   combine(parts) {
     const origins = dedupe(parts.flatMap((p) => p.origins));
-    const risky = parts.filter((p) => p.origins.some((o) => !SAFE_KINDS.has(o.kind)));
+    const risky = parts.filter((p) => p.origins.some((o) => !inert(o)));
     const protection = risky.length && risky.every((p) => p.protection) ? risky[0].protection : null;
     const wrong = parts.map((p) => p.wrongEscape).find(Boolean) || null;
     return { origins, protection, wrongEscape: wrong };
@@ -234,7 +360,53 @@ class Evaluator {
     const hops = withHops || [];
     if (CONFIG_PARAMS.has(name)) return { origins: [mkOrigin('configuration', `module parameter ${name}`, hops)], protection: null };
     if (TRUSTED_PARAMS.has(name)) return { origins: [mkOrigin('store', `trusted parameter ${name}`, hops)], protection: null };
+    const supplied = this.suppliedOrigins(name, b);
+    if (supplied) return supplied;
     return { origins: [mkOrigin('argument', `function argument "${name}"`, hops)], protection: null };
+  }
+
+  /**
+   * What the call sites in the scanned files pass for parameter `name`. Returns a result only when at least one of them
+   * passes an operator-set option, a secret, or outside content (the origins that make an interpolation a finding); null
+   * when no call site is in scope or every one passes a build-time value.
+   */
+  suppliedOrigins(name, b) {
+    const L = b && b.lambda;
+    if (!L) return null;
+    const sups = this.res.ws.suppliers().get(L);
+    if (!sups || !sups.length) return null;
+    const key = `${b.file}:${L.start}:${name}`;
+    if (this.supMemo.has(key)) return this.supMemo.get(key);
+    if (this.supSeen.has(key)) return null;
+    const top = this.supSeen.size === 0;
+    this.supSeen.add(key);
+    try {
+      const risky = [];
+      for (const s of sups) {
+        let valueNode = s.arg;
+        if (L.param.kind === 'pattern' && !b.whole) {
+          const a = unparen(s.arg);
+          if (a && a.type === 'attrset') {
+            valueNode = null;
+            const hit = attrIn(a, [name]);
+            if (hit) valueNode = hit.value;
+            else for (const ib of a.bindings || []) {
+              if (ib.kind !== 'inherit' || !(ib.names || []).some((nm) => segName(nm) === name)) continue;
+              valueNode = ib.from ? { type: 'select', base: ib.from, attrpath: [{ kind: 'static', name }], span: ib.span } : { type: 'ident', name, span: ib.span };
+            }
+            if (!valueNode) continue;      // not passed here: a default, or filled in by callPackage from the package set
+          }
+        }
+        let r;
+        try { r = this.eval(valueNode, s.env, 1); } catch { continue; }
+        if (!r.origins.some((o) => RISKY_KINDS.has(o.kind))) continue;
+        const at = hop(s.file, spanOf(unparen(valueNode)) || spanOf(unparen(s.arg)), `argument "${name}" passed here`);
+        risky.push({ ...r, origins: r.origins.filter((o) => RISKY_KINDS.has(o.kind)).map((o) => ({ ...o, chain: [...(o.chain || []), ...(at ? [at] : [])] })) });
+      }
+      const out = risky.length ? this.combine(risky) : null;
+      if (top) this.supMemo.set(key, out);
+      return out;
+    } finally { this.supSeen.delete(key); }
   }
 
   /**
@@ -294,14 +466,20 @@ class Evaluator {
       default: return this.constant(n.type);
     }
   }
-  withName(e) { const n = unparen(e); if (n && n.type === 'ident') return n.name; if (n && n.type === 'select') { const b = unparen(n.base); return b && b.type === 'ident' ? b.name : null; } return null; }
+  withName(e) { return withNameOf(e); }
 
   evalIdent(n, env, depth) {
     const f = lookup(env, n.name);
     if (!f) {
       if (n.name === 'null' || n.name === 'true' || n.name === 'false') return this.constant(n.name);
       if (['builtins', 'abort', 'throw', 'toString', 'import', 'derivation', 'map'].includes(n.name)) return this.constant(`builtin ${n.name}`);
-      for (const w of withsOf(env)) { if (w === 'pkgs' || w === 'lib' || w === 'builtins') return { origins: [mkOrigin('store', `with ${w}`)], protection: null }; if (w && CONFIG_PARAMS.has(w)) return { origins: [mkOrigin('configuration', `with ${w}`)], protection: null }; }
+      for (const w of withsOf(env)) {
+        if (w === 'pkgs' || w === 'lib' || w === 'builtins') return { origins: [mkOrigin('store', `with ${w}`)], protection: null };
+        if (w && CONFIG_PARAMS.has(w)) return { origins: [mkOrigin('configuration', `with ${w}`)], protection: null };
+        // `with final;` / `with args;`: the name comes out of a parameter, so it has that parameter's origin
+        const wf = w ? lookup(env, w) : null;
+        if (wf && wf.b.kind === 'param') { const r = this.paramOrigin(w, wf.b, []); return { ...r, origins: r.origins.map((o) => (o.kind === 'argument' ? mkOrigin('argument', `${n.name} (with ${w})`, o.chain) : o)) }; }
+      }
       return this.unknown(`unresolved name "${n.name}"`);
     }
     const b = f.b;
@@ -390,7 +568,11 @@ class Evaluator {
     if (name && WRONG_ESCAPES.has(name)) { const r = argv(0); return { ...r, wrongEscape: name }; }
     if (c.full === 'builtins.getEnv' || name === 'getEnv') return { origins: [mkOrigin('attacker', 'environment variable read at evaluation time (builtins.getEnv)')], protection: null };
     if (name === 'readFile' || name === 'fileContents' || name === 'readFileType') return this.evalReadFile(args[0], env, depth);
-    if (c.full && /^(?:builtins\.)?(?:fetch\w+)$/.test(c.full) || (name && FETCHERS.has(name))) return { origins: [mkOrigin('store', `fetched source (${name})`)], protection: null };
+    if (c.full && /^(?:builtins\.)?(?:fetch\w+)$/.test(c.full) || (name && FETCHERS.has(name))) {
+      // the PATH of a fetched source is a store path either way; whether its CONTENT is pinned matters to readFile
+      const pinned = this.fetchPinned(args);
+      return { origins: [{ ...mkOrigin('store', `fetched source (${name}${pinned ? '' : ', no hash'})`), ...(pinned ? {} : { unpinnedFetch: name }) }], protection: null };
+    }
     if (name === 'map' || name === 'concatMap' || name === 'mapAttrsToList' || name === 'concatMapStringsSep') {
       const fIdx = name === 'concatMapStringsSep' ? 1 : 0;
       const f = args[fIdx] ? this.calleeOf(args[fIdx]) : { name: null };
@@ -408,8 +590,8 @@ class Evaluator {
     // a hex digest, whatever it was computed from
     if (name === 'hashString' || name === 'hashFile') return this.constant(`${name} (hex digest)`);
     if (name === 'optionalString' || name === 'optional' || name === 'optionals') return args[1] ? this.eval(args[1], env, depth + 1) : this.constant('empty');
-    if (name === 'getExe' || name === 'getBin' || name === 'getLib' || name === 'getDev' || name === 'getExe\'') return { origins: [mkOrigin('store', `${name} (store path)`)], protection: null };
-    if (name === 'writeText' || name === 'writeTextFile' || name === 'writeShellScript' || name === 'writeShellScriptBin' || name === 'writeScript' || name === 'writeScriptBin' || name === 'runCommand' || name === 'mkDerivation') return { origins: [mkOrigin('store', `${name} output (store path)`)], protection: null };
+    if (name && STORE_PATH_HELPERS.has(name)) return { origins: [mkOrigin('store', `${name} (store path)`)], protection: null };
+    if (name && DERIVATION_BUILDERS.has(name)) return { origins: [mkOrigin('store', `${name} output (store path)`)], protection: null };
     // user helper: lambda or an identifier bound to one (possibly imported from another file)
     const helper = this.helperLambda(fn, env);
     if (helper) return this.applyHelper(helper, args, env, depth);
@@ -417,8 +599,17 @@ class Evaluator {
     // unknown function: its result depends on its arguments; the function itself is not evidence
     const parts = args.map((a) => this.eval(a, env, depth + 1));
     const r = parts.length ? this.combine(parts) : this.constant('call');
-    if (name && !r.origins.every((o) => SAFE_KINDS.has(o.kind))) r.origins = dedupe([...r.origins, mkOrigin('unknown', `result of ${c.full || name} (not modelled)`)]);
+    if (name && !r.origins.every(inert)) r.origins = dedupe([...r.origins, mkOrigin('unknown', `result of ${c.full || name} (not modelled)`)]);
     return { ...r, protection: null };
+  }
+
+  /** A fetcher call is pinned when its argument set names a hash or a revision. */
+  fetchPinned(args) {
+    for (const a of args || []) {
+      const n = unparen(a);
+      if (n && n.type === 'attrset' && (n.bindings || []).some((b) => (b.kind === 'attr' && FETCH_PINS.has(attrKey(b.path)[0])) || (b.kind === 'inherit' && (b.names || []).some((nm) => FETCH_PINS.has(segName(nm)))))) return true;
+    }
+    return false;
   }
 
   helperLambda(fn, env) {
@@ -435,7 +626,7 @@ class Evaluator {
         const a = unparen(args[i]);
         for (const f of node.param.formals) {
           const hit = a && a.type === 'attrset' ? attrIn(a, [f.name]) : null;
-          vars.set(f.name, hit ? { kind: 'bind', value: hit.value, span: hit.span, file: env.file, argEnv: env } : { kind: 'param', name: f.name, span: f.span, file: e.file, def: f.default });
+          vars.set(f.name, hit ? { kind: 'bind', value: hit.value, span: hit.span, file: env.file, argEnv: env } : { kind: 'param', name: f.name, span: f.span, file: e.file, def: f.default, lambda: node });
         }
       } else if (node.param.name) vars.set(node.param.name, { kind: 'bind', value: args[i], span: spanOf(args[i]), file: env.file, argEnv: env });
       e = mkEnv(e, vars, [], e.file);
@@ -472,9 +663,30 @@ class Evaluator {
     const rp = this.runtimeSecretPath(arg, env);
     if (rp) return { origins: [mkOrigin('secret', `decrypted secret copied at evaluation time (${rp})`, [hop(env.file, spanOf(unparen(arg)), 'readFile of a runtime secret path')].filter(Boolean))], protection: null, decryptCopy: true };
     if (ao.origins.some((o) => o.kind === 'secret')) return { origins: [mkOrigin('secret', 'file content read at evaluation time (path derives from a secret option)')], protection: null };
-    if (node && node.type === 'path' && !node.interpolated && !String(node.literal).startsWith('/')) return { origins: [mkOrigin('configuration', `repository file ${node.literal}`, (d.hops || []).map((h) => hop(h.file, h.span, h.label)).filter(Boolean))], protection: null };
-    if (node && node.type === 'app') { const c = this.calleeOf(this.flatten(node).fn); if (c.name && FETCHERS.has(c.name)) return { origins: [mkOrigin('attacker', `content fetched from the network (${c.name}) and read at evaluation time`)], protection: null }; }
-    return { origins: [mkOrigin('attacker', 'file content read at evaluation time from a path outside the repository')], protection: null };
+    const lit = node && (node.type === 'path' || node.type === 'string') && !node.interpolated ? String(node.literal) : null;
+    if (lit !== null) {
+      // an absolute or home-relative path names a file of the evaluating host, which no review of this repository covers
+      if (/^(?:\/|~)/.test(lit)) return { origins: [mkOrigin('attacker', 'file content read at evaluation time from a path outside the repository')], protection: null };
+      // <nixpkgs/...>: the package set's own source
+      if (/^<.*>$/.test(lit)) return { origins: [mkOrigin('store', `content of ${lit} (the package set)`)], protection: null };
+      // a relative path that climbs out of the scanned tree: which file it is cannot be decided from here
+      const from = String((d.file || (d.env && d.env.file) || env.file) || '').split('/').slice(0, -1);
+      let depth = from.length; let escapes = false;
+      for (const seg of lit.split('/')) { if (seg === '..') { depth--; if (depth < 0) escapes = true; } else if (seg && seg !== '.') depth++; }
+      if (escapes) return { origins: [mkOrigin('unknown', `file ${lit} is outside the scanned tree`)], protection: null };
+      // first-party script text: reviewed with the repository, fixed at evaluation time
+      return { origins: [mkOrigin('constant', `text of repository file ${lit}`)], protection: null };
+    }
+    // content fetched without a hash can change under the build; with a hash it is the content that was pinned
+    const unpinned = ao.origins.find((o) => o.unpinnedFetch);
+    if (unpinned) return { origins: [mkOrigin('attacker', `content fetched from the network without a hash (${unpinned.unpinnedFetch}) and read at evaluation time`)], protection: null };
+    // a path chosen by an operator option, or one the analysis could not resolve, keeps that origin
+    const risky = ao.origins.filter((o) => RISKY_KINDS.has(o.kind));
+    if (risky.length) return { origins: risky.map((o) => mkOrigin(o.kind === 'attacker' ? 'attacker' : 'configuration', `content of a file named by ${o.detail}, read at evaluation time`, o.chain)), protection: null };
+    if (ao.origins.some((o) => o.kind === 'unknown')) return { origins: [mkOrigin('unknown', 'content of a file whose path could not be resolved')], protection: null };
+    // what is left is a store path: the output of a derivation this expression builds (or a pinned source). Reading it at
+    // evaluation time is import-from-derivation of the project's own build, not outside content.
+    return { origins: [mkOrigin('store', 'content of a derivation output read at evaluation time')], protection: null };
   }
 }
 
@@ -666,11 +878,7 @@ function collectSites(ws, file) {
     if (!node || typeof node !== 'object' || depth > 200) return;
     switch (node.type) {
       case 'lambda': {
-        const vars = new Map();
-        if (node.param.kind === 'pattern') for (const f of node.param.formals) vars.set(f.name, { kind: 'param', name: f.name, span: f.span, file, def: f.default });
-        else if (node.param.name) vars.set(node.param.name, { kind: 'param', name: node.param.name, span: node.span, file });
-        if (node.param.atName) vars.set(node.param.atName, { kind: 'param', name: node.param.atName, span: node.span, file });
-        visit(node.body, mkEnv(env, vars, [], file), attrPath, node, depth + 1);
+        visit(node.body, mkEnv(env, lambdaVars(node, file), [], file), attrPath, node, depth + 1);
         return;
       }
       case 'let': {
@@ -739,9 +947,8 @@ function collectSites(ws, file) {
 const SEV = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
 
 function threatOf(origins) {
-  const kinds = new Set(origins.filter((o) => !SAFE_KINDS.has(o.kind)).map((o) => o.kind));
+  const kinds = new Set(origins.filter((o) => !inert(o)).map((o) => o.kind));
   if (kinds.has('attacker')) return 'attacker';
-  if (kinds.has('argument')) return 'argument';
   if (kinds.has('configuration')) return 'configuration';
   if (kinds.has('secret')) return 'secret';
   if (kinds.has('unknown')) return 'unknown';
@@ -753,7 +960,6 @@ function severityFor(threat, sink, context, origins = []) {
   if (threat === 'configuration' && origins.filter((o) => o.kind === 'configuration').every((o) => TYPED_TAIL.test(o.detail))) return 'low';
   const cmdPos = sink.kind === 'command-position' || sink.kind === 'eval';
   if (threat === 'attacker') return cmdPos ? 'critical' : 'high';
-  if (threat === 'argument') return cmdPos ? 'high' : 'medium';
   if (threat === 'configuration') return cmdPos ? 'medium' : 'medium';
   if (threat === 'secret') return 'low';
   return 'low';
@@ -817,6 +1023,7 @@ export function analyzeNixScripts(opts = {}) {
         originOf.set(it.index, r);
       }
       const envMap = collectEnvironment(site, ev);
+      const buildContext = site.kind === 'builder' ? BUILD_BUILDERS.has(site.builder) : BUILD_ATTRS.has(site.path[site.path.length - 1]);
 
       const emitted = new Map();
       const emit = (rule, o) => {
@@ -840,6 +1047,8 @@ export function analyzeNixScripts(opts = {}) {
           originalLocation: o.originalLocation, generatedLocation: o.generatedLocation, chain: o.chain,
           origins: o.origins.map((x) => ({ kind: x.kind, detail: x.detail })), sink: o.sink, protection: o.protection || null,
           shell: shellName || 'bash', attrPath: script.attrPath,
+          // who is shown to control the value: quoting advice about a shell variable shows nobody, and says so
+          externalControl: o.externalControl || (() => { const t = threatOf(o.origins || []); return t === 'attacker' ? 'outside-input' : t === 'configuration' || t === 'secret' ? 'operator-configuration' : 'not-shown'; })(),
           bridge: null, applicationFlow: 'not-inferred',
           ...(o.uncertainty ? { uncertainty: o.uncertainty } : {}), ...(o.extra || {}),
         };
@@ -873,9 +1082,10 @@ export function analyzeNixScripts(opts = {}) {
         }
         if (threat === 'secret' && p.context !== 'unquoted') continue;   // placement of secrets is NIX-006; here only injection is judged
         const unknownOnly = threat === 'unknown';
-        const sev = severityFor(threat, sink, p.context, origins);
+        // an origin the analysis could not resolve is a question, not evidence: it is reported at info and marked
+        const sev = unknownOnly ? 'info' : severityFor(threat, sink, p.context, origins);
         const ctxText = { unquoted: 'unquoted', double: 'inside double quotes', single: 'inside single quotes', 'heredoc-expanding': 'in an expanding heredoc' }[p.context] || p.context;
-        emit('nix-shell-injection', { ...base, severity: sev, description: `A ${threat === 'unknown' ? 'value whose origin could not be resolved' : `${threat}-origin value`} is interpolated ${ctxText} into ${sink.kind === 'command-position' ? 'command position' : `${sink.command ? `an argument of ${sink.command}` : 'a shell command'}`} without lib.escapeShellArg. ${threat === 'configuration' ? 'It is set by the configuration, not by an attacker, so exploitation needs control of that configuration.' : threat === 'argument' ? 'It is a caller-supplied function argument.' : ''}`.trim(), confidence: unknownOnly ? 0.3 : (threat === 'configuration' ? 0.6 : 0.8), ...(unknownOnly ? { uncertainty: [{ kind: 'unresolved-target', detail: origins.find((o) => o.kind === 'unknown').detail }] } : {}) });
+        emit('nix-shell-injection', { ...base, severity: sev, description: `A ${threat === 'unknown' ? 'value whose origin could not be resolved' : `${threat}-origin value`} is interpolated ${ctxText} into ${sink.kind === 'command-position' ? 'command position' : `${sink.command ? `an argument of ${sink.command}` : 'a shell command'}`} without lib.escapeShellArg. ${threat === 'configuration' ? 'It is set by the configuration, not by an attacker, so exploitation needs control of that configuration.' : threat === 'argument' ? 'It is a caller-supplied function argument.' : ''}`.trim(), confidence: unknownOnly ? 0.3 : (threat === 'configuration' ? 0.6 : 0.8), externalControl: threat === 'attacker' ? 'outside-input' : threat === 'configuration' || threat === 'secret' ? 'operator-configuration' : 'not-shown', ...(unknownOnly ? { uncertainty: [{ kind: 'unresolved-target', detail: origins.find((o) => o.kind === 'unknown').detail }], extra: { undetermined: true } } : {}) });
         flows[flows.length - 1].rule = 'injection';
       }
 
@@ -892,14 +1102,16 @@ export function analyzeNixScripts(opts = {}) {
         const destructive = cm && /^(?:rm|chmod|chown|mv|cp|ln)$/.test(cm.name || '') && cm.words.some((w) => /^-\w*[rRf]\w*$/.test(w.text));
         const evalLike = sink.kind === 'eval' || (cm && cm.name === 'eval');
         const envThreat = envHit ? threatOf(envHit.result.origins) : null;
+        // $out, $src, $NIX_BUILD_TOP and the like are assigned by the Nix builder to store or sandbox paths
+        const builderAssigned = buildContext && BUILDER_VARS.has(e.name) && !envHit;
         if (envHit && envThreat && (unquoted || evalLike) && sink.kind !== 'argument' || envHit && envThreat && unquoted && (destructive || sink.kind === 'filesystem' || sink.kind === 'network')) {
-          const sev = envThreat === 'attacker' ? 'high' : envThreat === 'argument' ? 'medium' : envThreat === 'configuration' ? 'medium' : 'low';
+          const sev = envThreat === 'attacker' ? 'high' : envThreat === 'configuration' ? 'medium' : envThreat === 'unknown' ? 'info' : 'low';
           const chain = [...originChain(envHit.result.origins), hop(sfile, envHit.span, `environment.${e.name}`), { file: sfile, line: gloc.line, column: gloc.startColumn, endLine: gloc.endLine, endColumn: gloc.endColumn, label: `shell expansion $${e.name} (${sink.kind}${sink.command ? `: ${sink.command}` : ''})`, kind: 'shell', generated: true }].filter(Boolean);
-          emit('nix-service-env-shell', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: sev, description: `Service environment variable ${e.name} (${envThreat}-origin) is expanded ${unquoted ? 'unquoted' : e.context} as ${sink.kind === 'command-position' ? 'a command' : `an argument of ${sink.command || 'a command'}`} in the generated script.`, originalLocation: srcSpan, generatedLocation: gloc, chain, origins: envHit.result.origins, sink: { ...sink, context: e.context }, extra: { environmentVariable: e.name, environmentSource: hop(sfile, envHit.span, `environment.${e.name}`) } });
+          emit('nix-service-env-shell', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: sev, description: `Service environment variable ${e.name} (${envThreat}-origin) is expanded ${unquoted ? 'unquoted' : e.context} as ${sink.kind === 'command-position' ? 'a command' : `an argument of ${sink.command || 'a command'}`} in the generated script.`, originalLocation: srcSpan, generatedLocation: gloc, chain, origins: envHit.result.origins, sink: { ...sink, context: e.context }, externalControl: envThreat === 'attacker' ? 'outside-input' : envThreat === 'unknown' ? 'not-shown' : 'operator-configuration', extra: { ...(envThreat === 'unknown' ? { undetermined: true } : {}), environmentVariable: e.name, environmentSource: hop(sfile, envHit.span, `environment.${e.name}`) } });
           continue;
         }
-        if (unquoted && evalLike && cm && (cm.name === 'eval' || SHELLS.has(cm.name))) emit('nix-shell-eval', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: 'medium', description: `The script evaluates $${e.name} as shell code (${cm.name}).`, originalLocation: srcSpan, generatedLocation: gloc, chain: [hop(sfile, srcSpan, `shell expansion $${e.name}`)].filter(Boolean), origins: [mkOrigin('unknown', `shell variable ${e.name}`)], sink: { ...sink, context: e.context }, confidence: 0.5 });
-        else if (unquoted && destructive && e.name !== '?' && !/^\d$/.test(e.name) && !(envHit && !envThreat)) emit('nix-shell-unquoted-expansion', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: 'low', description: `$${e.name} is unquoted in ${cm.name} with a recursive/forced flag: word splitting or an empty value changes which paths are affected.`, originalLocation: srcSpan, generatedLocation: gloc, chain: [hop(sfile, srcSpan, `shell expansion $${e.name}`)].filter(Boolean), origins: [mkOrigin('unknown', `shell variable ${e.name}`)], sink: { ...sink, context: e.context }, confidence: 0.4 });
+        if (unquoted && evalLike && cm && (cm.name === 'eval' || SHELLS.has(cm.name))) emit('nix-shell-eval', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: 'medium', description: `The script evaluates $${e.name} as shell code (${cm.name}).`, originalLocation: srcSpan, generatedLocation: gloc, chain: [hop(sfile, srcSpan, `shell expansion $${e.name}`)].filter(Boolean), origins: [mkOrigin('unknown', `shell variable ${e.name}`)], sink: { ...sink, context: e.context }, confidence: 0.5, extra: { advice: 'shell-construct' } });
+        else if (unquoted && destructive && e.name !== '?' && !/^\d$/.test(e.name) && !(envHit && !envThreat) && !builderAssigned) emit('nix-shell-unquoted-expansion', { line: srcSpan.startLine, column: srcSpan.startColumn, severity: 'low', description: `$${e.name} is unquoted in ${cm.name} with a recursive/forced flag: word splitting or an empty value changes which paths are affected.`, originalLocation: srcSpan, generatedLocation: gloc, chain: [hop(sfile, srcSpan, `shell expansion $${e.name}`)].filter(Boolean), origins: [mkOrigin('unknown', `shell variable ${e.name}`)], sink: { ...sink, context: e.context }, confidence: 0.4, extra: { advice: 'quoting' } });
       }
       for (const m of text.matchAll(/(?:curl|wget)\b[^\n|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/g)) {
         const span = srcSpanOf(m.index, m.index + m[0].length); if (!span) continue;

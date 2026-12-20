@@ -633,11 +633,12 @@ export function analyzeNixosHardening(opts, extra = {}) {
     const st = sstate === 'conditional' ? 'conditional' : 'active';
     const runnable = exec.kind !== 'none';
 
-    // root identity
+    // root identity. The question is about the DECLARATION read here (identityScope): the unit systemd finally loads is the
+    // product of every module of the evaluated system, which this static pass does not have (finalUnit: 'not-evaluated').
     if (runnable && (identity.state === 'root-explicit' || identity.state === 'root-default')) {
       const strong = applied.length >= 3;
       const anchor = identity.evidence && userRes ? anchorOf(userRes) : anchorOf(execRes || scriptRes || [...opts2.values()][0]);
-      addFinding('service-runs-as-root', { severity: strong ? 'low' : identity.state === 'root-default' ? 'low' : 'medium', anchor, scope: `systemd.services.${name}`, state: st, uncertain: identity.state === 'root-explicit' && !view(userRes).definite, evidence: [identity.evidence, ...(execRes ? [evidenceOf(execRes)] : [])].filter(Boolean), extra: { identitySource: identity.state === 'root-default' ? 'systemd-default' : 'explicit', hardeningControls: applied.map((c) => c.control) }, mitigations: strong ? [{ kind: 'hardening-controls', controls: applied.map((c) => c.control) }] : [] });
+      addFinding('service-runs-as-root', { severity: strong ? 'low' : identity.state === 'root-default' ? 'low' : 'medium', anchor, scope: `systemd.services.${name}`, state: st, uncertain: identity.state === 'root-explicit' && !view(userRes).definite, evidence: [identity.evidence, ...(execRes ? [evidenceOf(execRes)] : [])].filter(Boolean), extra: { identitySource: identity.state === 'root-default' ? 'systemd-default' : 'explicit', identityScope: 'module-declaration', finalUnit: 'not-evaluated', hardeningControls: applied.map((c) => c.control) }, mitigations: strong ? [{ kind: 'hardening-controls', controls: applied.map((c) => c.control) }] : [] });
       entryPoints.push({ id: `root-service:${name}`, kind: 'root-service', state: st, privilege: 'root', exec, evidence: [identity.evidence].filter(Boolean) });
     }
     if (exec.elevated) {

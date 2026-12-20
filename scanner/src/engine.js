@@ -30,7 +30,8 @@ import { scanLLM } from './sast/llm.js';
 import { scanLLMOwasp } from './sast/llm-owasp.js';
 import { scanLlmCost } from './sast/llm-cost-advisor.js';
 import { scanBusinessLogic } from './sast/logic.js';
-import { scanPipeline } from './sast/pipeline.js';
+import { scanPipeline, scanPipelineProject } from './sast/pipeline.js';
+import { capUndetermined } from './sast/workflow-flow.js';
 import { scanMCP } from './sast/mcp-audit.js';
 import { detectRugPull as _detectRugPull, saveBaseline as _saveMcpBaseline, fingerprintConfig as _fingerprintMcp } from './posture/mcp-rug-pull.js';
 import { scanClaudeSettings } from './sast/claude-settings.js';
@@ -9644,6 +9645,8 @@ function _deterministicFileTimings(timings) {
   // property of the codebase, not of one file (see convention-deviation.js).
   _tel.record('cross-file-linking', Date.now() - _tLink);
   aF.push(...(runDetector(_detectorErrors,'<project>','scanConventionDeviationProject',()=>scanConventionDeviationProject(fc))||[]));
+  // Workflow inputs are trusted per file; this pass reports where an outsider's event field lands when a caller in the repository forwards it into a reusable workflow or composite action.
+  aF.push(...(runDetector(_detectorErrors,'<project>','scanPipelineProject',()=>scanPipelineProject(fc))||[]));
   // Authorization step deviation (`sast/authz-step-deviation.js`): a handler that authenticates and skips the permission check its directory's
   // handlers make. Project-scoped: the siblings and the authentication wrapper they call live in other files.
   aF.push(...(runDetector(_detectorErrors,'<project>','scanAuthzStepDeviation',()=>scanAuthzStepDeviation(fc))||[]));
@@ -10954,6 +10957,8 @@ function _deterministicFileTimings(timings) {
   } catch(_) {}
   // PRD FR 06: trust-policy evidence kept in the repository adjusts OIDC findings; absence there never closes one.
   try { const _own = finalFindings.some((x) => x && /^Pipeline: OIDC id-token: write/.test(String(x.vuln || ''))) ? resolveOwnRepository(scanRoot) : null; applyOidcTrust(finalFindings, depFileContents && Object.keys(depFileContents).length ? { ...allFileContents, ...depFileContents } : allFileContents, _own ? { ownRepository: _own.name, ownRepositoryBasis: _own.basis } : {}); } catch (e) { _annotatorErrors.push({ phase: 'applyOidcTrust', err: String((e && e.message) || e) }); }
+  // A finding whose own claim is "could not be determined" is a question, capped at info (sast/workflow-flow.js capUndetermined).
+  try { capUndetermined(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'capUndetermined', err: String((e && e.message) || e) }); }
   // PRD FR 05: final disposition. Runs whether or not a model was configured,
   // so every actionable finding says why it is confirmed, needs review,
   // hardening, refuted or unvalidated. Only an evidence-backed refutation or a
