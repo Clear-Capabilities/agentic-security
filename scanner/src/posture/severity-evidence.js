@@ -76,6 +76,8 @@ export function evidenceBasisOf(f) {
   if (isDependency(f)) return 'advisory';
   if (f.kind === 'secret' || f.credentialRole) return isSecretMaterial(f) || f.credentialRole === undefined ? 'secret-material' : 'pattern';
   if (f.kind && !['sast', 'logic'].includes(f.kind)) return 'configuration';
+  // A statement about a route the framework registers (no sign-in on it, no rate limit) rests on the registration itself.
+  if (f.route || f.endpoint || (f.method && f.path) || /\b(?:GET|POST|PUT|PATCH|DELETE)\s+\//.test(String(f.vuln || ''))) return 'route-declaration';
   if (typeof f.file === 'string' && CONFIG_FILE.test(f.file)) return 'configuration';
   const proof = String(f.proof?.verdict || f.proofTier || '').toLowerCase();
   if (/proven|feasible|confirmed/.test(proof) && !/unproven|infeasible/.test(proof)) return 'proof';

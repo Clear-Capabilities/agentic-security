@@ -37,7 +37,10 @@ process(os.environ.get('CMD'))
   const f = py[0];
   assert.equal(f.unreachable, undefined,
     `Python has no call graph at all — absence of evidence must not be treated as unreachability. Got: reachable=${f.reachable} unreachable=${f.unreachable} severity=${f.severity}`);
-  assert.equal(f.severity, 'critical', `severity must not be demoted, got ${f.severity}`);
+  // Since 0.228.43 a match with no recorded path from an outside source is capped at medium (posture/severity-evidence.js). That
+  // cap is about evidence, and it is the only thing allowed to have lowered this finding: reachability must have changed nothing.
+  assert.equal(f.originalSeverity || f.severity, 'critical', `the rule's own severity is kept, got ${f.originalSeverity || f.severity}`);
+  assert.deepEqual((f.severityAdjustments || []).map((a) => a.rule), f.severity === 'critical' ? [] : ['evidence-cap'], 'no demotion for lacking call-graph data');
 });
 
 test('a genuinely-unreachable JS finding (real call-graph data says so) is still demoted (mechanism still works)', async () => {

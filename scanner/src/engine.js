@@ -11343,7 +11343,7 @@ function _deterministicFileTimings(timings) {
   // A finding whose own claim is "could not be determined" is a question, capped at info (sast/workflow-flow.js capUndetermined).
   try { capUndetermined(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'capUndetermined', err: String((e && e.message) || e) }); }
   // Severity by where the code runs, then high and critical only with evidence (posture/severity-evidence.js).
-  try { applyCodeRole(finalFindings); applyEvidenceCap(finalFindings); } catch (e) { _annotatorErrors.push({ phase: 'severityEvidence', err: String((e && e.message) || e) }); }
+  try { for (const list of [finalFindings, aLogic, aSecrets]) { applyCodeRole(list); applyEvidenceCap(list); } } catch (e) { _annotatorErrors.push({ phase: 'severityEvidence', err: String((e && e.message) || e) }); }
   // PRD FR 05: final disposition. Runs whether or not a model was configured,
   // so every actionable finding says why it is confirmed, needs review,
   // hardening, refuted or unvalidated. Only an evidence-backed refutation or a

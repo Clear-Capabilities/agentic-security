@@ -286,6 +286,9 @@ export function normalizeFindings(scan, { root = null } = {}){
       // One finding per defect: what this finding absorbed (every original location and detector), the other rules that fire at
       // the same site without being the same weakness, and the evidence that decided a rating or an origin.
       mergedFrom: Array.isArray(f.mergedFrom) && f.mergedFrom.length ? f.mergedFrom : null,
+      // Where the code runs and what the severity rests on (posture/severity-evidence.js).
+      codeRole: f.codeRole || null, evidenceBasis: f.evidenceBasis || null, validation: f.validation || null,
+      originalSeverity: f.originalSeverity || null, severityNote: f.severityNote || null, severityAdjustments: Array.isArray(f.severityAdjustments) ? f.severityAdjustments : null,
       relatedAtSite: Array.isArray(f.relatedAtSite) && f.relatedAtSite.length ? f.relatedAtSite : null,
       decisiveEvidence: f.decisiveEvidence || null,
       multiSignal: f.multiSignal === true ? true : null,
@@ -574,6 +577,9 @@ export function normalizeFindings(scan, { root = null } = {}){
       corroborationCount: typeof lv.corroborationCount === 'number' ? lv.corroborationCount : null,
       corroboration: lv.corroboration || null,
       mergedFrom: Array.isArray(lv.mergedFrom) && lv.mergedFrom.length ? lv.mergedFrom : null,
+      // Where the code runs and what the severity rests on (posture/severity-evidence.js).
+      codeRole: lv.codeRole || null, evidenceBasis: lv.evidenceBasis || null, validation: lv.validation || null,
+      originalSeverity: lv.originalSeverity || null, severityNote: lv.severityNote || null, severityAdjustments: Array.isArray(lv.severityAdjustments) ? lv.severityAdjustments : null,
       relatedAtSite: Array.isArray(lv.relatedAtSite) && lv.relatedAtSite.length ? lv.relatedAtSite : null,
       decisiveEvidence: lv.decisiveEvidence || null,
     });
