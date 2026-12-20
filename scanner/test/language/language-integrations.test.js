@@ -240,8 +240,14 @@ test('[X-014.AC04] ci fails on bad Haskell and Nix fixtures and passes clean, co
     // an explicitly disabled deep layer is not silent, and strict assurance refuses to pass it
     const off = cli(clean, ['ci', '.', '--assurance', 'strict', '--no-provenance'], { AGENTIC_SECURITY_DEEP: '0' });
     assert.notEqual(off.status, 0); assert.match(off.stderr, /strict mode requires a fully complete scan/);
+    // With the data-flow layer off no Haskell file completes semantic analysis, and Haskell is this fixture's main language: the scan is
+    // incomplete. Since the scanner-accuracy work (P0-1 item 4) that is exit code 2 by default in every assurance mode, and
+    // --allow-incomplete restores the earlier behaviour (standard assurance reports the gap without failing the build).
     const std = cli(clean, ['ci', '.', '--assurance', 'standard', '--no-provenance'], { AGENTIC_SECURITY_DEEP: '0' });
-    assert.equal(std.status, 0, 'standard assurance reports the gap without failing the build');
+    assert.equal(std.status, 2, 'an incomplete scan of the main language exits 2 by default');
+    assert.match(std.stderr, /completeness decision: FAIL/);
+    const allowed = cli(clean, ['ci', '.', '--assurance', 'standard', '--no-provenance', '--allow-incomplete'], { AGENTIC_SECURITY_DEEP: '0' });
+    assert.equal(allowed.status, 0, 'with --allow-incomplete, standard assurance reports the gap without failing the build');
     // the predeploy gate reads the same persisted scan
     cli(bad, ['scan', '.', '--format', 'json', '--no-provenance']);
     const gate = spawnSync('bash', [path.join(REPO, 'scripts', 'predeploy-gate.sh'), 'check'], { cwd: bad, encoding: 'utf8', timeout: 60_000 });

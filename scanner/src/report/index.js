@@ -806,6 +806,9 @@ export function toJSON(scan, meta={}, opts={}){
      ...(scan.candidateReconciliation ? { candidateReconciliation: scan.candidateReconciliation } : {}),
      ...(Array.isArray(scan.groupedClaims) && scan.groupedClaims.length ? { groupedClaims: scan.groupedClaims.map((g) => ({ id: g.id ?? null, stableId: g.stableId ?? null, parser: g.parser ?? null, vuln: g.vuln ?? null, cwe: g.cwe ?? null, severity: g.severity ?? null, file: g.file ?? null, line: g.line ?? null, groupedInto: g.groupedInto ?? null, disposition: g.disposition ?? null })) } : {}),
     scanHealth: scan.scanHealth || null,
+    // P0-1 item 4 / COV-03: the completeness decision and, when the command recorded them, the two CI decisions with the exit code.
+    ...(scan.scanHealth && scan.scanHealth.completeness ? { scanIncomplete: scan.scanHealth.completeness.status === 'incomplete', completeness: scan.scanHealth.completeness } : {}),
+    ...(scan.decisions ? { decisions: scan.decisions } : {}),
     // X-207: advisory hypotheses a caller put in the finding list; excluded from `findings`, listed here so it is never silent.
     ...(Array.isArray(scan.advisoryExcluded) && scan.advisoryExcluded.length ? { advisoryExcluded: scan.advisoryExcluded } : {}),
     // Findings of rules with no measured true positive: out of `findings`, the counts and the exit code; listed here in full.
@@ -1010,6 +1013,7 @@ export function boundaryBlock(f) {
 export function toMarkdown(scan, meta={}){
   const findings = normalizeFindings(scan);
   const lines = ['# Agentic Security — Scan Report', ''];
+  { const b = scanIncompleteBanner(scan); if (b) { lines.push(`> **Scan incomplete.** ${b.reasons.join('; ')}`, '>', `> ${b.consequence} ${b.exitNote}`, ''); } }
   lines.push(`**Files scanned:** ${scan.filesScanned||0}    **Findings:** ${findings.length}    **Generated:** ${meta.startedAt||new Date().toISOString()}`);
   lines.push('');
   const bySev = {};
@@ -1141,6 +1145,33 @@ export function haskellCoverageSummary(scan) {
   };
 }
 
+// P0-1 item 4: one reading of the completeness decision (pipeline/scan-completeness.js) for every report form, so the text, Markdown, HTML,
+// JSON and SARIF outputs cannot disagree. Null when the scan is complete: a complete scan prints no banner.
+export function scanIncompleteBanner(scan) {
+  const k = scan && scan.scanHealth && scan.scanHealth.completeness;
+  if (!k || k.status !== 'incomplete') return null;
+  const reasons = (k.reasons || []).map((r) => r.detail).filter(Boolean);
+  const diags = ((scan.scanHealth.diagnostics) || []).filter((d) => d && d.kind === 'rule-family-failure');
+  return {
+    title: 'Scan incomplete',
+    headline: k.headline || `Scan incomplete: ${reasons[0] || 'a required analysis did not run'}`,
+    reasons,
+    consequence: 'Findings below cover only the code that was analysed. The absence of a finding in the code named above is not evidence that it is clean.',
+    exitNote: 'The command exits non-zero for this unless --allow-incomplete is passed; --assurance strict fails on it either way.',
+    failures: diags.map((d) => ({ family: d.family, stage: d.stage, message: d.message, expected: d.expected || null, received: d.received || null, location: d.location || null, stack: d.stack || [] })),
+  };
+}
+function scanIncompleteLines(scan) {
+  const b = scanIncompleteBanner(scan);
+  if (!b) return [];
+  const out = [`SCAN INCOMPLETE`];
+  for (const r of b.reasons) out.push(`  - ${r}`);
+  for (const f of b.failures) if (f.location) out.push(`    ${f.family} failed at ${f.location}${f.expected ? ` (expected ${f.expected}, received ${f.received})` : ''}; full stack in scanHealth.diagnostics`);
+  out.push(`  ${b.consequence}`);
+  out.push(`  ${b.exitNote}`);
+  return out;
+}
+
 function haskellCoverageLine(scan) {
   const h = haskellCoverageSummary(scan);
   if (!h) return null;
@@ -1197,6 +1228,7 @@ export function toSARIF(scan, meta={}){
         // changes vs. code changes.
         properties: {
           ...(haskellCoverageSummary(scan) ? { haskellCoverage: haskellCoverageSummary(scan) } : {}),
+          ...(scan && scan.scanHealth && scan.scanHealth.completeness ? { scanCompleteness: { status: scan.scanHealth.completeness.status, reasons: (scan.scanHealth.completeness.reasons || []).map((r) => r.detail) } } : {}),
           ...(scan.reportView ? { reportView: scan.reportView } : {}),
           ...(scan && scan._rulesetVersion ? { rulesetVersion: scan._rulesetVersion } : {}),
           ...(scan && scan._rulesetVersionSource ? { rulesetVersionSource: scan._rulesetVersionSource } : {}),
@@ -1438,6 +1470,7 @@ export function toHTML(scan, meta = {}) {
   .hidden{display:none!important}
 </style></head>
 <body>
+${(() => { const b = scanIncompleteBanner(scan); if (!b) return ''; return `<div id="scan-incomplete" role="alert" style="background:#7f1d1d;color:#fff;padding:16px 24px;border-bottom:3px solid #ef4444"><div style="font-size:20px;font-weight:700">Scan incomplete</div><ul style="margin:8px 0 8px 18px">${b.reasons.map((r) => `<li>${_esc(r)}</li>`).join('')}</ul><div>${_esc(b.consequence)}</div><div style="opacity:.85;margin-top:4px">${_esc(b.exitNote)}</div>${b.failures.length ? `<details style="margin-top:8px"><summary>Failure details (${b.failures.length})</summary>${b.failures.map((f) => `<pre style="white-space:pre-wrap;background:#450a0a;padding:8px;border-radius:4px">${_esc(`${f.family} (${f.stage}): ${f.message}${f.expected ? `\nexpected ${f.expected}, received ${f.received}` : ''}\n${(f.stack || []).join('\n')}`)}</pre>`).join('')}</details>` : ''}</div>`; })()}
 <header>
   <h1>agentic-security &mdash; scan report</h1>
   <div class="meta">${_esc(findings.length)} findings &middot; ${_esc(scan.filesScanned||0)} files scanned &middot; generated ${_esc(generatedAt)}</div>
@@ -1579,6 +1612,7 @@ export function toCLI(scan, { verbose=false, color=true, provenance=false }={}){
   const findings = normalizeFindings(scan);
   const lines = [];
   const c = (s, code) => color ? `${code}${s}${RESET}` : s;
+  { const il = scanIncompleteLines(scan); if (il.length) { for (const l of il) lines.push(c(l, SEV_COLOR.critical + BOLD)); lines.push(''); } }
   lines.push(c(BOLD+`Agentic Security — ${findings.length} finding(s) across ${scan.filesScanned||0} file(s)`, ''));
   lines.push('');
   for (const f of findings) {
@@ -1743,6 +1777,8 @@ export function toShipVerdict(scan, options = {}) {
   const bar = '─────────────────────────────────────────';
   // Patch the mascot reacts to the result — APPROVE if clean, ALERT if findings.
   const clean = decision.decision === 'deployable';
+  // The completeness banner is the first thing on the screen: a severity summary above it would read as the answer.
+  { const il = scanIncompleteLines(scan); if (il.length) { lines.push(bar); for (const l of il) lines.push(c(`  ${l}`, SEV_COLOR.critical + BOLD)); } }
   lines.push(clean ? approveFace({ color }) : alertFace({ color }));
   lines.push(bar);
   // X-703.AC03: with the `portfolio-assurance` feature on, the headline is the bounded claim followed by scope and gaps. Off
@@ -1897,6 +1933,7 @@ export function toProTable(scan, options = {}) {
   });
 
   const lines = [];
+  { const il = scanIncompleteLines(scan); if (il.length) { for (const l of il) lines.push(c(l, SEV_COLOR.critical + BOLD)); lines.push(''); } }
   lines.push(c(BOLD + `agentic-security — pro mode  ·  ${findings.length} finding(s) across ${scan.filesScanned || 0} file(s)`, ''));
   lines.push(c('created by ClearCapabilities.Com', DIM));
   lines.push('');
@@ -1964,6 +2001,7 @@ export function toSummary(scan, { color=true }={}){
   const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const f of findings) counts[f.severity] = (counts[f.severity]||0) + 1;
 
+  { const il = scanIncompleteLines(scan); if (il.length) { for (const l of il) lines.push(c(l, SEV_COLOR.critical + BOLD)); lines.push(''); } }
   lines.push(c(BOLD + `Agentic Security — ${findings.length} finding(s) across ${scan.filesScanned||0} file(s)`, ''));
   lines.push('');
   lines.push(

@@ -28,6 +28,7 @@ import { createHash } from 'node:crypto';
 import { parseSyntax, groupDecls, patternVars } from './haskell-syntax.js';
 import { preprocessForSyntaxInfo } from './haskell-parser.js';
 import { exposedModuleIndex } from './haskell-manifests.js';
+import { describeFailure, BoundaryTypeError } from './failure-record.js';
 import { deriveCppContext } from './haskell-cpp.js';
 import { isKnownApi, isSourceApi, qualifyAmbiguous, handlerFrameworkOf, catalogModuleFor, HS_SINKS } from './haskell-models.js';
 
@@ -593,6 +594,8 @@ function strictNames(items, out = new Set()) {
 // lowered and analysed on its own; the call is kept as a reference edge in the call graph.
 const INLINE_MAX_NODES = 60;
 const INLINE_MAX_DEPTH = 4;
+// The most functions a record field may be resolved to at one application (see applyFieldCandidates).
+const FIELD_CANDIDATE_CAP = 16;
 const INLINE_KINDS = new Set(['var', 'con', 'lit', 'app', 'op', 'paren', 'tuple', 'list', 'rec', 'neg', 'lowered']);
 
 function inlineScan(node, params, selfName, acc = { size: 0, ok: true }, headPos = false) {
@@ -1038,7 +1041,7 @@ class FnLowerer {
       }
       const obj = this.lowerExpr(argAsts[0], ln);
       if (argAsts.length > 1) {
-        const viaField = this.applyFieldCandidates(r.def.con, r.name, argAsts.slice(1), ln, via);
+        const viaField = this.applyFieldCandidates(r.def.con, r.name, argAsts.slice(1), ln, via, this.proj.modules.get(r.mod) || null);
         if (viaField) return viaField;
       }
       const mem = { kind: 'member', object: obj, prop: r.name };
@@ -1046,7 +1049,7 @@ class FnLowerer {
     }
     // `psUnkownHost host` where `psUnkownHost` was bound by a record pattern: the functions the project stores in that field.
     if (r.kind === 'local' && r.field && argAsts.length) {
-      const viaField = this.applyFieldCandidates(r.field.con, r.field.name, argAsts, ln, via);
+      const viaField = this.applyFieldCandidates(r.field.con, r.field.name, argAsts, ln, via, this.mod && this.mod.cons.has(r.field.con) ? this.mod : null);
       if (viaField) return viaField;
     }
     const viaAlias = this.applyAlias(r, argAsts, ln, via);
@@ -1241,10 +1244,12 @@ class FnLowerer {
   // (`Con { f = g }`, or `Con{..}` with `f <- pure g` / `f = g` in the building function; a `case`/`if` chooses among them; `pure`/`return` is
   // peeled; `const <$> e` / `const e` is a function that ignores its argument). Any construction whose value cannot be classified (a lambda
   // with captured locals, an arbitrary expression) leaves the call unresolved as before: a partial answer would hide a sink or invent one.
-  applyFieldCandidates(con, field, argAsts, ln, via) {
+  applyFieldCandidates(con, field, argAsts, ln, via, owner = null) {
     if (!con || !field || (this.inlineDepth || 0) >= INLINE_MAX_DEPTH) return null;
-    const cands = this.proj.fieldFunctionCandidates(con, field);
-    if (!cands.length || cands.some((c) => c.kind === 'opaque')) return null;
+    const cands = this.proj.fieldFunctionCandidates(con, field, owner);
+    // Every candidate is lowered at every application of the field, so the work is (constructions x applications). Past the cap the call
+    // stays the indirect call it was before candidates existed: unresolved is a stated answer, a project that runs out of memory is not.
+    if (!cands.length || cands.length > FIELD_CANDIDATE_CAP || cands.some((c) => c.kind === 'opaque')) return null;
     const lowered = argAsts.map((a) => ({ t: 'lowered', expr: this.lowerExpr(a, ln) }));
     let out = null;
     for (const c of cands) {
@@ -1257,7 +1262,10 @@ class FnLowerer {
       }
       out = mkUnion(out, v);
     }
-    if (out) out.hs = { ...(out.hs || {}), fieldFunction: `${con}.${field}`, candidates: cands.length };
+    // `fieldCandidates` is how many functions the project stores in the field. It must not be written to `candidates`: when the one stored
+    // function is a small wrapper whose inlined body is a class-method call, `out` IS that call, and its `hs.candidates` is the list of
+    // instance methods the call graph iterates (a number there stopped the whole project's IR with "not iterable").
+    if (out) out.hs = { ...(out.hs || {}), fieldFunction: `${con}.${field}`, fieldCandidates: cands.length };
     return out;
   }
 
@@ -1869,8 +1877,12 @@ class Project {
   // The function values the project stores in field `field` of constructor `con`, over every construction in every module (see
   // applyFieldCandidates). Each candidate is `{kind:'name', mod, expr}` (a name resolved where the construction is), `{kind:'ignores'}`
   // (`const <$> e`, `fmap const e`, `const e`: the function ignores its argument) or `{kind:'opaque'}`. Bounded by a node budget per module.
-  fieldFunctionCandidates(con, field) {
-    const key = `${con}.${field}`;
+  // `owner` is the module that declares the constructor, when the use site knows it. A module that declares its OWN constructor of the same
+  // name is constructing a different type (two packages of a monorepo may each have an `Env` or a `Handle`), so its constructions are not
+  // candidates; before this the match was by bare name across the whole project, and N packages reusing a name made every application lower
+  // N unrelated functions. A module that does not declare the name may have imported the owner's, so it stays a candidate (over-approximate).
+  fieldFunctionCandidates(con, field, owner = null) {
+    const key = `${con}.${field}@${owner ? owner.file : ''}`;
     if (!this._fieldCands) this._fieldCands = new Map();
     if (this._fieldCands.has(key)) return this._fieldCands.get(key);
     const out = [];
@@ -1922,22 +1934,33 @@ class Project {
       if (u.t === 'if') { classify(u.a, mod, locals, depth + 1); classify(u.b, mod, locals, depth + 1); return; }
       out.push({ kind: 'opaque' });
     };
-    for (const mod of this.modules.values()) {
-      for (const f of (mod.groups && mod.groups.funs) || []) {
-        for (const c of f.clauses || []) {
-          const recs = [];
-          walkAst(c, (n) => { if (n.t === 'rec' && n.con && n.con.name === con) recs.push(n); }, { n: 20000 });
-          if (!recs.length) continue;
-          const locals = localsOf(c);
-          for (const r of recs) {
-            const explicit = (r.fields || []).find((x) => !x.wildcard && x.name === field);
-            if (explicit) { classify(explicit.e, mod, locals, 0); continue; }
-            if (!(r.fields || []).some((x) => x.wildcard)) continue;   // the field is not set here (a partial record): nothing is known about it
-            const b = bindingOf(c, field);
-            if (b) classify(b.e, mod, locals, 0); else out.push({ kind: 'opaque' });
+    // Every record construction in the project, by constructor name, found in ONE walk of the project and kept. The walk used to be repeated
+    // for each (constructor, field) pair asked about, which is (fields x whole project) on a large code base.
+    if (!this._recIndex) {
+      this._recIndex = new Map();
+      for (const mod of this.modules.values()) {
+        for (const f of (mod.groups && mod.groups.funs) || []) {
+          for (const c of f.clauses || []) {
+            walkAst(c, (n) => {
+              if (n.t !== 'rec' || !n.con || !n.con.name) return;
+              if (!this._recIndex.has(n.con.name)) this._recIndex.set(n.con.name, []);
+              this._recIndex.get(n.con.name).push({ mod, c, r: n });
+            }, { n: 20000 });
           }
         }
       }
+    }
+    const localsMemo = new Map();
+    for (const { mod, c, r } of this._recIndex.get(con) || []) {
+      if (owner && mod.file !== owner.file && mod.cons && mod.cons.has(con) && !(r.con && r.con.qual)) continue;   // this module's own constructor of that name
+      if (out.length > FIELD_CANDIDATE_CAP) break;                                                                // the caller refuses past the cap; no need to classify the rest
+      if (!localsMemo.has(c)) localsMemo.set(c, localsOf(c));
+      const locals = localsMemo.get(c);
+      const explicit = (r.fields || []).find((x) => !x.wildcard && x.name === field);
+      if (explicit) { classify(explicit.e, mod, locals, 0); continue; }
+      if (!(r.fields || []).some((x) => x.wildcard)) continue;   // the field is not set here (a partial record): nothing is known about it
+      const b = bindingOf(c, field);
+      if (b) classify(b.e, mod, locals, 0); else out.push({ kind: 'opaque' });
     }
     this._fieldCands.set(key, out);
     return out;
@@ -2063,7 +2086,13 @@ export function buildHaskellIR(fileContents, opts = {}) {
   const ctx = reachContext(opts);
   const sig = reachContextKey(ctx);
   if (ir._reachSig !== sig) {
-    ir.haskellReachability = projectReachability(ir.project, ir.callGraph, ctx);
+    try { ir.haskellReachability = projectReachability(ir.project, ir.callGraph, ctx); } catch (err) {
+      // The verdict is metadata over a graph that WAS built: a failure here leaves every function `unknown` (never unreachable) with the
+      // reason named, and the rule families that read the IR still run. Recorded once per context, with the stack.
+      const failure = describeFailure(err, { stage: 'haskell-project-reachability' });
+      for (const fn of ir.callGraph.functions.values()) if (fn.hs && fn.hs.kind !== 'module-init') fn.hs.reachability = { status: 'unknown', rootKind: null, holeReason: 'reachability-failure' };
+      ir.haskellReachability = { roots: [], rootKinds: {}, entrypointCount: 0, graphComplete: false, holes: [{ reason: 'reachability-failure', detail: failure.message }], bounded: [], completeScan: ctx.completeScan === true, exposedModules: null, exposedModulesReason: 'reachability-failure', statusCounts: null, failed: true, failure };
+    }
     ir.callGraph.haskellReachability = ir.haskellReachability;
     ir._reachSig = sig;
   }
@@ -2079,16 +2108,26 @@ function buildHaskellIRUncached(fileContents, evidence = null) {
   for (const file of files) {
     try {
       const mod = buildModuleInfo(file, fileContents[file], cppCtx);
-      proj.modules.set(mod.name === 'Main' && proj.modules.has('Main') ? `Main@${file}` : mod.name, mod);
+      // Two files that declare the same module name (every package of a monorepo may have its own `Internal.Util` or `Types`): the later file
+      // used to REPLACE the earlier one in the table, so the earlier file was never lowered, never judged by a rule and never in the graph,
+      // without a word in the coverage record. The earlier module now stays under `<name>@<file>` (as a second `Main` always has), so every
+      // file is analysed; a lookup by the bare name still answers with the last file, exactly as before.
+      const key = mod.name === 'Main' && proj.modules.has('Main') ? `Main@${file}` : mod.name;
+      if (key === mod.name && proj.modules.has(key)) { const prev = proj.modules.get(key); if (prev && prev.file !== file) proj.modules.set(`${key}@${prev.file}`, prev); }
+      proj.modules.set(key, mod);
       for (const e of mod.parse.errors) proj.diagnostics.push({ file, line: e.line, kind: e.kind, detail: e.detail });
     } catch (err) {
-      proj.diagnostics.push({ file, line: 1, kind: 'ir-parse-failure', detail: String(err && err.message) });
+      proj.diagnostics.push({ file, line: 1, kind: 'ir-parse-failure', detail: String(err && err.message), failure: describeFailure(err, { stage: 'haskell-module-parse', file }) });
     }
   }
   const instQids = [];
   for (const mod of proj.modules.values()) {
-    for (const inst of mod.parse.instances) {
-      const g = groupDecls(inst.decls);
+    for (const inst of mod.parse.instances || []) {
+      let g;
+      try { g = groupDecls(inst.decls); if (!g || !Array.isArray(g.funs)) throw new BoundaryTypeError('haskell-instance-grouping', 'instance declarations', 'a grouped declaration list', g); } catch (err) {
+        proj.diagnostics.push({ file: mod.file, line: inst.line || 1, kind: 'ir-lowering-failure', detail: String(err && err.message), failure: describeFailure(err, { stage: 'haskell-instance-grouping', file: mod.file }) });
+        continue;
+      }
       for (const f of g.funs) {
         const qid = `${mod.file}::${mod.name}.$inst.${inst.name}.${f.name}@${f.line}`;
         const key = `${inst.name}.${f.name}`;
@@ -2177,7 +2216,7 @@ function incomplete(proj, mod, f, err) {
     qid: def.qid, name: `${mod.name}.${f.name}`, line: f.line, params: [], file: mod.file, cfg: cfg.finish(f.line), calls: [],
     hs: { module: mod.name, kind: 'function', incomplete: true, reason: String(err && err.message), refs: [], deferred: [], diagnostics: [] },
   });
-  proj.diagnostics.push({ file: mod.file, line: f.line, kind: 'ir-lowering-failure', detail: String(err && err.message) });
+  proj.diagnostics.push({ file: mod.file, line: f.line, kind: 'ir-lowering-failure', detail: String(err && err.message), failure: describeFailure(err, { stage: 'haskell-function-lowering', file: mod.file }) });
 }
 
 // ── entry roles ──────────────────────────────────────────────────────────────
@@ -2366,7 +2405,10 @@ const MANIFEST_HOLE = (reason) => (reason === 'no-manifest' || reason === 'hpack
  * wholesale for each context). `ctx`: `{manifests, completeScan, scanHoles}`. The returned summary is `ir.haskellReachability`.
  */
 export function projectReachability(proj, callGraph, ctx = {}) {
-  const idx = ctx.manifests ? exposedModuleIndex(ctx.manifests) : { modules: null, reason: 'no-manifest' };
+  let idx = ctx.manifests ? exposedModuleIndex(ctx.manifests) : { modules: null, reason: 'no-manifest' };
+  // The index is `{ modules: Set|null, .. }`. Anything else is a malformed result at this boundary: it is read as "unknown" and named, never as
+  // an empty answer (an empty set would say "nothing is exposed" and license negative verdicts).
+  if (!idx || typeof idx !== 'object' || !(idx.modules === null || idx.modules instanceof Set)) idx = { modules: null, reason: 'manifest-index-malformed', failed: [] };
   const { roots, entrypointCount, exposed, withheld } = haskellEntryRoots(proj, callGraph, { exposedModules: idx.modules });
   const fns = callGraph.functions;
 
@@ -2471,10 +2513,13 @@ export function projectReachability(proj, callGraph, ctx = {}) {
   return {
     roots: [...roots.keys()].sort(), rootKinds, entrypointCount, graphComplete, holes, bounded, completeScan: ctx.completeScan === true,
     exposedModules: idx.modules ? [...idx.modules].sort() : null, exposedModulesReason: idx.modules ? null : (idx.reason || null), statusCounts: counts,
+    // manifests that could not be read, by path: each is a named hole in the coverage record (the verdicts above already degraded to `unknown`)
+    manifestHoles: Array.isArray(idx.failed) ? idx.failed : [],
   };
 }
 
 // ── call graph ───────────────────────────────────────────────────────────────
+// Exported for the boundary test (test/accuracy-haskell.test.js): a malformed call record must become a named hole, not a thrown project.
 function buildHaskellCallGraph(perFile, proj) {
   const functions = new Map();
   const byName = new Map();
@@ -2484,8 +2529,11 @@ function buildHaskellCallGraph(perFile, proj) {
   const contexts = new Map(); // callee-with-HO-params qid -> [{caller, site, targets}]
   const push = (e) => edges.push(e);
 
-  for (const fn of functions.values()) {
+  // One function whose call records cannot be read is a named hole (a diagnostic with the stage, the expected and received types and the
+  // stack, plus an `incomplete-lowering` edge so reachability treats its module as holding withheld code); the graph is still built.
+  const edgesOf = (fn) => {
     if (fn.hs && fn.hs.incomplete) push({ caller: fn.qid, site: null, callee: null, calleeName: null, line: fn.line, kind: 'direct', status: 'unknown', reason: 'incomplete-lowering' });
+    if (!Array.isArray(fn.calls)) throw new BoundaryTypeError('haskell-call-graph', 'function.calls', 'an array', fn.calls);
     for (const c of fn.calls) {
       const hs = c.hs || {};
       const base = { caller: fn.qid, site: c.site, calleeName: c.callee, line: c.line };
@@ -2499,6 +2547,7 @@ function buildHaskellCallGraph(perFile, proj) {
           }
           break;
         case 'typeclass': {
+          if (hs.candidates != null && !Array.isArray(hs.candidates)) throw new BoundaryTypeError('haskell-call-graph', 'call.hs.candidates', 'an array of instance-method ids', hs.candidates);
           const cands = hs.candidates || [];
           if (!cands.length) push({ ...base, callee: null, kind, status: 'unknown', reason: 'no-visible-instance' });
           for (const q of cands) push({ ...base, callee: q, kind, status: 'candidate', ambiguous: true, via: hs.via || null });
@@ -2514,8 +2563,19 @@ function buildHaskellCallGraph(perFile, proj) {
           push({ ...base, callee: null, kind, status: 'unknown', reason: hs.reason || (hs.status === 'param' ? 'higher-order-parameter' : 'unresolved'), paramIndex: hs.paramIndex });
       }
     }
-    for (const r of (fn.hs && fn.hs.refs) || []) {
+    const refs = (fn.hs && fn.hs.refs) || [];
+    if (!Array.isArray(refs)) throw new BoundaryTypeError('haskell-call-graph', 'function.hs.refs', 'an array', refs);
+    for (const r of refs) {
       if (functions.has(r.target)) push({ caller: fn.qid, site: null, callee: r.target, calleeName: functions.get(r.target).name, line: r.line, kind: 'reference', status: 'potential', via: r.via, ambiguous: true });
+    }
+  };
+  for (const fn of functions.values()) {
+    const mark = edges.length;
+    try { edgesOf(fn); } catch (err) {
+      edges.length = mark;   // a half-written edge list for this function would be a wrong answer; the hole below replaces it
+      if (fn.hs) { fn.hs.incomplete = true; fn.hs.reason = fn.hs.reason || String(err && err.message); }
+      push({ caller: fn.qid, site: null, callee: null, calleeName: null, line: fn.line, kind: 'direct', status: 'unknown', reason: 'incomplete-lowering' });
+      if (proj && Array.isArray(proj.diagnostics)) proj.diagnostics.push({ file: fn.file, line: fn.line, kind: 'call-graph-failure', detail: String(err && err.message), function: fn.name, failure: describeFailure(err, { stage: 'haskell-call-graph', file: fn.file }) });
     }
   }
 
