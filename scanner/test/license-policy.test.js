@@ -33,7 +33,10 @@ test('License policy — evaluateLicensePolicy emits findings only for deny/revi
     { name: 'd', version: '4.0.0', ecosystem: 'npm', license: '',         filePath: 'package.json' },
   ];
   const findings = evaluateLicensePolicy(components, policy);
-  assert.equal(findings.length, 3, `expected 3 (b/c/d); got ${findings.length}`);
+  // `d` has no license data. That is a gap in the data ("license unknown"), reported once per ecosystem by the license graph;
+  // no policy verdict follows from missing metadata alone.
+  assert.equal(findings.length, 2, `expected 2 (b/c); got ${findings.length}`);
+  assert.ok(!findings.some(f => f.package === 'd'));
   // Deny is 'high' severity
   const deny = findings.find(f => /Denied/.test(f.vuln));
   assert.ok(deny);

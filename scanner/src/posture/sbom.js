@@ -97,7 +97,7 @@ export function toCycloneDX(scan, meta = {}) {
     .map(c => ({ aggregate: c.aggregate, dependencies: (c.dependencies || []).filter(r => knownRefs.has(r)) }))
     .filter(c => c.dependencies.length);
 
-  const vulnerabilities = supplyChain.map((s, i) => ({
+  const _vulnRows = supplyChain.map((s, i) => ({
     // The last-resort id was crypto.randomUUID(), which reintroduced
     // per-run drift for any advisory carrying neither an osvId nor an
     // advisory string. Index within the (already deterministically sorted)
@@ -118,6 +118,10 @@ export function toCycloneDX(scan, meta = {}) {
       ...(s.functionReachable ? [{ name: 'agentic-security:functionReachable', value: s.functionReachable }] : []),
     ],
   }));
+  // The dependency findings hold one row per workspace a release was found in. A bill of materials names each component once,
+  // so the same advisory on the same component is one entry here (a bom-ref must be unique).
+  const _seenVulnRefs = new Set();
+  const vulnerabilities = _vulnRows.filter((v) => (_seenVulnRefs.has(v['bom-ref']) ? false : (_seenVulnRefs.add(v['bom-ref']), true)));
 
   return {
     bomFormat: 'CycloneDX',

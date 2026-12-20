@@ -585,12 +585,24 @@ export function normalizeFindings(scan, { root = null } = {}){
     });
   }
   for (const sc of (scan.supplyChain||[])) {
-    const scVuln = sc.vuln || sc.advisory || 'Vulnerable Dependency';
+    // A maintenance notice (nobody looks after the package) is not a vulnerability and is not titled as one. A finding matched
+    // against a manifest requirement, with no lockfile, shows the requirement, not a bare version that may not be installed.
+    const _scBase = sc.vuln || sc.advisory || 'Vulnerable Dependency';
+    const _scClass = sc.advisoryClass === 'maintenance' ? 'Maintenance note (unmaintained dependency): ' : sc.advisoryClass === 'notice' ? 'Advisory notice: ' : sc.advisoryClass === 'unsound' ? 'Soundness advisory: ' : '';
+    const scVuln = _scClass + _scBase + (sc.versionResolution === 'declared-constraint' && sc.declaredVersion ? ` [declared "${sc.declaredVersion}", no lockfile]` : '') + (sc.severityRating === 'unrated' ? ' [severity unrated]' : '')
+      // The title is the one field every export format carries, so a missing fix is stated there too.
+      + (sc.patchedVersion === null ? ' [no fixed release on this line]' : '');
+    // The fix in words, in the one field every export carries. When the release line has no fix the sentence says so.
+    const _scFix = sc.patchedVersion === undefined ? null
+      : sc.patchedVersion ? `Upgrade ${sc.name} from ${sc.version} to ${sc.patchedVersion}, the fixed release for this version's line.${sc.suggestedUpgrade && sc.suggestedUpgrade !== sc.patchedVersion ? ` ${sc.suggestedUpgrade} is the lowest release outside every affected range of this advisory.` : ''}`
+        : (sc.fixExplanation || 'no fixed release on this line.').replace(/^no fixed/, 'No fixed');
     const scFile = sc.filePath || sc.file || 'package.json';
     if (suppress(scVuln, scFile, 0, sc.description || '')) continue;
     raws.push(sc);
     out.push({
-      id: fingerprint(sc),
+      // REP-02: the occurrence id is unique per row; the fingerprint is the same issue on the next scan.
+      id: sc.occurrenceId || fingerprint(sc),
+      ...(sc.occurrenceId ? { occurrenceId: sc.occurrenceId, issueFingerprint: sc.issueFingerprint || null, workspace: sc.workspace || null, packageOrigin: sc.packageOrigin || null } : {}),
       kind: 'sca',
       // sc.type discriminates vulnerable_dep | unpinned_dep | no_lockfile
       // (src/sca/CLAUDE.md). Every MCP SCA-upgrade tool checks this field
@@ -618,7 +630,15 @@ export function normalizeFindings(scan, { root = null } = {}){
       // Hackage (and any matcher that decides from ranges): WHY the dependency matched. Without these a `possibly-affected` finding
       // (only a declared range is known) reads exactly like an `affected` one (the resolved version is inside the range).
       ...(sc.matchStatus ? { matchStatus: sc.matchStatus, matchReason: sc.matchReason || null, declaredRange: sc.declaredRange || null, resolution: sc.resolution || null, ghcComponent: sc.ghcComponent === true } : {}),
-      fixedIn: sc.range || (Array.isArray(sc.fixedIn) && sc.fixedIn.length ? sc.fixedIn : null),
+      fixedIn: sc.patchedVersion === null ? null : (sc.range || (Array.isArray(sc.fixedIn) && sc.fixedIn.length ? sc.fixedIn : null)),
+      // DEP-02: the patch for the matching line, a suggested upgrade, and the reason when there is no patch. Explicit nulls, so
+      // a missing fix is stated rather than absent.
+      ...(sc.patchedVersion !== undefined ? { patchedVersion: sc.patchedVersion, suggestedUpgrade: sc.suggestedUpgrade ?? null, fixExplanation: sc.fixExplanation ?? null, remediation: _scFix } : {}),
+      // DEP-01 / DEP-03: declared and resolved versions apart, and the relationship with its evidence.
+      ...(sc.versionResolution ? { declaredVersion: sc.declaredVersion ?? null, resolvedVersion: sc.resolvedVersion ?? null, versionResolution: sc.versionResolution, resolutionNote: sc.resolutionNote || null, versionConfidence: sc.versionConfidence || null } : {}),
+      ...(sc.relationship ? { relationship: sc.relationship, relationshipEvidence: sc.relationshipEvidence || null } : {}),
+      ...(sc.advisoryClass ? { advisoryClass: sc.advisoryClass, severityRating: sc.severityRating || null, severityBasis: sc.severityBasis || null } : {}),
+      ...(sc.reachabilityEvidence ? { reachabilityEvidence: sc.reachabilityEvidence } : {}),
       ...(Number.isInteger(sc.line) && sc.line > 0 ? { declaringLine: sc.line, declaringFile: sc.file || null } : {}),
       // Feat-9: real-world risk signals
       epssScore: sc.epssScore ?? null,
@@ -653,7 +673,8 @@ export function normalizeFindings(scan, { root = null } = {}){
       // real backfilled `scaStableId`; an entry that was never routed
       // through it (e.g. `unpinned_dep`/`no_lockfile` types) honestly stays
       // `null` here rather than fabricating one.
-      stableId: sc.stableId || null,
+      // A row that never went through the provenance backfill still has a stable identity: its issue fingerprint.
+      stableId: sc.stableId || sc.issueFingerprint || null,
       ...(sc.disposition ? { disposition: sc.disposition, dispositionDetail: sc.dispositionDetail || null } : {}),
       findingProvenance: _normalizedProvenance(sc),
     });
