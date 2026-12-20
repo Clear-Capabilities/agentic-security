@@ -3,10 +3,10 @@
   "provenance": {
     "engineVersion": "0.228.43",
     "bundleSha256": "9becb5a33fae1fac5b7bed2d8c74ada485aa536e6923d0102e0a40f45a28feb1",
-    "commit": "2a73f749a775ff7f9c3ab674e2e4ce0274c3a139",
+    "commit": "392cb9070ef8403d91e38be8698d25ed41fb3c1f",
     "worktreeClean": true,
     "nodeVersion": "v24.20.0",
-    "generatedAt": "2026-12-20T07:11:02.664Z",
+    "generatedAt": "2026-12-20T07:37:23.138Z",
     "corpusVersion": "8a119507d34359a473e7e754956dd5829d098e98fb690c7485939729025c29e0",
     "scope": "bench/cve-replay CVE-replay corpus (detection + correct-silence), bench/self-scan precision harness (hooks/, scripts/, scanner/src, polyglot fixtures), bench/layer-recall taint recall (when measured this run)"
   },
@@ -971,7 +971,7 @@
   },
   "provenanceCoverage": {
     "measuredThisRun": true,
-    "n": 338,
+    "n": 326,
     "d": 557
   },
   "taintRecall": {
@@ -2226,7 +2226,7 @@
   },
   "measurement": {
     "engineVersion": "0.228.43",
-    "commit": "2a73f749a775ff7f9c3ab674e2e4ce0274c3a139",
+    "commit": "392cb9070ef8403d91e38be8698d25ed41fb3c1f",
     "bundleSha256": "9becb5a33fae1fac5b7bed2d8c74ada485aa536e6923d0102e0a40f45a28feb1",
     "cleanMeasurement": true,
     "currentEngineRealcodeVerdict": "unmeasured",
@@ -2787,7 +2787,7 @@
             "source": "bench/mutation/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": null,
@@ -2821,7 +2821,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": null,
@@ -2844,7 +2844,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": null,
@@ -2867,7 +2867,7 @@
             "source": "bench/cve-replay/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": null,
@@ -2901,7 +2901,7 @@
             "source": "bench/layer-recall/runner.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": null,
@@ -2964,7 +2964,7 @@
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": "the three patches the committed end-to-end demo verified",
@@ -3039,7 +3039,7 @@
             "source": "scorecard strategic metrics",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3054,15 +3054,15 @@
               "kind": "abs",
               "value": 0
             },
-            "n": 338,
+            "n": 326,
             "d": 557,
-            "value": 0.6068222621184919,
+            "value": 0.585278276481149,
             "status": "measured",
             "reason": null,
             "source": "bench/self-scan/measure.mjs --json",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": "reported, not gated: resolution runs under a time budget, so the count moves with machine load",
@@ -3171,7 +3171,7 @@
             "source": "scorecard reference scan",
             "measuredOn": {
               "engineVersion": "0.228.43",
-              "at": "2026-12-20T07:11:02.664Z"
+              "at": "2026-12-20T07:37:23.138Z"
             },
             "gate": null,
             "basis": "a scan of examples/assurance-demo (network off)",
@@ -3369,9 +3369,9 @@
           "current": {
             "status": "measured",
             "unit": "rate",
-            "n": 338,
+            "n": 326,
             "d": 557,
-            "value": 0.6068222621184919
+            "value": 0.585278276481149
           }
         }
       ],
